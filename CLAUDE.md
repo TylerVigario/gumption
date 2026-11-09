@@ -71,6 +71,8 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | File | What |
 |---|---|
 | `README.md` | what Gumption is, what is built, how to run it, what is not proven |
+| `docs/decisions.md` | settled decisions: what, why, what was ruled out, what would reopen it |
+| `docs/data-model.md` | the proposed data model; proposals live in their design, not in `decisions.md` |
 | `config/gumption.jsonc` | the starter configuration: stations, printers, data sources -- hand-edited, comments kept |
 | `config/designs/` | the starter's stocks and designs, one JSON file each, written by the designer |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |

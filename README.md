@@ -141,7 +141,8 @@ the picture.
 ## How the legal type size binds the build
 
 US food labels set their required statements at no less than **1/16 inch, measured on
-the lowercase "o"** (21 CFR 101.2(c)). Gumption reads that height from each font file,
+the lowercase "o"**, and no letter more than three times as high as it is wide (21 CFR
+101.2(c), which applies 101.7(h)(1) and (2)). Gumption reads that height from each font file,
 so the floor is per face; rounds it up to whole dots at the printer's resolution;
 fits a zone marked `regulated` from the floor **up**; and **refuses the label rather
 than shrink it** if the text does not fit. A refusal shows in the preflight report, per
@@ -152,7 +153,7 @@ fallback face, and must name the font file the face resolves to — because WPF 
 trailing words of a family name as styles (`"Arial Bold"` is the bold file whatever
 weight is set), and a different file is a different floor. A zone's minimum can be
 *raised*, per zone or per product, for the net-quantity statement, whose minimum grows
-with the package (101.105).
+with the principal display panel's area (21 CFR 101.7(i)).
 
 ## What is built
 
@@ -183,6 +184,14 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   oldest Windows it is meant for.
 - **The designer has not been used by a designer.** It was driven end to end by UI
   automation — new stock, new design, elements, save, reload — not by a person.
+
+## Decisions and design
+
+- [`docs/decisions.md`](docs/decisions.md): what has been settled, why, and what was
+  ruled out. US rules only, and Windows only, both for now.
+- [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
+  items and packages, imported snapshots, and the law as versioned rule packs. It
+  comes before the Nutrition Facts panel, which needs it.
 
 ## Contributing
 

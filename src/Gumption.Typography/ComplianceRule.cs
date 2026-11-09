@@ -27,9 +27,12 @@ public enum LetterCase
 /// it is an exemption FDA grants by regulation under 101.2(f).
 /// </para>
 /// <para>
-/// FDA's Food Labeling Guide states how it is measured: "Use letters that are at least
-/// one-sixteenth (1/16) inch in height based on the lower case letter 'o'. The letters
-/// must not be more than three times as high as they are wide."
+/// 101.2(c) applies the legibility specifications of 101.7(h)(1) and (2), and those say
+/// how it is measured. Letter heights are of capitals, but where lowercase letters are
+/// used "it is the lower case letter 'o' or its equivalent that shall meet the minimum
+/// standards" (101.7(h)(2)); and no letter may be more than three times as high as it
+/// is wide (101.7(h)(1)). FDA's Food Labeling Guide restates both. Read against the
+/// eCFR as of 2026-11-05.
 /// </para>
 /// <para>
 /// <b>So the 1/16" is a glyph height, not a point size.</b> It has to be computed per
@@ -47,8 +50,9 @@ public static class ComplianceRule
     public static readonly Points MinimumLetterHeight = Points.FromInches(1.0 / 16.0);
 
     /// <summary>
-    /// The maximum height-to-width ratio FDA's guide allows. Aimed at narrow faces,
-    /// and the reason "just condense it to fit" is not an escape from the height floor.
+    /// The maximum height-to-width ratio, 21 CFR 101.7(h)(1), which 101.2(c) applies to
+    /// all required label text. Aimed at narrow faces, and the reason "just condense it
+    /// to fit" is not an escape from the height floor.
     /// </summary>
     public const double MaximumHeightToWidthRatio = 3.0;
 
@@ -62,8 +66,9 @@ public static class ComplianceRule
     /// <summary>
     /// The smallest point size at which this face's letters reach
     /// <paramref name="letterHeight"/> -- for text with a higher floor than 101.2(c)'s,
-    /// such as the net quantity statement under 101.105(i), whose minimum grows with the
-    /// package's principal display panel.
+    /// such as the net quantity statement under 21 CFR 101.7(i), whose minimum grows with
+    /// the area of the package's principal display panel: 1/8" over 5 square inches, up
+    /// to 1/2" over 400.
     /// </summary>
     /// <remarks>
     /// <b>Never below 1/16".</b> A requested height under the general floor is raised
