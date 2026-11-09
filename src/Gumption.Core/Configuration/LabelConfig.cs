@@ -608,7 +608,7 @@ public sealed class ZoneSpec
     /// <summary>
     /// The minimum letter height for this regulated zone. Defaults to 1/16" (21 CFR
     /// 101.2(c)); <b>a value below that is refused</b>. Raise it for text with a higher
-    /// floor, such as the net quantity statement under 101.105(i).
+    /// floor, such as the net quantity statement under 21 CFR 101.7(i).
     /// </summary>
     public Length? MinLetterHeight { get; set; }
 
