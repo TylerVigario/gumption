@@ -1,0 +1,5 @@
+code,name,price,uom,net_wt_oz,ingredients,allergens
+100001,Roasted Salted Almonds,7.99,FW,8,"Almonds, sea salt, sunflower oil.",Contains: Tree Nuts (Almonds).
+100002,Trail Mix,6.49,FW,10,"Peanuts, raisins, sunflower kernels, almonds, chocolate chips (sugar, chocolate, cocoa butter, soy lecithin, vanilla).","Contains: Peanuts, Tree Nuts (Almonds), Soy."
+100003,Dark Chocolate Pretzels,5.99,FW,7,"Dark chocolate (sugar, chocolate liquor, cocoa butter, soy lecithin, vanilla), pretzels (enriched wheat flour, salt, malt, yeast, baking soda).","Contains: Wheat, Soy. May contain milk."
+100004,Gift Box,24.99,EA,,,

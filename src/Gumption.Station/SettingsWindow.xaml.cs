@@ -1,0 +1,67 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+using Gumption.Station.ViewModels;
+using Microsoft.Win32;
+
+namespace Gumption.Station;
+
+/// <summary>This machine's settings, laid out for a finger on a 1024x768 touchscreen.</summary>
+public partial class SettingsWindow : Window
+{
+    private readonly SettingsViewModel _vm;
+
+    public SettingsWindow(SettingsViewModel viewModel)
+    {
+        InitializeComponent();
+        _vm = viewModel;
+        DataContext = viewModel;
+    }
+
+    private void OnSave(object sender, RoutedEventArgs e)
+    {
+        _vm.SaveCommand.Execute(null);
+        if (_vm.Saved)
+        {
+            DialogResult = true;
+        }
+    }
+
+    private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    private void OnBrowseItems(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "Product lists (*.csv)|*.csv|All files|*.*" };
+        if (dialog.ShowDialog(this) == true)
+        {
+            _vm.ItemsPath = dialog.FileName;
+        }
+    }
+
+    private void OnClearItems(object sender, RoutedEventArgs e) => _vm.ItemsPath = string.Empty;
+
+    private void OnSetPin(object sender, RoutedEventArgs e)
+    {
+        string? pin = PinWindow.ChooseNew(this, out string? problem);
+        if (pin is not null)
+        {
+            _vm.SetPin(pin);
+        }
+        else if (problem is not null)
+        {
+            _vm.Status = problem;
+        }
+    }
+}
+
+/// <summary>Shows a settings page when the selected section is its name.</summary>
+public sealed class SectionVisibility : IValueConverter
+{
+    public static SectionVisibility Instance { get; } = new();
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        string.Equals(value as string, parameter as string, StringComparison.Ordinal) ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

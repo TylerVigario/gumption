@@ -1,0 +1,79 @@
+# Gumption
+
+Free label software for any label printer, licensed **AGPL-3.0-or-later**. Read
+`README.md` before doing anything substantive.
+
+A site's own instructions -- who drives, which data and shares may be read, what is
+confidential -- belong in a git-ignored `CLAUDE.local.md` beside this file, which Claude
+Code loads after it. **Nothing about a particular site goes in this file**: it ships.
+
+## What the product is
+
+- **It belongs to no one site.** No business's name, people, stores, data or rules in
+  the program's names, UI strings, defaults, comments or tests. Anything site-specific
+  is that site's configuration, kept outside this repository. Branding is
+  configuration (`branding` in `gumption.jsonc`), not a foundation.
+- **The starter in `config/` must work for anyone** out of the box; a test holds it to
+  that.
+- **Tests run on made-up data**: `tests/Gumption.Core.Tests/Fixtures/two-stores` (two
+  fictional stores sharing a facts table) and fonts that ship with every Windows
+  install. A test that needs a site's real files is a test that cannot ship.
+- **Licence: AGPL-3.0-or-later.** New dependencies must be AGPL-compatible.
+
+## How it is built
+
+- **The software takes any design and any label size.** The designs in `config/designs`
+  are a starting point, not the product. Make sure any layout can be built, checked and
+  printed rather than polishing one.
+- **An unknown becomes a setting**, with a documented default, a validation, and a line
+  in the preflight report. Never bake a guess in, and never let an open question stop
+  the build when a setting would carry it.
+- **The 1/16" floor is not a setting.** Configuration may move, resize or refont a
+  regulated zone and may *raise* its minimum (net quantity); nothing may lower it or
+  shrink text below it. If a layout does not fit, the label is refused and the
+  preflight says so.
+- **Touch first.** The apps run on touchscreen monitors: targets of 48 px and more,
+  finger scrolling, on-screen keypads instead of relying on the Windows touch keyboard,
+  segmented choices rather than small drop-downs. Check new UI at 1024x768 with UI
+  automation and a screenshot before calling it done.
+- **Latest Microsoft standards, openable in Visual Studio 2026:** .NET 10, `.slnx`,
+  `Directory.Build.props` and central package management, the Generic Host, the MVVM
+  Toolkit, xunit.v3 on Microsoft.Testing.Platform. Before calling a change done, build
+  it with Visual Studio's MSBuild as well as `dotnet`, and look at the rendered output --
+  `tools/Gumption.Preflight --render` writes the labels as PNGs.
+
+## How to work here
+
+- **Distinguish what you verified from what you assume, and say which is which.** A
+  confident unverified claim is treated as a lie.
+- **Correct what has gone stale rather than layering around it.** A document that is
+  80% right is more dangerous than one that is obviously old, because it is trusted.
+- **Record the why, and what was ruled out.** A decision without its rejected
+  alternatives gets re-litigated.
+- **Keep a fact in one file, not two.** Duplicated passages drift, and the stale copy is
+  the one that gets trusted.
+- **Committing locally is fine. Pushing and opening a PR are separate decisions** --
+  ask for each.
+
+## Working on Windows
+
+- **Write files with backslashes through Write/Edit, not shell heredocs.** The Bash tool
+  mangles backslashes in heredocs; it has produced a wrong `PublishDir`, a broken JSON
+  escape and a directory named `........outpublishwin-x86`. Longer scripts go in a file
+  and run with `python -I`.
+- **XML comments cannot contain `--`.** MSBuild refuses the whole file, and restore
+  fails with an unhelpful message.
+- **WPF projects get no implicit `System.IO`** (because of `System.Windows.Shapes.Path`);
+  each project adds it back with `<Using Include="System.IO" />`.
+
+## Where state lives
+
+| File | What |
+|---|---|
+| `README.md` | what Gumption is, what is built, how to run it, what is not proven |
+| `config/gumption.jsonc` | the starter configuration: stations, printers, data sources -- hand-edited, comments kept |
+| `config/designs/` | the starter's stocks and designs, one JSON file each, written by the designer |
+| `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
+| `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN), written by its Settings screen |
+| `CLAUDE.local.md` | a site's working instructions; git-ignored |
+| `local/` | anything site-specific on this machine; git-ignored |

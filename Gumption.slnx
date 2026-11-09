@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gumption.Station/Gumption.Station.csproj" />
+    <Project Path="src/Gumption.Core/Gumption.Core.csproj" />
+    <Project Path="src/Gumption.Designer/Gumption.Designer.csproj" />
+    <Project Path="src/Gumption.Typography/Gumption.Typography.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gumption.Core.Tests/Gumption.Core.Tests.csproj" />
+    <Project Path="tests/Gumption.Typography.Tests/Gumption.Typography.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Gumption.Preflight/Gumption.Preflight.csproj" />
+  </Folder>
+</Solution>

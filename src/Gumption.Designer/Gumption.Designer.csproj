@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The label designer: makes and edits stocks and templates, the files under
+    config/designs. A desktop tool, not a station one: staff at the counter print,
+    they do not edit designs.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Gumption.Designer</RootNamespace>
+    <AssemblyName>GumptionDesigner</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gumption.Core\Gumption.Core.csproj" />
+  </ItemGroup>
+
+</Project>

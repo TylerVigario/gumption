@@ -1,0 +1,33 @@
+{
+  "id": "small-footer",
+  "name": "Small footer 3 x 5",
+  "stock": "label-3x5",
+  "zones": [
+    {
+      "id": "name",
+      "x": "12diu",
+      "y": "12diu",
+      "width": "264diu",
+      "height": "60diu",
+      "text": "{name}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "minSize": "10pt",
+      "maxSize": "32pt",
+      "align": "center",
+      "vAlign": "center"
+    },
+    {
+      "id": "packer",
+      "x": "12diu",
+      "y": "440diu",
+      "width": "88diu",
+      "height": "20diu",
+      "text": "{station.packedBy}\n{station.facility}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "maxSize": "9pt",
+      "align": "center",
+      "regulated": true
+    }
+  ],
+  "notes": "Test fixture. The packer box is too small for two statements at the legal minimum, so every label is refused."
+}

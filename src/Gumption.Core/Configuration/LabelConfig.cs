@@ -1,0 +1,682 @@
+using System.Text.Json.Serialization;
+
+namespace Gumption.Configuration;
+
+/// <summary>
+/// The whole application configuration: the label stocks, the designs printed on them,
+/// and how each station prints.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Everything that varies is here, not in code.</b> A new label size is a new
+/// <see cref="StockSpec"/>, a new design a new <see cref="TemplateSpec"/>, a new printer a
+/// change to a <see cref="PrinterProfile"/> -- and none of them needs a build.
+/// </para>
+/// <para>
+/// Stocks and templates live one per file under <see cref="DesignFolder"/>, which is
+/// what the designer app writes. Stations, data sources and printers stay in the main,
+/// hand-edited configuration file, so a design save never rewrites anyone's comments.
+/// </para>
+/// <para>
+/// What is <b>not</b> configurable is the regulated type-size floor. A zone marked
+/// <see cref="ZoneSpec.Regulated"/> is fitted by <see cref="Typography.TextFitter"/>
+/// from the 1/16" floor up, and refuses rather than shrinks. A design can move that
+/// zone, resize it, change its face -- it cannot lower the floor.
+/// </para>
+/// </remarks>
+public sealed class LabelConfig
+{
+    /// <summary>
+    /// Folder of design files, relative to the configuration file: <c>stocks/*.json</c>
+    /// and <c>templates/*.json</c>, one stock or template per file.
+    /// </summary>
+    public string? DesignFolder { get; set; }
+
+    /// <summary>Label stocks: physical sizes, and the artwork already printed on them.</summary>
+    public List<StockSpec> Stocks { get; set; } = [];
+
+    public List<TemplateSpec> Templates { get; set; } = [];
+
+    public List<StationProfile> Stations { get; set; } = [];
+
+    /// <summary>The station to run as when none is named on the command line.</summary>
+    public string? DefaultStation { get; set; }
+
+    /// <summary>
+    /// Digits asked for before the station app's settings screen opens, so printer setup
+    /// is not changed by accident at the counter. Null for no PIN.
+    /// </summary>
+    public string? SettingsPin { get; set; }
+
+    /// <summary>A site's own look. Gumption carries no site's branding; this is where it goes.</summary>
+    public BrandingSpec? Branding { get; set; }
+
+    /// <summary>
+    /// The directory relative paths in this configuration resolve against. Set by
+    /// the loader to the configuration file's own directory; not read from JSON.
+    /// </summary>
+    [JsonIgnore]
+    public string BaseDirectory { get; set; } = Environment.CurrentDirectory;
+
+    /// <summary>The configuration file this was loaded from, if any.</summary>
+    [JsonIgnore]
+    public string? SourceFile { get; set; }
+
+    public TemplateSpec? FindTemplate(string id) =>
+        Templates.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    public StockSpec? FindStock(string id) =>
+        Stocks.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    public StationProfile? FindStation(string id) =>
+        Stations.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    public string ResolvePath(string path) =>
+        Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(BaseDirectory, path));
+
+    /// <summary>The design folder as an absolute path, or null if none is configured.</summary>
+    public string? DesignFolderPath => DesignFolder is null ? null : ResolvePath(DesignFolder);
+
+    /// <summary>
+    /// Point every template at its stock. Called by the loader, and by anything that
+    /// changes a template's stock or the stock list. A template whose stock is missing
+    /// keeps a placeholder, and validation reports it.
+    /// </summary>
+    public void ResolveStocks()
+    {
+        foreach (TemplateSpec template in Templates)
+        {
+            template.Stock = FindStock(template.StockId) ?? StockSpec.Missing(template.StockId);
+        }
+    }
+}
+
+/// <summary>How the station app presents itself at a site.</summary>
+public sealed class BrandingSpec
+{
+    /// <summary>Shown in the station's header, e.g. the business's name. Defaults to "Gumption".</summary>
+    public string? Name { get; set; }
+
+    /// <summary>An image shown in the header, relative to the configuration file.</summary>
+    public string? Logo { get; set; }
+
+    /// <summary>The accent colour for selections and highlights, as <c>#RRGGBB</c>.</summary>
+    public string? Accent { get; set; }
+}
+
+/// <summary>A label stock: its size, and what is already printed on it.</summary>
+public sealed class StockSpec
+{
+    public required string Id { get; set; }
+
+    public string? Name { get; set; }
+
+    public required Length Width { get; set; }
+
+    public required Length Height { get; set; }
+
+    /// <summary>
+    /// The stock's pre-printed artwork, drawn under previews and <b>never printed</b>.
+    /// A template can override it.
+    /// </summary>
+    public string? PreviewBackground { get; set; }
+
+    /// <summary>Where the size came from, who supplies it -- anything a later reader needs.</summary>
+    public string? Notes { get; set; }
+
+    /// <summary>The design file this stock was loaded from or will be saved to.</summary>
+    [JsonIgnore]
+    public string? SourceFile { get; set; }
+
+    /// <summary>True for the placeholder a template gets when its stock id is unknown.</summary>
+    [JsonIgnore]
+    public bool IsMissing { get; private set; }
+
+    [JsonIgnore]
+    public string Display => $"{Name ?? Id} ({Width.Inches:0.###}\" x {Height.Inches:0.###}\")";
+
+    internal static StockSpec Missing(string id) => new()
+    {
+        Id = id,
+        Width = Length.FromInches(1),
+        Height = Length.FromInches(1),
+        IsMissing = true,
+    };
+}
+
+/// <summary>One label design.</summary>
+public sealed class TemplateSpec
+{
+    public required string Id { get; set; }
+
+    public required string Name { get; set; }
+
+    /// <summary>The id of the <see cref="StockSpec"/> this design is printed on.</summary>
+    [JsonPropertyName("stock")]
+    public required string StockId { get; set; }
+
+    /// <summary>The resolved stock. Set by <see cref="LabelConfig.ResolveStocks"/>.</summary>
+    [JsonIgnore]
+    public StockSpec Stock { get; set; } = StockSpec.Missing(string.Empty);
+
+    /// <summary>Overrides the stock's preview artwork for this design. Never printed.</summary>
+    public string? PreviewBackground { get; set; }
+
+    /// <summary>
+    /// The weight line, per unit-of-measure code. Templates reference the result as
+    /// <c>{weight}</c>. Keyed by the product's <c>uom</c> field.
+    /// </summary>
+    public Dictionary<string, string> WeightFormats { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public List<ZoneSpec> Zones { get; set; } = [];
+
+    /// <summary>Provenance and intent, kept with the design rather than in a comment a save would lose.</summary>
+    public string? Notes { get; set; }
+
+    /// <summary>The design file this template was loaded from or will be saved to.</summary>
+    [JsonIgnore]
+    public string? SourceFile { get; set; }
+
+    /// <summary>The preview artwork to use: this design's own, else its stock's.</summary>
+    [JsonIgnore]
+    public string? EffectivePreviewBackground => PreviewBackground ?? Stock.PreviewBackground;
+}
+
+/// <summary>One store's label station.</summary>
+public sealed class StationProfile
+{
+    public required string Id { get; set; }
+
+    public required string Name { get; set; }
+
+    /// <summary>The template a product uses when it does not name one.</summary>
+    public required string Template { get; set; }
+
+    /// <summary>
+    /// Product <c>template</c> field value to template id, e.g. the template numbers or
+    /// names an earlier label program stored per product. <b>Per station, because such
+    /// codes are often per site:</b> the same number can mean different designs at two
+    /// stores. The product's template is a default only; staff can switch at the station.
+    /// </summary>
+    public Dictionary<string, string> TemplateCodes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public required PrinterProfile Printer { get; set; }
+
+    public required ProductSourceSpec Products { get; set; }
+
+    /// <summary>
+    /// Station-level values a template can reference as <c>{station.&lt;key&gt;}</c> --
+    /// e.g. the packer line, which names the site.
+    /// </summary>
+    public Dictionary<string, string> Values { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// An append-only CSV of every print: time, code, name, template, quantity, outcome.
+    /// Null turns the log off.
+    /// </summary>
+    public string? PrintLog { get; set; }
+}
+
+/// <summary>How a print job reaches the printer.</summary>
+public enum PrinterOutput
+{
+    /// <summary>
+    /// Print to <see cref="PrinterProfile.Queue"/> if it is installed on this machine,
+    /// otherwise write PNGs and say so. One configuration serves the station and a
+    /// development desktop with no printer.
+    /// </summary>
+    Auto,
+
+    /// <summary>Write a PNG of exactly what would print. The stand-in on a desktop with no printer.</summary>
+    Png,
+
+    /// <summary>Write the job in the printer's language to a file, plus the PNG, for inspection.</summary>
+    File,
+
+    /// <summary>Send the job raw, in the printer's language, to a Windows print queue.</summary>
+    Spooler,
+
+    /// <summary>Send the job raw, in the printer's language, to a network printer (usually port 9100).</summary>
+    Tcp,
+
+    /// <summary>
+    /// Print through the queue's Windows driver: no printer language involved, so any
+    /// printer with a driver works. The driver owns darkness and speed.
+    /// </summary>
+    Driver,
+}
+
+/// <summary>The command language a label printer speaks natively.</summary>
+public enum PrinterLanguage
+{
+    /// <summary>Work it out from the queue's driver name; the Windows driver is used if it cannot be.</summary>
+    Auto,
+
+    /// <summary>SATO.</summary>
+    Sbpl,
+
+    /// <summary>Zebra ZPL II, and the many printers that emulate it.</summary>
+    Zpl,
+
+    /// <summary>Zebra/Eltron EPL2, on older desktop Zebras.</summary>
+    Epl,
+
+    /// <summary>TSC TSPL/TSPL2.</summary>
+    Tspl,
+
+    /// <summary>Honeywell/Datamax DPL.</summary>
+    Dpl,
+
+    /// <summary>Godex EZPL.</summary>
+    Ezpl,
+}
+
+/// <summary>Alignment of one stock in one printer: an offset, and optionally a rotation.</summary>
+public sealed class Calibration
+{
+    public Length OffsetX { get; set; }
+
+    public Length OffsetY { get; set; }
+
+    /// <summary>Overrides the station's rotation for this stock, e.g. if it feeds the other way.</summary>
+    public int? Rotation { get; set; }
+}
+
+/// <summary>How a station turns a rendered label into output.</summary>
+/// <remarks>
+/// Whatever the printer, what is sent is the label as rendered and checked here -- a
+/// bitmap -- wrapped in the printer's own language or handed to its driver. So the
+/// legal-size check is of exactly what prints, on any make of printer.
+/// </remarks>
+public sealed class PrinterProfile
+{
+    public PrinterOutput Output { get; set; } = PrinterOutput.Auto;
+
+    public PrinterLanguage Language { get; set; } = PrinterLanguage.Auto;
+
+    /// <summary>The Windows print queue name, for <see cref="PrinterOutput.Spooler"/>, <see cref="PrinterOutput.Driver"/> and <see cref="PrinterOutput.Auto"/>.</summary>
+    public string? Queue { get; set; }
+
+    /// <summary>A network printer's host name or address, for <see cref="PrinterOutput.Tcp"/>.</summary>
+    public string? Host { get; set; }
+
+    /// <summary>The raw printing port. 9100 on almost every network label printer.</summary>
+    public int Port { get; set; } = 9100;
+
+    /// <summary>Where <see cref="PrinterOutput.Png"/> and <see cref="PrinterOutput.File"/> write.</summary>
+    public string? OutputFolder { get; set; }
+
+    /// <summary>
+    /// Printer resolution. It must match the printer: label printers come at 203, 300,
+    /// 305 and 600 dpi, and a mismatch prints the label the wrong size.
+    /// </summary>
+    public int Dpi { get; set; } = 305;
+
+    /// <summary>
+    /// The widest image the printer takes, in dots: its print-head width. 1248 for the
+    /// CL4NX Plus (SATO's programming reference, <c>&lt;A1&gt;</c>); a 4" printer at
+    /// 203 dpi is 832. A stock wider than this is flagged.
+    /// </summary>
+    public int MaxWidthDots { get; set; } = 1248;
+
+    /// <summary>
+    /// Rotation applied to the rendered bitmap before it is sent, in degrees: 0 or 180 --
+    /// for a printer whose roll feeds the label upside down relative to the design.
+    /// </summary>
+    public int Rotation { get; set; }
+
+    /// <summary>
+    /// The station's alignment, for any stock without its own entry in
+    /// <see cref="Calibration"/>. Two printers of the same model rarely place a label at
+    /// exactly the same spot; this is the correction.
+    /// </summary>
+    public Length OffsetX { get; set; }
+
+    public Length OffsetY { get; set; }
+
+    /// <summary>Per-stock alignment, keyed by stock id. Different stocks sit differently in the same printer.</summary>
+    public Dictionary<string, Calibration> Calibration { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Print darkness to send with each job, or null to leave the printer's own
+    /// setting alone. Null by default on purpose: the printers' current settings are
+    /// unread, and overriding them blind would change output nobody has measured.
+    /// </summary>
+    public int? Darkness { get; set; }
+
+    /// <summary>Print speed to send with each job, or null to leave the printer's setting.</summary>
+    public int? Speed { get; set; }
+
+    public SbplOptions Sbpl { get; set; } = new();
+
+    /// <summary>
+    /// Send the label's size with each job (ZPL <c>^PW</c>/<c>^LL</c>, TSPL <c>SIZE</c>, EPL
+    /// <c>q</c>). Off leaves the printer's own media setting alone.
+    /// </summary>
+    public bool SendMediaSize { get; set; } = true;
+
+    /// <summary>
+    /// Flip black and white in the graphic. For a printer that prints the label as a
+    /// negative: the manuals for EPL and TSPL do not state the polarity outright, so the
+    /// documented reading is the default and this corrects it in the field.
+    /// </summary>
+    public bool InvertGraphic { get; set; }
+
+    public (Length X, Length Y) OffsetFor(string stockId) =>
+        Calibration.TryGetValue(stockId, out Calibration? c) ? (c.OffsetX, c.OffsetY) : (OffsetX, OffsetY);
+
+    public int RotationFor(string stockId) =>
+        Calibration.TryGetValue(stockId, out Calibration? c) && c.Rotation is { } r ? r : Rotation;
+}
+
+public enum SbplGraphicEncoding
+{
+    /// <summary><c>&lt;G&gt;H</c>: two ASCII hex characters per byte. Twice the size, but the job stays printable ASCII.</summary>
+    Hex,
+
+    /// <summary><c>&lt;G&gt;B</c>: raw bytes. Half the size; the manual does not say how control bytes inside the data are treated.</summary>
+    Binary,
+}
+
+/// <summary>
+/// SBPL job options. Each is a setting because SATO's CL4NX Plus Programming Reference
+/// leaves it open, or because the right value depends on the printer's own
+/// configuration, which nobody has read yet.
+/// </summary>
+public sealed class SbplOptions
+{
+    /// <summary>
+    /// Wrap the job in STX ... ETX. The protocol chapter describes print data as
+    /// "STX &lt;A&gt; to &lt;Z&gt; ETX" for Status3/4 (USB defaults to Status4), and Status5
+    /// requires it; the command-reference examples omit it. On by default.
+    /// </summary>
+    public bool StxEtx { get; set; } = true;
+
+    public SbplGraphicEncoding Graphic { get; set; } = SbplGraphicEncoding.Hex;
+
+    /// <summary>Send <c>&lt;A1&gt;</c> with the stock size in dots.</summary>
+    public bool SendMediaSize { get; set; } = true;
+}
+
+public enum ProductSourceKind
+{
+    Csv,
+}
+
+/// <summary>Where a station's products come from, and how their columns map to fields.</summary>
+/// <remarks>
+/// <para>
+/// An <b>item list</b> -- the site's own codes, names, prices, weights -- and optionally
+/// a <b>facts table</b> joined to it, holding what does not belong in a till system:
+/// ingredient and allergen statements, warnings. Each station has its own item list,
+/// because two stores selling the same item rarely agree on its name or price.
+/// </para>
+/// <para>
+/// Fact columns are available as <c>facts.&lt;column&gt;</c>. A column mapping may list
+/// sources separated by <c>|</c>, first non-empty wins, and the source used is
+/// recorded so the preflight report can say where each regulated statement came from.
+/// </para>
+/// </remarks>
+public sealed class ProductSourceSpec
+{
+    public ProductSourceKind Kind { get; set; } = ProductSourceKind.Csv;
+
+    /// <summary>The site's item list.</summary>
+    public required string Path { get; set; }
+
+    /// <summary>
+    /// Field name to source column(s). Every item column is also available under its
+    /// own header. Templates and the UI rely on <c>itemNumber</c>, <c>name</c> and
+    /// <c>price</c>; the weight line on <c>uom</c> and <c>fixedWeight</c> (ounces).
+    /// </summary>
+    public Dictionary<string, string> Columns { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Rows to keep: column to a regular expression its value must match, all of them.
+    /// For exports that carry rows the counter should never see -- deleted items, other
+    /// makers' goods. E.g. <c>{ "status": "^1 " }</c>. Empty keeps every row.
+    /// </summary>
+    public Dictionary<string, string> Include { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public FactsSpec? Facts { get; set; }
+}
+
+/// <summary>
+/// The facts join: statements kept in their own table, keyed by a product id, and
+/// reached from a site's item codes through a keys file.
+/// </summary>
+public sealed class FactsSpec
+{
+    /// <summary>
+    /// The facts table: one row per product, or per version of one -- only rows whose
+    /// <see cref="StatusColumn"/> is <see cref="CurrentStatus"/> are used.
+    /// </summary>
+    public required string Table { get; set; }
+
+    /// <summary>The facts table's product-id column.</summary>
+    public string KeyColumn { get; set; } = "product";
+
+    /// <summary>The column saying which version is current; null uses every row.</summary>
+    public string? StatusColumn { get; set; } = "status";
+
+    public string CurrentStatus { get; set; } = "current";
+
+    /// <summary>
+    /// Facts rows to keep: column to a regular expression its value must match, as
+    /// <see cref="ProductSourceSpec.Include"/> does for items.
+    /// </summary>
+    public Dictionary<string, string> Include { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Facts-row values to check: column to a regular expression the value should
+    /// match. Unlike <see cref="Include"/>, a row that does not match is still used,
+    /// and the product is flagged for review -- for a table that also holds rows meant
+    /// for other labels or uses, e.g. <c>{ "label": "(?i)^(house)?$" }</c>.
+    /// </summary>
+    public Dictionary<string, string> Expect { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The keys file, columns <c>site,code,product</c>: which product id each site's item
+    /// code is. Optional when the item list carries the id itself (<see cref="ProductColumn"/>).
+    /// </summary>
+    public string? Keys { get; set; }
+
+    /// <summary>This station's site in the keys file.</summary>
+    public string? Site { get; set; }
+
+    /// <summary>
+    /// A site whose keys are used for codes this site does not list -- for stores that
+    /// share most products. Every product matched this way is flagged in the preflight
+    /// report, since the same code can be a different product at another store.
+    /// </summary>
+    public string? FallbackSite { get; set; }
+
+    /// <summary>
+    /// An item-list column holding the product id directly. When the item list has it,
+    /// it is used instead of the keys file and the fallback site. Matched by exact
+    /// header, since item lists often have a differently-cased column for the name.
+    /// </summary>
+    public string ProductColumn { get; set; } = "product";
+}
+
+public enum ZoneType
+{
+    Text,
+    Image,
+    Barcode,
+
+    /// <summary>A rectangle: filled, or outlined with <see cref="ZoneSpec.Stroke"/>. A thin filled box is a line.</summary>
+    Box,
+}
+
+public enum HorizontalAlign
+{
+    Left,
+    Center,
+    Right,
+}
+
+public enum VerticalAlign
+{
+    Top,
+    Center,
+    Bottom,
+}
+
+public enum ImageStretch
+{
+    Uniform,
+    Fill,
+}
+
+public enum BarcodeSymbology
+{
+    /// <summary>Code 39, drawn by this project's own encoder.</summary>
+    Code39,
+    Code128,
+    UpcA,
+    Ean13,
+    QrCode,
+    DataMatrix,
+}
+
+/// <summary>A rectangle on the label and what goes in it.</summary>
+/// <remarks>
+/// Positions are from the stock's top-left corner, before the station's calibration.
+/// </remarks>
+public sealed class ZoneSpec
+{
+    public required string Id { get; set; }
+
+    public ZoneType Type { get; set; } = ZoneType.Text;
+
+    public required Length X { get; set; }
+
+    public required Length Y { get; set; }
+
+    public required Length Width { get; set; }
+
+    public required Length Height { get; set; }
+
+    /// <summary>
+    /// Print this zone only when this expands to something other than empty, 0,
+    /// false or no -- e.g. <c>"{fixedWeight}"</c> hides the weight line on products sold
+    /// by count.
+    /// </summary>
+    public string? When { get; set; }
+
+    public string? Notes { get; set; }
+
+    // ---- text ----
+
+    /// <summary>
+    /// The text, with <c>{field}</c> and <c>{field:format}</c> placeholders. A line
+    /// whose placeholders are all empty is dropped, so optional statements vanish
+    /// cleanly. For barcodes, the data to encode.
+    /// </summary>
+    public string? Text { get; set; }
+
+    public FaceConfig? Face { get; set; }
+
+    /// <summary>A fixed size. Exclusive with <see cref="MinSize"/>/<see cref="MaxSize"/>.</summary>
+    public Length? Size { get; set; }
+
+    /// <summary>Smallest size auto-fit may use. Not allowed on regulated zones -- the floor is computed.</summary>
+    public Length? MinSize { get; set; }
+
+    public Length? MaxSize { get; set; }
+
+    public bool Wrap { get; set; } = true;
+
+    /// <summary>
+    /// Rotation of an unregulated text zone, clockwise: 0, 90 or 270. The text is fitted
+    /// to the rotated box.
+    /// </summary>
+    public int Rotate { get; set; }
+
+    public HorizontalAlign Align { get; set; } = HorizontalAlign.Left;
+
+    public VerticalAlign VAlign { get; set; } = VerticalAlign.Top;
+
+    /// <summary>
+    /// Text covered by 21 CFR 101.2(c): the ingredient list, the allergen statement,
+    /// the packer line. Fitted from the 1/16" floor up, and the label is refused if it
+    /// does not fit. Letter case is read from the text itself, not configured.
+    /// </summary>
+    public bool Regulated { get; set; }
+
+    /// <summary>
+    /// The minimum letter height for this regulated zone. Defaults to 1/16" (21 CFR
+    /// 101.2(c)); <b>a value below that is refused</b>. Raise it for text with a higher
+    /// floor, such as the net quantity statement under 101.105(i).
+    /// </summary>
+    public Length? MinLetterHeight { get; set; }
+
+    /// <summary>
+    /// A product field holding this zone's minimum letter height as a length, e.g.
+    /// <c>"0.125in"</c>, for a floor that varies by package. Overrides
+    /// <see cref="MinLetterHeight"/> when the product has a value; never lowers the 1/16" floor.
+    /// </summary>
+    public string? MinLetterHeightField { get; set; }
+
+    // ---- image ----
+
+    /// <summary>A PNG, relative to the configuration file.</summary>
+    public string? Image { get; set; }
+
+    public ImageStretch Stretch { get; set; } = ImageStretch.Uniform;
+
+    /// <summary>
+    /// If false, a missing image file is a warning and the zone is left blank. For
+    /// assets not yet on this machine; a station's configuration should leave it true.
+    /// </summary>
+    public bool ImageRequired { get; set; } = true;
+
+    // ---- barcode ----
+
+    public BarcodeSymbology Symbology { get; set; } = BarcodeSymbology.Code39;
+
+    /// <summary>
+    /// The narrowest bar, or for 2-D codes the module size. Rounded to whole printer
+    /// dots, so every bar of a width is the same number of dots.
+    /// </summary>
+    public Length? NarrowBar { get; set; }
+
+    /// <summary>Wide-to-narrow ratio. Code 39 only; 2.0 to 3.0.</summary>
+    public double WideRatio { get; set; } = 3.0;
+
+    /// <summary>Quiet zone in modules each side; null for the symbology's own minimum.</summary>
+    public int? QuietZone { get; set; }
+
+    // ---- box ----
+
+    /// <summary>Outline thickness for a box; null fills it.</summary>
+    public Length? Stroke { get; set; }
+}
+
+/// <summary>A face named the unambiguous way: family plus explicit weight and stretch.</summary>
+/// <remarks>
+/// Not a single family string, because WPF reads trailing words of one as style
+/// names: "Franklin Gothic Demi Cond" -- the name Windows displays -- resolves to the
+/// wider non-condensed file. <see cref="ExpectFile"/> lets the loader assert the resolution.
+/// </remarks>
+public sealed class FaceConfig
+{
+    public required string Family { get; set; }
+
+    public string Weight { get; set; } = "Normal";
+
+    public string Stretch { get; set; } = "Normal";
+
+    /// <summary>
+    /// The font file this face must resolve to, e.g. <c>fradmcn.ttf</c>. Required on
+    /// regulated zones: a regulated face that silently resolves to another file has
+    /// different metrics, so a different legal floor.
+    /// </summary>
+    public string? ExpectFile { get; set; }
+
+    /// <summary>
+    /// Used when this face is not installed. Allowed on unregulated zones only.
+    /// </summary>
+    public FaceConfig? Fallback { get; set; }
+}

@@ -1,0 +1,192 @@
+# Gumption
+
+**Free label software for any label printer.** Pick a product on a touchscreen, enter a
+quantity, print — with the legal type size checked on exactly what prints. Designs,
+label sizes, printers, data and branding are all configuration; nothing about a
+particular business is in the program. Licensed **AGPL-3.0-or-later** (`LICENSE`).
+
+*Gumption* — label gum, and the good sense to refuse a label below the legal type size
+rather than shrink it.
+
+**Status, 2026-11-09:** the station app (**Gumption**) and the designer (**Gumption
+Designer**) run end to end. At the station: product pick → preview → quantity → print,
+a preflight of every product, a print log, a touch settings screen, and any printer —
+its own language (SBPL, ZPL, EPL, TSPL) or its Windows driver. At a desk: the designer
+makes label sizes and designs with a live preview rendered as a station prints. **The
+Windows-driver route has printed for real; no label printer has yet** — see *What is
+not proven*.
+
+Open `Gumption.slnx` in Visual Studio 2026, or:
+
+```
+dotnet build                                              # whole solution
+dotnet test --solution Gumption.slnx                      # Microsoft.Testing.Platform
+dotnet run --project src/Gumption.Station                 # the station app, starter configuration
+dotnet run --project src/Gumption.Station -- --config <path> --station <id>
+dotnet run --project src/Gumption.Designer                # the designer (finds config/ upward, or --config)
+dotnet run --project tools/Gumption.Preflight -- --render # every product: CSV report + PNGs in out/
+dotnet run --project tools/Gumption.Preflight -- --config <path> --template <id>
+dotnet run --project tools/Gumption.Preflight -- --printers   # this machine's printers and routes
+dotnet run --project tools/Gumption.Preflight -- --print-to "<queue>" --test-pattern
+dotnet run --project tools/Gumption.Preflight -- --export-rule out/fit-rule.json   # the fit rule as data
+dotnet publish src/Gumption.Station -p:PublishProfile=station-win-x86   # self-contained, out/publish/
+```
+
+## Starting out
+
+[`config/`](config) is the starter: one station, a 4 x 6 product label and a 2 x 1
+shelf tag, and four made-up products. It runs as it is, saving labels as pictures until
+a printer is picked. To make it yours:
+
+1. **Pick the printer** on the station's **Settings** screen — it is saved for that
+   computer, not in the configuration.
+2. **Point `products` at your product list** in `config/gumption.jsonc`, and map its
+   columns to the fields the designs use.
+3. **Make your designs and label sizes** in Gumption Designer.
+4. **Set `branding`** to put your business's name and logo on the station.
+5. **Run the preflight** and read what it says about every product before printing.
+
+A configuration can live anywhere; `--config` points both apps and the preflight at it.
+Keeping a business's configuration and data **outside** this repository is the
+intended arrangement.
+
+## Designs and label sizes
+
+Nothing about a label is in code. Two kinds of file, one per item, under a
+configuration's `designs/` folder:
+
+- **`stocks/<id>.json`** — a label stock: width, height, the pre-printed artwork used
+  for previews (never printed), notes. A new label size is a new stock.
+- **`templates/<id>.json`** — a design: which stock it is printed on, and its elements.
+  Elements are **text** (fixed size or auto-fit, wrap, align, rotate, conditional),
+  **regulated text** (fitted from the legal floor up, refused rather than shrunk),
+  **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
+  **images**, and **boxes and lines**. Fields come from the product, the station and
+  the date: `{name}`, `{price:0.00}`, `{weight}`, `{ingredients}`, `{packDate:yyjjj}`,
+  `{station.packedBy}`, and any column of the data.
+
+The **designer** writes these files; they can also be written by hand. Every length
+carries its unit (`"85diu"`, `"0.885in"`, `"8pt"`, `"2mm"`) and keeps it on save; a
+bare number is refused, because 8 pt and 8 DIU differ by a third. The configuration
+file (`gumption.jsonc`) holds what is not a design — stations, printers, data sources,
+and **calibration per station and per stock**, since different stocks sit differently
+in one printer. Resolution and print width are per printer. The one thing no file can
+do is set regulated text below the 1/16" floor.
+
+## Product data
+
+A station reads its products from a CSV item list. `columns` maps the fields a design
+uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
+filter (column → regular expression) leaves out rows the counter should never see.
+`fixedWeightGrams` is computed from `fixedWeight` in ounces, rounded down so the label
+never overstates the contents.
+
+Statements kept in their own table — ingredients, allergens, warnings, one row per
+product or per version of one — join in through `facts`:
+
+- **`table`** — the facts table; only rows whose `statusColumn` (default `status`) is
+  `currentStatus` (default `current`) are used.
+- **`keys`** — optional, columns `site,code,product`: which product each store's item
+  code is, for stores that share a table. `site` names this station's store;
+  **`fallbackSite`** lends another store's keys for codes this one does not list, and
+  flags every product matched that way.
+- Or the item list carries the product id itself (`productColumn`, default `product`,
+  matched by exact header).
+- **`include`** drops facts rows; **`expect`** keeps them and flags the product when a
+  column does not match — for a table that also holds rows meant for other uses.
+
+Facts columns are fields as `facts.<column>`. Every gap — no mapping, no current row,
+a fallback used, a statement that came from the item list instead — is a line in the
+preflight report, not a silent blank.
+
+## Any printer, set up on the station
+
+**Printers.** Whatever the make, what is sent is the label as rendered and checked —
+a bitmap — so the legal-size check is of exactly what prints. Two settings decide how:
+
+- **Language** — SATO **SBPL**, Zebra **ZPL** (and its many emulators), Zebra/Eltron
+  **EPL2**, TSC **TSPL**; or *detect*, read from the queue's driver name. Datamax/
+  Honeywell **DPL** and Godex **EZPL** are recognised but not yet encoded — their
+  printers print through their Windows driver until they are. Each encoder names the
+  vendor manual it was built from, and what is unconfirmed.
+- **How to print** — *automatic* (print where the printer is installed, write
+  pictures where it is not, so one configuration serves the station and a desk), the
+  printer's **raw queue**, a **network printer** on port 9100, the printer's own
+  **Windows driver** (any printer at all, label printer or not), or files for testing.
+
+**Settings screen.** The station app's **Settings** button opens this machine's
+settings, sized for a finger on a 1024x768 touchscreen: which station this PC is,
+the printer (picked from those installed, with the language and resolution
+detected), how to print, language, resolution, rotation, darkness and speed, a
+network printer's address on an on-screen keypad, **alignment per label stock** with
+arrow buttons, and where the product file is. The route it will take is shown
+live; **test pattern** and **test label** print with the settings as edited, before
+saving. A **PIN** is optional and set on the screen itself: set or change it, turn
+it off for this computer, or follow a shared `settingsPin` from the configuration. It
+is stored hashed. These settings are the machine's own — kept in
+`C:\ProgramData\Gumption\settings.json`, outside the program folder, so an update or a
+new design never loses them.
+
+**Touch.** Both apps assume a touchscreen: large targets, finger scrolling, an
+on-screen keyboard and keypads, segmented choices instead of small drop-downs, and
+in the designer finger-sized handles at any zoom and a label that fits itself to the
+window.
+
+**Test printing from the command line.** `Preflight --printers` lists this machine's
+printers and how each station would print; `Preflight --print-to "<queue>"
+--test-pattern` prints the measurable test pattern (a 1" square, a ruler, a barcode,
+legal-floor text) through the route a station would use, and `--dry-run` only saves
+the picture.
+
+## How the legal type size binds the build
+
+US food labels set their required statements at no less than **1/16 inch, measured on
+the lowercase "o"** (21 CFR 101.2(c)). Gumption reads that height from each font file,
+so the floor is per face; rounds it up to whole dots at the printer's resolution;
+fits a zone marked `regulated` from the floor **up**; and **refuses the label rather
+than shrink it** if the text does not fit. A refusal shows in the preflight report, per
+product and design, before anyone is at the counter.
+
+Configuration cannot set a regulated `minSize`, cannot give a regulated zone a
+fallback face, and must name the font file the face resolves to — because WPF reads
+trailing words of a family name as styles (`"Arial Bold"` is the bold file whatever
+weight is set), and a different file is a different floor. A zone's minimum can be
+*raised*, per zone or per product, for the net-quantity statement, whose minimum grows
+with the package (101.105).
+
+## What is built
+
+| Project | What |
+|---|---|
+| `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting |
+| `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log |
+| `src/Gumption.Station` | the station app, 1024x768 touch: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. Generic Host + MVVM Toolkit |
+| `src/Gumption.Designer` | the label designer: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design |
+| `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
+| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing |
+| `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
+| `config/` | the starter configuration |
+| `LICENSE` | AGPL-3.0, the official text |
+
+The tests use only fonts that ship with Windows. One — the word-order case of the
+font-naming trap — needs Franklin Gothic, which comes with Office, and skips without it.
+
+### What is not proven
+
+- **No label printer has received a job.** The encoders follow each vendor's manual;
+  what the manuals leave open (SBPL's STX/ETX framing, EPL and TSPL polarity) is a
+  setting, settled by the first test pattern on each make. The **Windows-driver
+  route has printed for real** — the test pattern and a label on an office laser
+  printer, 2026-11-09, confirmed by the Windows print log.
+- **No label station has run it.** The x86 self-contained publish runs without an
+  install or admin rights by design; that is untested on Windows 10 LTSC 1809, the
+  oldest Windows it is meant for.
+- **The designer has not been used by a designer.** It was driven end to end by UI
+  automation — new stock, new design, elements, save, reload — not by a person.
+
+## Contributing
+
+Conventions for working on the code are in [`CLAUDE.md`](CLAUDE.md). The short
+version: an unknown becomes a setting with a default, a validation and a line in the
+preflight; nothing site-specific goes in the program; and the 1/16" floor is never a
+setting.

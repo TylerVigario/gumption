@@ -1,0 +1,109 @@
+{
+  "id": "standard",
+  "name": "Standard 3 x 5",
+  "stock": "label-3x5",
+  "weightFormats": {
+    "FW": "NET WT {fixedWeight:0.##} OZ ({fixedWeightGrams} g)"
+  },
+  "zones": [
+    {
+      "id": "name",
+      "x": "12diu",
+      "y": "12diu",
+      "width": "264diu",
+      "height": "60diu",
+      "text": "{name}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "minSize": "10pt",
+      "maxSize": "32pt",
+      "align": "center",
+      "vAlign": "center"
+    },
+    {
+      "id": "weight",
+      "x": "12diu",
+      "y": "76diu",
+      "width": "264diu",
+      "height": "24diu",
+      "when": "{fixedWeight}",
+      "text": "{weight}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "maxSize": "14pt",
+      "align": "center",
+      "vAlign": "center",
+      "regulated": true
+    },
+    {
+      "id": "ingredients",
+      "x": "12diu",
+      "y": "108diu",
+      "width": "264diu",
+      "height": "120diu",
+      "text": "Ingredients: {ingredients}\n{allergens}\n{warnings}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "maxSize": "10pt",
+      "regulated": true
+    },
+    {
+      "id": "packer",
+      "x": "12diu",
+      "y": "236diu",
+      "width": "264diu",
+      "height": "72diu",
+      "text": "{station.packedBy}\n{station.facility}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "maxSize": "9pt",
+      "align": "center",
+      "regulated": true
+    },
+    {
+      "id": "price",
+      "x": "12diu",
+      "y": "316diu",
+      "width": "130diu",
+      "height": "40diu",
+      "text": "${price:0.00}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "minSize": "12pt",
+      "maxSize": "28pt",
+      "wrap": false,
+      "vAlign": "center"
+    },
+    {
+      "id": "datecode",
+      "x": "150diu",
+      "y": "316diu",
+      "width": "126diu",
+      "height": "20diu",
+      "text": "{packDate:yyjjj}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "size": "9pt",
+      "wrap": false,
+      "align": "right"
+    },
+    {
+      "id": "barcode",
+      "type": "barcode",
+      "x": "12diu",
+      "y": "364diu",
+      "width": "264diu",
+      "height": "70diu",
+      "text": "{itemNumber}",
+      "symbology": "code39",
+      "narrowBar": "0.01in"
+    },
+    {
+      "id": "digits",
+      "x": "12diu",
+      "y": "436diu",
+      "width": "264diu",
+      "height": "20diu",
+      "text": "{itemNumber}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "size": "9pt",
+      "wrap": false,
+      "align": "center"
+    }
+  ],
+  "notes": "Test fixture. Every regulated zone in Arial, which every Windows install has."
+}

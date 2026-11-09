@@ -1,0 +1,311 @@
+using Gumption.Configuration;
+using Gumption.Data;
+using Gumption.Printing;
+using Gumption.Rendering;
+using Xunit;
+using ZXing;
+using ZXing.Common;
+
+namespace Gumption.Tests;
+
+/// <summary>
+/// The software has to take designs and label sizes nobody has made yet. These pin that
+/// it does, without depending on any shipped design.
+/// </summary>
+public sealed class DesignTests
+{
+    private static Product SampleProduct(string code = "100001") => new(
+        code,
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["itemNumber"] = code,
+            ["name"] = "Sample Product",
+            ["price"] = "4.99",
+            ["ingredients"] = "Sugar, cocoa butter, milk.",
+        },
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+        []);
+
+    private static StationProfile Station(int dpi = 305) => new()
+    {
+        Id = "test",
+        Name = "Test",
+        Template = "t",
+        Printer = new PrinterProfile { Dpi = dpi },
+        Products = new ProductSourceSpec { Path = "unused.csv" },
+    };
+
+    private static ZoneSpec Zone(string id, ZoneType type, double x, double y, double w, double h) => new()
+    {
+        Id = id,
+        Type = type,
+        X = Length.FromInches(x),
+        Y = Length.FromInches(y),
+        Width = Length.FromInches(w),
+        Height = Length.FromInches(h),
+    };
+
+    private static (LabelConfig Config, TemplateSpec Template) Design(double width, double height, params ZoneSpec[] zones)
+    {
+        var stock = new StockSpec { Id = "s", Width = Length.FromInches(width), Height = Length.FromInches(height) };
+        var template = new TemplateSpec { Id = "t", Name = "t", StockId = "s", Zones = [.. zones] };
+        var config = new LabelConfig { Stocks = [stock], Templates = [template], Stations = [Station()], BaseDirectory = Repo.Root };
+        config.ResolveStocks();
+        return (config, template);
+    }
+
+    [Fact]
+    public void ADifferentLabelSizeRendersAtThatSizeAndSaysSoToThePrinter()
+    {
+        // A size nothing else in the tests uses: 2.75" x 2.19".
+        ZoneSpec name = Zone("name", ZoneType.Text, 0.1, 0.1, 2.55, 0.5);
+        name.Text = "{name}";
+        name.Face = new FaceConfig { Family = "Arial", ExpectFile = "arial.ttf" };
+        name.MinSize = Length.FromPoints(6);
+        name.MaxSize = Length.FromPoints(24);
+        var (config, template) = Design(2.75, 2.19, name);
+
+        LabelRender r = new LabelRenderer(config).Render(config.Stations[0], template, SampleProduct(), DateTime.Today);
+
+        Assert.True(r.Printable, string.Join("; ", r.Problems.Select(p => p.Detail)));
+        Assert.Equal(839, r.Bitmap!.Width);   // 2.75 x 305
+        Assert.Equal(668, r.Bitmap.Height);   // 2.19 x 305
+        Assert.Contains("<ESC>A1V00668H0839", SbplEncoder.Describe(LabelSinks.Job(r, 1, LabelEncoders.For(PrinterLanguage.Sbpl))), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADifferentResolutionScalesTheSameDesign()
+    {
+        var (config, template) = Design(2, 1, Zone("bar", ZoneType.Box, 0, 0, 1, 0.5));
+        config.Stations[0].Printer.Dpi = 203;
+        LabelRender r = new LabelRenderer(config).Render(config.Stations[0], template, SampleProduct(), DateTime.Today);
+        Assert.Equal(406, r.Bitmap!.Width);
+        Assert.Equal(203, r.Bitmap.Height);
+    }
+
+    [Fact]
+    public void BoxesFillOrOutline()
+    {
+        ZoneSpec filled = Zone("filled", ZoneType.Box, 0.1, 0.1, 0.5, 0.5);
+        ZoneSpec outlined = Zone("outlined", ZoneType.Box, 1.0, 0.1, 0.5, 0.5);
+        outlined.Stroke = Length.FromInches(0.02);
+        var (config, template) = Design(2, 1, filled, outlined);
+
+        MonoBitmap bmp = new LabelRenderer(config).Render(config.Stations[0], template, SampleProduct(), DateTime.Today).Bitmap!;
+
+        Assert.True(bmp[(int)(0.35 * 305), (int)(0.35 * 305)]);    // inside the filled box
+        Assert.False(bmp[(int)(1.25 * 305), (int)(0.35 * 305)]);   // inside the outline
+        Assert.True(bmp[(int)(1.0 * 305) + 2, (int)(0.35 * 305)]); // on the outline's left edge
+    }
+
+    [Fact]
+    public void ACalibrationForTheStockOverridesTheStationOffset()
+    {
+        var (config, template) = Design(2, 1, Zone("bar", ZoneType.Box, 0.5, 0.25, 0.25, 0.25));
+        PrinterProfile printer = config.Stations[0].Printer;
+        printer.OffsetX = Length.FromInches(0.5);
+        printer.Calibration["s"] = new Calibration { OffsetX = Length.FromInches(0.1) };
+
+        MonoBitmap bmp = new LabelRenderer(config).Render(config.Stations[0], template, SampleProduct(), DateTime.Today).Bitmap!;
+
+        int left = Enumerable.Range(0, bmp.Width).First(x => bmp[x, (int)(0.375 * 305)]);
+        Assert.InRange(left, (int)(0.6 * 305) - 1, (int)(0.6 * 305) + 1);
+    }
+
+    [Theory]
+    [InlineData(BarcodeSymbology.Code39, "100001", BarcodeFormat.CODE_39)]
+    [InlineData(BarcodeSymbology.Code128, "ITEM-100001", BarcodeFormat.CODE_128)]
+    [InlineData(BarcodeSymbology.Ean13, "400638133393", BarcodeFormat.EAN_13)]
+    [InlineData(BarcodeSymbology.UpcA, "03600029145", BarcodeFormat.UPC_A)]
+    [InlineData(BarcodeSymbology.QrCode, "https://example.com/p/100001", BarcodeFormat.QR_CODE)]
+    [InlineData(BarcodeSymbology.DataMatrix, "100001", BarcodeFormat.DATA_MATRIX)]
+    public void EverySymbologyReadsBackFromTheDrawnLabel(BarcodeSymbology symbology, string data, BarcodeFormat format)
+    {
+        bool twoD = symbology is BarcodeSymbology.QrCode or BarcodeSymbology.DataMatrix;
+        ZoneSpec code = Zone("code", ZoneType.Barcode, 0.1, 0.1, 2.8, twoD ? 1.8 : 0.8);
+        code.Symbology = symbology;
+        code.Text = data;
+        code.NarrowBar = Length.FromInches(twoD ? 0.03 : 0.01);
+        var (config, template) = Design(3, 2, code);
+
+        LabelRender r = new LabelRenderer(config).Render(config.Stations[0], template, SampleProduct(), DateTime.Today);
+        Assert.True(r.Printable, string.Join("; ", r.Problems.Select(p => p.Detail)));
+
+        Result? result = Decode(r.Bitmap!, format);
+        Assert.NotNull(result);
+        string expected = symbology == BarcodeSymbology.UpcA ? data + "2" : data; // UPC-A check digit computed
+        Assert.Equal(format, result!.BarcodeFormat);
+        Assert.StartsWith(symbology == BarcodeSymbology.Ean13 ? data : expected, result.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABarcodeThatCannotBeEncodedIsRefusedNotDropped()
+    {
+        ZoneSpec code = Zone("code", ZoneType.Barcode, 0.1, 0.1, 2, 0.5);
+        code.Symbology = BarcodeSymbology.UpcA;
+        code.Text = "ABC";
+        code.NarrowBar = Length.FromInches(0.01);
+        var (config, template) = Design(3, 1, code);
+
+        LabelRender r = new LabelRenderer(config).Render(config.Stations[0], template, SampleProduct(), DateTime.Today);
+        Assert.False(r.Printable);
+        Assert.Equal(ZoneStatus.Refused, r.Zones.Single().Status);
+    }
+
+    [Fact]
+    public void AMissingStockIsAnErrorAndATooWideOneAWarning()
+    {
+        var (config, template) = Design(5, 2);
+        template.StockId = "nope";
+        config.ResolveStocks();
+        Assert.Contains(ConfigLoader.Validate(config), i => i.Severity == IssueSeverity.Error && i.Where == "templates[t].stock");
+
+        template.StockId = "s";
+        config.ResolveStocks();
+        // 5" at 305 dpi is 1525 dots; the default printable width is 1248.
+        Assert.Contains(ConfigLoader.Validate(config), i => i.Severity == IssueSeverity.Warning && i.Message.Contains("1525 dots", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void LengthsKeepTheUnitTheyWereWrittenIn()
+    {
+        Assert.Equal("85diu", Length.Parse("85diu").ToString());
+        Assert.Equal("5.312in", Length.Parse("5.312in").ToString());
+        Assert.Equal(Length.Parse("1in"), Length.Parse("96diu"));
+    }
+
+    [Fact]
+    public void EveryDesignSurvivesASaveUnchangedAndRendersTheSame()
+    {
+        foreach (string path in new[] { Repo.StarterConfigPath, Fixture.ConfigPath })
+        {
+            LoadResult loaded = ConfigLoader.Load(path);
+            Assert.True(loaded.Ok, string.Join(Environment.NewLine, loaded.Issues));
+            AssertRoundTrips(loaded.Config!);
+        }
+    }
+
+    private static void AssertRoundTrips(LabelConfig config)
+    {
+        StationProfile station = config.Stations[0];
+        Product product = ProductLoader.Load(config, station).Products[0];
+        var renderer = new LabelRenderer(config);
+
+        foreach (TemplateSpec original in config.Templates)
+        {
+            string saved = DesignStore.Serialize(original);
+            TemplateSpec copy = DesignStore.Clone(original);
+            copy.Stock = original.Stock;
+
+            Assert.Equal(saved, DesignStore.Serialize(copy));
+
+            LabelRender a = renderer.Render(station, original, product, new DateTime(2026, 11, 9));
+            LabelRender b = renderer.Render(station, copy, product, new DateTime(2026, 11, 9));
+            Assert.Equal(a.Printable, b.Printable);
+            if (a.Bitmap is not null)
+            {
+                Assert.Equal(a.Bitmap.Data, b.Bitmap!.Data);
+            }
+        }
+    }
+
+    [Fact]
+    public void SavingARenamedDesignMovesItsFile()
+    {
+        using Fixture.TempFolder dir = Fixture.Temp();
+        var (config, template) = Design(3, 2, Zone("bar", ZoneType.Box, 0, 0, 1, 1));
+        config.BaseDirectory = dir.Path;
+        config.DesignFolder = "designs";
+
+        string first = DesignStore.Save(config, template);
+        template.Id = "renamed";
+        string second = DesignStore.Save(config, template);
+
+        Assert.False(File.Exists(first));
+        Assert.True(File.Exists(second));
+        Assert.EndsWith(Path.Combine("templates", "renamed.json"), second, StringComparison.Ordinal);
+
+        DesignStore.Save(config, config.Stocks[0]);
+        File.WriteAllText(dir.File("main.jsonc"), """{ "designFolder": "designs", "stations": [] }""");
+        LoadResult reloaded = ConfigLoader.Load(dir.File("main.jsonc"));
+        Assert.Equal("renamed", reloaded.Config!.Templates.Single().Id);
+        Assert.Equal("s", reloaded.Config.Templates.Single().Stock.Id);
+    }
+
+    private static Result? Decode(MonoBitmap bmp, BarcodeFormat format)
+    {
+        byte[] gray = new byte[bmp.Width * bmp.Height];
+        for (int y = 0; y < bmp.Height; y++)
+        {
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                gray[(y * bmp.Width) + x] = bmp[x, y] ? (byte)0 : (byte)255;
+            }
+        }
+
+        var source = new RGBLuminanceSource(gray, bmp.Width, bmp.Height, RGBLuminanceSource.BitmapFormat.Gray8);
+        var hints = new Dictionary<DecodeHintType, object>
+        {
+            [DecodeHintType.POSSIBLE_FORMATS] = new List<BarcodeFormat> { format },
+            [DecodeHintType.TRY_HARDER] = true,
+        };
+        return new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(source)), hints);
+    }
+}
+
+public sealed class LocalSettingsTests
+{
+    private static LabelConfig Config(string? sharedPin) => new() { SettingsPin = sharedPin };
+
+    [Fact]
+    public void NoPinAnywhereOpensStraightAway()
+    {
+        Assert.False(new LocalSettings().PinRequired(Config(null)));
+    }
+
+    [Fact]
+    public void TheSharedPinIsAskedForUnlessThisMachineSaysOtherwise()
+    {
+        var local = new LocalSettings();
+        Assert.True(local.PinRequired(Config("1234")));
+        Assert.True(local.PinMatches(Config("1234"), "1234"));
+        Assert.False(local.PinMatches(Config("1234"), "4321"));
+
+        local.SettingsPin = LocalSettings.NoPin;
+        Assert.False(local.PinRequired(Config("1234")));
+    }
+
+    [Fact]
+    public void AMachinesOwnPinIsStoredHashedAndWins()
+    {
+        var local = new LocalSettings { SettingsPin = LocalSettings.HashPin("2468") };
+        Assert.DoesNotContain("2468", local.SettingsPin, StringComparison.Ordinal);
+        Assert.True(local.PinRequired(Config(null)));
+        Assert.True(local.PinMatches(Config("1234"), "2468"));
+        Assert.False(local.PinMatches(Config("1234"), "1234"));
+    }
+
+    [Fact]
+    public void SettingsSurviveASaveAndApplyToACopyOfTheStation()
+    {
+        LabelConfig config = Fixture.Load();
+        using Fixture.TempFolder dir = Fixture.Temp();
+        string path = dir.File("settings.json");
+        new LocalSettings
+        {
+            Station = "south",
+            Printer = new PrinterProfile { Output = PrinterOutput.Driver, Queue = "Office printer", Dpi = 600 },
+            SettingsPin = LocalSettings.HashPin("2468"),
+        }.Save(path);
+
+        LocalSettings loaded = LocalSettings.Load(path, out string? error);
+        Assert.Null(error);
+        StationProfile station = loaded.Apply(config, null)!;
+        Assert.Equal("south", station.Id);
+        Assert.Equal(PrinterOutput.Driver, station.Printer.Output);
+        Assert.Equal(600, station.Printer.Dpi);
+        Assert.NotSame(config.FindStation("south"), station);           // the shared station is untouched
+        Assert.Equal(305, config.FindStation("south")!.Printer.Dpi);
+        Assert.True(loaded.PinMatches(config, "2468"));
+    }
+}

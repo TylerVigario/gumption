@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Everything between the configuration file and the printer: the config model, the
+    product sources, field formatting, the WPF renderer and the print sinks.
+
+    The compliance rule itself stays in Gumption.Typography, which this references
+    rather than absorbs, so the regulated floor has exactly one implementation.
+  -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Gumption</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ZXing.Net" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gumption.Typography\Gumption.Typography.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WPF's implicit usings leave out System.IO, because of System.Windows.Shapes.Path.
+         Nothing here uses Shapes, so it is safe to add back. -->
+    <Using Include="System.IO" />
+    <InternalsVisibleTo Include="Gumption.Core.Tests" />
+  </ItemGroup>
+
+</Project>

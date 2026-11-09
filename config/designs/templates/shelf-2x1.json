@@ -1,0 +1,44 @@
+{
+  "id": "shelf-2x1",
+  "name": "Shelf tag 2 x 1",
+  "stock": "label-2x1",
+  "zones": [
+    {
+      "id": "name",
+      "x": "6diu",
+      "y": "4diu",
+      "width": "180diu",
+      "height": "28diu",
+      "text": "{name}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "minSize": "6pt",
+      "maxSize": "14pt",
+      "align": "center",
+      "vAlign": "center"
+    },
+    {
+      "id": "barcode",
+      "type": "barcode",
+      "x": "6diu",
+      "y": "34diu",
+      "width": "180diu",
+      "height": "36diu",
+      "text": "{itemNumber}",
+      "symbology": "code128",
+      "narrowBar": "0.01in"
+    },
+    {
+      "id": "code-and-price",
+      "x": "6diu",
+      "y": "72diu",
+      "width": "180diu",
+      "height": "20diu",
+      "text": "{itemNumber}    ${price:0.00}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "size": "9pt",
+      "wrap": false,
+      "align": "center"
+    }
+  ],
+  "notes": "A small shelf tag: name, barcode, item number and price."
+}
