@@ -1,0 +1,412 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Gumption.Station.Services;
+using Gumption.Configuration;
+using Gumption.Data;
+using Gumption.Printing;
+using Gumption.Rendering;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+
+namespace Gumption.Station.ViewModels;
+
+/// <summary>A product in the picker, with its preflight result against its own template.</summary>
+public sealed partial class ProductRow(Product product) : ObservableObject
+{
+    public Product Product { get; } = product;
+
+    public string Code => Product.Code;
+
+    public string Name => Product.Name;
+
+    public string PriceText =>
+        decimal.TryParse(Product.Price, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal p)
+            ? p.ToString("$0.00", CultureInfo.InvariantCulture)
+            : string.Empty;
+
+    [ObservableProperty]
+    public partial PreflightStatus? Status { get; set; }
+
+    [ObservableProperty]
+    public partial string? StatusDetail { get; set; }
+
+    public bool Matches(string search) =>
+        search.Length == 0 ||
+        Code.StartsWith(search, StringComparison.OrdinalIgnoreCase) ||
+        Name.Contains(search, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// The station screen: pick a product, check the preview, enter a quantity, print.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject
+{
+    public const int MaxQuantity = 999;
+
+    private readonly LabelSession _session;
+    private readonly ILogger<MainViewModel> _logger;
+    private readonly Dictionary<string, ImageSource?> _backgrounds = new(StringComparer.OrdinalIgnoreCase);
+    private List<ProductRow> _all = [];
+    private int _previewVersion;
+
+    public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
+    {
+        _session = session;
+        _logger = logger;
+    }
+
+    public ObservableCollection<ProductRow> VisibleProducts { get; } = [];
+
+    public ObservableCollection<TemplateSpec> Templates { get; } = [];
+
+    /// <summary>Why the selected label cannot print, zone by zone.</summary>
+    public ObservableCollection<string> Problems { get; } = [];
+
+    public ObservableCollection<string> LoadErrors { get; } = [];
+
+    [ObservableProperty]
+    public partial string StationTitle { get; set; } = "Gumption";
+
+    [ObservableProperty]
+    public partial string SinkDescription { get; set; } = string.Empty;
+
+    /// <summary>The site's logo, from its branding; null shows none.</summary>
+    [ObservableProperty]
+    public partial ImageSource? Logo { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsTestSink { get; set; }
+
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial ProductRow? SelectedProduct { get; set; }
+
+    [ObservableProperty]
+    public partial TemplateSpec? SelectedTemplate { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    public partial string Quantity { get; set; } = "1";
+
+    [ObservableProperty]
+    public partial ImageSource? Preview { get; set; }
+
+    [ObservableProperty]
+    public partial ImageSource? PreviewBackground { get; set; }
+
+    /// <summary>The selected design's stock, in DIU, so the preview keeps any label's proportions.</summary>
+    [ObservableProperty]
+    public partial double PreviewWidth { get; set; } = 288;
+
+    [ObservableProperty]
+    public partial double PreviewHeight { get; set; } = 510;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    public partial bool LabelPrintable { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    public partial bool IsBusy { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasLoadErrors { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowKeyboard { get; set; }
+
+    [ObservableProperty]
+    public partial string StatusMessage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string PreflightSummary { get; set; } = string.Empty;
+
+    public void Initialize() => Reload();
+
+    [RelayCommand]
+    private void Reload()
+    {
+        _session.Load();
+        ShowSession();
+    }
+
+    /// <summary>Show whatever the session holds now -- after a reload, or after settings were saved.</summary>
+    public void ShowSession()
+    {
+        LoadErrors.Clear();
+        foreach (ConfigIssue issue in _session.Issues.Where(i => i.Severity == IssueSeverity.Error))
+        {
+            LoadErrors.Add($"{issue.Where}: {issue.Message}");
+        }
+
+        HasLoadErrors = !_session.Ready;
+        _all = [.. _session.Products.Select(p => new ProductRow(p))];
+        Templates.Clear();
+
+        if (!_session.Ready)
+        {
+            StationTitle = "Gumption: configuration needs attention";
+            SinkDescription = _session.ConfigPath;
+            VisibleProducts.Clear();
+            return;
+        }
+
+        foreach (TemplateSpec t in _session.Config!.Templates)
+        {
+            Templates.Add(t);
+        }
+
+        ApplyBranding(_session.Config!);
+        StationTitle = $"{_session.Config!.Branding?.Name ?? "Gumption"}: {_session.Station!.Name}";
+        SinkDescription = _session.Sink!.Description;
+        IsTestSink = !_session.Sink.IsLive;
+        int warnings = _session.Issues.Count(i => i.Severity == IssueSeverity.Warning) + _session.DataProblems.Count;
+        StatusMessage = _session.RouteWarnings.Count > 0
+            ? $"Printer: {_session.RouteWarnings[0]}"
+            : $"{_all.Count} products loaded" + (warnings > 0 ? $", {warnings} warning(s) in the preflight tool" : string.Empty);
+
+        ApplyFilter();
+        _ = RunPreflightAsync();
+    }
+
+    private async Task RunPreflightAsync()
+    {
+        LabelConfig config = _session.Config!;
+        StationProfile station = _session.Station!;
+        List<ProductRow> rows = _all;
+        PreflightSummary = "Checking every product...";
+
+        IReadOnlyList<PreflightRow> results = await Task.Run(() => Preflight.Run(config, station, rows.Select(r => r.Product)));
+
+        if (!ReferenceEquals(rows, _all))
+        {
+            return; // reloaded meanwhile
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            rows[i].Status = results[i].Status;
+            rows[i].StatusDetail = string.Join("\n", results[i].Findings);
+        }
+
+        int ok = results.Count(r => r.Status == PreflightStatus.Ok);
+        int review = results.Count(r => r.Status == PreflightStatus.Review);
+        int blocked = results.Count(r => r.Status == PreflightStatus.Blocked);
+        PreflightSummary = $"Preflight: {ok} ok, {review} to review, {blocked} cannot print";
+    }
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        string search = SearchText.Trim();
+        ProductRow? keep = SelectedProduct;
+        VisibleProducts.Clear();
+        foreach (ProductRow row in _all.Where(r => r.Matches(search)))
+        {
+            VisibleProducts.Add(row);
+        }
+
+        SelectedProduct = keep is not null && VisibleProducts.Contains(keep) ? keep : null;
+    }
+
+    partial void OnSelectedProductChanged(ProductRow? value)
+    {
+        Quantity = "1";
+        if (value is not null && _session.Ready)
+        {
+            TemplateSpec template = TemplateSelection.For(_session.Config!, _session.Station!, value.Product);
+            if (!ReferenceEquals(SelectedTemplate, template))
+            {
+                SelectedTemplate = template; // refreshes the preview
+                return;
+            }
+        }
+
+        _ = RefreshPreviewAsync();
+    }
+
+    partial void OnSelectedTemplateChanged(TemplateSpec? value) => _ = RefreshPreviewAsync();
+
+    private async Task RefreshPreviewAsync()
+    {
+        int version = ++_previewVersion;
+        Problems.Clear();
+        LabelPrintable = false;
+
+        if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
+        {
+            Preview = null;
+            PreviewBackground = null;
+            return;
+        }
+
+        PreviewBackground = Background(template);
+        PreviewWidth = template.Stock.Width.ToDiu().Value;
+        PreviewHeight = template.Stock.Height.ToDiu().Value;
+        StationProfile station = _session.Station!;
+        LabelRenderer renderer = _session.Renderer!;
+
+        LabelRender render = await Task.Run(() => renderer.Render(station, template, row.Product, DateTime.Today));
+        if (version != _previewVersion)
+        {
+            return;
+        }
+
+        Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
+        foreach (ZoneOutcome problem in render.Problems)
+        {
+            Problems.Add($"{problem.ZoneId}: {problem.Detail}");
+        }
+
+        LabelPrintable = render.Printable;
+    }
+
+    /// <summary>A site's name, logo and accent colour: configuration, never part of the program.</summary>
+    private void ApplyBranding(LabelConfig config)
+    {
+        Logo = config.Branding?.Logo is { } logo && File.Exists(config.ResolvePath(logo))
+            ? Freeze(new BitmapImage(new Uri(config.ResolvePath(logo))))
+            : null;
+
+        if (config.Branding?.Accent is { } accent &&
+            ColorConverter.ConvertFromString(accent) is Color colour &&
+            System.Windows.Application.Current is { } app)
+        {
+            app.Resources["Accent"] = new SolidColorBrush(colour);
+            app.Resources["AccentSoft"] = new SolidColorBrush(Color.FromRgb(
+                (byte)(colour.R + ((255 - colour.R) * 0.85)),
+                (byte)(colour.G + ((255 - colour.G) * 0.85)),
+                (byte)(colour.B + ((255 - colour.B) * 0.85))));
+        }
+    }
+
+    private static ImageSource Freeze(BitmapImage image)
+    {
+        image.Freeze();
+        return image;
+    }
+
+    private ImageSource? Background(TemplateSpec template)
+    {
+        if (template.EffectivePreviewBackground is not { } art)
+        {
+            return null;
+        }
+
+        string path = _session.Config!.ResolvePath(art);
+        if (!_backgrounds.TryGetValue(path, out ImageSource? image))
+        {
+            image = null;
+            if (File.Exists(path))
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.DecodePixelWidth = 600; // preview only; the full artwork is 2169 px wide
+                bmp.UriSource = new Uri(path);
+                bmp.EndInit();
+                bmp.Freeze();
+                image = bmp;
+            }
+
+            _backgrounds[path] = image;
+        }
+
+        return image;
+    }
+
+    // ---- quantity keypad ----
+
+    [RelayCommand]
+    private void Digit(string digit)
+    {
+        string next = Quantity == "0" ? digit : Quantity + digit;
+        if (int.TryParse(next, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= MaxQuantity)
+        {
+            Quantity = n.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    [RelayCommand]
+    private void Backspace() => Quantity = Quantity.Length > 1 ? Quantity[..^1] : "0";
+
+    [RelayCommand]
+    private void ClearQuantity() => Quantity = "0";
+
+    [RelayCommand]
+    private void Increment() => Quantity = Math.Min(MaxQuantity, ParsedQuantity + 1).ToString(CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    private void Decrement() => Quantity = Math.Max(1, ParsedQuantity - 1).ToString(CultureInfo.InvariantCulture);
+
+    private int ParsedQuantity =>
+        int.TryParse(Quantity, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
+
+    // ---- on-screen keyboard for search ----
+
+    [RelayCommand]
+    private void ToggleKeyboard() => ShowKeyboard = !ShowKeyboard;
+
+    [RelayCommand]
+    private void Key(string key) => SearchText += key;
+
+    [RelayCommand]
+    private void KeyBackspace() => SearchText = SearchText.Length > 0 ? SearchText[..^1] : string.Empty;
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    // ---- print ----
+
+    private bool CanPrint() => !IsBusy && LabelPrintable && ParsedQuantity is >= 1 and <= MaxQuantity;
+
+    [RelayCommand(CanExecute = nameof(CanPrint))]
+    private async Task PrintAsync()
+    {
+        if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
+        {
+            return;
+        }
+
+        int quantity = ParsedQuantity;
+        StationProfile station = _session.Station!;
+        LabelRenderer renderer = _session.Renderer!;
+        ILabelSink sink = _session.Sink!;
+        IsBusy = true;
+        StatusMessage = $"Printing {quantity} x {row.Name}...";
+
+        try
+        {
+            (LabelRender render, PrintOutcome outcome) = await Task.Run(() =>
+            {
+                LabelRender r = renderer.Render(station, template, row.Product, DateTime.Today);
+                if (!r.Printable)
+                {
+                    // The preview said printable; data or configuration changed since. Never print it.
+                    return (r, new PrintOutcome(false, "this label no longer fits at a legal size; nothing was printed"));
+                }
+
+                return (r, sink.Print(r, quantity));
+            });
+
+            _session.Log?.Append(station, render, quantity, outcome);
+            StatusMessage = outcome.Ok ? $"{row.Name}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
+            _logger.LogInformation("Print {Code} x{Quantity}: {Ok} {Message}", row.Code, quantity, outcome.Ok, outcome.Message);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"NOT PRINTED: {ex.Message}";
+            _logger.LogError(ex, "Print failed for {Code}", row.Code);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

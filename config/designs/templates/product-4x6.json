@@ -1,0 +1,125 @@
+{
+  "id": "product-4x6",
+  "name": "Product label 4 x 6",
+  "stock": "label-4x6",
+  "weightFormats": {
+    "FW": "NET WT {fixedWeight:0.##} OZ ({fixedWeightGrams} g)"
+  },
+  "zones": [
+    {
+      "id": "name",
+      "x": "16diu",
+      "y": "16diu",
+      "width": "352diu",
+      "height": "80diu",
+      "text": "{name}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "minSize": "10pt",
+      "maxSize": "40pt",
+      "align": "center",
+      "vAlign": "center"
+    },
+    {
+      "id": "weight",
+      "x": "16diu",
+      "y": "100diu",
+      "width": "352diu",
+      "height": "28diu",
+      "when": "{fixedWeight}",
+      "text": "{weight}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "maxSize": "14pt",
+      "align": "center",
+      "vAlign": "center",
+      "regulated": true,
+      "minLetterHeightField": "netQuantityMinHeight"
+    },
+    {
+      "id": "rule-top",
+      "type": "box",
+      "x": "16diu",
+      "y": "134diu",
+      "width": "352diu",
+      "height": "2diu"
+    },
+    {
+      "id": "ingredients",
+      "x": "16diu",
+      "y": "144diu",
+      "width": "352diu",
+      "height": "220diu",
+      "text": "Ingredients: {ingredients}\n{allergens}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "maxSize": "11pt",
+      "regulated": true
+    },
+    {
+      "id": "packer",
+      "x": "16diu",
+      "y": "372diu",
+      "width": "352diu",
+      "height": "40diu",
+      "text": "{station.packedBy}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "maxSize": "10pt",
+      "regulated": true
+    },
+    {
+      "id": "rule-bottom",
+      "type": "box",
+      "x": "16diu",
+      "y": "418diu",
+      "width": "352diu",
+      "height": "2diu"
+    },
+    {
+      "id": "price",
+      "x": "16diu",
+      "y": "428diu",
+      "width": "160diu",
+      "height": "64diu",
+      "text": "${price:0.00}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "minSize": "12pt",
+      "maxSize": "36pt",
+      "wrap": false,
+      "vAlign": "center"
+    },
+    {
+      "id": "date",
+      "x": "16diu",
+      "y": "500diu",
+      "width": "160diu",
+      "height": "20diu",
+      "text": "Packed {packDate:MM/dd/yyyy}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "minSize": "7pt",
+      "maxSize": "9pt",
+      "wrap": false
+    },
+    {
+      "id": "barcode",
+      "type": "barcode",
+      "x": "192diu",
+      "y": "428diu",
+      "width": "176diu",
+      "height": "70diu",
+      "text": "{itemNumber}",
+      "symbology": "code128",
+      "narrowBar": "0.01in"
+    },
+    {
+      "id": "barcode-digits",
+      "x": "192diu",
+      "y": "500diu",
+      "width": "176diu",
+      "height": "20diu",
+      "text": "{itemNumber}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "size": "9pt",
+      "wrap": false,
+      "align": "center"
+    }
+  ],
+  "notes": "A starting point: name, net weight, ingredients and allergens at the legal minimum size or larger, the packer line, price, pack date and a Code 128 barcode. Change anything in Gumption Designer."
+}

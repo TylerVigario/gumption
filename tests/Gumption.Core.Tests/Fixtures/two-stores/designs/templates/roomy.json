@@ -1,0 +1,44 @@
+{
+  "id": "roomy",
+  "name": "Roomy 3 x 5",
+  "stock": "label-3x5",
+  "zones": [
+    {
+      "id": "name",
+      "x": "12diu",
+      "y": "12diu",
+      "width": "264diu",
+      "height": "48diu",
+      "text": "{name}",
+      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "minSize": "10pt",
+      "maxSize": "28pt",
+      "align": "center",
+      "vAlign": "center"
+    },
+    {
+      "id": "ingredients",
+      "x": "12diu",
+      "y": "64diu",
+      "width": "264diu",
+      "height": "300diu",
+      "text": "Ingredients: {ingredients}\n{allergens}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "maxSize": "12pt",
+      "regulated": true
+    },
+    {
+      "id": "packer",
+      "x": "12diu",
+      "y": "372diu",
+      "width": "264diu",
+      "height": "72diu",
+      "text": "{station.packedBy}\n{station.facility}",
+      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "maxSize": "9pt",
+      "align": "center",
+      "regulated": true
+    }
+  ],
+  "notes": "Test fixture. A bigger ingredient box than the standard design's."
+}

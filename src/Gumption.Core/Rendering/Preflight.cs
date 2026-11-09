@@ -1,0 +1,131 @@
+using System.Globalization;
+using System.Text;
+using Gumption.Configuration;
+using Gumption.Data;
+
+namespace Gumption.Rendering;
+
+public enum PreflightStatus
+{
+    /// <summary>Prints, and nothing in its data is flagged.</summary>
+    Ok,
+
+    /// <summary>Prints, but something in its data needs a look -- a missing statement, an inherited mapping.</summary>
+    Review,
+
+    /// <summary>Will not print with this template.</summary>
+    Blocked,
+}
+
+public sealed record PreflightRow(
+    Product Product,
+    TemplateSpec Template,
+    PreflightStatus Status,
+    IReadOnlyList<string> Findings);
+
+/// <summary>
+/// Every product against its template, before anyone is at the counter.
+/// </summary>
+/// <remarks>
+/// A label that will refuse should be found at import, not first at the counter -- and
+/// a new design or label size is judged by running every product against it. This is
+/// that report. It uses the same renderer as printing, in fit-only mode, so the two
+/// cannot disagree.
+/// </remarks>
+public static class Preflight
+{
+    /// <summary>Fields whose absence is worth flagging even when the label still fits.</summary>
+    public static readonly IReadOnlyList<string> ExpectedFields = ["name", "price", "ingredients", "allergens"];
+
+    public static IReadOnlyList<PreflightRow> Run(
+        LabelConfig config,
+        StationProfile station,
+        IEnumerable<Product> products,
+        TemplateSpec? onlyTemplate = null,
+        DateTime? packDate = null)
+    {
+        var renderer = new LabelRenderer(config);
+        DateTime date = packDate ?? DateTime.Today;
+        var rows = new List<PreflightRow>();
+
+        foreach (Product product in products)
+        {
+            TemplateSpec template = onlyTemplate ?? TemplateSelection.For(config, station, product);
+            LabelRender render = renderer.Render(station, template, product, date, rasterize: false);
+
+            var findings = new List<string>();
+            foreach (ZoneOutcome problem in render.Problems)
+            {
+                findings.Add($"{problem.ZoneId}: {problem.Detail}");
+            }
+
+            foreach (string field in ExpectedFields)
+            {
+                if (product.Get(field).Length == 0)
+                {
+                    findings.Add($"no {field}");
+                }
+            }
+
+            // Only where a facts table is configured is the item list the second-best source;
+            // for a site without one, the item list is where statements belong.
+            foreach (string field in station.Products.Facts is null ? [] : new[] { "ingredients", "allergens" })
+            {
+                if (product.Sources.TryGetValue(field, out string? source) && !source.StartsWith("facts.", StringComparison.OrdinalIgnoreCase))
+                {
+                    findings.Add($"{field} came from the item list ({source}), not the facts table");
+                }
+            }
+
+            if (onlyTemplate is null && product.TemplateCode.Length > 0 && !station.TemplateCodes.ContainsKey(product.TemplateCode))
+            {
+                findings.Add($"template code {product.TemplateCode} has no template configured at this station; using {template.Id}");
+            }
+
+            findings.AddRange(product.Notes);
+
+            PreflightStatus status = !render.Printable
+                ? PreflightStatus.Blocked
+                : findings.Count > 0 ? PreflightStatus.Review : PreflightStatus.Ok;
+
+            rows.Add(new PreflightRow(product, template, status, findings));
+        }
+
+        return rows;
+    }
+
+    public static string ToCsv(IEnumerable<PreflightRow> rows)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("code,name,template,status,findings");
+        foreach (PreflightRow r in rows)
+        {
+            sb.AppendLine(string.Join(',',
+                Csv(r.Product.Code),
+                Csv(r.Product.Name),
+                Csv(r.Template.Id),
+                r.Status.ToString(),
+                Csv(string.Join(" | ", r.Findings))));
+        }
+
+        return sb.ToString();
+    }
+
+    public static string Summary(IReadOnlyList<PreflightRow> rows, StationProfile station)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(CultureInfo.InvariantCulture, $"Preflight: {station.Name} ({station.Id}), {rows.Count} products");
+        foreach (var group in rows.GroupBy(r => r.Template.Id))
+        {
+            int ok = group.Count(r => r.Status == PreflightStatus.Ok);
+            int review = group.Count(r => r.Status == PreflightStatus.Review);
+            int blocked = group.Count(r => r.Status == PreflightStatus.Blocked);
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  {group.Key}: {ok} ok, {review} to review, {blocked} blocked");
+        }
+
+        return sb.ToString();
+    }
+
+    private static string Csv(string s) =>
+        s.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+}

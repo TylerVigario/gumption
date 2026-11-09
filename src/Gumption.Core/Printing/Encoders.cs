@@ -1,0 +1,365 @@
+using System.Globalization;
+using System.Text;
+using Gumption.Configuration;
+using Gumption.Rendering;
+
+namespace Gumption.Printing;
+
+/// <summary>
+/// Turns a rendered label into one printer language's job. Every encoder sends the
+/// same thing -- the label as a 1-bit graphic -- so what prints is exactly what was
+/// rendered and checked, whatever the printer.
+/// </summary>
+public interface ILabelEncoder
+{
+    PrinterLanguage Language { get; }
+
+    /// <summary>Extension for job files, e.g. <c>.zpl</c>.</summary>
+    string FileExtension { get; }
+
+    /// <summary>The darkness values the language accepts, or null if this encoder never sends one.</summary>
+    (int Min, int Max)? DarknessRange { get; }
+
+    /// <summary>The speed values the language accepts, or null if this encoder never sends one.</summary>
+    (int Min, int Max)? SpeedRange { get; }
+
+    /// <summary>Where the vendor reference for this encoder is, and what is unverified.</summary>
+    string Provenance { get; }
+
+    byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots);
+
+    /// <summary>The job with control bytes made visible and graphic data elided, for logs and tests.</summary>
+    string Describe(byte[] job);
+}
+
+public static class LabelEncoders
+{
+    private static readonly Dictionary<PrinterLanguage, ILabelEncoder> All = new()
+    {
+        [PrinterLanguage.Sbpl] = new SbplLabelEncoder(),
+        [PrinterLanguage.Zpl] = new ZplEncoder(),
+        [PrinterLanguage.Epl] = new EplEncoder(),
+        [PrinterLanguage.Tspl] = new TsplEncoder(),
+    };
+
+    public static IReadOnlyCollection<PrinterLanguage> Supported => All.Keys;
+
+    public static bool TryGet(PrinterLanguage language, out ILabelEncoder? encoder) => All.TryGetValue(language, out encoder);
+
+    public static ILabelEncoder For(PrinterLanguage language) =>
+        All.TryGetValue(language, out ILabelEncoder? e)
+            ? e
+            : throw new NotSupportedException(
+                $"{language} is not implemented yet. Print through the printer's Windows driver instead (output \"driver\").");
+
+    internal static string Hex(byte[] data) => Convert.ToHexString(data);
+}
+
+/// <summary>SATO SBPL. The encoder itself is <see cref="SbplEncoder"/>.</summary>
+internal sealed class SbplLabelEncoder : ILabelEncoder
+{
+    public PrinterLanguage Language => PrinterLanguage.Sbpl;
+
+    public string FileExtension => ".sbpl";
+
+    public (int Min, int Max)? DarknessRange => (1, 5);
+
+    public (int Min, int Max)? SpeedRange => (2, 14);
+
+    public string Provenance => "SATO CL4NX Plus / CL6NX Plus Programming Reference (2020). Not yet run on a printer.";
+
+    public byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots) =>
+        SbplEncoder.Encode(image, quantity, printer, stockWidthDots, stockHeightDots);
+
+    public string Describe(byte[] job) => SbplEncoder.Describe(job);
+}
+
+/// <summary>
+/// Zebra ZPL II -- Zebra's own printers and the many that emulate ZPL.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Source: Zebra, <i>ZPL II ... Programming Guide</i>. <c>^GFA,b,c,d,data</c> (pp.215-216):
+/// ASCII hex, d bytes per row, the most significant bit the leftmost dot, a 1 bit black
+/// (p.176). <c>^PW</c>/<c>^LL</c> (pp.329, 294) set width and length for the job, and are
+/// not saved without <c>^JUS</c>.
+/// </para>
+/// <para>
+/// <b>One <c>^GF</c> holds at most 99,999 bytes</b> (p.215: out-of-range values are set
+/// to the nearest limit -- the graphic would be cut short). A 3" x 5.3" label at 305 dpi
+/// is 186,300 bytes, so the label is sent as horizontal strips, each its own graphic
+/// field at its own <c>^FO</c>.
+/// </para>
+/// <para>
+/// Darkness is <c>^MD</c> (relative to the printer's setting, -30 to 30, back to 0 at
+/// power-up, p.301); speed <c>^PR</c> (1-14, p.326). Both only when configured.
+/// </para>
+/// </remarks>
+internal sealed class ZplEncoder : ILabelEncoder
+{
+    /// <summary>The largest byte count one <c>^GF</c> takes.</summary>
+    public const int MaxFieldBytes = 99_999;
+
+    public PrinterLanguage Language => PrinterLanguage.Zpl;
+
+    public string FileExtension => ".zpl";
+
+    public (int Min, int Max)? DarknessRange => (-30, 30);
+
+    public (int Min, int Max)? SpeedRange => (1, 14);
+
+    public string Provenance => "Zebra ZPL II Programming Guide (^GF pp.215-216, ^PW p.329, ^LL p.294, ^MD p.301, ^PR p.326). Byte layout tested; not yet run on a printer.";
+
+    public byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(quantity, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, 99_999_999);
+
+        int bytesPerRow = image.Stride;
+        byte[] data = printer.InvertGraphic ? Invert(image.Data) : image.Data;
+        int rowsPerStrip = Math.Max(1, MaxFieldBytes / bytesPerRow);
+
+        var sb = new StringBuilder((data.Length * 2) + 512);
+        sb.Append("^XA\n");
+        if (printer.SendMediaSize)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"^PW{stockWidthDots}\n");
+            sb.Append(CultureInfo.InvariantCulture, $"^LL{stockHeightDots}\n");
+        }
+
+        sb.Append("^LH0,0\n");
+        if (printer.Darkness is { } darkness)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"^MD{darkness}\n");
+        }
+
+        if (printer.Speed is { } speed)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"^PR{speed}\n");
+        }
+
+        for (int top = 0; top < image.Height; top += rowsPerStrip)
+        {
+            int rows = Math.Min(rowsPerStrip, image.Height - top);
+            int bytes = rows * bytesPerRow;
+            sb.Append(CultureInfo.InvariantCulture, $"^FO0,{top}^GFA,{bytes},{bytes},{bytesPerRow},");
+            sb.Append(Convert.ToHexString(data, top * bytesPerRow, bytes));
+            sb.Append("^FS\n");
+        }
+
+        sb.Append(CultureInfo.InvariantCulture, $"^PQ{quantity}\n");
+        sb.Append("^XZ\n");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    public string Describe(byte[] job)
+    {
+        var sb = new StringBuilder();
+        string text = Encoding.ASCII.GetString(job);
+        int at = 0;
+        while (true)
+        {
+            int gf = text.IndexOf("^GFA,", at, StringComparison.Ordinal);
+            if (gf < 0)
+            {
+                sb.Append(text, at, text.Length - at);
+                return sb.ToString();
+            }
+
+            int dataStart = Nth(text, ',', gf, 4) + 1;
+            int dataEnd = text.IndexOf("^FS", dataStart, StringComparison.Ordinal);
+            sb.Append(text, at, dataStart - at).Append(CultureInfo.InvariantCulture, $"[{dataEnd - dataStart} hex]");
+            at = dataEnd;
+        }
+    }
+
+    private static int Nth(string s, char c, int from, int n)
+    {
+        int i = from;
+        for (int k = 0; k < n; k++)
+        {
+            i = s.IndexOf(c, i + 1);
+        }
+
+        return i;
+    }
+
+    internal static byte[] Invert(byte[] data)
+    {
+        byte[] inverted = new byte[data.Length];
+        for (int i = 0; i < data.Length; i++)
+        {
+            inverted[i] = (byte)~data[i];
+        }
+
+        return inverted;
+    }
+}
+
+/// <summary>
+/// Zebra/Eltron EPL2 -- older desktop Zebras (LP/TLP 2844 and kin).
+/// </summary>
+/// <remarks>
+/// <para>
+/// Source: Zebra, <i>EPL Programming Guide</i> 14245L-003. <c>GWx,y,bytes,rows,DATA</c>
+/// (p.110): raw binary, the printer reads bytes x rows of it. Each command ends in LF,
+/// and a LF goes before <c>N</c> (pp.23, 122). Sizing (<c>q</c>, <c>Q</c>) or clearing
+/// (<c>N</c>) the buffer removes graphics, so the order is q, N, GW, P.
+/// </para>
+/// <para>
+/// <b>Polarity is not stated in the guide.</b> An indexed Zebra knowledge-base page
+/// (no longer online) gives 0 = black, MSB leftmost; that is the default here, and
+/// <see cref="PrinterProfile.InvertGraphic"/> flips it if a test pattern prints as a
+/// negative. <c>q</c>, <c>D</c> and <c>S</c> are "stored" commands (written to flash when
+/// they change), so darkness and speed go only when configured, and the label length
+/// (<c>Q</c>, which also needs the gap) is left to the printer's own calibration.
+/// </para>
+/// </remarks>
+internal sealed class EplEncoder : ILabelEncoder
+{
+    public PrinterLanguage Language => PrinterLanguage.Epl;
+
+    public string FileExtension => ".epl";
+
+    public (int Min, int Max)? DarknessRange => (0, 15);
+
+    public (int Min, int Max)? SpeedRange => (1, 6);
+
+    public string Provenance => "Zebra EPL Programming Guide 14245L-003 (GW p.110, N p.122, q p.137, P p.135, D p.88, S p.144). Polarity from a Zebra KB page, unconfirmed. Not yet run on a printer.";
+
+    public byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(quantity, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, 65_535);
+
+        // 0 = black, unless the printer turns out to print a negative.
+        byte[] data = printer.InvertGraphic ? image.Data : ZplEncoder.Invert(image.Data);
+
+        var job = new MemoryStream(data.Length + 128);
+        void Line(string s) => job.Write(Encoding.ASCII.GetBytes(s + "\n"));
+
+        job.WriteByte((byte)'\n');
+        if (printer.SendMediaSize)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"q{stockWidthDots}"));
+        }
+
+        if (printer.Darkness is { } d)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"D{d}"));
+        }
+
+        if (printer.Speed is { } s)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"S{s}"));
+        }
+
+        Line("N");
+        job.Write(Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"GW0,0,{image.Stride},{image.Height},")));
+        job.Write(data);
+        job.WriteByte((byte)'\n');
+        Line(string.Create(CultureInfo.InvariantCulture, $"P{quantity}"));
+        return job.ToArray();
+    }
+
+    public string Describe(byte[] job) => Binary.Describe(job, "GW", 4);
+}
+
+/// <summary>
+/// TSC TSPL/TSPL2 -- TSC printers, and others that speak it.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Source: TSC, <i>TSPL/TSPL2 Programming Manual</i>. <c>BITMAP X,Y,width,height,mode,data</c>
+/// (pp.67-69): width in bytes, height in dots, mode 0 overwrite, raw binary. Commands end
+/// in CR LF; <c>CLS</c> goes after <c>SIZE</c>; <c>PRINT</c> takes the quantity.
+/// </para>
+/// <para>
+/// <b>Polarity is shown, not stated:</b> the manual's figure prints the 0 cells as the
+/// black arrow, so 0 = black is the default, flipped by
+/// <see cref="PrinterProfile.InvertGraphic"/>. <c>SIZE</c> is sent in millimetres, which
+/// every firmware accepts (the dot form needs V6.27 EZ or later). <c>GAP</c> is left to
+/// the printer's own calibration; <c>DIRECTION</c> is never sent because the printer
+/// stores it -- rotation is applied to the image instead.
+/// </para>
+/// </remarks>
+internal sealed class TsplEncoder : ILabelEncoder
+{
+    public PrinterLanguage Language => PrinterLanguage.Tspl;
+
+    public string FileExtension => ".tspl";
+
+    public (int Min, int Max)? DarknessRange => (0, 15);
+
+    public (int Min, int Max)? SpeedRange => (1, 12);
+
+    public string Provenance => "TSC TSPL/TSPL2 Programming Manual (BITMAP pp.67-69, SIZE p.1, CLS p.26, PRINT p.31, DENSITY p.16, SPEED p.13). Polarity read from the manual's figure. Not yet run on a printer.";
+
+    public byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(quantity, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, 999_999_999);
+
+        byte[] data = printer.InvertGraphic ? image.Data : ZplEncoder.Invert(image.Data);
+        var job = new MemoryStream(data.Length + 160);
+        void Line(string s) => job.Write(Encoding.ASCII.GetBytes(s + "\r\n"));
+
+        if (printer.SendMediaSize)
+        {
+            double wmm = stockWidthDots * 25.4 / printer.Dpi;
+            double hmm = stockHeightDots * 25.4 / printer.Dpi;
+            Line(string.Create(CultureInfo.InvariantCulture, $"SIZE {wmm:0.0} mm,{hmm:0.0} mm"));
+        }
+
+        if (printer.Darkness is { } d)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"DENSITY {d}"));
+        }
+
+        if (printer.Speed is { } s)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"SPEED {s}"));
+        }
+
+        Line("CLS");
+        job.Write(Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"BITMAP 0,0,{image.Stride},{image.Height},0,")));
+        job.Write(data);
+        job.Write("\r\n"u8);
+        Line(string.Create(CultureInfo.InvariantCulture, $"PRINT {quantity}"));
+        return job.ToArray();
+    }
+
+    public string Describe(byte[] job) => Binary.Describe(job, "BITMAP ", 5);
+}
+
+/// <summary>Describing jobs whose graphic is raw binary: everything else is text.</summary>
+internal static class Binary
+{
+    /// <summary>
+    /// Show the job as text with the graphic's bytes elided. The graphic starts after
+    /// <paramref name="command"/> and <paramref name="commas"/> commas; its length is
+    /// the product of the two numbers before the last of them that are byte width and rows.
+    /// </summary>
+    public static string Describe(byte[] job, string command, int commas)
+    {
+        string text = Encoding.Latin1.GetString(job);
+        int at = text.IndexOf(command, StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return text;
+        }
+
+        int dataStart = at;
+        for (int k = 0; k < commas; k++)
+        {
+            dataStart = text.IndexOf(',', dataStart + 1);
+        }
+
+        dataStart++;
+        string[] fields = text[(at + command.Length)..(dataStart - 1)].Split(',');
+        int width = int.Parse(fields[2], CultureInfo.InvariantCulture);
+        int rows = int.Parse(fields[3], CultureInfo.InvariantCulture);
+        int length = width * rows;
+        return text[..dataStart] + $"[{length} bytes]" + text[(dataStart + length)..];
+    }
+}

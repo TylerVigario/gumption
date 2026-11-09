@@ -1,0 +1,541 @@
+using System.Globalization;
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Gumption.Configuration;
+using Gumption.Data;
+using Gumption.Fields;
+using Gumption.Typography;
+
+namespace Gumption.Rendering;
+
+public enum ZoneStatus
+{
+    /// <summary>Drawn as configured.</summary>
+    Drawn,
+
+    /// <summary>Not drawn because its condition or its text was empty. Not a problem.</summary>
+    Hidden,
+
+    /// <summary>Would not fit at a legal or configured size. The label must not print.</summary>
+    Refused,
+
+    /// <summary>Something it needs is absent: an image file, a font. The label must not print.</summary>
+    Missing,
+}
+
+/// <summary>What happened to one zone.</summary>
+public sealed record ZoneOutcome(
+    string ZoneId,
+    ZoneType Type,
+    ZoneStatus Status,
+    string? Detail = null,
+    string? Text = null,
+    Points? Size = null,
+    Points? Floor = null,
+    bool Regulated = false);
+
+/// <summary>A rendered label, or the reasons it cannot be printed.</summary>
+public sealed class LabelRender
+{
+    internal LabelRender(
+        StationProfile station,
+        TemplateSpec template,
+        Product product,
+        MonoBitmap? bitmap,
+        IReadOnlyList<ZoneOutcome> zones,
+        IReadOnlyList<string> warnings)
+    {
+        Station = station;
+        Template = template;
+        Product = product;
+        Bitmap = bitmap;
+        Zones = zones;
+        Warnings = warnings;
+    }
+
+    public StationProfile Station { get; }
+
+    public TemplateSpec Template { get; }
+
+    public Product Product { get; }
+
+    public int Dpi => Station.Printer.Dpi;
+
+    /// <summary>The label in reading orientation, before any rotation for the printer. Null when only fitting was asked for.</summary>
+    public MonoBitmap? Bitmap { get; }
+
+    public IReadOnlyList<ZoneOutcome> Zones { get; }
+
+    /// <summary>Things worth knowing that do not stop the print, e.g. a fallback face.</summary>
+    public IReadOnlyList<string> Warnings { get; }
+
+    public bool Printable => Zones.All(z => z.Status is ZoneStatus.Drawn or ZoneStatus.Hidden);
+
+    public IEnumerable<ZoneOutcome> Problems => Zones.Where(z => z.Status is ZoneStatus.Refused or ZoneStatus.Missing);
+}
+
+/// <summary>Picks a product's template: its own code if a template claims it, else the station's default.</summary>
+public static class TemplateSelection
+{
+    public static TemplateSpec For(LabelConfig config, StationProfile station, Product product)
+    {
+        string code = product.TemplateCode;
+        if (code.Length > 0 &&
+            station.TemplateCodes.TryGetValue(code, out string? id) &&
+            config.FindTemplate(id) is { } match)
+        {
+            return match;
+        }
+
+        return config.FindTemplate(station.Template)
+            ?? throw new InvalidOperationException($"station {station.Id} names template \"{station.Template}\", which does not exist");
+    }
+}
+
+/// <summary>
+/// Draws a label: configuration plus product, to printer dots.
+/// </summary>
+/// <remarks>
+/// <para>
+/// WPF renders at the printer's resolution directly -- a <see cref="RenderTargetBitmap"/>
+/// at the station's dpi, so the 96-to-305 scale factor is applied by WPF once and is
+/// not a number anyone has to get right by hand. Text and edges are aliased so the
+/// result is already black and white; the threshold only settles the image pixels.
+/// </para>
+/// <para>
+/// <b>Regulated zones are fitted by <see cref="TextFitter"/></b> from the legal floor up,
+/// with the floor rounded up to whole dots at the station's resolution. If the text
+/// does not fit, the zone is <see cref="ZoneStatus.Refused"/> and the label is not
+/// printable. Nothing here shrinks below the floor.
+/// </para>
+/// </remarks>
+public sealed class LabelRenderer
+{
+    private static readonly CultureInfo TextCulture = CultureInfo.InvariantCulture;
+
+    private readonly LabelConfig _config;
+    private readonly Dictionary<FaceConfig, ResolvedFace?> _faces = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<string, BitmapSource?> _images = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _gate = new();
+
+    public LabelRenderer(LabelConfig config) => _config = config;
+
+    /// <summary>
+    /// Render <paramref name="product"/>. With <paramref name="rasterize"/> false only
+    /// the fitting runs -- every refusal is still found, no bitmap is made. That is
+    /// what the preflight report uses.
+    /// </summary>
+    public LabelRender Render(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize = true)
+    {
+        lock (_gate)
+        {
+            return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize));
+        }
+    }
+
+    private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize)
+    {
+        int dpi = station.Printer.Dpi;
+        var context = new FieldContext(product, station, template, packDate);
+        var outcomes = new List<ZoneOutcome>(template.Zones.Count);
+        var warnings = new List<string>();
+        var barcodes = new List<(ZoneSpec Zone, string Data)>();
+
+        (Length calX, Length calY) = station.Printer.OffsetFor(template.Stock.Id);
+        double offsetX = calX.ToDiu().Value;
+        double offsetY = calY.ToDiu().Value;
+
+        var visual = new DrawingVisual();
+        TextOptions.SetTextFormattingMode(visual, TextFormattingMode.Ideal);
+        TextOptions.SetTextRenderingMode(visual, TextRenderingMode.Aliased);
+        RenderOptions.SetEdgeMode(visual, EdgeMode.Aliased);
+        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
+
+        double stockW = template.Stock.Width.ToDiu().Value;
+        double stockH = template.Stock.Height.ToDiu().Value;
+
+        using (DrawingContext dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, stockW, stockH));
+
+            foreach (ZoneSpec zone in template.Zones)
+            {
+                if (!FieldFormatter.IsTruthy(zone.When, context))
+                {
+                    outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "condition is false"));
+                    continue;
+                }
+
+                var box = new Rect(
+                    zone.X.ToDiu().Value + offsetX,
+                    zone.Y.ToDiu().Value + offsetY,
+                    zone.Width.ToDiu().Value,
+                    zone.Height.ToDiu().Value);
+
+                switch (zone.Type)
+                {
+                    case ZoneType.Text:
+                        outcomes.Add(DrawText(dc, zone, box, context, dpi, warnings));
+                        break;
+                    case ZoneType.Image:
+                        outcomes.Add(DrawImage(dc, zone, box));
+                        break;
+                    case ZoneType.Box:
+                        outcomes.Add(DrawBox(dc, zone, box));
+                        break;
+                    case ZoneType.Barcode:
+                        string data = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
+                        if (data.Length == 0)
+                        {
+                            outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "no data"));
+                        }
+                        else
+                        {
+                            barcodes.Add((zone, data));
+                            outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, Text: data)); // checked below
+                        }
+
+                        break;
+                }
+            }
+        }
+
+        MonoBitmap? bitmap = null;
+        int pixelW = template.Stock.Width.ToDots(dpi);
+        int pixelH = template.Stock.Height.ToDots(dpi);
+
+        if (rasterize)
+        {
+            var target = new RenderTargetBitmap(pixelW, pixelH, dpi, dpi, PixelFormats.Pbgra32);
+            target.Render(visual);
+            byte[] pixels = new byte[pixelW * pixelH * 4];
+            target.CopyPixels(pixels, pixelW * 4, 0);
+            bitmap = MonoBitmap.FromPbgra32(pixels, pixelW, pixelH);
+        }
+
+        foreach ((ZoneSpec zone, string data) in barcodes)
+        {
+            int index = outcomes.FindIndex(o => o.ZoneId == zone.Id);
+            int zoneX = (zone.X + calX).ToDots(dpi);
+            int zoneY = (zone.Y + calY).ToDots(dpi);
+            outcomes[index] = Barcodes.Draw(bitmap, zone, data, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
+        }
+
+        return new LabelRender(station, template, product, bitmap, outcomes, warnings);
+    }
+
+    private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings)
+    {
+        string text = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
+        if (text.Length == 0)
+        {
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "text is empty", Regulated: zone.Regulated);
+        }
+
+        ResolvedFace? face = Face(zone.Face!);
+        if (face is null || (zone.Regulated && (!face.Installed || face.UsedFallback)))
+        {
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing,
+                face?.Note ?? "the face could not be built", text, Regulated: zone.Regulated);
+        }
+
+        if (face.Note is not null)
+        {
+            warnings.Add($"{zone.Id}: {face.Note}");
+        }
+
+        TextAlignment alignment = zone.Align switch
+        {
+            HorizontalAlign.Center => TextAlignment.Center,
+            HorizontalAlign.Right => TextAlignment.Right,
+            _ => TextAlignment.Left,
+        };
+
+        if (zone.Regulated)
+        {
+            return DrawRegulated(dc, zone, box, text, face, alignment, context, dpi);
+        }
+
+        if (zone.Rotate == 0)
+        {
+            return DrawUnregulated(dc, zone, box, text, face, alignment);
+        }
+
+        // Fit to the box as the reader sees it -- width and height swapped -- then turn it
+        // about the zone's centre.
+        var upright = new Rect(-box.Height / 2, -box.Width / 2, box.Height, box.Width);
+        dc.PushTransform(new TranslateTransform(box.X + (box.Width / 2), box.Y + (box.Height / 2)));
+        dc.PushTransform(new RotateTransform(zone.Rotate));
+        try
+        {
+            return DrawUnregulated(dc, zone, upright, text, face, alignment);
+        }
+        finally
+        {
+            dc.Pop();
+            dc.Pop();
+        }
+    }
+
+    private static ZoneOutcome DrawRegulated(
+        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, TextAlignment alignment, FieldContext context, int dpi)
+    {
+        Points requested = ComplianceRule.MinimumLetterHeight;
+        if (zone.MinLetterHeight is { } configured)
+        {
+            requested = configured.ToPoints();
+        }
+
+        if (zone.MinLetterHeightField is { } field && context.Product.Get(field) is { Length: > 0 } perProduct)
+        {
+            if (!Length.TryParse(perProduct, out Length fromProduct, out string? error))
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
+                    $"product field \"{field}\" should hold a letter height: {error}", text, Regulated: true);
+            }
+
+            requested = fromProduct.ToPoints();
+        }
+
+        Points letterHeight = ComplianceRule.LetterHeightAtResolution(requested, dpi);
+        LetterCase letterCase = ComplianceRule.LetterCaseOf(text);
+
+        var fitter = new TextFitter { MaximumSize = zone.MaxSize?.ToPoints() ?? new Points(72) };
+        FitResult result = fitter.Fit(text, face.Metrics!, letterCase, new Diu(box.Width), new Diu(box.Height), letterHeight);
+
+        switch (result)
+        {
+            case FitResult.Fitted fitted:
+                FormattedText ft = Format(text, face.Spec.Typeface, fitted.Size, box.Width, alignment);
+                dc.DrawText(ft, new Point(box.X, VerticalOrigin(zone.VAlign, box, ft.Height)));
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, text, fitted.Size, fitted.Floor, Regulated: true);
+
+            case FitResult.Refused refused:
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
+                    $"{refused.Reason} Needs {refused.RequiredHeight.ToInches():0.000}\" of {refused.AvailableHeight.ToInches():0.000}\" " +
+                    $"({refused.Overflow:0.00}x).",
+                    text, null, refused.Floor, Regulated: true);
+
+            case FitResult.FaceRejected rejected:
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, rejected.Reason, text, Regulated: true);
+
+            default:
+                throw new InvalidOperationException($"unexpected fit result {result}");
+        }
+    }
+
+    private static ZoneOutcome DrawUnregulated(
+        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, TextAlignment alignment)
+    {
+        Typeface typeface = face.Spec.Typeface;
+        double? maxWidth = zone.Wrap ? box.Width : null;
+
+        bool Fits(Points size)
+        {
+            FormattedText probe = Format(text, typeface, size, maxWidth, TextAlignment.Left);
+            return probe.Height <= box.Height + 0.01 && (zone.Wrap || probe.Width <= box.Width + 0.01);
+        }
+
+        Points chosen;
+        if (zone.Size is { } fixedSize)
+        {
+            chosen = fixedSize.ToPoints();
+            if (!Fits(chosen))
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
+                    $"does not fit at its fixed size of {chosen}", text, chosen);
+            }
+        }
+        else
+        {
+            Points min = zone.MinSize!.Value.ToPoints();
+            Points max = zone.MaxSize?.ToPoints() ?? new Points(72);
+            if (!Fits(min))
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
+                    $"does not fit even at its minimum of {min}", text, min);
+            }
+
+            double lo = min.Value;
+            double hi = max.Value;
+            if (Fits(max))
+            {
+                lo = hi;
+            }
+
+            while (hi - lo > 0.1)
+            {
+                double mid = (lo + hi) / 2;
+                if (Fits(new Points(mid)))
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+
+            chosen = new Points(Math.Floor(lo * 10) / 10);
+            if (chosen.Value < min.Value)
+            {
+                chosen = min;
+            }
+        }
+
+        FormattedText ft = Format(text, typeface, chosen, maxWidth ?? box.Width, alignment);
+        if (!zone.Wrap)
+        {
+            // A single line: keep it on one line by giving it room, and place it by hand.
+            ft = Format(text, typeface, chosen, null, TextAlignment.Left);
+            double x = zone.Align switch
+            {
+                HorizontalAlign.Center => box.X + ((box.Width - ft.Width) / 2),
+                HorizontalAlign.Right => box.Right - ft.Width,
+                _ => box.X,
+            };
+            dc.DrawText(ft, new Point(x, VerticalOrigin(zone.VAlign, box, ft.Height)));
+        }
+        else
+        {
+            dc.DrawText(ft, new Point(box.X, VerticalOrigin(zone.VAlign, box, ft.Height)));
+        }
+
+        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, text, chosen);
+    }
+
+    private ZoneOutcome DrawImage(DrawingContext dc, ZoneSpec zone, Rect box)
+    {
+        BitmapSource? image = Image(zone.Image!);
+        if (image is null)
+        {
+            return zone.ImageRequired
+                ? new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing, $"image \"{_config.ResolvePath(zone.Image!)}\" is missing")
+                : new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "optional image is not on this machine");
+        }
+
+        Rect target = box;
+        if (zone.Stretch == ImageStretch.Uniform)
+        {
+            double scale = Math.Min(box.Width / image.PixelWidth, box.Height / image.PixelHeight);
+            double w = image.PixelWidth * scale;
+            double h = image.PixelHeight * scale;
+            target = new Rect(box.X + ((box.Width - w) / 2), box.Y + ((box.Height - h) / 2), w, h);
+        }
+
+        dc.DrawImage(image, target);
+        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn);
+    }
+
+    private static ZoneOutcome DrawBox(DrawingContext dc, ZoneSpec zone, Rect box)
+    {
+        if (zone.Stroke is { } stroke)
+        {
+            double t = stroke.ToDiu().Value;
+            var inset = new Rect(box.X + (t / 2), box.Y + (t / 2), Math.Max(0, box.Width - t), Math.Max(0, box.Height - t));
+            dc.DrawRectangle(null, new Pen(Brushes.Black, t), inset);
+        }
+        else
+        {
+            dc.DrawRectangle(Brushes.Black, null, box);
+        }
+
+        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn);
+    }
+
+    private static FormattedText Format(string text, Typeface typeface, Points size, double? maxWidth, TextAlignment alignment)
+    {
+        // pixelsPerDip 1.0 and Ideal formatting, exactly as TextFitter measures, so a
+        // size that was measured to fit is the size that is drawn.
+        var ft = new FormattedText(text, TextCulture, FlowDirection.LeftToRight, typeface, size.ToDiu().Value, Brushes.Black, 1.0)
+        {
+            TextAlignment = alignment,
+            Trimming = TextTrimming.None,
+        };
+
+        if (maxWidth is { } w)
+        {
+            ft.MaxTextWidth = w;
+        }
+
+        return ft;
+    }
+
+    private static double VerticalOrigin(VerticalAlign align, Rect box, double height) => align switch
+    {
+        VerticalAlign.Center => box.Y + ((box.Height - height) / 2),
+        VerticalAlign.Bottom => box.Bottom - height,
+        _ => box.Y,
+    };
+
+    private ResolvedFace? Face(FaceConfig config)
+    {
+        if (!_faces.TryGetValue(config, out ResolvedFace? face))
+        {
+            face = FaceResolver.Resolve(config, out _);
+            _faces[config] = face;
+        }
+
+        return face;
+    }
+
+    private BitmapSource? Image(string path)
+    {
+        string full = _config.ResolvePath(path);
+        if (!_images.TryGetValue(full, out BitmapSource? image))
+        {
+            image = null;
+            if (File.Exists(full))
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.UriSource = new Uri(full);
+                bmp.EndInit();
+                bmp.Freeze();
+                image = bmp;
+            }
+
+            _images[full] = image;
+        }
+
+        return image;
+    }
+}
+
+/// <summary>Runs WPF work on a single-threaded apartment, whatever thread asks.</summary>
+internal static class Sta
+{
+    public static T Run<T>(Func<T> work)
+    {
+        if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
+        {
+            return work();
+        }
+
+        T result = default!;
+        ExceptionDispatchInfo? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                result = work();
+            }
+            catch (Exception ex)
+            {
+                failure = ExceptionDispatchInfo.Capture(ex);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Gumption render",
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        failure?.Throw();
+        return result;
+    }
+}

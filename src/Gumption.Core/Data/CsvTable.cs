@@ -1,0 +1,165 @@
+using System.Text;
+
+namespace Gumption.Data;
+
+/// <summary>A parsed CSV file: a header row and records, RFC 4180.</summary>
+/// <remarks>
+/// Handles what real exports contain: a UTF-8 byte-order mark, CRLF line
+/// ends, quoted fields with embedded commas, doubled quotes and line breaks -- supplier
+/// ingredient statements carry all of those.
+/// </remarks>
+public sealed class CsvTable
+{
+    private readonly Dictionary<string, int> _index;
+
+    private CsvTable(string source, string[] header, List<string[]> rows, List<string> problems)
+    {
+        Source = source;
+        Header = header;
+        Rows = rows;
+        Problems = problems;
+        _index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < header.Length; i++)
+        {
+            _index.TryAdd(header[i], i);
+        }
+    }
+
+    public string Source { get; }
+
+    public IReadOnlyList<string> Header { get; }
+
+    public IReadOnlyList<string[]> Rows { get; }
+
+    /// <summary>Rows with the wrong number of fields, duplicate headers and the like.</summary>
+    public IReadOnlyList<string> Problems { get; }
+
+    public bool HasColumn(string name) => _index.ContainsKey(name);
+
+    public string Get(string[] row, string column) =>
+        _index.TryGetValue(column, out int i) && i < row.Length ? row[i] : string.Empty;
+
+    public static CsvTable Load(string path)
+    {
+        // detectEncodingFromByteOrderMarks strips a BOM, which Excel and many exports write, so it
+        // does not end up glued to the first header name.
+        using var reader = new StreamReader(path, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return Parse(reader.ReadToEnd(), path);
+    }
+
+    public static CsvTable Parse(string text, string source = "csv")
+    {
+        if (text.Length > 0 && text[0] == '﻿')
+        {
+            text = text[1..];
+        }
+
+        var problems = new List<string>();
+        List<string[]> records = ParseRecords(text, source, problems);
+
+        if (records.Count == 0)
+        {
+            problems.Add($"{source}: the file is empty");
+            return new CsvTable(source, [], [], problems);
+        }
+
+        string[] header = records[0].Select(h => h.Trim()).ToArray();
+        foreach (var dup in header.GroupBy(h => h, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            problems.Add($"{source}: column \"{dup.Key}\" appears more than once; the first is used");
+        }
+
+        var rows = new List<string[]>(records.Count - 1);
+        for (int r = 1; r < records.Count; r++)
+        {
+            string[] row = records[r];
+            if (row.Length == 1 && row[0].Length == 0)
+            {
+                continue; // blank line
+            }
+
+            if (row.Length != header.Length)
+            {
+                problems.Add($"{source}: record {r + 1} has {row.Length} fields, the header has {header.Length}");
+            }
+
+            rows.Add(row);
+        }
+
+        return new CsvTable(source, header, rows, problems);
+    }
+
+    private static List<string[]> ParseRecords(string text, string source, List<string> problems)
+    {
+        var records = new List<string[]>();
+        var fields = new List<string>();
+        var field = new StringBuilder();
+        bool inQuotes = false;
+        bool fieldWasQuoted = false;
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+
+            if (inQuotes)
+            {
+                if (c == '"')
+                {
+                    if (i + 1 < text.Length && text[i + 1] == '"')
+                    {
+                        field.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = false;
+                    }
+                }
+                else
+                {
+                    field.Append(c);
+                }
+
+                continue;
+            }
+
+            switch (c)
+            {
+                case '"' when field.Length == 0 && !fieldWasQuoted:
+                    inQuotes = true;
+                    fieldWasQuoted = true;
+                    break;
+                case ',':
+                    fields.Add(field.ToString());
+                    field.Clear();
+                    fieldWasQuoted = false;
+                    break;
+                case '\r':
+                    break; // CRLF: the LF ends the record
+                case '\n':
+                    fields.Add(field.ToString());
+                    field.Clear();
+                    fieldWasQuoted = false;
+                    records.Add([.. fields]);
+                    fields.Clear();
+                    break;
+                default:
+                    field.Append(c);
+                    break;
+            }
+        }
+
+        if (inQuotes)
+        {
+            problems.Add($"{source}: the file ends inside a quoted field");
+        }
+
+        if (field.Length > 0 || fields.Count > 0)
+        {
+            fields.Add(field.ToString());
+            records.Add([.. fields]);
+        }
+
+        return records;
+    }
+}

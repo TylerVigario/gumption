@@ -1,0 +1,242 @@
+using System.Text.Json;
+using Gumption.Configuration;
+using Gumption.Data;
+using Xunit;
+
+namespace Gumption.Tests;
+
+internal static class Repo
+{
+    public static string Root { get; } = Find();
+
+    /// <summary>The starter configuration: what anyone downloading Gumption gets first.</summary>
+    public static string StarterConfigPath => Path.Combine(Root, "config", "gumption.jsonc");
+
+    private static string Find()
+    {
+        string? dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "Gumption.slnx")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        return dir ?? throw new InvalidOperationException("repository root not found");
+    }
+}
+
+/// <summary>
+/// Two made-up stores that share a product-facts table, under <c>Fixtures/two-stores</c>.
+/// Nothing in it is anybody's real data; it exists so every behaviour of the facts join,
+/// the per-station settings and the designs can be tested without a site's files.
+/// </summary>
+internal static class Fixture
+{
+    public static string Folder => Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores");
+
+    public static string ConfigPath => Path.Combine(Folder, "gumption.jsonc");
+
+    public static LabelConfig Load()
+    {
+        LoadResult result = ConfigLoader.Load(ConfigPath);
+        Assert.True(result.Ok, string.Join(Environment.NewLine, result.Issues));
+        return result.Config!;
+    }
+
+    public static IReadOnlyList<Product> Products(string station)
+    {
+        LabelConfig config = Load();
+        return ProductLoader.Load(config, config.FindStation(station)!).Products;
+    }
+
+    /// <summary>A fresh, empty folder under the temp directory, removed when disposed.</summary>
+    public static TempFolder Temp() => new();
+
+    public sealed class TempFolder : IDisposable
+    {
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gumption-test-" + Guid.NewGuid().ToString("N"));
+
+        public TempFolder() => Directory.CreateDirectory(Path);
+
+        public string File(string name) => System.IO.Path.Combine(Path, name);
+
+        public void Dispose()
+        {
+            if (Directory.Exists(Path))
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+        }
+    }
+}
+
+public sealed class LengthTests
+{
+    [Theory]
+    [InlineData("1in", 1.0)]
+    [InlineData("96diu", 1.0)]
+    [InlineData("72pt", 1.0)]
+    [InlineData("25.4mm", 1.0)]
+    [InlineData(" 0.885 in ", 0.885)]
+    [InlineData("85diu", 85.0 / 96.0)]
+    public void ParsesEachUnit(string text, double inches)
+    {
+        Assert.Equal(inches, Length.Parse(text).Inches, 9);
+    }
+
+    [Theory]
+    [InlineData("8")]
+    [InlineData("8.0")]
+    [InlineData("")]
+    [InlineData("8px")]
+    [InlineData("in")]
+    public void RefusesAnythingWithoutAKnownUnit(string text)
+    {
+        Assert.False(Length.TryParse(text, out _, out string? error));
+        Assert.False(string.IsNullOrEmpty(error));
+    }
+
+    [Fact]
+    public void ABareJsonNumberIsRefused()
+    {
+        // The configuration-file form of the 1.333x trap: a font size of "8" could be
+        // 8 pt or 8 DIU. A config that accepted 8 would leave it unknowable which.
+        var ex = Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Length>("8", ConfigLoader.JsonOptions));
+        Assert.Contains("unit", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void DotsDependOnResolution()
+    {
+        Assert.Equal(915, Length.Parse("3in").ToDots(305));
+        Assert.Equal(1525, Length.Parse("5in").ToDots(305));
+        Assert.Equal(19, Length.Parse("0.0625in").ToDots(305));
+    }
+}
+
+public sealed class ConfigurationTests
+{
+    [Fact]
+    public void TheFixtureLoadsWithoutErrors()
+    {
+        LabelConfig config = Fixture.Load();
+        Assert.Equal(["roomy", "small-footer", "standard"], config.Templates.Select(t => t.Id).Order());
+        Assert.Equal(["north", "south"], config.Stations.Select(s => s.Id));
+    }
+
+    [Fact]
+    public void TheStarterConfigurationWorksOutOfTheBoxForEveryProductAndDesign()
+    {
+        // What anyone downloading Gumption gets first: it must load clean and print.
+        LoadResult result = ConfigLoader.Load(Repo.StarterConfigPath);
+        Assert.True(result.Ok, string.Join(Environment.NewLine, result.Issues));
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Error);
+
+        LabelConfig config = result.Config!;
+        Assert.Null(config.Branding);
+        StationProfile station = config.Stations.Single();
+        var renderer = new Rendering.LabelRenderer(config);
+        IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
+        Assert.Equal(4, products.Count);
+
+        foreach (TemplateSpec template in config.Templates)
+        {
+            foreach (Product product in products)
+            {
+                Rendering.LabelRender r = renderer.Render(station, template, product, DateTime.Today);
+                Assert.True(r.Printable, $"{template.Id} / {product.Name}: {string.Join("; ", r.Problems.Select(p => $"{p.ZoneId}: {p.Detail}"))}");
+            }
+        }
+    }
+
+    [Fact]
+    public void AFilterThatIsNotARegularExpressionIsALoadErrorNotAStationCrash()
+    {
+        LabelConfig config = Fixture.Load();
+        StationProfile north = config.FindStation("north")!;
+        north.Products.Include["status"] = "^(1 ";
+        north.Products.Facts!.Expect["label"] = "[house";
+
+        IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.include[status]");
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.expect[label]");
+    }
+
+    [Fact]
+    public void TemplateCodesArePerStation()
+    {
+        // The same code can name different designs at different stores.
+        LabelConfig config = Fixture.Load();
+        Assert.Equal("standard", config.FindStation("north")!.TemplateCodes["A"]);
+        Assert.Equal("roomy", config.FindStation("south")!.TemplateCodes["A"]);
+        Assert.Equal("standard", config.FindStation("south")!.TemplateCodes["B"]);
+    }
+
+    private static IReadOnlyList<ConfigIssue> ValidateZone(string zoneJson)
+    {
+        string json = $$"""
+        {
+          "stocks": [ { "id": "s", "width": "3in", "height": "5in" } ],
+          "templates": [ { "id": "t", "name": "t", "stock": "s", "zones": [ {{zoneJson}} ] } ],
+          "stations": []
+        }
+        """;
+        LoadResult result = ConfigLoader.Parse(json, Repo.Root);
+        Assert.NotNull(result.Config);
+        return result.Issues.Where(i => i.Where.StartsWith("templates", StringComparison.Ordinal)).ToList();
+    }
+
+    private const string Arial = """{ "family": "Arial", "expectFile": "arial.ttf" }""";
+
+    [Fact]
+    public void ARegulatedZoneIsValidWithoutAMinimumSize()
+    {
+        var issues = ValidateZone($$"""{ "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "{ingredients}", "regulated": true, "face": {{Arial}} }""");
+        Assert.DoesNotContain(issues, i => i.Severity == IssueSeverity.Error);
+    }
+
+    [Fact]
+    public void ARegulatedZoneRefusesAConfiguredMinimumSize()
+    {
+        // An auto-fit range of 4-8 pt is the usual way ingredient lists end up illegal.
+        var issues = ValidateZone($$"""{ "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true, "minSize": "4pt", "maxSize": "8pt", "face": {{Arial}} }""");
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where.EndsWith(".minSize", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARegulatedZoneRefusesALetterHeightBelowOneSixteenth()
+    {
+        var issues = ValidateZone($$"""{ "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true, "minLetterHeight": "0.03125in", "face": {{Arial}} }""");
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where.EndsWith(".minLetterHeight", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARegulatedZoneRefusesAFallbackFace()
+    {
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
+              "face": { "family": "Arial", "expectFile": "arial.ttf",
+                        "fallback": { "family": "Segoe UI", "expectFile": "segoeui.ttf" } } }
+            """);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where.EndsWith(".fallback", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARegulatedZoneCatchesAFamilyStringThatResolvesToAnotherFile()
+    {
+        // WPF reads trailing words of a family string as style names: "Arial Bold" is
+        // the bold file, whatever weight the zone says. Bold has different metrics, so
+        // a different legal floor -- the loader says which file it actually got.
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
+              "face": { "family": "Arial Bold", "expectFile": "arial.ttf" } }
+            """);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("arialbd.ttf", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AZoneOutsideTheStockIsAnError()
+    {
+        var issues = ValidateZone($$"""{ "id": "i", "x": "2.5in", "y": "0in", "width": "1in", "height": "1in", "text": "x", "size": "8pt", "face": {{Arial}} }""");
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("past the", StringComparison.Ordinal));
+    }
+}

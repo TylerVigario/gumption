@@ -1,0 +1,51 @@
+// Gumption's starter configuration: one label station, two label sizes, a product
+// label and a shelf tag, and a few made-up products to try them with.
+//
+// Make it yours:
+//   - Pick your printer, its resolution and alignment on the station's Settings screen
+//     (they are saved for that computer, not here).
+//   - Make or change designs and label sizes in Gumption Designer; they are the files
+//     under designs/.
+//   - Point "products" at your own product list, and map its columns below.
+//   - Set "branding" to put your business's name and logo on the station.
+//
+// Every length carries its unit: "in", "diu" (1/96 in), "pt" or "mm". A bare number is
+// refused, because 8 pt and 8 diu differ by a third.
+{
+  "defaultStation": "station",
+  "designFolder": "designs",
+
+  // "branding": { "name": "Your Business", "logo": "logo.png", "accent": "#1F6FEB" },
+
+  "stations": [
+    {
+      "id": "station",
+      "name": "Label station",
+      "template": "product-4x6",
+      "printer": {
+        // Until a printer is picked on the Settings screen, labels are saved as pictures.
+        "output": "auto",
+        "language": "auto",
+        "dpi": 203,
+        "outputFolder": "output"
+      },
+      "products": {
+        "path": "sample/products.csv",
+        "columns": {
+          "itemNumber": "code",
+          "name": "name",
+          "price": "price",
+          "uom": "uom",
+          "fixedWeight": "net_wt_oz",
+          "ingredients": "ingredients",
+          "allergens": "allergens"
+        }
+      },
+      "values": {
+        // The packer line food labels carry (21 CFR 101.5): who packed it, and where.
+        "packedBy": "Packed by Your Business, Your City, ST 00000"
+      },
+      "printLog": "logs/prints.csv"
+    }
+  ]
+}

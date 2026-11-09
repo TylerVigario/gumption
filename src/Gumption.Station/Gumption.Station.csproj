@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The station application, for a touchscreen PC at the counter: designed for
+    1024x768 and modest hardware, and for Windows 10 (including LTSC) and 11. Published
+    self-contained, so the station needs no .NET install; see Properties/PublishProfiles.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Gumption.Station</RootNamespace>
+    <AssemblyName>Gumption</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Run on whatever bitness the station is; nothing here is native. -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gumption.Core\Gumption.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The configuration ships beside the executable. A station edits its own copy. -->
+  <ItemGroup>
+    <None Include="..\..\config\**\*" LinkBase="config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

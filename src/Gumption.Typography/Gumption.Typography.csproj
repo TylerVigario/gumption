@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The 21 CFR 101.2(c) type-size engine. Target framework and build rules come from
+       Directory.Build.props. -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>

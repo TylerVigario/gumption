@@ -1,0 +1,535 @@
+<Window x:Class="Gumption.Designer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Gumption.Designer.ViewModels"
+        xmlns:local="clr-namespace:Gumption.Designer"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
+        Title="{Binding Title}" Width="1440" Height="900" MinWidth="1100" MinHeight="700"
+        Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="14"
+        PreviewKeyDown="OnPreviewKeyDown" Closing="OnClosing">
+
+  <DockPanel>
+    <!-- Toolbar -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
+      <!-- Wraps onto a second row on a narrow screen rather than hiding Save. -->
+      <WrapPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+          <TextBlock Text="Design" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="4,0" />
+          <Button Content="New" Command="{Binding NewTemplateCommand}" ToolTip="A new, empty design on the selected stock" />
+          <Button Content="Duplicate" Command="{Binding DuplicateTemplateCommand}" />
+          <Button Content="Delete" Command="{Binding DeleteTemplateCommand}" />
+          <Separator Margin="8,2" />
+          <TextBlock Text="Add" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="4,0" />
+          <Button Content="Text" Command="{Binding AddElementCommand}" CommandParameter="Text" />
+          <Button Content="Barcode" Command="{Binding AddElementCommand}" CommandParameter="Barcode" />
+          <Button Content="Image" Command="{Binding AddElementCommand}" CommandParameter="Image" />
+          <Button Content="Box / line" Command="{Binding AddElementCommand}" CommandParameter="Box" />
+          <Separator Margin="8,2" />
+          <TextBlock Text="Element" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="4,0" />
+          <Button Content="Duplicate" Command="{Binding DuplicateZoneCommand}" />
+          <Button Content="Delete" Command="{Binding DeleteZoneCommand}" ToolTip="Delete key" />
+          <Button Content="Forward" Command="{Binding BringForwardCommand}" ToolTip="Draw over the elements after it" />
+          <Button Content="Backward" Command="{Binding SendBackwardCommand}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <CheckBox Content="Outlines" IsChecked="{Binding ShowOutlines}" VerticalAlignment="Center" Margin="8,0" />
+          <Button Content="−" FontSize="18" Width="44" Click="OnZoomOut" ToolTip="Zoom out" />
+          <Button Content="Fit" Click="OnZoomFit" ToolTip="Fit the label to the window" />
+          <Button Content="+" FontSize="18" Width="44" Click="OnZoomIn" ToolTip="Zoom in" />
+          <Button Content="Reload" Command="{Binding ReloadCommand}" />
+          <Button Content="Save" Command="{Binding SaveCommand}" FontWeight="SemiBold" ToolTip="Ctrl+S" />
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+
+    <!-- Status -->
+    <Border DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,5">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding RenderSummary}" Foreground="{StaticResource Muted}" />
+        <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <!-- Left: designs, elements, stocks, preview data -->
+    <Border DockPanel.Dock="Left" Width="250" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="8">
+        <StackPanel DockPanel.Dock="Bottom">
+          <TextBlock Style="{StaticResource FieldLabel}" Text="Preview as station" />
+          <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" />
+          <TextBlock Style="{StaticResource FieldLabel}" Text="with product" />
+          <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" IsTextSearchEnabled="True"
+                    TextSearch.TextPath="Name">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock><Run Text="{Binding Code, Mode=OneWay}" Foreground="{StaticResource Muted}" />  <Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="3*" />
+          </Grid.RowDefinitions>
+          <TextBlock Style="{StaticResource SectionHeader}" Margin="0,0,0,4" Text="Designs" />
+          <ListBox Grid.Row="1" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,2">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Id, Mode=OneWay}" /> · <Run Text="{Binding Stock.Display, Mode=OneWay}" /></TextBlock>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Grid.Row="2" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
+          <ListBox Grid.Row="3" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:ZoneViewModel}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Label}" />
+                  <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Danger}" FontSize="11" TextWrapping="Wrap" MaxWidth="210">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </DockPanel>
+    </Border>
+
+    <!-- Right: properties -->
+    <Border DockPanel.Dock="Right" Width="370" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+      <TabControl Margin="6" BorderThickness="0">
+
+        <TabItem Header="Element">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="6" DataContext="{Binding SelectedZone}">
+              <TextBlock Text="Select an element on the label or in the list." Foreground="{StaticResource Muted}" TextWrapping="Wrap">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+              <TextBlock Text="{Binding Error}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" />
+
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Id" />
+                  <TextBox Text="{Binding Id}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Type" />
+                  <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.ZoneTypes}" SelectedItem="{Binding Type}" />
+                </StackPanel>
+              </Grid>
+
+              <TextBlock Style="{StaticResource SectionHeader}" Text="Position and size (with units: in, diu, pt, mm)" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="X" />
+                  <TextBox Text="{Binding XText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Y" />
+                  <TextBox Text="{Binding YText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Width" />
+                  <TextBox Text="{Binding WidthText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="6">
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Height" />
+                  <TextBox Text="{Binding HeightText}" />
+                </StackPanel>
+              </Grid>
+
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Print only when (e.g. {fixedWeight}; empty = always)" />
+              <TextBox Text="{Binding When}" />
+
+              <!-- Text -->
+              <StackPanel Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Text" />
+                <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Height="72" VerticalScrollBarVisibility="Auto" />
+                <DockPanel Margin="0,4,0,0">
+                  <Button DockPanel.Dock="Right" Content="Insert" Margin="4,0,0,0"
+                          Command="{Binding DataContext.InsertFieldCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                          CommandParameter="{Binding SelectedItem, ElementName=FieldPicker}" />
+                  <ComboBox x:Name="FieldPicker" ItemsSource="{Binding DataContext.Fields, RelativeSource={RelativeSource AncestorType=Window}}" SelectedIndex="0" />
+                </DockPanel>
+
+                <CheckBox Content="Regulated text (21 CFR 101.2(c): fitted from the 1/16&quot; floor, refused if it does not fit)"
+                          IsChecked="{Binding Regulated}" Margin="0,10,0,0">
+                  <CheckBox.Template>
+                    <ControlTemplate TargetType="CheckBox">
+                      <DockPanel>
+                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Top" Margin="0,2,6,0" />
+                        <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" />
+                      </DockPanel>
+                    </ControlTemplate>
+                  </CheckBox.Template>
+                </CheckBox>
+
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Face" />
+                <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.FontFamilies}" IsEditable="True" Text="{Binding FaceFamily, UpdateSourceTrigger=LostFocus}" />
+                <Grid Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Weights}" SelectedItem="{Binding FaceWeight}" ToolTip="Weight" />
+                  <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:DesignerViewModel.FontStretches}" SelectedItem="{Binding FaceStretch}" ToolTip="Stretch" />
+                </Grid>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Must resolve to font file (required for regulated text)" />
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="Use current" Margin="4,0,0,0" ToolTip="Fill in the file this face resolves to now"
+                          Command="{Binding DataContext.PinFaceFileCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                  <TextBox Text="{Binding FaceExpectFile}" />
+                </DockPanel>
+                <TextBlock Text="{Binding FaceResolution}" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,2,0,0" />
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Fallback face if not installed (unregulated only)" />
+                <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.FontFamilies}" IsEditable="True" Text="{Binding FallbackFamily, UpdateSourceTrigger=LostFocus}" />
+
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Size" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Fixed" />
+                    <TextBox Text="{Binding SizeText}" ToolTip="e.g. 8pt; leave empty to auto-fit" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Min (auto-fit)" />
+                    <TextBox Text="{Binding MinSizeText}" ToolTip="Not for regulated text: its floor is computed" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="4">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Max" />
+                    <TextBox Text="{Binding MaxSizeText}" />
+                  </StackPanel>
+                </Grid>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Min letter height (regulated)" />
+                    <TextBox Text="{Binding MinLetterHeightText}" ToolTip="Empty = 1/16 in. Never lower." />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="...or from product field" />
+                    <TextBox Text="{Binding MinLetterHeightField}" />
+                  </StackPanel>
+                </Grid>
+
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Layout" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Align" />
+                    <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Aligns}" SelectedItem="{Binding Align}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Vertical" />
+                    <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.VAligns}" SelectedItem="{Binding VAlign}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="4">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Rotate" />
+                    <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Rotations}" SelectedItem="{Binding Rotate}" />
+                  </StackPanel>
+                </Grid>
+                <CheckBox Content="Wrap onto several lines" IsChecked="{Binding Wrap}" Margin="0,8,0,0" />
+              </StackPanel>
+
+              <!-- Barcode -->
+              <StackPanel Visibility="{Binding IsBarcode, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Barcode" />
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Symbology" />
+                <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Symbologies}" SelectedItem="{Binding Symbology}" />
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Data (e.g. {itemNumber})" />
+                <TextBox Text="{Binding Text}" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Narrow bar / module" />
+                    <TextBox Text="{Binding NarrowBarText}" ToolTip="Rounded to whole printer dots" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Wide ratio (Code 39)" />
+                    <TextBox Text="{Binding WideRatioText}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="4">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Quiet zone" />
+                    <TextBox Text="{Binding QuietZoneText}" ToolTip="Modules each side; empty = the symbology's minimum" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+
+              <!-- Image -->
+              <StackPanel Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Image" />
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseZoneImage" Margin="4,0,0,0" />
+                  <TextBox Text="{Binding Image}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Fit" />
+                <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Stretches}" SelectedItem="{Binding Stretch}" />
+                <CheckBox Content="Required (a missing file stops printing)" IsChecked="{Binding ImageRequired}" Margin="0,8,0,0" />
+              </StackPanel>
+
+              <!-- Box -->
+              <StackPanel Visibility="{Binding IsBox, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SectionHeader}" Text="Box" />
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Outline thickness (empty = filled; a thin filled box is a line)" />
+                <TextBox Text="{Binding StrokeText}" />
+              </StackPanel>
+
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Notes" />
+              <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" Height="50" />
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Design">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="6">
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Name" />
+              <TextBox Text="{Binding TemplateName}" />
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Id (the file name, and what stations refer to)" />
+              <TextBox Text="{Binding TemplateId}" />
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Printed on stock" />
+              <ComboBox ItemsSource="{Binding Stocks}" SelectedValuePath="Id" SelectedValue="{Binding TemplateStockId}" DisplayMemberPath="Display" />
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Preview artwork (overrides the stock's; never printed)" />
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseTemplateBackground" Margin="4,0,0,0" />
+                <TextBox Text="{Binding TemplateBackground}" />
+              </DockPanel>
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Weight line per unit of measure ({weight}): one UOM=format per line" />
+              <TextBox Text="{Binding WeightFormatsText}" AcceptsReturn="True" TextWrapping="Wrap" Height="60" />
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Notes: where this design came from, what it is for" />
+              <TextBox Text="{Binding TemplateNotes}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" VerticalScrollBarVisibility="Auto" />
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Stock">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="6">
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Label stocks: the physical sizes designs are printed on" />
+              <ListBox ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" Height="110" />
+              <StackPanel Orientation="Horizontal">
+                <Button Content="New stock" Command="{Binding NewStockCommand}" />
+                <Button Content="Delete stock" Command="{Binding DeleteStockCommand}" />
+              </StackPanel>
+              <TextBlock Text="{Binding StockError}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" />
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Name" />
+              <TextBox Text="{Binding StockName}" />
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Id" />
+              <TextBox Text="{Binding StockId}" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Width" />
+                  <TextBox Text="{Binding StockWidth}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Height (label length)" />
+                  <TextBox Text="{Binding StockHeight}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="{Binding StockDots}" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,2,0,0" />
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Pre-printed artwork (preview only; never printed)" />
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseStockBackground" Margin="4,0,0,0" />
+                <TextBox Text="{Binding StockBackground}" />
+              </DockPanel>
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Notes: supplier, die, how it was measured" />
+              <TextBox Text="{Binding StockNotes}" AcceptsReturn="True" TextWrapping="Wrap" Height="90" VerticalScrollBarVisibility="Auto" />
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Checks">
+          <DockPanel Margin="6">
+            <StackPanel DockPanel.Dock="Top">
+              <Button Content="Check every product against this design" Command="{Binding RunPreflightCommand}" HorizontalAlignment="Left" />
+              <TextBlock Text="{Binding PreflightSummary}" TextWrapping="Wrap" Margin="0,6" FontWeight="SemiBold" />
+            </StackPanel>
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <ListBox ItemsSource="{Binding PreflightLines}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="11" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Grid.Row="1" Style="{StaticResource SectionHeader}" Text="Validation (this design, its stock, the stations)" />
+              <ListBox Grid.Row="2" ItemsSource="{Binding Issues}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="11" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </DockPanel>
+        </TabItem>
+      </TabControl>
+    </Border>
+
+    <!-- Centre: the label -->
+    <ScrollViewer x:Name="Surface" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#D3D8DE"
+                  PanningMode="Both">
+      <Border Margin="48" HorizontalAlignment="Center" VerticalAlignment="Top" Background="White"
+              BorderBrush="#8D96A1" BorderThickness="1">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.25" />
+        </Border.Effect>
+        <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" ClipToBounds="False">
+          <Grid.LayoutTransform>
+            <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+          </Grid.LayoutTransform>
+          <Image Source="{Binding Artwork}" Stretch="Fill" Opacity="0.35" IsHitTestVisible="False" />
+          <Image Source="{Binding Preview}" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" IsHitTestVisible="False" />
+          <ItemsControl ItemsSource="{Binding Zones}" Visibility="{Binding ShowOutlines, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <Canvas />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerStyle>
+              <Style TargetType="ContentPresenter">
+                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+              </Style>
+            </ItemsControl.ItemContainerStyle>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:ZoneViewModel}">
+                <Grid Width="{Binding W}" Height="{Binding H}">
+                  <Thumb Cursor="SizeAll" DragStarted="OnZoneDragStarted" DragDelta="OnZoneDragDelta" DragCompleted="OnZoneDragCompleted"
+                         ToolTip="{Binding Label}">
+                    <Thumb.Template>
+                      <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="Frame" Background="#081F6FEB" BorderBrush="#701F6FEB" BorderThickness="0.5" />
+                        <ControlTemplate.Triggers>
+                          <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                            <Setter TargetName="Frame" Property="BorderBrush" Value="#FF1F6FEB" />
+                            <Setter TargetName="Frame" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="Frame" Property="Background" Value="#181F6FEB" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Problem, TargetNullValue=''}" Value="">
+                            <Setter TargetName="Frame" Property="Tag" Value="ok" />
+                          </DataTrigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Thumb.Template>
+                  </Thumb>
+                  <Border BorderBrush="#E0B42318" BorderThickness="1" IsHitTestVisible="False">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                  </Border>
+                  <TextBlock Text="{Binding Id}" FontSize="5" Foreground="#C01F6FEB" IsHitTestVisible="False"
+                             VerticalAlignment="Top" HorizontalAlignment="Left" Margin="1,-6.5,0,0" />
+                  <!-- A finger-sized handle at any zoom: its size is divided by the zoom. -->
+                  <Thumb HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                         Width="{Binding DataContext.Zoom, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ScreenPixels.Instance}, ConverterParameter=26}"
+                         Height="{Binding DataContext.Zoom, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static local:ScreenPixels.Instance}, ConverterParameter=26}"
+                         Cursor="SizeNWSE" DragStarted="OnZoneDragStarted" DragDelta="OnResizeDragDelta" DragCompleted="OnZoneDragCompleted"
+                         Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}">
+                    <Thumb.Template>
+                      <ControlTemplate TargetType="Thumb">
+                        <Rectangle Fill="White" Stroke="#FF1F6FEB" StrokeThickness="1" />
+                      </ControlTemplate>
+                    </Thumb.Template>
+                  </Thumb>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </Border>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

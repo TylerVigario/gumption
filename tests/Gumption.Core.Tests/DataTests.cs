@@ -1,0 +1,260 @@
+using Gumption.Configuration;
+using Gumption.Data;
+using Gumption.Fields;
+using Xunit;
+
+namespace Gumption.Tests;
+
+public sealed class CsvTests
+{
+    [Fact]
+    public void HandlesWhatIngredientStatementsContain()
+    {
+        string text = "﻿code,ingredients\r\n" +
+                      "101,\"Sugar, cocoa butter, milk (\"\"whole\"\"), salt\"\r\n" +
+                      "102,\"Line one\r\nline two\"\r\n";
+        CsvTable t = CsvTable.Parse(text);
+
+        Assert.Equal(["code", "ingredients"], t.Header);
+        Assert.Equal(2, t.Rows.Count);
+        Assert.Equal("Sugar, cocoa butter, milk (\"whole\"), salt", t.Get(t.Rows[0], "ingredients"));
+        Assert.Equal("Line one\r\nline two", t.Get(t.Rows[1], "ingredients"));
+        Assert.Empty(t.Problems);
+    }
+
+    [Fact]
+    public void TheByteOrderMarkDoesNotStickToTheFirstHeader()
+    {
+        CsvTable t = CsvTable.Parse("﻿product,status\r\nx,current\r\n");
+        Assert.True(t.HasColumn("product"));
+    }
+
+    [Fact]
+    public void ARaggedRowIsReported()
+    {
+        CsvTable t = CsvTable.Parse("a,b\n1,2,3\n");
+        Assert.Single(t.Problems);
+    }
+}
+
+public sealed class ProductLoaderTests
+{
+    [Fact]
+    public void TheCurrentFactsRowIsUsedAndASupersededOneIsIgnored()
+    {
+        Product cashews = Fixture.Products("north").Single(p => p.Code == "100002");
+        Assert.StartsWith("Cashews, sugar, honey", cashews.Get("ingredients"));
+        Assert.Equal("facts.ingredients", cashews.Sources["ingredients"]);
+    }
+
+    [Fact]
+    public void AnUnmappedCodeFallsBackToTheItemListAndSaysSo()
+    {
+        Product apricots = Fixture.Products("north").Single(p => p.Code == "100003");
+        Assert.StartsWith("Apricots", apricots.Get("ingredients"));
+        Assert.Equal("ingredients", apricots.Sources["ingredients"]);
+        Assert.Contains(apricots.Notes, n => n.Contains("no facts mapping", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheFallbackSiteIsUsedButFlagged()
+    {
+        Product almonds = Fixture.Products("south").Single(p => p.Code == "100001");
+        Assert.Equal("Almonds, sea salt.", almonds.Get("ingredients"));
+        Assert.Contains(almonds.Notes, n => n.Contains("north's mapping", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AProductKeyInTheItemListWinsAndIsMatchedByExactHeader()
+    {
+        // An item list can carry "Product" (the name) beside "product" (the facts key).
+        // The key column is matched case-sensitively, and when present it overrides the
+        // keys file -- including leaving a code unmapped.
+        LabelConfig fixture = Fixture.Load();
+        using Fixture.TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"),
+            "UPC,Product,UnitPrice,product\r\n" +
+            "100001,Roasted Almonds,8.49,pistachios\r\n" +
+            "100002,Honey Cashews,8.99,\r\n");
+        File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
+        File.Copy(Path.Combine(Fixture.Folder, "facts", "keys.csv"), dir.File("keys.csv"));
+
+        var config = new LabelConfig { Templates = fixture.Templates, BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "south",
+            Name = "South",
+            Template = "standard",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "UPC", ["name"] = "Product", ["ingredients"] = "facts.ingredients" },
+                Facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = "north" },
+            },
+        };
+
+        IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
+        Assert.Equal("Roasted Almonds", products[0].Name);
+        Assert.Equal("Pistachios, salt.", products[0].Get("ingredients"));
+        Assert.Equal(string.Empty, products[1].Get("ingredients"));
+        Assert.Contains(products[1].Notes, n => n.Contains("no facts key", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheFactsTableAloneNeedsNoKeysFile()
+    {
+        // The simplest join: the item list carries the facts key itself.
+        using Fixture.TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"), "code,name,product\r\n1,Brittle,brittle\r\n2,Nothing,no-such-product\r\n");
+        File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
+
+        var config = new LabelConfig { BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["ingredients"] = "facts.ingredients" },
+                Facts = new FactsSpec { Table = "facts.csv" },
+            },
+        };
+
+        IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
+        Assert.StartsWith("Sugar, corn syrup", products[0].Get("ingredients"));
+        Assert.Contains(products[1].Notes, n => n.Contains("no current row for no-such-product", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnExpectedValueThatDoesNotMatchFlagsTheProductButKeepsItsFacts()
+    {
+        // Unlike an include filter, which would drop the row and leave the product
+        // without statements, expect keeps the facts and asks for a look.
+        using Fixture.TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"), "code,name,product\r\n1,Brittle,brittle\r\n2,Pistachios,pistachios\r\n");
+        File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
+
+        var config = new LabelConfig { BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["ingredients"] = "facts.ingredients" },
+                Facts = new FactsSpec { Table = "facts.csv", Expect = new(StringComparer.OrdinalIgnoreCase) { ["label"] = "(?i)^(house)?$" } },
+            },
+        };
+
+        IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
+        Assert.DoesNotContain(products[0].Notes, n => n.Contains("expects", StringComparison.Ordinal));
+        Assert.Equal("Pistachios, salt.", products[1].Get("ingredients"));
+        Assert.Contains(products[1].Notes, n => n.Contains("label for pistachios is \"resale\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EachSiteKeepsItsOwnPrice()
+    {
+        Assert.Equal("7.99", Fixture.Products("north").Single(p => p.Code == "100001").Price);
+        Assert.Equal("8.49", Fixture.Products("south").Single(p => p.Code == "100001").Price);
+    }
+
+    [Theory]
+    [InlineData(7, "198")]   // 198.45 g -- FDA's own example, "NET WT 7 OZ (198 g)"
+    [InlineData(14, "396")]  // 396.89 g: rounds down, never overstates
+    [InlineData(12, "340")]
+    public void GramsAreRoundedDown(double ounces, string grams)
+    {
+        Assert.Equal(grams, Math.Floor((ounces * ProductLoader.GramsPerOunce) + 1e-9).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+}
+
+public sealed class FieldFormatterTests
+{
+    private static FieldContext Context(DateTime packDate)
+    {
+        LabelConfig config = Fixture.Load();
+        StationProfile station = config.FindStation("north")!;
+        Product product = ProductLoader.Load(config, station).Products.Single(p => p.Code == "100001");
+        return new FieldContext(product, station, config.FindTemplate("standard")!, packDate);
+    }
+
+    [Fact]
+    public void ThePackDateCodeIsTwoDigitYearAndJulianDay()
+    {
+        Assert.Equal("26313", FieldFormatter.Expand("{packDate:yyjjj}", Context(new DateTime(2026, 11, 9))));
+        Assert.Equal("27001", FieldFormatter.Expand("{packDate:yyjjj}", Context(new DateTime(2027, 1, 1))));
+    }
+
+    [Fact]
+    public void PriceAndWeightFormat()
+    {
+        FieldContext c = Context(DateTime.Today);
+        Assert.Equal("$7.99", FieldFormatter.Expand("${price:0.00}", c));
+        Assert.Equal("NET WT 7 OZ (198 g)", FieldFormatter.Expand("{weight}", c));
+    }
+
+    [Fact]
+    public void StationValuesAreFields()
+    {
+        Assert.Equal("Packed by North Store, Northtown, ST 00001", FieldFormatter.Expand("{station.packedBy}", Context(DateTime.Today)));
+    }
+
+    [Fact]
+    public void ALineWithOnlyEmptyFieldsIsDropped()
+    {
+        FieldContext c = Context(DateTime.Today);
+        Assert.Equal("Almonds, sea salt.\nend", FieldFormatter.Expand("{ingredients}\nWarning: {warnings}\nend", c));
+    }
+
+    [Theory]
+    [InlineData("{fixedWeight}", true)]
+    [InlineData("{noSuchField}", false)]
+    [InlineData("0", false)]
+    [InlineData("0.0", false)]
+    [InlineData("no", false)]
+    [InlineData("yes", true)]
+    public void ConditionsAreTruthy(string condition, bool expected)
+    {
+        Assert.Equal(expected, FieldFormatter.IsTruthy(condition, Context(DateTime.Today)));
+    }
+}
+
+public sealed class IncludeFilterTests
+{
+    [Fact]
+    public void OnlyRowsMatchingEveryFilterAreLoaded()
+    {
+        using Fixture.TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"),
+            "code,name,status,kind\r\n" +
+            "1,Kept,1 selling,packed here - own label\r\n" +
+            "2,Discontinued,3 discontinued,packed here - own label\r\n" +
+            "3,Resale,1 selling,resale (soda)\r\n");
+        var config = new LabelConfig { BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["name"] = "name" },
+                Include = new(StringComparer.OrdinalIgnoreCase) { ["status"] = "^1 ", ["kind"] = "^packed here" },
+            },
+        };
+
+        ProductLoadResult result = ProductLoader.Load(config, station);
+        Assert.Equal(["Kept"], result.Products.Select(p => p.Name));
+        Assert.Contains(result.Problems, p => p.Contains("2 row(s) left out", StringComparison.Ordinal));
+    }
+}

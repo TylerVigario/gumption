@@ -1,0 +1,59 @@
+// Test fixture: two made-up stores sharing a facts table. Nothing here is real data.
+{
+  "defaultStation": "north",
+  "designFolder": "designs",
+  "stations": [
+    {
+      "id": "north",
+      "name": "North Store",
+      "template": "standard",
+      // The same code means different designs at the two stores.
+      "templateCodes": { "A": "standard", "B": "small-footer" },
+      "printer": { "output": "png", "outputFolder": "output/north", "dpi": 305, "rotation": 180 },
+      "products": {
+        "path": "items/north.csv",
+        "columns": {
+          "itemNumber": "code",
+          "name": "name",
+          "price": "price",
+          "uom": "uom",
+          "fixedWeight": "net_wt",
+          "template": "template",
+          "ingredients": "facts.ingredients|ingredients",
+          "allergens": "facts.allergens",
+          "warnings": "facts.warnings"
+        },
+        "facts": { "table": "facts/products.csv", "keys": "facts/keys.csv", "site": "north" }
+      },
+      "values": {
+        "packedBy": "Packed by North Store, Northtown, ST 00001",
+        "facility": "MADE IN A FACILITY THAT ALSO PROCESSES PEANUTS, TREE NUTS, MILK, SOY AND WHEAT."
+      }
+    },
+    {
+      "id": "south",
+      "name": "South Store",
+      "template": "standard",
+      "templateCodes": { "A": "roomy", "B": "standard" },
+      "printer": { "output": "png", "outputFolder": "output/south", "dpi": 305, "rotation": 180, "offsetX": "6diu" },
+      "products": {
+        "path": "items/south.csv",
+        "columns": {
+          "itemNumber": "code",
+          "name": "name",
+          "price": "price",
+          "uom": "uom",
+          "fixedWeight": "net_wt",
+          "template": "template",
+          "ingredients": "facts.ingredients",
+          "allergens": "facts.allergens"
+        },
+        "facts": { "table": "facts/products.csv", "keys": "facts/keys.csv", "site": "south", "fallbackSite": "north" }
+      },
+      "values": {
+        "packedBy": "Packed by South Store, Southville, ST 00002",
+        "facility": "MADE IN A FACILITY THAT ALSO PROCESSES PEANUTS, TREE NUTS, MILK, SOY AND WHEAT."
+      }
+    }
+  ]
+}

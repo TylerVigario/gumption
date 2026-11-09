@@ -1,0 +1,345 @@
+<Window x:Class="Gumption.Station.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Gumption.Station"
+        xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+        Title="Settings for this machine" Width="1024" Height="768" WindowState="Maximized"
+        Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
+
+  <Window.Resources>
+    <DataTemplate x:Key="KeyTemplate">
+      <Button Style="{StaticResource KeyButton}" Content="{Binding}" MinWidth="0" Margin="2" FontSize="18"
+              Command="{Binding DataContext.HostKeyCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+              CommandParameter="{Binding}" />
+    </DataTemplate>
+
+    <Style TargetType="ScrollViewer" x:Key="Page">
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+      <Setter Property="PanningMode" Value="VerticalOnly" />
+      <Setter Property="Padding" Value="20,8,20,20" />
+    </Style>
+
+    <Style TargetType="Button" x:Key="Stepper" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="Width" Value="64" />
+      <Setter Property="MinHeight" Value="56" />
+      <Setter Property="FontSize" Value="24" />
+    </Style>
+
+    <Style TargetType="Button" x:Key="Arrow" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="Width" Value="88" />
+      <Setter Property="Height" Value="88" />
+      <Setter Property="FontSize" Value="34" />
+    </Style>
+
+    <Style TargetType="Button" x:Key="Wide" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="MinHeight" Value="60" />
+      <Setter Property="Padding" Value="22,0" />
+      <Setter Property="FontSize" Value="18" />
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="64" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Border Background="{StaticResource Header}">
+      <DockPanel Margin="16,0" LastChildFill="False">
+        <TextBlock DockPanel.Dock="Left" Text="Settings for this machine" Foreground="White" FontSize="22" FontWeight="SemiBold"
+                   VerticalAlignment="Center" />
+        <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="Save" Width="150" MinHeight="48"
+                FontSize="20" Margin="8,0,0,0" Click="OnSave" />
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48"
+                FontSize="18" Click="OnCancel" />
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="210" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Sections -->
+      <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <ListBox Style="{StaticResource Rows}" BorderThickness="0" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" FontSize="20" />
+      </Border>
+
+      <!-- Printer -->
+      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
+        <ScrollViewer.Visibility>
+          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Printer" />
+        </ScrollViewer.Visibility>
+        <StackPanel>
+          <Border Padding="14,10" CornerRadius="8" Margin="0,8,0,4">
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="Background" Value="#FFF4E5" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding RouteIsLive}" Value="True">
+                    <Setter Property="Background" Value="#E6F4EA" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <StackPanel>
+              <TextBlock Text="{Binding RouteDescription}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Warnings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" Foreground="{StaticResource Caution}" TextWrapping="Wrap" FontSize="14" Margin="0,4,0,0" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <DockPanel Margin="0,10,0,0">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Refresh list" MinHeight="48" Command="{Binding RefreshPrintersCommand}" />
+            <TextBlock Style="{StaticResource SettingLabel}" Text="Printer" VerticalAlignment="Bottom" />
+          </DockPanel>
+          <TextBlock Style="{StaticResource SettingHelp}" Text="The printers installed on this computer. A label printer's language is read from its driver; anything else prints through its Windows driver." />
+          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}" MaxHeight="290">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:PrinterRow}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Detail}" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <TextBlock Style="{StaticResource SettingLabel}" Text="How to print" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Automatic prints when the printer is connected and saves pictures when it is not. Windows driver works with any printer. Network printer sends straight to the printer's address." />
+          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Outputs}"
+                   DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Output}" />
+
+          <StackPanel Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Style="{StaticResource SettingLabel}" Text="Network printer address" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Style="{StaticResource Stepper}" Content="⌨" Width="72" Command="{Binding ToggleHostKeyboardCommand}" />
+              <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Margin="3" MinHeight="56">
+                <TextBlock Text="{Binding Host}" FontSize="22" VerticalAlignment="Center" Margin="12,0" />
+              </Border>
+            </DockPanel>
+            <Border Background="#E9ECF0" CornerRadius="6" Padding="4" Margin="0,4,0,0"
+                    Visibility="{Binding ShowHostKeyboard, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Digits}" ItemTemplate="{StaticResource KeyTemplate}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{x:Static local:KeyboardRows.HostTop}" ItemTemplate="{StaticResource KeyTemplate}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{x:Static local:KeyboardRows.HostMiddle}" ItemTemplate="{StaticResource KeyTemplate}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="8*" />
+                    <ColumnDefinition Width="2*" />
+                  </Grid.ColumnDefinitions>
+                  <ItemsControl ItemsSource="{x:Static local:KeyboardRows.HostBottom}" ItemTemplate="{StaticResource KeyTemplate}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                  <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌫" Command="{Binding HostBackspaceCommand}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource SettingLabel}" Text="Port" />
+            <StackPanel Orientation="Horizontal">
+              <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding PortCommand}" CommandParameter="-" />
+              <TextBlock Text="{Binding PortText}" FontSize="22" Width="100" TextAlignment="Center" VerticalAlignment="Center" />
+              <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding PortCommand}" CommandParameter="+" />
+              <Button Style="{StaticResource Wide}" Content="9100" MinHeight="56" Command="{Binding PortCommand}" CommandParameter="reset" Margin="12,3,3,3" />
+            </StackPanel>
+          </StackPanel>
+
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Printer language" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Detect reads it from the driver. Set it for a printer that copies another make's language. Greyed languages print through the Windows driver for now." />
+          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Languages}"
+                   DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Language}" />
+
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Resolution" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Must match the printer, or labels print the wrong size. Set from the printer's name when it says." />
+          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Dpi}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock><Run Text="{Binding Mode=OneWay}" /> dpi</TextBlock>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Rotation" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Turn the label half a turn if it comes out upside down." />
+          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock><Run Text="{Binding Mode=OneWay}" />°</TextBlock>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Darkness" />
+              <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding DarknessCommand}" CommandParameter="-" />
+                <TextBlock Text="{Binding DarknessText}" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
+                <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding DarknessCommand}" CommandParameter="+" />
+                <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding DarknessCommand}" CommandParameter="clear" ToolTip="Leave it to the printer" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Speed" />
+              <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding SpeedCommand}" CommandParameter="-" />
+                <TextBlock Text="{Binding SpeedText}" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
+                <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding SpeedCommand}" CommandParameter="+" />
+                <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding SpeedCommand}" CommandParameter="clear" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Leave both to the printer unless labels print too light or too dark. Some printers keep these settings after they are switched off." Margin="0,6,0,0" />
+
+          <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+            <Button Style="{StaticResource Wide}" Content="Print test pattern" Command="{Binding PrintTestPatternCommand}" />
+            <Button Style="{StaticResource Wide}" Content="Print a test label" Command="{Binding PrintTestLabelCommand}" Margin="12,3,3,3" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Alignment -->
+      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
+        <ScrollViewer.Visibility>
+          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Alignment" />
+        </ScrollViewer.Visibility>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,24,0">
+            <TextBlock Style="{StaticResource SettingLabel}" Text="Label stock" />
+            <TextBlock Style="{StaticResource SettingHelp}" Text="Each kind of label can sit a little differently in the printer, so each has its own alignment." />
+            <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" />
+
+            <TextBlock Style="{StaticResource SettingLabel}" Text="Move the print" />
+            <TextBlock Style="{StaticResource SettingHelp}" Text="Print the test pattern. If the printing sits to the right of where it should be on the label, press ◀; if it is too low, press ▲. Then print again to check." />
+            <TextBlock Text="{Binding OffsetText}" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource SettingLabel}" Text="Each press moves" />
+            <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Steps}"
+                     DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Step}" />
+            <Button Style="{StaticResource Wide}" Content="Print test pattern" Command="{Binding PrintTestPatternCommand}"
+                    HorizontalAlignment="Left" Margin="3,12,3,3" />
+          </StackPanel>
+
+          <Grid Grid.Column="1" VerticalAlignment="Top" Margin="0,40,0,0">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource Arrow}" Content="▲" Command="{Binding NudgeCommand}" CommandParameter="up" />
+            <Button Grid.Row="1" Grid.Column="0" Style="{StaticResource Arrow}" Content="◀" Command="{Binding NudgeCommand}" CommandParameter="left" />
+            <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource Arrow}" Content="Reset" FontSize="16" Command="{Binding ResetAlignmentCommand}" />
+            <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource Arrow}" Content="▶" Command="{Binding NudgeCommand}" CommandParameter="right" />
+            <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource Arrow}" Content="▼" Command="{Binding NudgeCommand}" CommandParameter="down" />
+          </Grid>
+        </Grid>
+      </ScrollViewer>
+
+      <!-- Station -->
+      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
+        <ScrollViewer.Visibility>
+          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Station" />
+        </ScrollViewer.Visibility>
+        <StackPanel>
+          <TextBlock Style="{StaticResource SettingLabel}" Text="This computer is the label station at" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Decides the prices, the products and the &quot;Packaged at&quot; line printed here." />
+          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" FontSize="22">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Data -->
+      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
+        <ScrollViewer.Visibility>
+          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Data" />
+        </ScrollViewer.Visibility>
+        <StackPanel>
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Product list file" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Where this computer's product list arrives. Leave it on the shared setting unless the file is somewhere else on this machine." />
+          <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" MinHeight="56" Margin="0,4,0,0">
+            <TextBlock FontSize="16" VerticalAlignment="Center" Margin="12,0" TextWrapping="Wrap">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="{Binding ItemsPath}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ItemsPath}" Value="">
+                      <Setter Property="Text" Value="The shared setting" />
+                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Border>
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <Button Style="{StaticResource Wide}" Content="Choose file..." Click="OnBrowseItems" />
+            <Button Style="{StaticResource Wide}" Content="Use the shared setting" Click="OnClearItems" Margin="12,3,3,3" />
+          </StackPanel>
+          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,24,0,0">
+            <Run Text="These settings belong to this computer and are kept in" />
+            <Run Text="{Binding SettingsPath, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=", outside the program folder, so an update does not lose them." />
+          </TextBlock>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- PIN -->
+      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
+        <ScrollViewer.Visibility>
+          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="PIN" />
+        </ScrollViewer.Visibility>
+        <StackPanel>
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Settings PIN" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="A PIN keeps printer settings from being changed by accident at the counter. It is optional." />
+          <TextBlock Text="{Binding PinStatus}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,8" />
+          <WrapPanel>
+            <Button Style="{StaticResource Wide}" Content="Set or change PIN" Click="OnSetPin" />
+            <Button Style="{StaticResource Wide}" Content="No PIN" Command="{Binding RemovePinCommand}" Margin="12,3,3,3" />
+            <Button Style="{StaticResource Wide}" Content="Use the shared PIN" Command="{Binding UseSharedPinCommand}" Margin="12,3,3,3"
+                    Visibility="{Binding HasSharedPin, Converter={StaticResource BoolToVisibility}}" />
+          </WrapPanel>
+          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,18,0,0"
+                     Text="The PIN is stored as a code that does not show the digits. If it is forgotten, delete the settingsPin line from this computer's settings file to clear it." />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <Border Grid.Row="2" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
+      <TextBlock Text="{Binding Status}" FontSize="15" TextWrapping="Wrap" />
+    </Border>
+  </Grid>
+</Window>

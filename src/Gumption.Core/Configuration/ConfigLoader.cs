@@ -1,0 +1,562 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Gumption.Typography;
+
+namespace Gumption.Configuration;
+
+public enum IssueSeverity
+{
+    Warning,
+    Error,
+}
+
+/// <summary>A problem found in configuration, with where it is.</summary>
+public sealed record ConfigIssue(IssueSeverity Severity, string Where, string Message)
+{
+    public override string ToString() => $"{Severity}: {Where}: {Message}";
+}
+
+public sealed record LoadResult(LabelConfig? Config, IReadOnlyList<ConfigIssue> Issues)
+{
+    public bool Ok => Config is not null && Issues.All(i => i.Severity != IssueSeverity.Error);
+}
+
+/// <summary>
+/// Reads and validates configuration. Validation is the point: a mistake here prints
+/// on stock, so the loader says what is wrong before anything renders.
+/// </summary>
+public static class ConfigLoader
+{
+    public static JsonSerializerOptions JsonOptions { get; } = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    public static LoadResult Load(string path)
+    {
+        string full = Path.GetFullPath(path);
+        if (!File.Exists(full))
+        {
+            return new LoadResult(null, [new ConfigIssue(IssueSeverity.Error, full, "configuration file not found")]);
+        }
+
+        return Parse(File.ReadAllText(full), Path.GetDirectoryName(full)!, full);
+    }
+
+    public static LoadResult Parse(string json, string baseDirectory, string source = "configuration")
+    {
+        LabelConfig? config;
+        try
+        {
+            config = JsonSerializer.Deserialize<LabelConfig>(json, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            string where = ex.Path is null ? source : $"{source} {ex.Path}";
+            string message = ex.InnerException?.Message ?? ex.Message;
+            return new LoadResult(null, [new ConfigIssue(IssueSeverity.Error, where, message)]);
+        }
+
+        if (config is null)
+        {
+            return new LoadResult(null, [new ConfigIssue(IssueSeverity.Error, source, "configuration is empty")]);
+        }
+
+        config.BaseDirectory = baseDirectory;
+        config.SourceFile = File.Exists(source) ? source : null;
+
+        var issues = new List<ConfigIssue>();
+        DesignStore.LoadInto(config, issues);
+        config.ResolveStocks();
+        issues.AddRange(Validate(config));
+        return new LoadResult(config, issues);
+    }
+
+    public static IReadOnlyList<ConfigIssue> Validate(LabelConfig config)
+    {
+        var issues = new List<ConfigIssue>();
+
+        void Error(string where, string message) => issues.Add(new(IssueSeverity.Error, where, message));
+        void Warn(string where, string message) => issues.Add(new(IssueSeverity.Warning, where, message));
+
+        if (config.Templates.Count == 0)
+        {
+            Error("templates", "no templates are defined");
+        }
+
+        if (config.Stations.Count == 0)
+        {
+            Error("stations", "no stations are defined");
+        }
+
+        foreach (var dup in config.Templates.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            Error($"templates[{dup.Key}]", "template id is defined more than once");
+        }
+
+        foreach (var dup in config.Stocks.GroupBy(s => s.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            Error($"stocks[{dup.Key}]", "stock id is defined more than once");
+        }
+
+        foreach (StockSpec stock in config.Stocks)
+        {
+            if (stock.Width <= Length.Zero || stock.Height <= Length.Zero)
+            {
+                Error($"stocks[{stock.Id}]", "width and height must both be positive");
+            }
+
+            if (stock.PreviewBackground is { } art && !File.Exists(config.ResolvePath(art)))
+            {
+                Warn($"stocks[{stock.Id}].previewBackground", $"\"{config.ResolvePath(art)}\" does not exist; previews will show plain stock");
+            }
+        }
+
+        foreach (var dup in config.Stations.GroupBy(s => s.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            Error($"stations[{dup.Key}]", "station id is defined more than once");
+        }
+
+        if (config.DefaultStation is not null && config.FindStation(config.DefaultStation) is null)
+        {
+            Error("defaultStation", $"no station has id \"{config.DefaultStation}\"");
+        }
+
+        foreach (StationProfile station in config.Stations)
+        {
+            ValidateStation(config, station, Error, Warn);
+        }
+
+        foreach (TemplateSpec template in config.Templates)
+        {
+            ValidateTemplate(config, template, Error, Warn);
+        }
+
+        return issues;
+    }
+
+    private static void ValidateStation(
+        LabelConfig config,
+        StationProfile station,
+        Action<string, string> error,
+        Action<string, string> warn)
+    {
+        string at = $"stations[{station.Id}]";
+
+        if (config.FindTemplate(station.Template) is null)
+        {
+            error($"{at}.template", $"no template has id \"{station.Template}\"");
+        }
+
+        foreach ((string code, string id) in station.TemplateCodes)
+        {
+            if (config.FindTemplate(id) is null)
+            {
+                error($"{at}.templateCodes[{code}]", $"no template has id \"{id}\"");
+            }
+        }
+
+        PrinterProfile p = station.Printer;
+        if (p.Dpi is < 100 or > 1200)
+        {
+            error($"{at}.printer.dpi", $"{p.Dpi} is not a plausible printer resolution");
+        }
+
+        if (p.Rotation is not (0 or 180))
+        {
+            error($"{at}.printer.rotation", $"{p.Rotation} is not supported; use 0 or 180");
+        }
+
+        foreach ((string stockId, Calibration calibration) in p.Calibration)
+        {
+            if (config.FindStock(stockId) is null)
+            {
+                warn($"{at}.printer.calibration[{stockId}]", "no stock has this id, so this calibration is never used");
+            }
+
+            if (calibration.Rotation is { } r && r is not (0 or 180))
+            {
+                error($"{at}.printer.calibration[{stockId}].rotation", $"{r} is not supported; use 0 or 180");
+            }
+        }
+
+        foreach (StockSpec stock in config.Stocks.Where(s => s.Width.ToDots(p.Dpi) > p.MaxWidthDots))
+        {
+            warn($"{at}.printer",
+                $"stock \"{stock.Id}\" is {stock.Width.ToDots(p.Dpi)} dots wide at {p.Dpi} dpi; this printer takes {p.MaxWidthDots}. " +
+                "Designs on it cannot print at this station.");
+        }
+
+        ValidatePrinter(p, $"{at}.printer", error, warn);
+
+        string products = config.ResolvePath(station.Products.Path);
+        if (!File.Exists(products))
+        {
+            error($"{at}.products.path", $"\"{products}\" does not exist");
+        }
+
+        ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
+
+        if (station.Products.Facts is { } facts)
+        {
+            ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
+            ValidatePatterns(facts.Expect, $"{at}.products.facts.expect", error);
+
+            foreach ((string name, string? path) in new[] { ("table", facts.Table), ("keys", facts.Keys) })
+            {
+                if (path is not null && !File.Exists(config.ResolvePath(path)))
+                {
+                    error($"{at}.products.facts.{name}", $"\"{config.ResolvePath(path)}\" does not exist");
+                }
+            }
+
+            if (facts.Keys is not null && string.IsNullOrWhiteSpace(facts.Site))
+            {
+                error($"{at}.products.facts.site", "a keys file needs this station's site in it");
+            }
+        }
+
+        if (station.PrintLog is { } log && Path.GetDirectoryName(config.ResolvePath(log)) is { } logDir && !Directory.Exists(logDir))
+        {
+            warn($"{at}.printLog", $"\"{logDir}\" does not exist yet; it will be created on the first print");
+        }
+
+        foreach (string required in new[] { "itemNumber", "name" })
+        {
+            if (!station.Products.Columns.ContainsKey(required))
+            {
+                warn($"{at}.products.columns", $"no column is mapped to \"{required}\"; a column with that exact header will be used if present");
+            }
+        }
+    }
+
+    /// <summary>Check a printer profile on its own -- for the settings screen, before it is saved.</summary>
+    public static IReadOnlyList<ConfigIssue> ValidatePrinter(PrinterProfile printer)
+    {
+        var issues = new List<ConfigIssue>();
+        ValidatePrinter(
+            printer,
+            "printer",
+            (w, m) => issues.Add(new ConfigIssue(IssueSeverity.Error, w, m)),
+            (w, m) => issues.Add(new ConfigIssue(IssueSeverity.Warning, w, m)));
+        return issues;
+    }
+
+    /// <summary>Each value must be a regular expression .NET accepts, or loading the products would throw at the station.</summary>
+    private static void ValidatePatterns(Dictionary<string, string> patterns, string at, Action<string, string> error)
+    {
+        foreach ((string column, string pattern) in patterns)
+        {
+            try
+            {
+                _ = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            }
+            catch (ArgumentException ex)
+            {
+                error($"{at}[{column}]", $"\"{pattern}\" is not a valid regular expression: {ex.Message}");
+            }
+        }
+    }
+
+    private static void ValidatePrinter(PrinterProfile p, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        bool needsQueue = p.Output is PrinterOutput.Spooler or PrinterOutput.Driver;
+        if (needsQueue && string.IsNullOrWhiteSpace(p.Queue))
+        {
+            error($"{at}.queue", $"output \"{p.Output}\" needs the Windows print queue name");
+        }
+
+        if (p.Output is PrinterOutput.File or PrinterOutput.Tcp && p.Language == PrinterLanguage.Auto)
+        {
+            error($"{at}.language", $"output \"{p.Output}\" cannot detect the printer's language; set it (sbpl, zpl, ...)");
+        }
+
+        if (p.Output == PrinterOutput.Tcp && string.IsNullOrWhiteSpace(p.Host))
+        {
+            error($"{at}.host", "output \"tcp\" needs the printer's host name or address");
+        }
+
+        if (p.Port is < 1 or > 65535)
+        {
+            error($"{at}.port", $"{p.Port} is not a port number");
+        }
+
+        if (p.Language != PrinterLanguage.Auto && !Printing.LabelEncoders.TryGet(p.Language, out _))
+        {
+            error($"{at}.language", $"{p.Language} is not implemented yet; use output \"driver\" to print through the Windows driver");
+        }
+
+        if (p.Darkness is null && p.Speed is null)
+        {
+            return;
+        }
+
+        if (p.Language == PrinterLanguage.Auto || !Printing.LabelEncoders.TryGet(p.Language, out Printing.ILabelEncoder? encoder))
+        {
+            warn(at, "darkness and speed are only sent in a printer language; set the language so their ranges can be checked");
+            return;
+        }
+
+        if (p.Darkness is { } d && encoder!.DarknessRange is { } dr && (d < dr.Min || d > dr.Max))
+        {
+            error($"{at}.darkness", $"{d} is outside {encoder.Language}'s {dr.Min} to {dr.Max}; the printer would reject it");
+        }
+
+        if (p.Speed is { } s && encoder!.SpeedRange is { } sr && (s < sr.Min || s > sr.Max))
+        {
+            error($"{at}.speed", $"{s} is outside {encoder.Language}'s {sr.Min} to {sr.Max}; the printer would reject it");
+        }
+
+        warn(at, "darkness and speed may be stored by the printer: sending them in every job changes its saved settings");
+    }
+
+    private static void ValidateTemplate(
+        LabelConfig config,
+        TemplateSpec template,
+        Action<string, string> error,
+        Action<string, string> warn)
+    {
+        string at = $"templates[{template.Id}]";
+
+        if (template.Stock.IsMissing)
+        {
+            error($"{at}.stock", $"no stock has id \"{template.StockId}\"");
+            return;
+        }
+
+        if (template.PreviewBackground is { } bg && !File.Exists(config.ResolvePath(bg)))
+        {
+            warn($"{at}.previewBackground", $"\"{config.ResolvePath(bg)}\" does not exist; the preview will show plain stock");
+        }
+
+        foreach (var dup in template.Zones.GroupBy(z => z.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            error($"{at}.zones[{dup.Key}]", "zone id is used more than once");
+        }
+
+        foreach (ZoneSpec zone in template.Zones)
+        {
+            ValidateZone(config, template, zone, $"{at}.zones[{zone.Id}]", error, warn);
+        }
+    }
+
+    private static void ValidateZone(
+        LabelConfig config,
+        TemplateSpec template,
+        ZoneSpec zone,
+        string at,
+        Action<string, string> error,
+        Action<string, string> warn)
+    {
+        if (zone.Width <= Length.Zero || zone.Height <= Length.Zero)
+        {
+            error(at, "width and height must both be positive");
+        }
+
+        // A small tolerance: geometry written in DIU and stock written in inches can
+        // disagree in the last decimal without meaning anything.
+        var tolerance = Length.FromInches(0.0005);
+        if (zone.X < Length.Zero || zone.Y < Length.Zero ||
+            zone.X + zone.Width > template.Stock.Width + tolerance ||
+            zone.Y + zone.Height > template.Stock.Height + tolerance)
+        {
+            error(at, $"zone extends past the {template.Stock.Width} x {template.Stock.Height} stock");
+        }
+
+        switch (zone.Type)
+        {
+            case ZoneType.Text:
+                ValidateTextZone(zone, at, error, warn);
+                break;
+
+            case ZoneType.Image:
+                if (string.IsNullOrWhiteSpace(zone.Image))
+                {
+                    error($"{at}.image", "an image zone needs an image path");
+                }
+                else if (!File.Exists(config.ResolvePath(zone.Image)))
+                {
+                    string message = $"\"{config.ResolvePath(zone.Image)}\" does not exist";
+                    if (zone.ImageRequired)
+                    {
+                        error($"{at}.image", message);
+                    }
+                    else
+                    {
+                        warn($"{at}.image", message + "; the zone will print blank");
+                    }
+                }
+
+                break;
+
+            case ZoneType.Barcode:
+                if (string.IsNullOrWhiteSpace(zone.Text))
+                {
+                    error($"{at}.text", "a barcode zone needs the data to encode, e.g. \"{upc}\"");
+                }
+
+                if (zone.NarrowBar is null || zone.NarrowBar <= Length.Zero)
+                {
+                    error($"{at}.narrowBar", "a barcode zone needs a narrow bar (or module) width, e.g. \"0.0066in\"");
+                }
+
+                if (zone.Symbology == BarcodeSymbology.Code39 && zone.WideRatio is < 2.0 or > 3.0)
+                {
+                    error($"{at}.wideRatio", $"{zone.WideRatio} is outside Code 39's 2.0-3.0");
+                }
+
+                if (zone.QuietZone is < 0)
+                {
+                    error($"{at}.quietZone", "a quiet zone cannot be negative");
+                }
+
+                break;
+
+            case ZoneType.Box:
+                if (zone.Stroke is { } stroke && stroke <= Length.Zero)
+                {
+                    error($"{at}.stroke", "an outline needs a positive thickness; leave stroke out to fill the box");
+                }
+
+                break;
+        }
+    }
+
+    private static void ValidateTextZone(
+        ZoneSpec zone,
+        string at,
+        Action<string, string> error,
+        Action<string, string> warn)
+    {
+        if (zone.Text is null)
+        {
+            error($"{at}.text", "a text zone needs text");
+        }
+
+        if (zone.Face is null)
+        {
+            error($"{at}.face", "a text zone needs a face");
+            return;
+        }
+
+        if (zone.Size is not null && (zone.MinSize is not null || zone.MaxSize is not null))
+        {
+            error(at, "give either size, or minSize/maxSize for auto-fit -- not both");
+        }
+
+        if (zone.Rotate is not (0 or 90 or 270))
+        {
+            error($"{at}.rotate", $"{zone.Rotate} is not supported; use 0, 90 or 270");
+        }
+        else if (zone.Rotate != 0 && zone.Regulated)
+        {
+            error($"{at}.rotate", "rotation is supported on unregulated zones only; the regulated fitter works on upright text");
+        }
+
+        if (zone.MinSize is { } min && zone.MaxSize is { } max && min > max)
+        {
+            error(at, $"minSize {min.ToPoints()} is larger than maxSize {max.ToPoints()}");
+        }
+
+        ResolvedFace? face = FaceResolver.Resolve(zone.Face, out string? faceError);
+        if (face is null)
+        {
+            error($"{at}.face", faceError ?? "face could not be built");
+            return;
+        }
+
+        if (zone.Regulated)
+        {
+            ValidateRegulated(zone, face, at, error);
+            return;
+        }
+
+        if (zone.Size is null && zone.MinSize is null)
+        {
+            error(at, "an unregulated text zone needs a size, or a minSize for auto-fit");
+        }
+
+        if (zone.MinLetterHeight is not null || zone.MinLetterHeightField is not null)
+        {
+            warn(at, "minLetterHeight applies only to regulated zones and is ignored here -- should this zone be regulated?");
+        }
+
+        if (!face.Installed)
+        {
+            warn($"{at}.face", $"{face.Note}; WPF will substitute a face, and the label will not look as designed");
+        }
+        else if (face.UsedFallback)
+        {
+            warn($"{at}.face", face.Note!);
+        }
+        else if (!string.IsNullOrEmpty(face.Spec.ExpectedFile) && !face.Spec.ResolvesAsExpected)
+        {
+            warn($"{at}.face", $"resolves to {face.Spec.ResolvedFile}, not the expected {face.Spec.ExpectedFile}");
+        }
+    }
+
+    private static void ValidateRegulated(ZoneSpec zone, ResolvedFace face, string at, Action<string, string> error)
+    {
+        FaceConfig config = zone.Face!;
+
+        if (config.Fallback is not null)
+        {
+            error($"{at}.face.fallback",
+                "a regulated zone cannot have a fallback face: a different face has different metrics, " +
+                "so a different legal floor. Install the face, or configure the replacement explicitly.");
+        }
+
+        if (string.IsNullOrWhiteSpace(config.ExpectFile))
+        {
+            error($"{at}.face.expectFile",
+                "a regulated zone must name the font file its face resolves to, so a wrong resolution " +
+                "is caught here instead of on the label");
+        }
+
+        if (face.UsedFallback || !face.Installed)
+        {
+            error($"{at}.face", $"{face.Note ?? "face is not installed"} -- regulated text cannot be measured, so it cannot be printed");
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(config.ExpectFile) && !face.Spec.ResolvesAsExpected)
+        {
+            error($"{at}.face",
+                $"resolves to {face.Spec.ResolvedFile}, not {face.Spec.ExpectedFile}. " +
+                "Name the face by family, weight and stretch rather than one family string.");
+        }
+
+        FaceMetrics metrics = face.Metrics!;
+        if (!ComplianceRule.SatisfiesAspectRule(metrics))
+        {
+            error($"{at}.face",
+                $"height-to-width ratio {metrics.HeightToWidthRatio:0.00} is over FDA's 3.0 cap; " +
+                "no size makes regulated text in this face compliant");
+        }
+
+        if (zone.Size is not null)
+        {
+            error($"{at}.size", "a regulated zone is fitted from the legal floor up and takes no fixed size; use maxSize to cap it");
+        }
+
+        if (zone.MinLetterHeight is { } minHeight &&
+            minHeight.ToPoints().Value < ComplianceRule.MinimumLetterHeight.Value - 1e-9)
+        {
+            error($"{at}.minLetterHeight",
+                $"{minHeight} is below 21 CFR 101.2(c)'s 1/16\" (0.0625in); a regulated zone cannot go lower");
+        }
+
+        if (zone.MinSize is not null)
+        {
+            Points floor = ComplianceRule.MinimumPointSize(metrics, LetterCase.Mixed);
+            error($"{at}.minSize",
+                $"a regulated zone takes no minSize: the floor is computed from the face " +
+                $"({floor} for mixed case in this face) and cannot be configured lower");
+        }
+    }
+}

@@ -1,0 +1,55 @@
+# Windows shell cruft
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Editors / IDEs
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# Local scratch and secrets
+/local/
+/scratch/
+*.local
+.env
+.env.*
+!.env.example
+
+# A site's own working instructions for Claude Code (see CLAUDE.md).
+CLAUDE.local.md
+
+# Build and test output
+/out/
+/dist/
+/build/
+*.log
+
+# .NET (net10.0-windows: .NET 8 and 9 reach end of support on 2026-11-10).
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+TestResults/
+/packages/
+project.lock.json
+project.assets.json
+msbuild.binlog
+
+# Written by the app and tools when run against a configuration in the repo.
+/config/output/
+/config/logs/
+/tests/*/Fixtures/*/output/
+/tests/*/Fixtures/*/logs/
+
+# Python
+__pycache__/

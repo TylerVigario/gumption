@@ -1,0 +1,32 @@
+<Window x:Class="Gumption.Station.PinWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings PIN" Width="380" Height="560" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        WindowStyle="ToolWindow" Background="{StaticResource Surface}" FontFamily="Segoe UI" Foreground="{StaticResource Ink}">
+  <DockPanel Margin="16">
+    <TextBlock x:Name="Prompt" DockPanel.Dock="Top" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+    <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8"
+            Margin="0,12,0,4" Height="64">
+      <TextBlock x:Name="Dots" FontSize="34" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+    <TextBlock x:Name="Message" DockPanel.Dock="Top" Foreground="{StaticResource Danger}" HorizontalAlignment="Center" FontSize="15" Height="22" />
+    <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
+      <Button Style="{StaticResource KeyButton}" Content="Cancel" MinHeight="60" FontSize="18" Click="OnCancel" />
+      <Button Style="{StaticResource PrintButton}" Content="OK" MinHeight="60" FontSize="20" Click="OnOk" />
+    </UniformGrid>
+    <UniformGrid Columns="3" Margin="0,6,0,0">
+      <Button Style="{StaticResource KeyButton}" Content="1" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="2" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="3" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="4" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="5" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="6" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="7" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="8" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="9" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="C" Click="OnClear" />
+      <Button Style="{StaticResource KeyButton}" Content="0" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Content="⌫" Click="OnBackspace" />
+    </UniformGrid>
+  </DockPanel>
+</Window>
