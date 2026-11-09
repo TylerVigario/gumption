@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Gumption.Station/Gumption.Station.csproj" />
+    <Project Path="src/Gumption.Station/Gumption.Station.csproj" DefaultStartup="true" />
     <Project Path="src/Gumption.Core/Gumption.Core.csproj" />
     <Project Path="src/Gumption.Designer/Gumption.Designer.csproj" />
     <Project Path="src/Gumption.Typography/Gumption.Typography.csproj" />
