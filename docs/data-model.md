@@ -1,8 +1,9 @@
 # Data model
 
-**Status: proposed, 2026-11-09.** For review by the first site before any code
-changes; nothing here is built yet. [`README.md`](../README.md) describes what is built.
-Settled decisions are in [`decisions.md`](decisions.md).
+**Status: proposed, 2026-11-09, and reviewed the same day by the first site.** The
+review's outcomes are folded in below. Nothing here is built yet;
+[`README.md`](../README.md) describes what is built. Settled decisions are in
+[`decisions.md`](decisions.md).
 
 Legal references are marked: **[read]** means checked against the regulation's text in
 the eCFR (Title 21 current to 2026-11-05) while writing this; **[not re-read]** means
@@ -39,6 +40,8 @@ or at two stores at two prices, is one food and several items.
    snapshot, never straight from a source.
 6. **Borrow names before inventing them**: GS1's Global Data Model attributes and
    FDA's own terms.
+7. **An unknown is reported, never assumed.** A package whose panel area nobody has
+   measured gets no assumed net-quantity minimum; the preflight says it cannot check.
 
 ## Entities
 
@@ -46,16 +49,20 @@ or at two stores at two prices, is one food and several items.
 
 | Field | What | Notes |
 |---|---|---|
-| `id` | the site's stable key for the food | issued by the site; see open question 1 |
+| `id` | the site's key for the food | **opaque**: never parsed, renamed or reused |
+| `version`, `status`, `effective` | one row per version of the food | a new recipe or a corrected spec sheet is a new version under the same `id` |
 | `name` | statement of identity | 21 CFR 101.3 |
 | `ingredients` | the ingredient statement, as it prints | 101.4 |
 | `allergens` | a list of `{ allergen, containment, detail }` and the statement as it prints | see below |
-| `warnings` | other required or chosen statements, as they print | |
+| `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |
 | `nutrition` | `{ basis, servingGrams?, precision, source, values }` | see below |
-| `raccCategory` | the product category from 101.12(b), Table 2 | serving size [not re-read] |
+| `raccCategory` | the product category from 101.12(b), Table 2, and how it was chosen | a choice the table leaves open is marked provisional [not re-read] |
 | `form` | `discrete { unitGrams }` or `bulk { measure, gramsPerMeasure }` | serving size and household measure [not re-read] |
-| `claims` | nutrient content and other claims made for the product | claims change what the panel may omit and whether exemptions apply [not re-read] |
-| `version`, `status`, `effective` | which version is current, and from when | today's `status` column, generalised |
+| `claims` | see *Claims* | |
+
+**Product ids are opaque.** A maker's item number can change while the food does not,
+and some sites build ids from names. So code never parses an id, and an id is never
+renamed or reused.
 
 **Allergens.**
 - `allergen` is one of the US major food allergens: milk, eggs, fish, crustacean
@@ -75,8 +82,8 @@ or at two stores at two prices, is one food and several items.
 - `precision` is `measured` (lab or calculated, unrounded) or `declared` (copied from a
   printed panel, already rounded). A declared figure cannot be faithfully re-rounded
   or rescaled to another serving, and the panel generator must know which it holds.
-- `values` maps a nutrient to an amount and unit. The nutrient vocabulary is open
-  question 5.
+- `values` maps a nutrient to an amount and unit. The nutrient vocabulary is an open
+  question.
 
 ### Item: what is sold, where
 
@@ -84,20 +91,26 @@ or at two stores at two prices, is one food and several items.
 |---|---|
 | `site` | the store or station group selling it |
 | `code`, `codeType` | the item number: a register's PLU or item code, or a GTIN |
-| `product` | the product's `id` |
+| `product`, `effective` | the product's `id`, and from when; an item can be re-pointed at another product, so the mapping is dated |
+| `version` | optional: pin the product version that prints, overriding the date (see *Which version prints*) |
 | `name` | the name as sold, where it differs from the product's, e.g. a register's short name |
-| `price`, `pricing` | `each`, `by weight` (price per unit of weight) or `fixed weight` |
-| `netQuantity` | `{ value, unit }`, or `random weight` |
+| `price`, `pricing` | `each`, `by weight` (price per unit of weight) or `by count` |
+| `netQuantity` | see *Net quantity* |
 | `package` | the package's `id` |
 | `design` | the label design for this item |
+| `printedHere` | `false` for goods labelled by their maker: on the shelf, in the data, but never printed by a station |
 
 ### Package: what it goes in
+
+Keyed by **container type** (a bag size, a tub, a box), with items pointing at it.
+One label stock may go on many package types.
 
 | Field | What | Why |
 |---|---|---|
 | `id`, `stock` | the package and the label stock used on it | |
-| `principalDisplayPanelArea` | square inches | sets the net quantity's minimum height, 21 CFR 101.7(i) [read] |
-| `labelableArea` | square inches of the whole package available for labeling | sets which Nutrition Facts formats and small-package rules apply [not re-read] |
+| `principalDisplayPanelArea` | square inches, or **unknown** | sets the net quantity's minimum height, 21 CFR 101.7(i) [read]; unknown means the preflight reports it cannot check, rather than assuming 1/16" |
+| `labelableArea` | square inches of the whole package available for labeling, or unknown | sets which Nutrition Facts formats and small-package rules apply [not re-read] |
+| `netQuantityPlacement` | `bottom 30%`, `elsewhere` or unknown | 101.7(f) requires the net quantity within the bottom 30% of the principal display panel, in lines parallel to its base, unless the panel is 5 sq in or less [read]. That is where the label goes on the package, which the label alone cannot show, so it is recorded per package |
 
 Today the net quantity's minimum height is a per-product field someone has to work
 out (`minLetterHeightField`). With the panel area on the package, the rule pack works
@@ -109,22 +122,72 @@ it out.
 |---|---|
 | `id`, `name` | |
 | `packedBy` | name and place of business, 21 CFR 101.5 [not re-read] |
-| `rulePack` | which rule pack applies; only `us-fda` for now (D1) |
+| `rulePacks` | which rule packs apply, e.g. `us-fda` and `us-ca-prop65` |
 | policy settings | see below |
 
 ### Print record
 
 When, which station, item, quantity, pack date or lot code, and **which snapshot,
-rule-pack version and design version** produced the label, and on which printer. That
-answers "what exactly did we print that day" for a recall. For foods on FDA's Food
-Traceability List, FSMA 204 asks for traceability lot codes; FDA will not enforce it
-before July 20, 2028 [not re-read].
+product version, rule-pack versions and design version** produced the label, and on
+which printer. That answers "what exactly did we print that day" for a recall. For
+foods on FDA's Food Traceability List, FSMA 204 asks for traceability lot codes; FDA
+will not enforce it before July 20, 2028 [not re-read].
+
+## Which version prints
+
+When a recipe changes, stock made to the old recipe sells first, so "the current
+version" and "the version on the shelf" differ for a while. By default an item prints
+the product version in effect on the pack date. An item may pin a version to override
+that. The print record names the version either way.
+
+## Net quantity
+
+The net-quantity statement is **composed by the rule pack**, not written as a format
+string in each design. Today's per-design `weightFormats` cannot express 21 CFR
+101.7(j)(1).
+
+- **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses,
+  e.g. "NET WT 16 OZ (1 LB)" (101.7(j)(1)) [read].
+- **Metric:** a metric statement "may also appear" (101.7(p)) [read]. It is optional
+  under FDA, so whether to print grams, and how to round them, is a **site setting**.
+  Whether a state's adoption of NIST Handbook 130 requires it on retail-packed goods
+  is unverified.
+- **Kinds of `netQuantity`:**
+  - `fixed weight` (value and unit);
+  - `random weight` (each package weighed);
+  - `count`, optionally with a weight: 101.7(o) allows a dual declaration of weight
+    plus count [read].
+- **Open:** goods priced by count whose weight varies by piece. Whether a stated
+  minimum weight is acceptable is not settled. 101.7(f) bars qualifying terms that
+  exaggerate, and 101.7(q) requires an accurate statement [read]. Until it is
+  settled, such an item must carry its actual weight or be refused.
+
+## Claims
+
+Claims come from a **fixed list of terms defined in the rule pack**, each with the
+conditions under which it may be made (e.g. "sugar free", "no added sugar",
+"reduced sugar" and "no salt added" in 101.60 and 101.61) [not re-read].
+
+- **Each claim on a product records the term and where it came from**: the name as
+  sold, or the maker's own labeling.
+- **The pack flags a term it does not define.** A name as sold can say "sugar free"
+  where the maker's label says "no sugar added", or use a term FDA does not define at
+  all, and free text would carry either onto the label unchecked.
+- **Claims change what the panel may omit and whether its exemptions apply**
+  (101.9(j)) [not re-read].
 
 ## Sources and snapshots
 
 - **Adapters** read one source and map its columns to the model. Today's `columns` map
   and `facts` join become configuration for the CSV adapter, and existing
   configurations keep working.
+- **Typical sources:**
+  - a register's own database (read-only) for item numbers, names, prices,
+    departments and alternate barcodes;
+  - a facts table for statements and nutrition;
+  - at most a one-time seed from a previous label program.
+
+  A web shop is usually a consumer of this data, not a source.
 - **Planned adapters, in order:** CSV (exists), Excel, SQL (a read-only query), JSON.
   For comparison, BarTender reads text, Excel and ODBC (and from 2021 JSON, Google
   Sheets and QuickBooks Online); NiceLabel reads text, Excel, Access, SQL Server and
@@ -143,9 +206,9 @@ before July 20, 2028 [not re-read].
 
 ## Rule packs
 
-A rule pack is the law for one jurisdiction, as versioned data with a citation on
-every value. It is shipped with the program, not edited by users, and tests pin each
-value to its citation.
+A rule pack is the law for one jurisdiction or one law, as versioned data with a
+citation on every value. It is shipped with the program, not edited by users, and
+tests pin each value to its citation. State law counts as "US" under D1.
 
 **`us-fda`, first version.** It holds what the code holds today, then moves it out of
 the code:
@@ -162,12 +225,27 @@ the code:
   - 1/16" more if blown, embossed or molded rather than printed;
   - boldface (101.7(h));
   - on the principal display panel (101.7(e));
-  - set apart from other text by space tied to the lettering's height and width
-    (101.7(f)).
-- **Later:** the Nutrition Facts panel, covering rounding, daily values, serving
-  sizes and formats.
+  - set apart from other text by space tied to the lettering's height and width, and
+    placed in the bottom 30% of the panel (101.7(f));
+  - its wording as set out under *Net quantity*.
+- **Later:**
+  - the Nutrition Facts panel: rounding, daily values, serving sizes, formats;
+  - the claim terms and their conditions;
+  - assortments, whose panels may be per component or composite (101.9(h)(1) and
+    (h)(3)) [not re-read];
+  - products whose nutrition is computed from a recipe and a nutrient database rather
+    than a finished-product sheet (101.9(g)(8)) [not re-read].
 
-Every label records the pack and version it was checked against. A new pack version
+**`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product
+decision, not a free warning string. Its wording depends on the form used (full or
+short) and the chemical named, and OEHHA's rules for the short form have been amended
+with a future effective date [not re-read].
+
+**Not yet assessed:** USDA's country-of-origin labeling (7 CFR 65), which covers
+peanuts, pecans and macadamia nuts sold by retailers subject to PACA. Whether it
+applies is a per-site question [not re-read].
+
+Every label records the packs and versions it was checked against. A new pack version
 re-runs the preflight over every product in the current snapshot and reports what
 changed and what is missing.
 
@@ -183,13 +261,12 @@ the x-height.
 
 ## Policy settings
 
-Where the law lets the labeler choose, the choice is a site setting. It is recorded
-with the pack version, so a label can say which choices it was drawn under. Examples
-for the panel, to be confirmed when its rules are written down:
-- which permitted way to show a trace amount;
-- the basis for percent daily value.
-
-Advisory ("may contain") wording is also a setting.
+Where the law lets the labeler choose, the choice is a site setting, recorded with the
+pack version so a label can say which choices it was drawn under:
+- whether to print the metric net quantity, and how to round it;
+- advisory ("may contain") wording;
+- for the panel, which permitted way to show a trace amount, and the basis for
+  percent daily value (to be confirmed when its rules are written down).
 
 ## Barcodes and item codes
 
@@ -205,23 +282,29 @@ stay.
 
 ## Open questions
 
-1. **Product ids:** who issues them, and do they stay stable across sources?
-2. **Package areas:** measured per container by the site, or carried on the stock?
-3. **Claims:** free text, or a list drawn from FDA's claim rules (101.13 and
-   101.54-101.69) [not re-read]?
-4. **Random weight:** how the weight and price arrive (a scale, or the register), and
-   what NIST Handbook 130's Uniform Packaging and Labeling Regulation, as states adopt
-   it, requires on a random-weight label. Not yet read.
-5. **Nutrients:** the vocabulary, and its mapping to GS1's nutrient type codes. Not yet
+1. **Package areas** are often unknown at first: nobody has measured the bags. The
+   model reports what it cannot check until they are recorded.
+2. **Count-priced goods whose weight varies:** see *Net quantity*.
+3. **Random weight:** what NIST Handbook 130's Uniform Packaging and Labeling
+   Regulation, as states adopt it, requires on a random-weight label, and whether it
+   requires a metric statement. Not yet read.
+4. **Nutrients:** the vocabulary, and its mapping to GS1's nutrient type codes. Not yet
    checked.
-6. **Field names** beyond allergens, against GS1's Global Data Model. Not yet checked.
+5. **Field names** beyond allergens, against GS1's Global Data Model. Not yet checked.
+
+Settled by the review: product ids are opaque, packages are keyed by container type,
+and claims are a fixed list.
 
 ## Migration
 
 Existing configurations keep working:
 - the item list's `columns` and the `facts` join become CSV adapter configuration;
 - `minLetterHeight` and `minLetterHeightField` stay as raise-only overrides;
-- designs are unchanged.
+- designs are unchanged, except that the net-quantity line moves from each design's
+  `weightFormats` to the rule pack.
 
-Code changes start after review: the snapshot and the CSV adapter first, then the
-`us-fda` pack holding today's rules, then packages.
+Code changes start after review, in this order:
+1. the snapshot and the CSV adapter;
+2. the `us-fda` pack holding today's rules and composing the net-quantity statement;
+3. packages;
+4. product versions and claims.

@@ -79,7 +79,13 @@ A station reads its products from a CSV item list. `columns` maps the fields a d
 uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
 filter (column → regular expression) leaves out rows the counter should never see.
 `fixedWeightGrams` is computed from `fixedWeight` in ounces, rounded down so the label
-never overstates the contents.
+never overstates the contents; FDA allows a metric statement but does not require one
+(21 CFR 101.7(p)).
+
+**Known gap:** the net-quantity line is a format string in each design, and it does
+not yet follow 21 CFR 101.7(j)(1). Packages of 1 lb or more must also give pounds in
+parentheses, e.g. "NET WT 16 OZ (1 LB)". The starter's products are all under a
+pound. The fix is for the rule pack to compose the line ([`docs/data-model.md`](docs/data-model.md)).
 
 Statements kept in their own table — ingredients, allergens, warnings, one row per
 product or per version of one — join in through `facts`:

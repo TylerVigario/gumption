@@ -167,7 +167,7 @@ public sealed class ProductLoaderTests
     }
 
     [Theory]
-    [InlineData(7, "198")]   // 198.45 g -- FDA's own example, "NET WT 7 OZ (198 g)"
+    [InlineData(7, "198")]   // 198.45 g
     [InlineData(14, "396")]  // 396.89 g: rounds down, never overstates
     [InlineData(12, "340")]
     public void GramsAreRoundedDown(double ounces, string grams)
