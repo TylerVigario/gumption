@@ -146,8 +146,16 @@ The net-quantity statement is **composed by the rule pack**, not written as a fo
 string in each design. Today's per-design `weightFormats` cannot express 21 CFR
 101.7(j)(1).
 
-- **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses,
-  e.g. "NET WT 16 OZ (1 LB)" (101.7(j)(1)) [read].
+- **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses
+  (101.7(j)(1)) [read]. The remainder may be ounces, a common fraction or a decimal;
+  101.7(m)(1)'s examples are "Net Wt. 24 oz (1 lb 8 oz)", "(1 1/2 lb)" and
+  "(1.5 lb)". The law allows all three, so which one is a **site setting**.
+- **Weight, 4 lb and over:** in pounds, with the remainder as above (101.7(k)) [read].
+- **The words:** "net weight" must be used for a weight; abbreviations such as
+  "Net wt." are fine (101.7(j)(3)) [read].
+- **Random packages** (one of a lot of varying weights with no fixed pattern): over
+  1 lb, pounds and decimals to at most two places; at 1 lb or under, decimal pounds
+  may replace ounces, e.g. "Net Wt. .75 lb" (101.7(j)(2), (m)(5)) [read].
 - **Metric:** a metric statement "may also appear" (101.7(p)) [read]. It is optional
   under FDA, so whether to print grams, and how to round them, is a **site setting**.
   Whether a state's adoption of NIST Handbook 130 requires it on retail-packed goods
@@ -157,10 +165,16 @@ string in each design. Today's per-design `weightFormats` cannot express 21 CFR
   - `random weight` (each package weighed);
   - `count`, optionally with a weight: 101.7(o) allows a dual declaration of weight
     plus count [read].
-- **Open:** goods priced by count whose weight varies by piece. Whether a stated
-  minimum weight is acceptable is not settled. 101.7(f) bars qualifying terms that
-  exaggerate, and 101.7(q) requires an accurate statement [read]. Until it is
-  settled, such an item must carry its actual weight or be refused.
+- **Open:** goods priced by count whose weight varies by piece.
+  - **The form 101.7 plainly allows** is the actual weight of each package as a
+    random package, with the count, e.g. "2 PIECES, NET WT 0.53 LB" (101.7(j)(2) and
+    (o)) [read]. That needs the package weighed when it is labelled, so it needs a
+    scale's reading at the station.
+  - **Whether a stated minimum weight is acceptable is not settled.** 101.7 bars
+    only qualifying terms that exaggerate (101.7(f)), and requires an accurate
+    statement (101.7(q)) [read]. NIST Handbook 130's packaging regulation, as states
+    adopt it, may bar "minimum" outright; not yet read.
+  - **Until it is settled,** such an item must carry its actual weight or be refused.
 
 ## Claims
 
