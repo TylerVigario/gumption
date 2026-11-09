@@ -147,9 +147,11 @@ public static class ProductLoader
     }
 
     /// <summary>
-    /// <c>fixedWeightGrams</c>: the metric equivalent FDA asks for alongside ounces,
-    /// e.g. "NET WT 7 OZ (198 g)". <b>Rounded down</b>, so the declaration never
-    /// overstates the contents; 7 oz is 198.45 g and prints as 198.
+    /// <c>fixedWeightGrams</c>: the metric equivalent of the ounces, for a design that
+    /// prints one, e.g. "NET WT 7 OZ (198 g)". FDA allows a metric statement but does
+    /// not require one (21 CFR 101.7(p)), so printing it is the design's choice.
+    /// <b>Rounded down</b>, so it never overstates the contents; 7 oz is 198.45 g and
+    /// prints as 198. Rounding down is this program's choice, not a rule found in 101.7.
     /// </summary>
     private static void AddComputed(Dictionary<string, string> fields)
     {
