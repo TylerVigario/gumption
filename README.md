@@ -75,8 +75,12 @@ do is set regulated text below the 1/16" floor.
 
 ## Product data
 
-A station reads its products from a CSV item list. `columns` maps the fields a design
-uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
+A station reads its products through two adapters: an **item source** (codes, names,
+prices) and a **facts source** (statements, and which product each code is). Today
+both are CSV. A register's database and **Larder**, the facts server, are the next
+([`docs/data-model.md`](docs/data-model.md#sources-and-snapshots)).
+
+The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
 filter (column → regular expression) leaves out rows the counter should never see.
 `fixedWeightGrams` is computed from `fixedWeight` in ounces, rounded down so the label
 never overstates the contents; FDA allows a metric statement but does not require one
@@ -194,7 +198,8 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 ## Decisions and design
 
 - [`docs/decisions.md`](docs/decisions.md): what has been settled, why, and what was
-  ruled out. US rules only, and Windows only, both for now.
+  ruled out. US rules only, and Windows only, both for now. The facts live in their
+  own program, Larder, in its own repository.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
   items and packages, imported snapshots, and the law as versioned rule packs. It
   comes before the Nutrition Facts panel, which needs it.
