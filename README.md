@@ -62,7 +62,7 @@ configuration's `designs/` folder:
   **regulated text** (fitted from the legal floor up, refused rather than shrunk),
   **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
   **images**, and **boxes and lines**. Fields come from the product, the station and
-  the date: `{name}`, `{price:0.00}`, `{weight}`, `{ingredients}`, `{packDate:yyjjj}`,
+  the date: `{name}`, `{price:0.00}`, `{netQuantity}`, `{ingredients}`, `{packDate:yyjjj}`,
   `{station.packedBy}`, and any column of the data.
 
 The **designer** writes these files; they can also be written by hand. Every length
@@ -86,10 +86,27 @@ filter (column → regular expression) leaves out rows the counter should never 
 never overstates the contents; FDA allows a metric statement but does not require one
 (21 CFR 101.7(p)).
 
-**Known gap:** the net-quantity line is a format string in each design, and it does
-not yet follow 21 CFR 101.7(j)(1). Packages of 1 lb or more must also give pounds in
-parentheses, e.g. "NET WT 28 OZ (1 LB 12 OZ)". The starter's products are all under a
-pound. The fix is for the rule pack to compose the line ([`docs/data-model.md`](docs/data-model.md)).
+**Net quantity.** `{netQuantity}` prints the statement composed by the `us-fda` rule
+pack from the product's `fixedWeight` in ounces:
+- "NET WT 7 OZ (198 g)" under a pound;
+- from 1 lb, "NET WT 28 OZ (1 LB 12 OZ) 793 g", with the pounds in parentheses (21 CFR
+  101.7(j)(1));
+- from 4 lb, in pounds only (101.7(k)).
+
+`netQuantity` in the configuration holds the site's choices, where the law gives one:
+- `pounds`: `ounces`, `fraction` or `decimal`, which are 101.7(m)(1)'s three forms;
+- `metric`: on by default, rounded down;
+- `letters`: `upper` or `mixed`.
+
+Two checks keep the statement honest:
+- **A design whose weight line prints ounces only** (`{fixedWeight}` in a
+  `weightFormats` entry) **is refused** for a package of 1 lb or more, rather than
+  printed short.
+- **A product with no weight** is reported, because a weight line with nothing to say
+  hides itself, and 101.7(a) requires the statement.
+
+Packages weighed at packing and goods sold by count are not composed yet: they wait for
+a scale's reading at the station.
 
 Statements kept in their own table — ingredients, allergens, warnings, one row per
 product or per version of one — join in through `facts`:
@@ -178,7 +195,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 
 | Project | What |
 |---|---|
-| `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting |
+| `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log |
 | `src/Gumption.Station` | the station app, 1024x768 touch: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. Generic Host + MVVM Toolkit |
 | `src/Gumption.Designer` | the label designer: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design |

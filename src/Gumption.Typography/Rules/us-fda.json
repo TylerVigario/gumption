@@ -1,0 +1,44 @@
+{
+  "pack": "us-fda",
+  "version": "1",
+  "law": "21 CFR 101, as published in the eCFR, Title 21 current to 2026-11-05",
+  "read": "2026-11-09",
+  "scope": "How a US food label prints: type sizes, and the net quantity's heights and wording. What a Nutrition Facts panel says is Larder's, not this pack's.",
+
+  "typeSize": {
+    "minimumLetterHeightInches": { "value": 0.0625, "cite": "21 CFR 101.2(c)" },
+    "measuredOn": {
+      "value": "lowercase-o-else-capitals",
+      "cite": "21 CFR 101.7(h)(2), applied by 101.2(c)",
+      "text": "where lower case letters are used it is the lower case letter 'o' or its equivalent that shall meet the minimum standards"
+    },
+    "maximumHeightToWidthRatio": { "value": 3, "cite": "21 CFR 101.7(h)(1), applied by 101.2(c)" }
+  },
+
+  "netQuantity": {
+    "minimumHeightByPanelArea": {
+      "cite": "21 CFR 101.7(i)(1)-(4)",
+      "tiers": [
+        { "upToSquareInches": 5, "inches": 0.0625 },
+        { "upToSquareInches": 25, "inches": 0.125 },
+        { "upToSquareInches": 100, "inches": 0.1875 },
+        { "upToSquareInches": 400, "inches": 0.25 },
+        { "upToSquareInches": null, "inches": 0.5 }
+      ]
+    },
+    "notPrintedAdditionInches": {
+      "value": 0.0625,
+      "cite": "21 CFR 101.7(i)",
+      "text": "blown, embossed, or molded on a glass or plastic surface rather than by printing; the eCFR's sentence refers to paragraphs (h)(1) through (4), meaning (i)(1) through (4)"
+    },
+    "poundsInParenthesesFromOunces": { "value": 16, "cite": "21 CFR 101.7(j)(1)" },
+    "poundsOnlyFromOunces": { "value": 64, "cite": "21 CFR 101.7(k)" },
+    "randomPackageDecimalPlaces": { "value": 2, "cite": "21 CFR 101.7(j)(2), (m)(5)" },
+    "weightTerm": { "value": "net weight", "cite": "21 CFR 101.7(j)(3)" },
+    "abbreviations": {
+      "value": { "weight": "wt", "ounce": "oz", "pound": "lb" },
+      "cite": "21 CFR 101.7(n)",
+      "text": "the following abbreviations and none other may be employed (periods and plural forms are optional)"
+    }
+  }
+}

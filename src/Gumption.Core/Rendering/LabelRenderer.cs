@@ -139,7 +139,7 @@ public sealed class LabelRenderer
     private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize)
     {
         int dpi = station.Printer.Dpi;
-        var context = new FieldContext(product, station, template, packDate);
+        var context = new FieldContext(product, station, template, packDate, _config.NetQuantity);
         var outcomes = new List<ZoneOutcome>(template.Zones.Count);
         var warnings = new List<string>();
         var barcodes = new List<(ZoneSpec Zone, string Data)>();
@@ -229,6 +229,11 @@ public sealed class LabelRenderer
 
     private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings)
     {
+        if (NetQuantity.Refusal(zone.Text, context) is { } netQuantity)
+        {
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, netQuantity, Regulated: zone.Regulated);
+        }
+
         string text = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
         if (text.Length == 0)
         {

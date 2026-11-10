@@ -51,6 +51,9 @@ public sealed class LabelConfig
     /// <summary>A site's own look. Gumption carries no site's branding; this is where it goes.</summary>
     public BrandingSpec? Branding { get; set; }
 
+    /// <summary>How net quantity statements are worded, where the law leaves the choice to the site.</summary>
+    public NetQuantitySettings NetQuantity { get; set; } = new();
+
     /// <summary>
     /// The directory relative paths in this configuration resolve against. Set by
     /// the loader to the configuration file's own directory; not read from JSON.
@@ -401,6 +404,48 @@ public sealed class SbplOptions
 public enum ProductSourceKind
 {
     Csv,
+}
+
+/// <summary>How the pounds are written from 1 lb, each one of 21 CFR 101.7(m)(1)'s examples.</summary>
+public enum PoundsStyle
+{
+    /// <summary>"1 LB 12 OZ".</summary>
+    Ounces,
+
+    /// <summary>"1 3/4 LB".</summary>
+    Fraction,
+
+    /// <summary>"1.75 LB", exact, never rounded.</summary>
+    Decimal,
+}
+
+public enum NetQuantityLetters
+{
+    /// <summary>"NET WT 28 OZ", measured on the capitals.</summary>
+    Upper,
+
+    /// <summary>"Net Wt 28 oz", measured on the lowercase "o".</summary>
+    Mixed,
+}
+
+/// <summary>
+/// How this site words its net quantity statements (<c>{netQuantity}</c>), where 21 CFR
+/// 101.7 lets the labeler choose. The rules themselves are the <c>us-fda</c> pack's.
+/// </summary>
+public sealed class NetQuantitySettings
+{
+    /// <summary>The pounds from 1 lb: <c>ounces</c> (the default), <c>fraction</c> or <c>decimal</c>.</summary>
+    public PoundsStyle Pounds { get; set; } = PoundsStyle.Ounces;
+
+    /// <summary>
+    /// Whether grams follow, rounded down. Default on: FDA allows it (101.7(p)), and
+    /// whether state law requires it on goods packed at retail is unverified, so
+    /// printing it is the side that cannot be wrong.
+    /// </summary>
+    public bool Metric { get; set; } = true;
+
+    /// <summary><c>upper</c> ("NET WT 28 OZ", the default) or <c>mixed</c> ("Net Wt 28 oz").</summary>
+    public NetQuantityLetters Letters { get; set; } = NetQuantityLetters.Upper;
 }
 
 /// <summary>Where a station's products come from, and how their columns map to fields.</summary>

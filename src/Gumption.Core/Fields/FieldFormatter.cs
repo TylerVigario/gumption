@@ -6,7 +6,11 @@ using Gumption.Data;
 namespace Gumption.Fields;
 
 /// <summary>Everything a placeholder can refer to when one label is drawn.</summary>
-public sealed record FieldContext(Product Product, StationProfile Station, TemplateSpec Template, DateTime PackDate);
+public sealed record FieldContext(Product Product, StationProfile Station, TemplateSpec Template, DateTime PackDate, NetQuantitySettings? NetQuantitySettings = null)
+{
+    /// <summary>The site's net quantity wording; the defaults when none was given.</summary>
+    public NetQuantitySettings NetQuantity { get; } = NetQuantitySettings ?? new NetQuantitySettings();
+}
 
 /// <summary>
 /// Expands <c>{field}</c> and <c>{field:format}</c> in configured text.
@@ -18,6 +22,8 @@ public sealed record FieldContext(Product Product, StationProfile Station, Templ
 /// <item><c>packDate</c> -- the day of printing. A pack-date code of two-digit year
 /// then Julian day is <c>{packDate:yyjjj}</c>, e.g. "26313".</item>
 /// <item><c>bestBy</c> -- pack date plus the product's <c>shelfLifeDays</c>; empty without it.</item>
+/// <item><c>netQuantity</c> -- the net quantity statement, composed from the product's
+/// <c>fixedWeight</c> (ounces) by the rule pack and the site's choices (<see cref="NetQuantity"/>).</item>
 /// <item><c>weight</c> -- the template's weight format for the product's <c>uom</c>.</item>
 /// <item>anything else -- a product field.</item>
 /// </list>
@@ -154,6 +160,15 @@ public static class FieldFormatter
             string days = context.Product.Get("shelfLifeDays");
             return double.TryParse(days, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) && d > 0
                 ? FormatDate(context.PackDate.AddDays(d), format ?? "yyyy-MM-dd")
+                : string.Empty;
+        }
+
+        if (name.Equals(NetQuantity.Field, StringComparison.OrdinalIgnoreCase))
+        {
+            // A statement that cannot be composed is empty here; the renderer refuses the
+            // zone and says why (NetQuantity.Refusal), so it is never silently left off.
+            return NetQuantity.TryOunces(context.Product, out decimal ounces)
+                ? NetQuantity.FixedWeight(ounces, context.NetQuantity).Text ?? string.Empty
                 : string.Empty;
         }
 

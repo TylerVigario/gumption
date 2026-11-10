@@ -6,4 +6,9 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <!-- Rule packs: the law as cited data, inside the program so no site file can change it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Rules\us-fda.json" LogicalName="Gumption.Typography.Rules.us-fda.json" />
+  </ItemGroup>
+
 </Project>

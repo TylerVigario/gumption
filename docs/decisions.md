@@ -28,7 +28,7 @@ jurisdiction is then a new pack and its tests, not a rewrite.
 ## D2. Windows only, for now
 
 *Decided 2026-11-09 by Tyler Vigario. Rescoped the same day by D3: it covers the
-programs that measure and print, not the facts server or the shared rules.*
+programs that measure and print, not the facts server.*
 
 Gumption's station app, designer and preflight are Windows desktop programs: .NET 10
 and WPF, built and opened in Visual Studio.
@@ -39,10 +39,9 @@ and WPF, built and opened in Visual Studio.
 - **What a port would cost:** more than a new interface. Every legal-size
   measurement would have to be verified again on the new text engine, because the
   floor is measured from the glyphs that engine lays out.
-- **Not covered:** Larder (D3) and the rules both programs use. Neither
-  measures glyphs, so neither is tied to Windows. Larder can say that a panel's
-  *content* is legal for a package of a given area; only a station can say that a
-  label, in its face at its printer's resolution, meets the type-size floor.
+- **Not covered:** Larder (D3), which measures no glyphs and so is not tied to
+  Windows. Larder says what a panel says; only a station can say that a label, in its
+  face at its printer's resolution, meets the type-size floor.
 - **Ruled out for now:** a cross-platform toolkit (Avalonia, or Skia directly), a web
   app, and MAUI for the station and designer. Each means that re-verification, with no
   site asking for it.
@@ -70,8 +69,15 @@ Larder's published API. Larder's own design and decisions belong in its reposito
   Gumption's: AGPL and free ("yes AGPL"), branding as configuration. **Named** Larder
   by Tyler, the old word for the room where food is kept.
 - **Its own repository:** "Well it should be its own repo".
-- **The FDA rules are kept with Larder,** outside this repository, by Larder's
-  developers. How Gumption takes them in is not settled
+- **The FDA rules are split by job, and nothing is shared** (Tyler, after asking "What
+  rules need "sharing"?": "yes to splitting it that way"). Larder owns what a
+  Nutrition Facts panel says: rounding, daily values, serving size, which nutrients
+  appear, which format the package allows, the allergen line and the order of
+  ingredients. Gumption owns how a label prints: type sizes, the net quantity's
+  heights, placement and wording, and drawing each panel format. The one contract is
+  the API's description of a finished panel. Gumption draws it and refuses one it
+  cannot draw or whose content is incomplete; it does not compute it again. A site
+  without Larder supplies the panel's figures as they print
   ([`data-model.md`](data-model.md#rule-packs)).
 - **The Larder adapter is Gumption's:** "The Larder adapter in Gumption would be owner
   by Gumption". It is built here, against Larder's published API.
@@ -84,5 +90,8 @@ Larder's published API. Larder's own design and decisions belong in its reposito
   - building Larder in this repository, which development had proposed so that one
     commit could change a shared rule and both programs. Tyler chose its own;
   - starting the rules library in this repository and moving it out later, which
-    development proposed so that work here need not wait. Tyler said no.
+    development proposed so that work here need not wait. Tyler said no;
+  - one rules library, or one set of rule packs, shared by both programs, and with it
+    the station computing the panel again to check Larder's. Once the rules are split
+    by job, nothing needs sharing.
 - **Reopen when:** not wholesale; Larder's parts are argued in its own repository.
