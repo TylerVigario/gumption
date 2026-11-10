@@ -94,6 +94,18 @@ public static class ConfigLoader
             Error("stations", "no stations are defined");
         }
 
+        // The law leaves these to the labeler, so Gumption has no defaults for them.
+        NetQuantitySettings nq = config.NetQuantity;
+        if (nq.Metric is null || nq.Letters is null)
+        {
+            Warn("netQuantity", "metric and letters are not both set, so every {netQuantity} statement is refused until they are");
+        }
+
+        if (nq.Pounds is null)
+        {
+            Warn("netQuantity.pounds", "not set, so {netQuantity} is refused for packages of 1 lb or more: choose ounces (1 LB 12 OZ), fraction (1 3/4 LB) or decimal (1.75 LB)");
+        }
+
         foreach (var dup in config.Templates.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
             Error($"templates[{dup.Key}]", "template id is defined more than once");

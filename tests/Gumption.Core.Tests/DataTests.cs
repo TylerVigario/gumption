@@ -222,7 +222,7 @@ public sealed class FieldFormatterTests
         LabelConfig config = Fixture.Load();
         StationProfile station = config.FindStation("north")!;
         Product product = ProductLoader.Load(config, station).Products.Single(p => p.Code == "100001");
-        return new FieldContext(product, station, config.FindTemplate("standard")!, packDate);
+        return new FieldContext(product, station, config.FindTemplate("standard")!, packDate, config.NetQuantity);
     }
 
     [Fact]

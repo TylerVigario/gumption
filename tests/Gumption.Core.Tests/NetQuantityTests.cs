@@ -30,7 +30,7 @@ public sealed class NetQuantityTests
     // 101.7(m)(2): three-fourths pound "shall be expressed as 'Net Wt. 12 oz'".
     [InlineData(12, PoundsStyle.Ounces, "NET WT 12 OZ")]
     [InlineData(12, PoundsStyle.Decimal, "NET WT 12 OZ")]
-    // The first site's 28 oz bags.
+    // 1 3/4 lb, in each of the three forms.
     [InlineData(28, PoundsStyle.Ounces, "NET WT 28 OZ (1 LB 12 OZ)")]
     [InlineData(28, PoundsStyle.Fraction, "NET WT 28 OZ (1 3/4 LB)")]
     [InlineData(28, PoundsStyle.Decimal, "NET WT 28 OZ (1.75 LB)")]
@@ -75,12 +75,45 @@ public sealed class NetQuantityTests
     }
 
     [Fact]
-    public void TheDefaultsAreOuncesMetricAndCapitals()
+    public void GumptionMakesNoneOfTheSitesChoices()
     {
-        var defaults = new NetQuantitySettings();
-        Assert.Equal(PoundsStyle.Ounces, defaults.Pounds);
-        Assert.True(defaults.Metric);
-        Assert.Equal(NetQuantityLetters.Upper, defaults.Letters);
+        // Where the law leaves a choice, no default: a statement that needs one the
+        // configuration has not made is refused, naming the options.
+        var none = new NetQuantitySettings();
+        Assert.Null(none.Pounds);
+        Assert.Null(none.Metric);
+        Assert.Null(none.Letters);
+
+        NetQuantity.Result unworded = NetQuantity.FixedWeight(7, none);
+        Assert.Null(unworded.Text);
+        Assert.Contains("netQuantity.metric", unworded.Problem, StringComparison.Ordinal);
+        Assert.Contains("netQuantity.letters", unworded.Problem, StringComparison.Ordinal);
+
+        // Pounds are only needed from 1 lb.
+        var noPounds = new NetQuantitySettings { Metric = false, Letters = NetQuantityLetters.Upper };
+        Assert.Equal("NET WT 15 OZ", NetQuantity.FixedWeight(15, noPounds).Text);
+        NetQuantity.Result heavy = NetQuantity.FixedWeight(28, noPounds);
+        Assert.Null(heavy.Text);
+        Assert.Contains("has not chosen how", heavy.Problem, StringComparison.Ordinal);
+        Assert.Contains("1 LB 12 OZ", heavy.Problem, StringComparison.Ordinal);
+        Assert.Contains("1 3/4 LB", heavy.Problem, StringComparison.Ordinal);
+        Assert.Contains("1.75 LB", heavy.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnUnchosenPoundsFormRefusesTheLabelAndTheConfigurationSaysSo()
+    {
+        LabelConfig config = Fixture.Load();
+        config.NetQuantity = new NetQuantitySettings { Metric = true, Letters = NetQuantityLetters.Upper };
+        StationProfile station = config.FindStation("north")!;
+        TemplateSpec design = config.FindTemplate("standard")!;
+        var renderer = new LabelRenderer(config);
+
+        Assert.True(renderer.Render(station, design, Bag(7), DateTime.Today, rasterize: false).Printable);
+        LabelRender heavy = renderer.Render(station, design, Bag(28), DateTime.Today, rasterize: false);
+        Assert.False(heavy.Printable);
+        Assert.Contains("has not chosen how", Assert.Single(heavy.Problems).Detail, StringComparison.Ordinal);
+        Assert.Contains(ConfigLoader.Validate(config), i => i.Severity == IssueSeverity.Warning && i.Where == "netQuantity.pounds");
     }
 
     [Fact]
