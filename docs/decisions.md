@@ -27,10 +27,11 @@ jurisdiction is then a new pack and its tests, not a rewrite.
 
 ## D2. Windows only, for now
 
-*Decided 2026-11-09 by Tyler Vigario.*
+*Decided 2026-11-09 by Tyler Vigario. Rescoped the same day by D3: it covers the
+programs that measure and print, not the facts server or the rules library.*
 
-The apps are Windows desktop programs: .NET 10 and WPF, built and opened in Visual
-Studio.
+Gumption's station app, designer and preflight are Windows desktop programs: .NET 10
+and WPF, built and opened in Visual Studio.
 
 - **Why:** the legal-size check is verified against WPF's text layout and font
   resolution, because it measures the glyphs as they are laid out. The label stations
@@ -38,6 +39,45 @@ Studio.
 - **What a port would cost:** more than a new interface. Every legal-size
   measurement would have to be verified again on the new text engine, because the
   floor is measured from the glyphs that engine lays out.
+- **Not covered:** Larder (D3) and the rules library both programs use. Neither
+  measures glyphs, so neither is tied to Windows. Larder can say that a panel's
+  *content* is legal for a package of a given area; only a station can say that a
+  label, in its face at its printer's resolution, meets the type-size floor.
 - **Ruled out for now:** a cross-platform toolkit (Avalonia, or Skia directly), a web
-  app, and MAUI. Each means that re-verification, with no site asking for it.
+  app, and MAUI for the station and designer. Each means that re-verification, with no
+  site asking for it.
 - **Reopen when:** a site without Windows wants to use Gumption.
+
+## D3. The facts live in their own program, Larder, with its own repository
+
+*Decided 2026-11-09 by Tyler Vigario.*
+
+Nutrition facts, statements and the map from a site's item numbers to products are
+kept by **Larder**: a web app on one server, with a database, an API and a web
+editor. Gumption prints. It reads items and facts through two adapters, an **item
+source** and a **facts source** ([`data-model.md`](data-model.md#sources-and-snapshots)),
+and neither program knows the other's insides: Gumption reaches Larder only through
+Larder's published API. Larder's own design and decisions belong in its repository.
+
+- **Why**, in Tyler's words: "csv can only get you so far and the more complex it gets
+  the more convulted it gets. typically at that point its better served behind a ui";
+  "csv doesnt make sense either and it likely should be a db and api". The facts are
+  a separate thing from the register: "the nutrion is a seperate database of facts,
+  keyed to the register management software". On the shape: "yes I like this", after
+  a check of how the industry builds it (a system of record with an API; label stations
+  with data connectors and offline printing).
+- **Built, not bought:** "i wasnt say buy i was saying build". Its terms are
+  Gumption's: AGPL and free ("yes AGPL"), branding as configuration. **Named** Larder
+  by Tyler, the old word for the room where food is kept.
+- **Its own repository:** "Well it should be its own repo".
+- **Ruled out:**
+  - keeping CSV as the long-term store for facts. A CSV stays a facts source for a site
+    that has only a spreadsheet;
+  - putting the facts inside Gumption. A label station is the wrong place to keep the
+    record, and a website or a report would then have to read a label program;
+  - buying a commercial nutrition tool;
+  - building Larder in this repository, which development had proposed so that one
+    commit could change a shared rule and both programs. Tyler chose its own.
+- **Not settled:** where the rules library both programs use lives, and its name
+  ([`data-model.md`](data-model.md#rule-packs)).
+- **Reopen when:** not wholesale; Larder's parts are argued in its own repository.

@@ -1,9 +1,17 @@
 # Data model
 
 **Status: proposed, 2026-11-09, and reviewed the same day by the first site.** The
-review's outcomes are folded in below. Nothing here is built yet;
-[`README.md`](../README.md) describes what is built. Settled decisions are in
-[`decisions.md`](decisions.md).
+review's outcomes are folded in below. Of this, only the two source interfaces are
+built (*Sources and snapshots*); [`README.md`](../README.md) describes what is built.
+Settled decisions are in [`decisions.md`](decisions.md).
+
+**Who holds what.** Products, their versions and figures, and the map from a site's
+item numbers to products belong to the facts source. That is Larder for a site that
+runs it (D3), or a facts table for a site that does not. Item numbers, names and
+prices belong to the item source, usually the register. Gumption holds its designs,
+stocks, printers and print records, and reads the rest through the two adapters. The
+entities below are what Gumption needs from those sources, whichever program holds
+them.
 
 Legal references are marked: **[read]** means checked against the regulation's text in
 the eCFR (Title 21 current to 2026-11-05) while writing this; **[not re-read]** means
@@ -127,18 +135,42 @@ it out.
 
 ### Print record
 
-When, which station, item, quantity, pack date or lot code, and **which snapshot,
-product version, rule-pack versions and design version** produced the label, and on
-which printer. That answers "what exactly did we print that day" for a recall. For
-foods on FDA's Food Traceability List, FSMA 204 asks for traceability lot codes; FDA
-will not enforce it before July 20, 2028 [not re-read].
+A print record holds:
+- when, which station, item, quantity, and the pack date or lot code;
+- **which snapshot, product version, rule-pack versions, design version and Gumption
+  version** produced the label, and on which printer;
+- how the version was chosen (see *Which version prints*);
+- a hash of the bitmap sent to the printer.
+
+That answers "what exactly did we print that day" for a recall. It also lets a
+correction find the labels already on the shelf. For foods on FDA's Food Traceability
+List, FSMA 204 asks for traceability lot codes; FDA will not enforce it before
+July 20, 2028 [not re-read].
+
+The station keeps its records and sends them to a facts source that takes them, such
+as Larder. Each record carries the station's own sequence number, so it can be sent
+again after a dropped link without being counted twice.
 
 ## Which version prints
 
 When a recipe changes, stock made to the old recipe sells first, so "the current
-version" and "the version on the shelf" differ for a while. By default an item prints
-the product version in effect on the pack date. An item may pin a version to override
-that. The print record names the version either way.
+version" and "the version on the shelf" differ for a while. A site that packs from
+bulk has the same gap at the packing table: old bulk stock can still be bagged after
+the new recipe takes effect. If the label follows the calendar, it misdeclares that
+stock.
+
+- **A correction** (the old version's statement or figures were wrong) moves every
+  station to the new version at once.
+- **A new recipe** applies to the stock made to it. While stock of both versions may
+  be on hand (an **overlap**), the station asks which stock is being packed, and shows
+  what differs, e.g. a colour additive present in one and not the other.
+- **How to tell the stocks apart** is recorded on each version where the maker says: a
+  new item number on the case, a lot, or a best-by date. The overlap prompt shows it.
+- **Where no mark is known,** the site cuts over by hand, per station.
+- Outside an overlap, the version in effect on the pack date prints. An item may pin a
+  version to override that.
+- The print record names the version and how it was chosen: by date, at the prompt,
+  pinned, or by a hand cutover.
 
 ## Net quantity
 
@@ -192,37 +224,94 @@ conditions under which it may be made (e.g. "sugar free", "no added sugar",
 
 ## Sources and snapshots
 
-- **Adapters** read one source and map its columns to the model. Today's `columns` map
-  and `facts` join become configuration for the CSV adapter, and existing
-  configurations keep working.
-- **Typical sources:**
-  - a register's own database (read-only) for item numbers, names, prices,
-    departments and alternate barcodes;
-  - a facts table for statements and nutrition;
-  - at most a one-time seed from a previous label program.
+**Two kinds of adapter, built 2026-11-09.** The loader depends on two interfaces and
+on neither kind of source's insides:
+- **`IItemSource`:** a site's items, as a header and one row per item. It answers
+  "what is item 101?";
+- **`IFactsSource`:** the facts for an item. It answers "what are its facts?". A facts
+  source either keeps its own map from item codes to products, as Larder does, or names
+  an item-list column that carries the product id.
 
-  A web shop is usually a consumer of this data, not a source.
-- **Planned adapters, in order:** CSV (exists), Excel, SQL (a read-only query), JSON.
-  For comparison, BarTender reads text, Excel and ODBC (and from 2021 JSON, Google
-  Sheets and QuickBooks Online); NiceLabel reads text, Excel, Access, SQL Server and
-  MySQL, and anything else over OLE DB or ODBC.
-- **Import** runs a site's adapters, checks the result against the model, and writes a
+Today's CSV item list, and its `facts` join (table, keys file, fallback site,
+`include`, `expect`), are the first adapters, and configurations are unchanged. The
+preflight reports for the first site's two real item lists were byte-identical before
+and after the split.
+
+**Planned item sources:**
+- **A read-only SQL query**, for a register's own database. The query is site
+  configuration, so the program carries no particular register's tables. Until a
+  second site runs the same register, there is no preset for it.
+  - The adapter refuses anything but a single `SELECT`. That guard is the second
+    layer; the first is a database login that can only read.
+  - The connection string is the station's own setting, never the shared
+    configuration.
+- Excel and JSON, later.
+
+For comparison, BarTender reads text, Excel and ODBC (and from 2021 JSON, Google
+Sheets and QuickBooks Online); NiceLabel reads text, Excel, Access, SQL Server and
+MySQL, and anything else over OLE DB or ODBC.
+
+**Facts sources:** a CSV facts table (built), and Larder (D3), reached through its
+published API.
+
+**Typical sources:** a register's own database (read-only) for item numbers, names,
+prices, departments and alternate barcodes; a facts table or Larder for statements and
+nutrition; at most a one-time seed from a previous label program. A web shop is
+usually a consumer of this data, not a source.
+
+**What a station sends up**, to a facts source that takes it, so that nothing outside
+the store ever connects to the register:
+- **its items:** item number, name, size, barcode, whether active, and, for an item
+  packed from bulk, the bulk item it is packed from. Deliveries are of the bulk item,
+  so the link is what places a packed item's version;
+- **deliveries:** item, date received, quantity, vendor, and the order's reference, so
+  that internal moves between stores or stock rooms can be left out;
+- **on-hand counts**, for working out which version is on the shelf when stock sells
+  oldest first;
+- **its print records.**
+
+It never sends prices, costs or anything about customers. Delivery records often carry
+a cost per unit, and the adapter leaves that out.
+
+**The snapshot is the station's offline copy.**
+- Import runs a site's adapters, checks the result against the model, and writes a
   **snapshot**: one immutable file holding the whole model for the site, named by a
   hash of its content. The preflight compares it with the previous snapshot and lists
   what changed.
 - **The station prints from the newest snapshot that passed its checks.** A source
   that is down, half-edited or wrong does not reach the counter until it has been
-  imported and checked.
+  imported and checked. A facts service being unreachable, over a satellite link or
+  during a move to another host, does not stop printing.
+- **Its age is measured from the last time the station confirmed the copy is
+  current, not from when the copy was made.** Facts that have not changed are old but
+  current. Both thresholds are site settings. The defaults are a guess: warn at 24
+  hours, refuse at 7 days. A site may turn the refusal off. NiceLabel's cloud allows
+  5 days offline.
+- **A facts service is addressed by a name the site controls**, never by a machine's
+  own name or address, so moving the service to another host changes no station.
 - **Format: JSON files, one per import.** A few thousand products fit comfortably in a
   file, and JSON can be read by eye and diffed, with no new dependency and no schema
-  migrations. *Ruled out for now:* SQLite. It is queryable and transactional, but
-  nothing yet needs that. Revisit if the print log or queries outgrow files.
+  migrations. *Ruled out for now on the station:* SQLite. It is queryable and
+  transactional, but the station only reads its copy, and nothing there needs a
+  database. Revisit if the print log or queries outgrow files. Larder, which is
+  edited, has its own database (D3).
 
 ## Rule packs
 
 A rule pack is the law for one jurisdiction or one law, as versioned data with a
 citation on every value. It is shipped with the program, not edited by users, and
 tests pin each value to its citation. State law counts as "US" under D1.
+
+**One rules library, used by Gumption and by Larder.** It holds the packs, and the
+computations that need no glyphs: net-quantity wording, rounding, daily values,
+serving sizes, which panel formats a package's area allows, and the type-size
+*numbers*. It is plain .NET, not WPF, so it runs on a server. Measuring a face against
+those numbers stays in Gumption (D2), so Larder's panel is labelled a preview.
+
+**Not settled:** where the library lives and what it is called. The options are a
+repository of its own, published as a package both programs reference, or a
+self-contained project in this repository, lifted out with its history once its
+repository exists. Tyler is to decide. Nothing here is built until he has.
 
 **`us-fda`, first version.** It holds what the code holds today, then moves it out of
 the code:
@@ -317,8 +406,11 @@ Existing configurations keep working:
 - designs are unchanged, except that the net-quantity line moves from each design's
   `weightFormats` to the rule pack.
 
-Code changes start after review, in this order:
-1. the snapshot and the CSV adapter;
-2. the `us-fda` pack holding today's rules and composing the net-quantity statement;
-3. packages;
-4. product versions and claims.
+Code changes, in this order:
+1. **done, 2026-11-09:** the item source and facts source interfaces, with the CSV
+   adapters behind them;
+2. the rules library and the `us-fda` pack, holding today's rules and composing the
+   net-quantity statement. This waits on where the library lives;
+3. the snapshot as the station's offline copy, written by the CSV facts source too;
+4. the Larder facts source, against Larder's published API;
+5. packages, product versions and claims, as the facts sources provide them.
