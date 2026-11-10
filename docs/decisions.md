@@ -70,6 +70,11 @@ Larder's published API. Larder's own design and decisions belong in its reposito
   Gumption's: AGPL and free ("yes AGPL"), branding as configuration. **Named** Larder
   by Tyler, the old word for the room where food is kept.
 - **Its own repository:** "Well it should be its own repo".
+- **The rules library is built with Larder,** outside this repository, and published
+  as a package that Gumption references ([`data-model.md`](data-model.md#rule-packs)).
+  Its name is Tyler's to give.
+- **The Larder adapter is Gumption's:** "The Larder adapter in Gumption would be owner
+  by Gumption". It is built here, against Larder's published API.
 - **Ruled out:**
   - keeping CSV as the long-term store for facts. A CSV stays a facts source for a site
     that has only a spreadsheet;
@@ -77,7 +82,7 @@ Larder's published API. Larder's own design and decisions belong in its reposito
     record, and a website or a report would then have to read a label program;
   - buying a commercial nutrition tool;
   - building Larder in this repository, which development had proposed so that one
-    commit could change a shared rule and both programs. Tyler chose its own.
-- **Not settled:** where the rules library both programs use lives, and its name
-  ([`data-model.md`](data-model.md#rule-packs)).
+    commit could change a shared rule and both programs. Tyler chose its own;
+  - starting the rules library in this repository and moving it out later, which
+    development proposed so that work here need not wait. Tyler said no.
 - **Reopen when:** not wholesale; Larder's parts are argued in its own repository.
