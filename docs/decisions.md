@@ -28,7 +28,7 @@ jurisdiction is then a new pack and its tests, not a rewrite.
 ## D2. Windows only, for now
 
 *Decided 2026-11-09 by Tyler Vigario. Rescoped the same day by D3: it covers the
-programs that measure and print, not the facts server or the rules library.*
+programs that measure and print, not the facts server or the shared rules.*
 
 Gumption's station app, designer and preflight are Windows desktop programs: .NET 10
 and WPF, built and opened in Visual Studio.
@@ -39,7 +39,7 @@ and WPF, built and opened in Visual Studio.
 - **What a port would cost:** more than a new interface. Every legal-size
   measurement would have to be verified again on the new text engine, because the
   floor is measured from the glyphs that engine lays out.
-- **Not covered:** Larder (D3) and the rules library both programs use. Neither
+- **Not covered:** Larder (D3) and the rules both programs use. Neither
   measures glyphs, so neither is tied to Windows. Larder can say that a panel's
   *content* is legal for a package of a given area; only a station can say that a
   label, in its face at its printer's resolution, meets the type-size floor.
