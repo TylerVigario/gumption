@@ -70,9 +70,9 @@ Larder's published API. Larder's own design and decisions belong in its reposito
   Gumption's: AGPL and free ("yes AGPL"), branding as configuration. **Named** Larder
   by Tyler, the old word for the room where food is kept.
 - **Its own repository:** "Well it should be its own repo".
-- **The rules library is built with Larder,** outside this repository, and published
-  as a package that Gumption references ([`data-model.md`](data-model.md#rule-packs)).
-  Its name is Tyler's to give.
+- **The FDA rules are kept with Larder,** outside this repository, by Larder's
+  developers. How Gumption takes them in is not settled
+  ([`data-model.md`](data-model.md#rule-packs)).
 - **The Larder adapter is Gumption's:** "The Larder adapter in Gumption would be owner
   by Gumption". It is built here, against Larder's published API.
 - **Ruled out:**
