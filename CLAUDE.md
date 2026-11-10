@@ -29,9 +29,10 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   in the preflight report. Never bake a guess in, and never let an open question stop
   the build when a setting would carry it.
 - **A choice the law leaves to the labeler has no default** (Tyler, 2026-11-09: no
-  assumptions; the projects are "universal in adoption"). How pounds are written,
-  whether grams are printed: each configuration states its own, the configuration warns
-  while one is unmade, and a label that needs it is refused, naming the options.
+  assumptions; the projects are "universal in adoption"). Where it is how a label
+  reads, such as how pounds are written or whether grams are printed, it is the
+  design's, like its fonts (D4). The configuration warns while one is unmade, and a
+  label that needs it is refused, naming the options.
 - **The 1/16" floor is not a setting.** Configuration may move, resize or refont a
   regulated zone and may *raise* its minimum (net quantity); nothing may lower it or
   shrink text below it. If a layout does not fit, the label is refused and the

@@ -94,18 +94,6 @@ public static class ConfigLoader
             Error("stations", "no stations are defined");
         }
 
-        // The law leaves these to the labeler, so Gumption has no defaults for them.
-        NetQuantitySettings nq = config.NetQuantity;
-        if (nq.Metric is null || nq.Letters is null)
-        {
-            Warn("netQuantity", "metric and letters are not both set, so every {netQuantity} statement is refused until they are");
-        }
-
-        if (nq.Pounds is null)
-        {
-            Warn("netQuantity.pounds", "not set, so {netQuantity} is refused for packages of 1 lb or more: choose ounces (1 LB 12 OZ), fraction (1 3/4 LB) or decimal (1.75 LB)");
-        }
-
         foreach (var dup in config.Templates.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
             Error($"templates[{dup.Key}]", "template id is defined more than once");
@@ -367,6 +355,26 @@ public static class ConfigLoader
         foreach (var dup in template.Zones.GroupBy(z => z.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
             error($"{at}.zones[{dup.Key}]", "zone id is used more than once");
+        }
+
+        // The net quantity's form is the design's: an option Gumption does not know is an
+        // error; a token that does not say its letters is refused at print, so say so now.
+        IEnumerable<(string Where, string? Text)> texts = template.WeightFormats
+            .Select(kv => ($"{at}.weightFormats[{kv.Key}]", (string?)kv.Value))
+            .Concat(template.Zones.Select(z => ($"{at}.zones[{z.Id}].text", z.Text)));
+        foreach ((string where, string? text) in texts)
+        {
+            foreach ((string token, Fields.NetQuantityForm? form, string? problem) in Fields.NetQuantity.Tokens(text))
+            {
+                if (form is null)
+                {
+                    error(where, problem!);
+                }
+                else if (form.Letters is null)
+                {
+                    warn(where, $"{token} does not say its letters, so every statement it prints is refused; a token says {Fields.NetQuantityForm.Options}");
+                }
+            }
         }
 
         foreach (ZoneSpec zone in template.Zones)

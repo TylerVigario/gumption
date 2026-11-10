@@ -42,6 +42,10 @@ public static class Preflight
     public const string NoNetWeight =
         "no net weight, so no net quantity statement prints; the principal display panel must declare one (21 CFR 101.7(a))";
 
+    /// <summary>The finding for a product with a weight on a design that prints none.</summary>
+    public const string DesignPrintsNoWeight =
+        "this design prints no net quantity for a product with a weight; the principal display panel must declare one (21 CFR 101.7(a))";
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -76,6 +80,10 @@ public static class Preflight
             if (!NetQuantity.TryOunces(product, out _))
             {
                 findings.Add(NoNetWeight);
+            }
+            else if (!NetQuantity.DesignPrintsWeight(template, product))
+            {
+                findings.Add(DesignPrintsNoWeight);
             }
 
             // Only where a facts table is configured is the item list the second-best source;

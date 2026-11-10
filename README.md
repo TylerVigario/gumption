@@ -62,7 +62,7 @@ configuration's `designs/` folder:
   **regulated text** (fitted from the legal floor up, refused rather than shrunk),
   **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
   **images**, and **boxes and lines**. Fields come from the product, the station and
-  the date: `{name}`, `{price:0.00}`, `{netQuantity}`, `{ingredients}`, `{packDate:yyjjj}`,
+  the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
   `{station.packedBy}`, and any column of the data.
 
 The **designer** writes these files; they can also be written by hand. Every length
@@ -86,27 +86,33 @@ filter (column → regular expression) leaves out rows the counter should never 
 never overstates the contents; FDA allows a metric statement but does not require one
 (21 CFR 101.7(p)).
 
-**Net quantity.** `{netQuantity}` prints the statement composed by the `us-fda` rule
-pack from the product's `fixedWeight` in ounces:
+**Net quantity.** The form is the design's; the law is Gumption's. A design prints the
+statement with a token that names its form, e.g. `{netQuantity:upper lb-oz grams}`, and
+Gumption composes it from the product's `fixedWeight` in ounces under 21 CFR 101.7:
 - "NET WT 7 OZ (198 g)" under a pound;
-- from 1 lb, "NET WT 28 OZ (1 LB 12 OZ) 793 g", with the pounds in parentheses (21 CFR
-  101.7(j)(1));
+- from 1 lb, "NET WT 28 OZ (1 LB 12 OZ) 793 g", with the pounds in parentheses
+  (101.7(j)(1));
 - from 4 lb, in pounds only (101.7(k)).
 
-`netQuantity` in the configuration holds the site's choices, where the law gives one.
-**None has a default:** Gumption makes no choice the law leaves to the labeler, and a
-statement that needs one the configuration has not made is refused, naming the options.
-- `pounds`: `ounces`, `fraction` or `decimal`, which are 101.7(m)(1)'s three forms.
-  Only packages of 1 lb or more need it.
-- `metric`: `true` for grams, rounded down, or `false`.
-- `letters`: `upper` or `mixed`.
+The token's words, in any order:
+- `upper` ("NET WT 7 OZ") or `mixed` ("Net Wt 7 oz"): every token says one;
+- `lb-oz` ("1 LB 12 OZ"), `lb-fraction` ("1 3/4 LB") or `lb-decimal` ("1.75 LB"),
+  101.7(m)(1)'s three forms: needed only for a package of 1 lb or more;
+- `grams` to add grams, rounded down (101.7(p) allows them and does not require them).
 
-Two checks keep the statement honest:
+**Nothing is assumed.** A token that does not say what a package needs is refused,
+naming the options; a word Gumption does not know is a configuration error; a token
+with no letters is a configuration warning. A new design in the designer starts with a
+bare `{netQuantity}`, so it asks for its form.
+
+Three checks keep the statement honest:
 - **A design whose weight line prints ounces only** (`{fixedWeight}` in a
   `weightFormats` entry) **is refused** for a package of 1 lb or more, rather than
   printed short.
 - **A product with no weight** is reported, because a weight line with nothing to say
   hides itself, and 101.7(a) requires the statement.
+- **A design that prints no weight** for a product that has one is reported, for the
+  same reason.
 
 Packages weighed at packing and goods sold by count are not composed yet: they wait for
 a scale's reading at the station.

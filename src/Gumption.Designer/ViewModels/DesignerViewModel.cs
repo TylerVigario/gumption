@@ -510,7 +510,8 @@ public sealed partial class DesignerViewModel : ObservableObject
             Id = UniqueId("design", Templates.Select(t => t.Id)),
             Name = "New design",
             StockId = stock.Id,
-            WeightFormats = new(StringComparer.OrdinalIgnoreCase) { ["FW"] = "NET WT {fixedWeight:0.##} OZ ({fixedWeightGrams} g)" },
+            // No form is assumed: the token asks the designer for one until it is written.
+            WeightFormats = new(StringComparer.OrdinalIgnoreCase) { ["FW"] = "{netQuantity}" },
         };
         AddTemplate(template);
     }

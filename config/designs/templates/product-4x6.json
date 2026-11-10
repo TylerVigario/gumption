@@ -3,7 +3,7 @@
   "name": "Product label 4 x 6",
   "stock": "label-4x6",
   "weightFormats": {
-    "FW": "{netQuantity}"
+    "FW": "{netQuantity:upper grams}"
   },
   "zones": [
     {

@@ -95,3 +95,29 @@ Larder's published API. Larder's own design and decisions belong in its reposito
     the station computing the panel again to check Larder's. Once the rules are split
     by job, nothing needs sharing.
 - **Reopen when:** not wholesale; Larder's parts are argued in its own repository.
+
+## D4. A label's wording is the design's; the law is Gumption's
+
+*Decided 2026-11-09 by Tyler Vigario.*
+
+Where 21 CFR 101.7 lets the labeler choose how the net quantity reads (the pounds as
+"1 LB 12 OZ", "1 3/4 LB" or "1.75 LB"; grams or none; capitals or mixed), the design
+says which, in its token: `{netQuantity:upper lb-oz grams}`. Gumption composes the
+statement and holds it to the law for the package in hand: ounces-only from 1 lb is
+refused; any form 101.7(m)(1) allows passes.
+
+- **Why**, in Tyler's words: "Gumption will be configurable so that it can print either
+  way and isnt that a function of template formatting?" A redesign or a new stock
+  changes how a label reads, as it changes fonts. And Gumption "should make no
+  assumptions about how lbs should be written", since the projects are "not to be
+  client/site specific but universal in adoption".
+- **No defaults:** a token that does not say what a package needs is refused, naming
+  the options; the designer starts a new design with a bare `{netQuantity}`, which asks.
+- **Ruled out:**
+  - a program default for the form, such as "1 LB 12 OZ": it decides for every adopter;
+  - a site-level `netQuantity` setting, built and removed the same day: the form
+    belongs to the design, and one site can print several designs;
+  - a format string per weight range in each design: it leaves the law's ranges (1 lb,
+    4 lb) and remainders for each designer to get right.
+- **Reopen when:** a design needs a wording the token cannot say, such as "NET WEIGHT"
+  spelled out. Add a word to the token rather than a default.
