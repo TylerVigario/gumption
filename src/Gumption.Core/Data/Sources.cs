@@ -15,29 +15,32 @@ public interface IItemSource
 /// product each of a site's item codes is. <see cref="ProductLoader"/> depends on this,
 /// never on a particular table or service.
 /// </summary>
+/// <remarks>
+/// Every facts source reads its whole content for the site into a <see cref="FactsCopy"/>,
+/// and lookups run on that copy, never on the source. So a station can keep the copy
+/// and print from it when the source cannot be reached (<see cref="OfflineFactsSource"/>).
+/// </remarks>
 public interface IFactsSource
 {
-    /// <summary>
-    /// The item-list column that carries the product id itself, matched by exact header,
-    /// or null when the source keeps its own map from item codes to products. When the
-    /// item list has the column, its value is authoritative, empty included.
-    /// </summary>
-    string? ItemKeyColumn { get; }
-
-    IFactsLookup Load();
+    /// <summary>Reads the source. Throws when it cannot be read at all.</summary>
+    FactsLoad Load();
 }
 
-/// <summary>A facts source, loaded: what went wrong while loading it, and a lookup per item.</summary>
-public interface IFactsLookup
+/// <summary>
+/// What a facts source gave: the copy, anything to report about how it was got, and
+/// whether the station must hold every label.
+/// </summary>
+/// <param name="Copy">The facts.</param>
+/// <param name="Problems">The copy's own problems, and any about how it was got, e.g. that it came from the offline copy.</param>
+/// <param name="Hold">When set, no label prints, and this says why, e.g. the offline copy is too old.</param>
+/// <param name="CopyConfirmed">When the facts came from the offline copy: when that copy was last confirmed current. Null when the source was read.</param>
+public sealed record FactsLoad(
+    FactsCopy Copy,
+    IReadOnlyList<string> Problems,
+    string? Hold = null,
+    DateTimeOffset? CopyConfirmed = null)
 {
-    IReadOnlyList<string> Problems { get; }
-
-    /// <summary>
-    /// The facts for one item. <paramref name="keyed"/> is the product id the item list
-    /// carries in <see cref="IFactsSource.ItemKeyColumn"/>, or null when it has no such
-    /// column.
-    /// </summary>
-    FactsMatch Find(string code, string? keyed);
+    public static FactsLoad Read(FactsCopy copy) => new(copy, copy.Problems);
 }
 
 /// <summary>

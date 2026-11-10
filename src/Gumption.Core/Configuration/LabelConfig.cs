@@ -439,6 +439,33 @@ public sealed class ProductSourceSpec
     public Dictionary<string, string> Include { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public FactsSpec? Facts { get; set; }
+
+    /// <summary>The station's offline copy of its facts, and how old it may be.</summary>
+    public OfflineSpec Offline { get; set; } = new();
+}
+
+/// <summary>
+/// The station's offline copy of its facts. Every read of the facts source is kept;
+/// when the source cannot be read, the station prints from the copy and shows its age,
+/// measured from the last time the source was read. Only the station app keeps a copy;
+/// the preflight tool and the designer read the source itself.
+/// </summary>
+public sealed class OfflineSpec
+{
+    /// <summary>
+    /// Where the copy is kept, relative to the configuration. Default: beside this
+    /// machine's settings, in <c>facts\&lt;station id&gt;</c>.
+    /// </summary>
+    public string? Folder { get; set; }
+
+    /// <summary>Report a copy older than this, in hours. Default 24; null never warns.</summary>
+    public double? WarnAfterHours { get; set; } = 24;
+
+    /// <summary>
+    /// Hold every label when the copy is older than this, in days. Default 7, a guess for
+    /// a site to set (one label vendor's cloud allows 5); null never holds.
+    /// </summary>
+    public double? RefuseAfterDays { get; set; } = 7;
 }
 
 /// <summary>

@@ -1,0 +1,123 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Gumption.Data;
+
+/// <summary>
+/// The whole of a facts source's content for one station, in a form of Gumption's own:
+/// what every facts source reads into, what lookups run on, and what a station keeps
+/// as its offline copy.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Format 1 holds what today's facts sources carry: each product's columns as they
+/// print, and the map from this station's item codes to products. Figures, versions and
+/// packages come with a later format, when a source provides them.
+/// </para>
+/// <para>
+/// Anything a lookup would report about a product (several current rows, a value the
+/// station did not expect) is worked out when the copy is made and kept with it, so a
+/// copy read back offline reports exactly what the source would have.
+/// </para>
+/// </remarks>
+public sealed class FactsCopy
+{
+    public const string CurrentFormat = "gumption.facts-copy/1";
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public string Format { get; init; } = CurrentFormat;
+
+    /// <summary>What was read, for reports: the facts table's path, a service's address.</summary>
+    public required string Source { get; init; }
+
+    /// <summary>
+    /// The item-list column that carries the product id itself, matched by exact header,
+    /// or null when the source keeps its own map (<see cref="Map"/>). When the item list
+    /// has the column, its value is authoritative, empty included.
+    /// </summary>
+    public string? ItemKeyColumn { get; init; }
+
+    /// <summary>Each product's facts, by product id.</summary>
+    public Dictionary<string, FactsCopyProduct> Products { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>This station's item codes, to the product each one is.</summary>
+    public Dictionary<string, FactsCopyMapping> Map { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What went wrong while reading the source: ragged rows, duplicate keys and the like.</summary>
+    public List<string> Problems { get; init; } = [];
+
+    /// <summary>The facts for one item.</summary>
+    /// <param name="code">The item's code.</param>
+    /// <param name="keyed">The product id the item list carries in <see cref="ItemKeyColumn"/>, or null when it has no such column.</param>
+    public FactsMatch Find(string code, string? keyed)
+    {
+        // An item list that carries the product id is authoritative: a keys file can
+        // leave a code unmapped on purpose, and a fallback site would map it wrongly.
+        if (keyed is not null)
+        {
+            return keyed.Length == 0
+                ? FactsMatch.None("no facts key in the item list")
+                : Match(keyed, []);
+        }
+
+        if (!Map.TryGetValue(code, out FactsCopyMapping? mapping))
+        {
+            return FactsMatch.None("no facts mapping for this code");
+        }
+
+        return Match(mapping.Product, mapping.Note is { } note ? [note] : []);
+    }
+
+    private FactsMatch Match(string product, List<string> notes)
+    {
+        if (!Products.TryGetValue(product, out FactsCopyProduct? facts))
+        {
+            notes.Add($"the facts table has no current row for {product}");
+            return FactsMatch.None([.. notes]);
+        }
+
+        notes.AddRange(facts.Notes);
+        return new FactsMatch(product, facts.Columns, notes);
+    }
+
+    /// <summary>The copy as stored: indented JSON, UTF-8. Its SHA-256 names the copy.</summary>
+    public byte[] ToJson() => JsonSerializer.SerializeToUtf8Bytes(this, Json);
+
+    public static string Hash(byte[] json) => Convert.ToHexStringLower(SHA256.HashData(json));
+
+    public static FactsCopy FromJson(byte[] json)
+    {
+        FactsCopy copy = JsonSerializer.Deserialize<FactsCopy>(json, Json)
+            ?? throw new InvalidDataException("the facts copy is empty");
+        if (!string.Equals(copy.Format, CurrentFormat, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException($"the facts copy is in format \"{copy.Format}\"; this version of Gumption reads \"{CurrentFormat}\"");
+        }
+
+        // Read back with the comparers a lookup needs; the order is kept.
+        return new FactsCopy
+        {
+            Format = copy.Format,
+            Source = copy.Source,
+            ItemKeyColumn = copy.ItemKeyColumn,
+            Products = new(
+                copy.Products.Select(kv => KeyValuePair.Create(kv.Key, new FactsCopyProduct(new(kv.Value.Columns, StringComparer.OrdinalIgnoreCase), kv.Value.Notes))),
+                StringComparer.OrdinalIgnoreCase),
+            Map = new(copy.Map, StringComparer.OrdinalIgnoreCase),
+            Problems = copy.Problems,
+        };
+    }
+}
+
+/// <summary>One product's facts: its columns as they print, and what to report about them.</summary>
+public sealed record FactsCopyProduct(Dictionary<string, string> Columns, List<string> Notes);
+
+/// <summary>Which product an item code is, and anything to report about how that was decided.</summary>
+public sealed record FactsCopyMapping(string Product, string? Note = null);

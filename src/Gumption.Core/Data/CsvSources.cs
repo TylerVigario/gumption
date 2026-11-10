@@ -35,129 +35,96 @@ public sealed class CsvItemSource(string path) : IItemSource
 /// </summary>
 public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? keysPath) : IFactsSource
 {
-    public string? ItemKeyColumn => spec.ProductColumn;
+    public FactsLoad Load() => FactsLoad.Read(Read());
 
-    public IFactsLookup Load() => Lookup.Load(spec, tablePath, keysPath);
-
-    private static List<(string Column, Regex Pattern)> Patterns(Dictionary<string, string> patterns) =>
-        patterns.Select(kv => (kv.Key, new Regex(kv.Value, RegexOptions.CultureInvariant))).ToList();
-
-    private sealed class Lookup : IFactsLookup
+    /// <summary>The table and keys file, read into a copy: current rows by product, and this site's codes.</summary>
+    public FactsCopy Read()
     {
-        private readonly FactsSpec _spec;
-        private readonly CsvTable _table;
-        private readonly Dictionary<(string Site, string Code), string> _keys;
-        private readonly Dictionary<string, List<string[]>> _current;
-        private readonly List<(string Column, Regex Pattern)> _expect;
+        var problems = new List<string>();
+        CsvTable table = CsvTable.Load(tablePath);
+        problems.AddRange(table.Problems);
 
-        private Lookup(
-            FactsSpec spec,
-            CsvTable table,
-            Dictionary<(string, string), string> keys,
-            Dictionary<string, List<string[]>> current,
-            List<string> problems)
+        var keys = new Dictionary<(string Site, string Code), string>(SiteCodeComparer.Instance);
+        if (keysPath is not null)
         {
-            _spec = spec;
-            _table = table;
-            _keys = keys;
-            _current = current;
-            _expect = Patterns(spec.Expect);
-            Problems = problems;
-        }
-
-        public IReadOnlyList<string> Problems { get; }
-
-        public static Lookup Load(FactsSpec spec, string tablePath, string? keysPath)
-        {
-            var problems = new List<string>();
-            CsvTable table = CsvTable.Load(tablePath);
-            problems.AddRange(table.Problems);
-
-            var keys = new Dictionary<(string, string), string>(SiteCodeComparer.Instance);
-            if (keysPath is not null)
+            CsvTable keysTable = CsvTable.Load(keysPath);
+            problems.AddRange(keysTable.Problems);
+            foreach (string[] row in keysTable.Rows)
             {
-                CsvTable keysTable = CsvTable.Load(keysPath);
-                problems.AddRange(keysTable.Problems);
-                foreach (string[] row in keysTable.Rows)
-                {
-                    string site = keysTable.Get(row, "site").Trim();
-                    string code = keysTable.Get(row, "code").Trim();
-                    string product = keysTable.Get(row, "product").Trim();
-                    if (site.Length == 0 || code.Length == 0 || product.Length == 0)
-                    {
-                        continue;
-                    }
-
-                    if (!keys.TryAdd((site, code), product))
-                    {
-                        problems.Add($"{keysTable.Source}: {site} code {code} is mapped more than once; the first is used");
-                    }
-                }
-            }
-
-            List<(string Column, Regex Pattern)> include = Patterns(spec.Include);
-
-            var current = new Dictionary<string, List<string[]>>(StringComparer.OrdinalIgnoreCase);
-            foreach (string[] row in table.Rows)
-            {
-                if (spec.StatusColumn is { } status &&
-                    !string.Equals(table.Get(row, status).Trim(), spec.CurrentStatus, StringComparison.OrdinalIgnoreCase))
+                string site = keysTable.Get(row, "site").Trim();
+                string code = keysTable.Get(row, "code").Trim();
+                string product = keysTable.Get(row, "product").Trim();
+                if (site.Length == 0 || code.Length == 0 || product.Length == 0)
                 {
                     continue;
                 }
 
-                if (!include.All(f => f.Pattern.IsMatch(table.Get(row, f.Column))))
+                if (!keys.TryAdd((site, code), product))
                 {
-                    continue;
+                    problems.Add($"{keysTable.Source}: {site} code {code} is mapped more than once; the first is used");
                 }
-
-                string product = table.Get(row, spec.KeyColumn).Trim();
-                if (!current.TryGetValue(product, out List<string[]>? list))
-                {
-                    current[product] = list = [];
-                }
-
-                list.Add(row);
             }
-
-            return new Lookup(spec, table, keys, current, problems);
         }
 
-        public FactsMatch Find(string code, string? keyed)
+        // This site's codes first; then the fallback site's, for codes this site does not list.
+        var map = new Dictionary<string, FactsCopyMapping>(StringComparer.OrdinalIgnoreCase);
+        if (spec.Site is { } here)
         {
-            // An item list that carries the product id is authoritative: a keys file can
-            // leave a code unmapped on purpose, and the fallback site would map it wrongly.
-            if (keyed is not null)
+            foreach (((string site, string code), string product) in keys)
             {
-                return keyed.Length == 0
-                    ? FactsMatch.None("no facts key in the item list")
-                    : Match(keyed, []);
+                if (string.Equals(site, here, StringComparison.OrdinalIgnoreCase))
+                {
+                    map.TryAdd(code, new FactsCopyMapping(product));
+                }
+            }
+        }
+
+        if (spec.FallbackSite is { } fallback)
+        {
+            foreach (((string site, string code), string product) in keys)
+            {
+                if (string.Equals(site, fallback, StringComparison.OrdinalIgnoreCase) && !map.ContainsKey(code))
+                {
+                    map[code] = new FactsCopyMapping(product, $"facts taken from {fallback}'s mapping ({product}); check it is the same product at this site");
+                }
+            }
+        }
+
+        List<(string Column, Regex Pattern)> include = Patterns(spec.Include);
+        List<(string Column, Regex Pattern)> expect = Patterns(spec.Expect);
+
+        var current = new Dictionary<string, List<string[]>>(StringComparer.OrdinalIgnoreCase);
+        foreach (string[] row in table.Rows)
+        {
+            if (spec.StatusColumn is { } status &&
+                !string.Equals(table.Get(row, status).Trim(), spec.CurrentStatus, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
             }
 
+            if (!include.All(f => f.Pattern.IsMatch(table.Get(row, f.Column))))
+            {
+                continue;
+            }
+
+            string product = table.Get(row, spec.KeyColumn).Trim();
+            if (product.Length == 0)
+            {
+                continue; // no item can name an empty product
+            }
+
+            if (!current.TryGetValue(product, out List<string[]>? list))
+            {
+                current[product] = list = [];
+            }
+
+            list.Add(row);
+        }
+
+        var products = new Dictionary<string, FactsCopyProduct>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string product, List<string[]> rows) in current)
+        {
             var notes = new List<string>();
-            if (_spec.Site is null || !_keys.TryGetValue((_spec.Site, code), out string? product))
-            {
-                if (_spec.FallbackSite is { } fallback && _keys.TryGetValue((fallback, code), out product))
-                {
-                    notes.Add($"facts taken from {fallback}'s mapping ({product}); check it is the same product at this site");
-                }
-                else
-                {
-                    return FactsMatch.None("no facts mapping for this code");
-                }
-            }
-
-            return Match(product, notes);
-        }
-
-        private FactsMatch Match(string product, List<string> notes)
-        {
-            if (!_current.TryGetValue(product, out List<string[]>? rows))
-            {
-                notes.Add($"the facts table has no current row for {product}");
-                return FactsMatch.None([.. notes]);
-            }
-
             if (rows.Count > 1)
             {
                 notes.Add($"the facts table has {rows.Count} current rows for {product}; the first is used");
@@ -165,23 +132,35 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
 
             string[] row = rows[0];
             var columns = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string header in _table.Header)
+            foreach (string header in table.Header)
             {
-                columns[header] = _table.Get(row, header).Trim();
+                columns[header] = table.Get(row, header).Trim();
             }
 
-            foreach ((string column, Regex pattern) in _expect)
+            foreach ((string column, Regex pattern) in expect)
             {
-                string value = _table.Get(row, column).Trim();
+                string value = table.Get(row, column).Trim();
                 if (!pattern.IsMatch(value))
                 {
                     notes.Add($"the facts table's {column} for {product} is \"{value}\", not what this station expects ({pattern})");
                 }
             }
 
-            return new FactsMatch(product, columns, notes);
+            products[product] = new FactsCopyProduct(columns, notes);
         }
+
+        return new FactsCopy
+        {
+            Source = table.Source,
+            ItemKeyColumn = spec.ProductColumn,
+            Products = products,
+            Map = map,
+            Problems = problems,
+        };
     }
+
+    private static List<(string Column, Regex Pattern)> Patterns(Dictionary<string, string> patterns) =>
+        patterns.Select(kv => (kv.Key, new Regex(kv.Value, RegexOptions.CultureInvariant))).ToList();
 
     private sealed class SiteCodeComparer : IEqualityComparer<(string Site, string Code)>
     {

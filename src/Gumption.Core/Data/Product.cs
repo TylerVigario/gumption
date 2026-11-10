@@ -10,12 +10,14 @@ public sealed class Product
         string code,
         Dictionary<string, string> fields,
         Dictionary<string, string> sources,
-        List<string> notes)
+        List<string> notes,
+        IReadOnlyList<string>? holds = null)
     {
         Code = code;
         Fields = fields;
         Sources = sources;
         Notes = notes;
+        Holds = holds ?? [];
     }
 
     /// <summary>The item number: the till system's code for the product.</summary>
@@ -36,6 +38,12 @@ public sealed class Product
     /// <summary>Data problems found while assembling this product, for the preflight report.</summary>
     public IReadOnlyList<string> Notes { get; }
 
+    /// <summary>
+    /// Reasons this product must not print at all, whatever the design, e.g. its facts
+    /// come from an offline copy older than the site allows. Empty for a product that may print.
+    /// </summary>
+    public IReadOnlyList<string> Holds { get; }
+
     public string Get(string field) => Fields.TryGetValue(field, out string? v) ? v : string.Empty;
 
     /// <summary>A product from field values alone -- for previews and tests, not for printing real stock.</summary>
@@ -48,7 +56,10 @@ public sealed class Product
     public override string ToString() => $"{Code} {Name}";
 }
 
-public sealed record ProductLoadResult(IReadOnlyList<Product> Products, IReadOnlyList<string> Problems);
+/// <param name="Products">The station's products.</param>
+/// <param name="Problems">What went wrong while loading, for the preflight report.</param>
+/// <param name="FactsCopyConfirmed">When the facts came from the offline copy: when it was last confirmed current. Null when the facts source was read, or there is none.</param>
+public sealed record ProductLoadResult(IReadOnlyList<Product> Products, IReadOnlyList<string> Problems, DateTimeOffset? FactsCopyConfirmed = null);
 
 /// <summary>
 /// Builds a station's products from an item source and, optionally, a facts source.
@@ -77,18 +88,21 @@ public static class ProductLoader
         ItemList items = itemSource.Load();
         problems.AddRange(items.Problems);
 
-        IFactsLookup? facts = factsSource?.Load();
-        if (facts is not null)
+        FactsLoad? load = factsSource?.Load();
+        FactsCopy? facts = load?.Copy;
+        if (load is not null)
         {
-            problems.AddRange(facts.Problems);
+            problems.AddRange(load.Problems);
         }
+
+        IReadOnlyList<string> holds = load?.Hold is { } hold ? [hold] : [];
 
         string codeColumns = spec.Columns.TryGetValue("itemNumber", out string? c) ? c : "itemNumber";
 
         // Matched by exact header, unlike every other column: an item list can have
         // "Product" holding the product's *name* beside "product"
         // holding the facts key. A case-insensitive match confuses the two.
-        int keyColumn = factsSource?.ItemKeyColumn is { } k ? items.ExactColumn(k) : -1;
+        int keyColumn = facts?.ItemKeyColumn is { } k ? items.ExactColumn(k) : -1;
 
         var products = new List<Product>(items.Rows.Count);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -160,7 +174,7 @@ public static class ProductLoader
             fields["itemNumber"] = code;
             AddComputed(fields);
 
-            products.Add(new Product(code, fields, sources, notes));
+            products.Add(new Product(code, fields, sources, notes, holds));
         }
 
         if (excluded > 0)
@@ -168,7 +182,7 @@ public static class ProductLoader
             problems.Add($"{items.Source}: {excluded} row(s) left out by the include filter");
         }
 
-        return new ProductLoadResult(products, problems);
+        return new ProductLoadResult(products, problems, load?.CopyConfirmed);
     }
 
     /// <summary>

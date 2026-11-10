@@ -71,7 +71,8 @@ public sealed class LabelRender
     /// <summary>Things worth knowing that do not stop the print, e.g. a fallback face.</summary>
     public IReadOnlyList<string> Warnings { get; }
 
-    public bool Printable => Zones.All(z => z.Status is ZoneStatus.Drawn or ZoneStatus.Hidden);
+    /// <summary>Every zone drew, and nothing holds the product (<see cref="Product.Holds"/>).</summary>
+    public bool Printable => Product.Holds.Count == 0 && Zones.All(z => z.Status is ZoneStatus.Drawn or ZoneStatus.Hidden);
 
     public IEnumerable<ZoneOutcome> Problems => Zones.Where(z => z.Status is ZoneStatus.Refused or ZoneStatus.Missing);
 }

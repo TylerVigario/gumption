@@ -180,7 +180,7 @@ public sealed class ProductLoaderTests
         Assert.Equal("brittle", products[0].Get("facts.key"));
         Assert.Equal("4.99", products[0].Price);
         Assert.Equal(string.Empty, products[1].Get("ingredients"));
-        Assert.Contains(products[1].Notes, n => n.Contains("not in the map", StringComparison.Ordinal));
+        Assert.Contains(products[1].Notes, n => n.Contains("no facts mapping", StringComparison.Ordinal));
     }
 
     private sealed class MemoryItems(string source, string[] header, string[][] rows) : IItemSource
@@ -188,21 +188,14 @@ public sealed class ProductLoaderTests
         public ItemList Load() => new(source, header, rows, []);
     }
 
-    private sealed class MemoryFacts(Dictionary<string, (string Product, Dictionary<string, string> Columns)> map) : IFactsSource, IFactsLookup
+    private sealed class MemoryFacts(Dictionary<string, (string Product, Dictionary<string, string> Columns)> map) : IFactsSource
     {
-        public string? ItemKeyColumn => null;
-
-        public IReadOnlyList<string> Problems => [];
-
-        public IFactsLookup Load() => this;
-
-        public FactsMatch Find(string code, string? keyed)
+        public FactsLoad Load() => FactsLoad.Read(new FactsCopy
         {
-            Assert.Null(keyed); // no key column was named, so the item list is never asked for one
-            return map.TryGetValue(code, out var hit)
-                ? new FactsMatch(hit.Product, hit.Columns, [])
-                : FactsMatch.None("not in the map");
-        }
+            Source = "memory",
+            Products = map.Values.ToDictionary(v => v.Product, v => new FactsCopyProduct(v.Columns, []), StringComparer.OrdinalIgnoreCase),
+            Map = map.ToDictionary(kv => kv.Key, kv => new FactsCopyMapping(kv.Value.Product), StringComparer.OrdinalIgnoreCase),
+        });
     }
 
     [Fact]
