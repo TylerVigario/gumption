@@ -77,5 +77,6 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `config/designs/` | the starter's stocks and designs, one JSON file each, written by the designer |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
 | `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN), written by its Settings screen |
+| `C:\ProgramData\Gumption\facts\<station>\` | a station's offline copies of its facts, one file per content, and `current.json` |
 | `CLAUDE.local.md` | a site's working instructions; git-ignored |
 | `local/` | anything site-specific on this machine; git-ignored |

@@ -109,6 +109,15 @@ Facts columns are fields as `facts.<column>`. Every gap — no mapping, no curre
 a fallback used, a statement that came from the item list instead — is a line in the
 preflight report, not a silent blank.
 
+**Offline.** The station app keeps a copy of every read of the facts. When the facts
+source cannot be read, for example because a share or a service is down, it prints
+from the copy and shows the copy's age on its status line. The age counts from the
+last time the source was read. **`offline`** in a station's `products` sets when to
+warn (`warnAfterHours`, default 24) and when to hold every label (`refuseAfterDays`,
+default 7, or `null` never to hold). Where the copy is kept is `folder`, beside the
+machine's settings by default. The details, and what is not done yet, are in
+[`docs/data-model.md`](docs/data-model.md#sources-and-snapshots).
+
 ## Any printer, set up on the station
 
 **Printers.** Whatever the make, what is sent is the label as rendered and checked —
@@ -170,7 +179,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | Project | What |
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting |
-| `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log |
+| `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log |
 | `src/Gumption.Station` | the station app, 1024x768 touch: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. Generic Host + MVVM Toolkit |
 | `src/Gumption.Designer` | the label designer: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |

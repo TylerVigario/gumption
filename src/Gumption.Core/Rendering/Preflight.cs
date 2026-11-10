@@ -53,7 +53,7 @@ public static class Preflight
             TemplateSpec template = onlyTemplate ?? TemplateSelection.For(config, station, product);
             LabelRender render = renderer.Render(station, template, product, date, rasterize: false);
 
-            var findings = new List<string>();
+            var findings = new List<string>(product.Holds);
             foreach (ZoneOutcome problem in render.Problems)
             {
                 findings.Add($"{problem.ZoneId}: {problem.Detail}");

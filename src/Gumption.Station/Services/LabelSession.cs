@@ -34,6 +34,13 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     public IReadOnlyList<string> DataProblems { get; private set; } = [];
 
+    /// <summary>
+    /// When the facts came from this station's offline copy, because the facts source
+    /// could not be read: when that copy was last confirmed current. Null when the
+    /// source was read.
+    /// </summary>
+    public DateTimeOffset? FactsCopyConfirmed { get; private set; }
+
     public LabelRenderer? Renderer { get; private set; }
 
     public ILabelSink? Sink { get; private set; }
@@ -82,6 +89,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Log = null;
         Products = [];
         DataProblems = [];
+        FactsCopyConfirmed = null;
 
         ConfigPath = ResolveConfigPath(options.Value.Config);
         logger.LogInformation("Loading configuration from {Path}", ConfigPath);
@@ -112,12 +120,27 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             return;
         }
 
-        ProductLoadResult products = ProductLoader.Load(config, station);
+        ProductLoadResult products;
+        try
+        {
+            products = LoadProducts(config, station);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, $"stations[{station.Id}].products", ex.Message)];
+            logger.LogError(ex, "Products could not be loaded");
+            return;
+        }
 
         Config = config;
         Station = station;
         Products = products.Products;
         DataProblems = products.Problems;
+        FactsCopyConfirmed = products.FactsCopyConfirmed;
+        if (FactsCopyConfirmed is { } confirmed)
+        {
+            logger.LogWarning("Printing from the offline copy of the facts, last confirmed current at {Confirmed}", confirmed);
+        }
         Renderer = new LabelRenderer(config);
         PrintRoute route = LabelSinks.Resolve(config, station);
         Sink = route.Sink;
@@ -130,6 +153,25 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Log = station.PrintLog is { } log ? new PrintLog(config.ResolvePath(log)) : null;
 
         logger.LogInformation("Station {Station}: {Count} products, sink: {Sink}", station.Id, Products.Count, Sink.Description);
+    }
+
+    /// <summary>
+    /// The station's products, with its facts source behind an offline copy: kept on
+    /// every read, printed from when the source cannot be read.
+    /// </summary>
+    private ProductLoadResult LoadProducts(LabelConfig config, StationProfile station)
+    {
+        ProductSourceSpec spec = station.Products;
+        IFactsSource? facts = ProductSources.Facts(config, spec);
+        if (facts is not null)
+        {
+            string folder = spec.Offline.Folder is { Length: > 0 } f
+                ? config.ResolvePath(f)
+                : Path.Combine(Path.GetDirectoryName(LocalSettingsPath)!, "facts", station.Id);
+            facts = new OfflineFactsSource(facts, new FactsCopyStore(folder), spec.Offline, TimeProvider.System);
+        }
+
+        return ProductLoader.Load(spec, ProductSources.Items(config, spec), facts);
     }
 
     /// <summary>Save this machine's settings and load everything again with them.</summary>

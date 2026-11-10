@@ -209,9 +209,11 @@ public static class ConfigLoader
 
             foreach ((string name, string? path) in new[] { ("table", facts.Table), ("keys", facts.Keys) })
             {
+                // A warning, not an error: a facts table on a share that cannot be reached
+                // now is what the station's offline copy is for.
                 if (path is not null && !File.Exists(config.ResolvePath(path)))
                 {
-                    error($"{at}.products.facts.{name}", $"\"{config.ResolvePath(path)}\" does not exist");
+                    warn($"{at}.products.facts.{name}", $"\"{config.ResolvePath(path)}\" cannot be read now; the station prints from its offline copy of the facts if it has one");
                 }
             }
 
@@ -219,6 +221,22 @@ public static class ConfigLoader
             {
                 error($"{at}.products.facts.site", "a keys file needs this station's site in it");
             }
+        }
+
+        OfflineSpec offline = station.Products.Offline;
+        if (offline.WarnAfterHours is <= 0)
+        {
+            error($"{at}.products.offline.warnAfterHours", "must be more than 0, or null to never warn");
+        }
+
+        if (offline.RefuseAfterDays is <= 0)
+        {
+            error($"{at}.products.offline.refuseAfterDays", "must be more than 0, or null to never hold labels");
+        }
+
+        if (offline is { WarnAfterHours: { } warnHours, RefuseAfterDays: { } refuseDays } && warnHours > refuseDays * 24)
+        {
+            warn($"{at}.products.offline", "the warning comes after labels are already held");
         }
 
         if (station.PrintLog is { } log && Path.GetDirectoryName(config.ResolvePath(log)) is { } logDir && !Directory.Exists(logDir))

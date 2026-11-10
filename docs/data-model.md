@@ -1,8 +1,9 @@
 # Data model
 
 **Status: proposed, 2026-11-09, and reviewed the same day by the first site.** The
-review's outcomes are folded in below. Of this, only the two source interfaces are
-built (*Sources and snapshots*); [`README.md`](../README.md) describes what is built.
+review's outcomes are folded in below. Of this, only the two source interfaces and the
+station's offline copy of its facts are built (*Sources and snapshots*);
+[`README.md`](../README.md) describes what is built.
 Settled decisions are in [`decisions.md`](decisions.md).
 
 **Who holds what.** Products, their versions and figures, and the map from a site's
@@ -274,27 +275,46 @@ It never sends prices, costs or anything about customers. Delivery records often
 a cost per unit, and the adapter leaves that out.
 
 **The snapshot is the station's offline copy.**
-- Import runs a site's adapters, checks the result against the model, and writes a
-  **snapshot**: one immutable file holding the whole model for the site, named by a
-  hash of its content. The preflight compares it with the previous snapshot and lists
-  what changed.
-- **The station prints from the newest snapshot that passed its checks.** A source
-  that is down, half-edited or wrong does not reach the counter until it has been
-  imported and checked. A facts service being unreachable, over a satellite link or
-  during a move to another host, does not stop printing.
-- **Its age is measured from the last time the station confirmed the copy is
-  current, not from when the copy was made.** Facts that have not changed are old but
-  current. Both thresholds are site settings. The defaults are a guess: warn at 24
-  hours, refuse at 7 days. A site may turn the refusal off. NiceLabel's cloud allows
-  5 days offline.
-- **A facts service is addressed by a name the site controls**, never by a machine's
-  own name or address, so moving the service to another host changes no station.
-- **Format: JSON files, one per import.** A few thousand products fit comfortably in a
-  file, and JSON can be read by eye and diffed, with no new dependency and no schema
-  migrations. *Ruled out for now on the station:* SQLite. It is queryable and
-  transactional, but the station only reads its copy, and nothing there needs a
-  database. Revisit if the print log or queries outgrow files. Larder, which is
-  edited, has its own database (D3).
+
+*Built, 2026-11-09, for the facts:*
+- **Every facts source reads its whole content for the site into a copy** of
+  Gumption's own (`FactsCopy`, format `gumption.facts-copy/1`), and lookups run on the
+  copy, never on the source. Format 1 holds what today's sources carry: each product's
+  columns as they print, the map from this station's item codes to products, and what
+  the preflight should report about each.
+- **The station app keeps every read:** one immutable file per content, named by its
+  SHA-256, and `current.json` saying which is current, when that content was first
+  read and when it was last confirmed. It lives beside the machine's settings, in
+  `facts\<station>`, unless `products.offline.folder` says otherwise. The preflight
+  tool and the designer read the source itself and keep nothing.
+- **When the source cannot be read, the station prints from the copy** and says so on
+  its status line, with the copy's age. The copy is checked against its hash before it
+  is used. If there is no usable copy, the station shows the error and prints nothing.
+- **The age is measured from the last confirmation, not from when the content first
+  appeared.** Facts that have not changed are old but current. The thresholds are
+  site settings, `products.offline.warnAfterHours` (default 24) and `refuseAfterDays`
+  (default 7). The defaults are a guess; NiceLabel's cloud allows 5 days offline.
+  Past the refusal, every label is held: the preflight shows the products as unable to
+  print, and Print is disabled. A site may turn the refusal off.
+- **A facts table that cannot be read is a warning when the configuration loads,** not
+  an error, since the copy covers it.
+
+*Not yet:*
+- **Checks before a read replaces the copy.** Any read that succeeds becomes current, so
+  a half-edited table still reaches the counter. The rule to come: the station prints
+  from the newest copy that passed its checks.
+- **Comparing a new copy with the previous one** and listing what changed.
+- **The items.** The register is on the station's own network, and it is not copied.
+- **A facts service is to be addressed by a name the site controls**, never by a
+  machine's own name or address, so moving the service to another host changes no
+  station.
+
+**Format: JSON files, one per content.** A few thousand products fit comfortably in a
+file, and JSON can be read by eye and diffed, with no new dependency and no schema
+migrations. *Ruled out for now on the station:* SQLite. It is queryable and
+transactional, but the station only reads its copy, and nothing there needs a
+database. Revisit if the print log or queries outgrow files. Larder, which is edited,
+has its own database (D3).
 
 ## Rule packs
 
@@ -415,7 +435,8 @@ Existing configurations keep working:
 Code changes, in this order:
 1. **done, 2026-11-09:** the item source and facts source interfaces, with the CSV
    adapters behind them;
-2. the snapshot as the station's offline copy, written by every facts source;
+2. **done, 2026-11-09, for the facts:** the station's offline copy, written by every
+   facts source; its checks before a read replaces it are still to come;
 3. Gumption's use of the `us-fda` rules, holding today's rules and composing the
    net-quantity statement. This waits on how the rules reach Gumption;
 4. the Larder facts source, which is Gumption's, against Larder's published API;

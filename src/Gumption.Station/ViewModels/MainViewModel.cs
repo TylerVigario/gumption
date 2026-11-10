@@ -166,9 +166,12 @@ public sealed partial class MainViewModel : ObservableObject
         SinkDescription = _session.Sink!.Description;
         IsTestSink = !_session.Sink.IsLive;
         int warnings = _session.Issues.Count(i => i.Severity == IssueSeverity.Warning) + _session.DataProblems.Count;
+        string facts = _session.FactsCopyConfirmed is { } confirmed
+            ? $"; facts from this station's copy, confirmed {OfflineAge(confirmed)} ago"
+            : string.Empty;
         StatusMessage = _session.RouteWarnings.Count > 0
             ? $"Printer: {_session.RouteWarnings[0]}"
-            : $"{_all.Count} products loaded" + (warnings > 0 ? $", {warnings} warning(s) in the preflight tool" : string.Empty);
+            : $"{_all.Count} products loaded{facts}" + (warnings > 0 ? $", {warnings} warning(s) in the preflight tool" : string.Empty);
 
         ApplyFilter();
         _ = RunPreflightAsync();
@@ -259,6 +262,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
+        foreach (string hold in row.Product.Holds)
+        {
+            Problems.Add(hold);
+        }
+
         foreach (ZoneOutcome problem in render.Problems)
         {
             Problems.Add($"{problem.ZoneId}: {problem.Detail}");
@@ -266,6 +274,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         LabelPrintable = render.Printable;
     }
+
+    private static string OfflineAge(DateTimeOffset confirmed) => OfflineFactsSource.Age(DateTimeOffset.UtcNow - confirmed);
 
     /// <summary>A site's name, logo and accent colour: configuration, never part of the program.</summary>
     private void ApplyBranding(LabelConfig config)
