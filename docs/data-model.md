@@ -184,18 +184,19 @@ The net-quantity statement is **composed by the rule pack**, not written as a fo
 string in each design, because a per-design `weightFormats` string cannot express 21
 CFR 101.7(j)(1).
 
-*Built, 2026-11-09, for fixed weights.* `{netQuantity}` composes the statement from the
-product's `fixedWeight`, under the site's `netQuantity` settings. **None of those
-settings has a default:** where the law leaves a choice, Gumption does not make it for
-anyone. A statement needing a choice the configuration has not made is refused, naming
-the options. A `weightFormats`
-line that prints ounces only is refused for a package of 1 lb or more. A product with
-no weight is reported, citing 101.7(a). Random weights and counts are not built yet.
+*Built, 2026-11-09, for fixed weights.* **The form is the design's and the law is
+Gumption's (D4).** A design names its form in its token, e.g. `{netQuantity:upper lb-oz
+grams}`, and Gumption composes the statement from the product's `fixedWeight` and holds
+it to 101.7 for the package in hand. Nothing has a default: a token that does not say
+what a package needs is refused, naming the options. A `weightFormats` line that prints
+ounces only is refused for a package of 1 lb or more. A product with no weight, or a
+design that prints none for a product with one, is reported, citing 101.7(a). Random
+weights and counts are not built yet.
 
 - **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses
   (101.7(j)(1)) [read]. The remainder may be ounces, a common fraction or a decimal;
   101.7(m)(1)'s examples are "Net Wt. 24 oz (1 lb 8 oz)", "(1 1/2 lb)" and
-  "(1.5 lb)". The law allows all three, so which one is a **site setting**, with no default.
+  "(1.5 lb)". The law allows all three, so which one is the **design's**, named in its token.
 - **Weight, 4 lb and over:** in pounds, with the remainder as above (101.7(k)) [read].
 - **The words:** "net weight" must be used for a weight; abbreviations such as
   "Net wt." are fine (101.7(j)(3)) [read].
@@ -203,8 +204,8 @@ no weight is reported, citing 101.7(a). Random weights and counts are not built 
   1 lb, pounds and decimals to at most two places; at 1 lb or under, decimal pounds
   may replace ounces, e.g. "Net Wt. .75 lb" (101.7(j)(2), (m)(5)) [read].
 - **Metric:** a metric statement "may also appear" (101.7(p)) [read]. It is optional
-  under FDA, so whether to print grams is a **site setting**, with no default; grams are
-  rounded down, so they never overstate the contents.
+  under FDA, so whether to print grams is the **design's**; grams are rounded down, so
+  they never overstate the contents.
   Whether a state's adoption of NIST Handbook 130 requires it on retail-packed goods
   is unverified.
 - **Kinds of `netQuantity`:**
@@ -395,9 +396,11 @@ the x-height.
 
 ## Policy settings
 
-Where the law lets the labeler choose, the choice is a site setting with no default,
-recorded with the pack version so a label can say which choices it was drawn under:
-- how the pounds are written, whether grams are printed, and in which letters;
+Where the law lets the labeler choose, the choice is configuration with no default:
+the design's where it is how the label reads, the site's otherwise. It is recorded with
+the pack version, so a label can say which choices it was drawn under:
+- how the pounds are written, whether grams are printed, and in which letters: the
+  design's, in its `{netQuantity}` token (D4);
 - advisory ("may contain") wording;
 - the panel's own choices, such as how a trace amount is shown and the basis for
   percent daily value, are Larder's settings.

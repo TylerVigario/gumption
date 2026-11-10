@@ -7,132 +7,135 @@ using Xunit;
 namespace Gumption.Tests;
 
 /// <summary>
-/// The net quantity statement, 21 CFR 101.7(j), (k), (m) and (n), read in the eCFR
-/// (current to 2026-11-05) on 2026-11-09.
+/// The net quantity statement: its form is the design's, named in its token; its law is
+/// Gumption's, 21 CFR 101.7(a), (j), (k), (m) and (n), read in the eCFR (current to
+/// 2026-11-05) on 2026-11-09.
 /// </summary>
 public sealed class NetQuantityTests
 {
-    private static NetQuantitySettings Settings(PoundsStyle pounds = PoundsStyle.Ounces, bool metric = false, NetQuantityLetters letters = NetQuantityLetters.Upper) =>
-        new() { Pounds = pounds, Metric = metric, Letters = letters };
-
-    private static string Compose(decimal ounces, NetQuantitySettings settings)
+    private static NetQuantityForm Form(string options)
     {
-        NetQuantity.Result r = NetQuantity.FixedWeight(ounces, settings);
+        NetQuantityForm? form = NetQuantityForm.Parse(options, out string? error);
+        Assert.Null(error);
+        return form!;
+    }
+
+    private static string Compose(decimal ounces, string options)
+    {
+        NetQuantity.Result r = NetQuantity.FixedWeight(ounces, Form(options));
         Assert.Null(r.Problem);
         return r.Text!;
     }
 
     [Theory]
     // 101.7(m)(1): "Net Wt. 24 oz (1 lb 8 oz)," "Net Wt. 24 oz (1 1/2 lb)," or "Net Wt. 24 oz (1.5 lb)".
-    [InlineData(24, PoundsStyle.Ounces, "NET WT 24 OZ (1 LB 8 OZ)")]
-    [InlineData(24, PoundsStyle.Fraction, "NET WT 24 OZ (1 1/2 LB)")]
-    [InlineData(24, PoundsStyle.Decimal, "NET WT 24 OZ (1.5 LB)")]
+    [InlineData(24, "upper lb-oz", "NET WT 24 OZ (1 LB 8 OZ)")]
+    [InlineData(24, "upper lb-fraction", "NET WT 24 OZ (1 1/2 LB)")]
+    [InlineData(24, "upper lb-decimal", "NET WT 24 OZ (1.5 LB)")]
     // 101.7(m)(2): three-fourths pound "shall be expressed as 'Net Wt. 12 oz'".
-    [InlineData(12, PoundsStyle.Ounces, "NET WT 12 OZ")]
-    [InlineData(12, PoundsStyle.Decimal, "NET WT 12 OZ")]
+    [InlineData(12, "upper lb-oz", "NET WT 12 OZ")]
+    [InlineData(12, "upper", "NET WT 12 OZ")] // under a pound, no pounds form is needed
     // 1 3/4 lb, in each of the three forms.
-    [InlineData(28, PoundsStyle.Ounces, "NET WT 28 OZ (1 LB 12 OZ)")]
-    [InlineData(28, PoundsStyle.Fraction, "NET WT 28 OZ (1 3/4 LB)")]
-    [InlineData(28, PoundsStyle.Decimal, "NET WT 28 OZ (1.75 LB)")]
+    [InlineData(28, "upper lb-oz", "NET WT 28 OZ (1 LB 12 OZ)")]
+    [InlineData(28, "upper lb-fraction", "NET WT 28 OZ (1 3/4 LB)")]
+    [InlineData(28, "upper lb-decimal", "NET WT 28 OZ (1.75 LB)")]
     // From exactly 1 lb, "1 pound ... or more".
-    [InlineData(16, PoundsStyle.Ounces, "NET WT 16 OZ (1 LB)")]
-    [InlineData(15.99, PoundsStyle.Ounces, "NET WT 15.99 OZ")]
+    [InlineData(16, "upper lb-oz", "NET WT 16 OZ (1 LB)")]
+    [InlineData(15.99, "upper", "NET WT 15.99 OZ")]
     // A remainder that is not a whole ounce, and a decimal never rounded.
-    [InlineData(17, PoundsStyle.Decimal, "NET WT 17 OZ (1.0625 LB)")]
-    [InlineData(17, PoundsStyle.Fraction, "NET WT 17 OZ (1 1/16 LB)")]
-    [InlineData(17.5, PoundsStyle.Ounces, "NET WT 17.5 OZ (1 LB 1.5 OZ)")]
+    [InlineData(17, "upper lb-decimal", "NET WT 17 OZ (1.0625 LB)")]
+    [InlineData(17, "upper lb-fraction", "NET WT 17 OZ (1 1/16 LB)")]
+    [InlineData(17.5, "upper lb-oz", "NET WT 17.5 OZ (1 LB 1.5 OZ)")]
     // 101.7(k): from 4 lb, in pounds only.
-    [InlineData(64, PoundsStyle.Ounces, "NET WT 4 LB")]
-    [InlineData(72, PoundsStyle.Ounces, "NET WT 4 LB 8 OZ")]
-    [InlineData(72, PoundsStyle.Fraction, "NET WT 4 1/2 LB")]
-    [InlineData(72, PoundsStyle.Decimal, "NET WT 4.5 LB")]
-    public void TheStatementFollows101_7(double ounces, PoundsStyle style, string expected)
+    [InlineData(64, "upper lb-oz", "NET WT 4 LB")]
+    [InlineData(72, "upper lb-oz", "NET WT 4 LB 8 OZ")]
+    [InlineData(72, "upper lb-fraction", "NET WT 4 1/2 LB")]
+    [InlineData(72, "upper lb-decimal", "NET WT 4.5 LB")]
+    // The letters, with 101.7(n)'s abbreviations.
+    [InlineData(28, "mixed lb-oz", "Net Wt 28 oz (1 lb 12 oz)")]
+    // 101.7(p): grams may follow, rounded down.
+    [InlineData(7, "upper grams", "NET WT 7 OZ (198 g)")]                  // 198.45 g
+    [InlineData(28, "upper lb-oz grams", "NET WT 28 OZ (1 LB 12 OZ) 793 g")] // 793.79 g
+    [InlineData(72, "upper lb-oz grams", "NET WT 4 LB 8 OZ (2041 g)")]      // 2041.17 g
+    // Order and commas do not matter.
+    [InlineData(28, "grams, lb-oz, upper", "NET WT 28 OZ (1 LB 12 OZ) 793 g")]
+    public void TheDesignsFormHeldTo101_7(double ounces, string options, string expected)
     {
-        Assert.Equal(expected, Compose((decimal)ounces, Settings(style)));
-    }
-
-    [Theory]
-    [InlineData(7, "NET WT 7 OZ (198 g)")]                  // 198.45 g, rounded down
-    [InlineData(28, "NET WT 28 OZ (1 LB 12 OZ) 793 g")]     // 793.79 g
-    [InlineData(72, "NET WT 4 LB 8 OZ (2041 g)")]           // 2041.17 g
-    public void GramsFollowRoundedDown_101_7p(double ounces, string expected)
-    {
-        Assert.Equal(expected, Compose((decimal)ounces, Settings(metric: true)));
+        Assert.Equal(expected, Compose((decimal)ounces, options));
     }
 
     [Fact]
-    public void MixedLettersUseTheAbbreviationsOf101_7n()
+    public void NothingIsAssumedATokenThatDoesNotSayIsRefusedNamingTheOptions()
     {
-        Assert.Equal("Net Wt 28 oz (1 lb 12 oz)", Compose(28, Settings(letters: NetQuantityLetters.Mixed)));
+        // No letters: every statement.
+        NetQuantity.Result bare = NetQuantity.FixedWeight(7, Form(string.Empty));
+        Assert.Null(bare.Text);
+        Assert.Contains("upper or mixed", bare.Problem, StringComparison.Ordinal);
+
+        // No pounds form: only from 1 lb.
+        Assert.Equal("NET WT 15 OZ", NetQuantity.FixedWeight(15, Form("upper")).Text);
+        NetQuantity.Result heavy = NetQuantity.FixedWeight(28, Form("upper"));
+        Assert.Null(heavy.Text);
+        Assert.Contains("does not say how", heavy.Problem, StringComparison.Ordinal);
+        Assert.Contains("lb-oz (\"1 LB 12 OZ\")", heavy.Problem, StringComparison.Ordinal);
+        Assert.Contains("lb-fraction (\"1 3/4 LB\")", heavy.Problem, StringComparison.Ordinal);
+        Assert.Contains("lb-decimal (\"1.75 LB\")", heavy.Problem, StringComparison.Ordinal);
+
+        // Grams are printed only when the token asks.
+        Assert.DoesNotContain(" g", NetQuantity.FixedWeight(7, Form("upper")).Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("upper lb-kg", "\"lb-kg\" is not an option")]
+    [InlineData("upper mixed", "letters twice")]
+    [InlineData("upper lb-oz lb-decimal", "pounds form twice")]
+    public void ATokenGumptionCannotReadIsAnError(string options, string message)
+    {
+        Assert.Null(NetQuantityForm.Parse(options, out string? error));
+        Assert.Contains(message, error, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AWeightThatIsNoCommonFractionOfAPoundSaysSo()
     {
-        NetQuantity.Result r = NetQuantity.FixedWeight(17.3m, Settings(PoundsStyle.Fraction));
+        NetQuantity.Result r = NetQuantity.FixedWeight(17.3m, Form("upper lb-fraction"));
         Assert.Null(r.Text);
         Assert.Contains("not a common fraction", r.Problem, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void GumptionMakesNoneOfTheSitesChoices()
-    {
-        // Where the law leaves a choice, no default: a statement that needs one the
-        // configuration has not made is refused, naming the options.
-        var none = new NetQuantitySettings();
-        Assert.Null(none.Pounds);
-        Assert.Null(none.Metric);
-        Assert.Null(none.Letters);
-
-        NetQuantity.Result unworded = NetQuantity.FixedWeight(7, none);
-        Assert.Null(unworded.Text);
-        Assert.Contains("netQuantity.metric", unworded.Problem, StringComparison.Ordinal);
-        Assert.Contains("netQuantity.letters", unworded.Problem, StringComparison.Ordinal);
-
-        // Pounds are only needed from 1 lb.
-        var noPounds = new NetQuantitySettings { Metric = false, Letters = NetQuantityLetters.Upper };
-        Assert.Equal("NET WT 15 OZ", NetQuantity.FixedWeight(15, noPounds).Text);
-        NetQuantity.Result heavy = NetQuantity.FixedWeight(28, noPounds);
-        Assert.Null(heavy.Text);
-        Assert.Contains("has not chosen how", heavy.Problem, StringComparison.Ordinal);
-        Assert.Contains("1 LB 12 OZ", heavy.Problem, StringComparison.Ordinal);
-        Assert.Contains("1 3/4 LB", heavy.Problem, StringComparison.Ordinal);
-        Assert.Contains("1.75 LB", heavy.Problem, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void AnUnchosenPoundsFormRefusesTheLabelAndTheConfigurationSaysSo()
+    public void TheConfigurationChecksEachDesignsTokens()
     {
         LabelConfig config = Fixture.Load();
-        config.NetQuantity = new NetQuantitySettings { Metric = true, Letters = NetQuantityLetters.Upper };
-        StationProfile station = config.FindStation("north")!;
-        TemplateSpec design = config.FindTemplate("standard")!;
-        var renderer = new LabelRenderer(config);
+        TemplateSpec standard = config.FindTemplate("standard")!;
 
-        Assert.True(renderer.Render(station, design, Bag(7), DateTime.Today, rasterize: false).Printable);
-        LabelRender heavy = renderer.Render(station, design, Bag(28), DateTime.Today, rasterize: false);
-        Assert.False(heavy.Printable);
-        Assert.Contains("has not chosen how", Assert.Single(heavy.Problems).Detail, StringComparison.Ordinal);
-        Assert.Contains(ConfigLoader.Validate(config), i => i.Severity == IssueSeverity.Warning && i.Where == "netQuantity.pounds");
+        standard.WeightFormats["FW"] = "{netQuantity:upper lb-kg}";
+        Assert.Contains(ConfigLoader.Validate(config), i => i.Severity == IssueSeverity.Error && i.Where == "templates[standard].weightFormats[FW]");
+
+        standard.WeightFormats["FW"] = "{netQuantity}";
+        Assert.Contains(ConfigLoader.Validate(config), i => i.Severity == IssueSeverity.Warning && i.Where == "templates[standard].weightFormats[FW]");
+
+        standard.WeightFormats["FW"] = "{netQuantity:upper lb-oz grams}";
+        Assert.DoesNotContain(ConfigLoader.Validate(config), i => i.Where.StartsWith("templates[standard].weightFormats", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void TheStarterAndFixtureDesignsPrintTheComposedStatement()
+    public void TheFixtureDesignPrintsItsOwnForm()
     {
         LabelConfig config = Fixture.Load();
         StationProfile north = config.FindStation("north")!;
         Product almonds = ProductLoader.Load(config, north).Products.Single(p => p.Code == "100001");
-        var context = new FieldContext(almonds, north, config.FindTemplate("standard")!, DateTime.Today, config.NetQuantity);
+        var context = new FieldContext(almonds, north, config.FindTemplate("standard")!, DateTime.Today);
 
         Assert.Equal("NET WT 7 OZ (198 g)", FieldFormatter.Expand("{weight}", context));
-        Assert.Equal("NET WT 7 OZ (198 g)", FieldFormatter.Expand("{netQuantity}", context));
+        Assert.Equal("Net Wt 7 oz", FieldFormatter.Expand("{netQuantity:mixed}", context));
     }
 
     [Fact]
     public void AnOuncesOnlyWeightLineIsRefusedFromOnePound()
     {
         // A design written before {netQuantity}: right under a pound, short from one.
-        (LabelConfig config, StationProfile station, TemplateSpec design) = OldStyleDesign();
+        (LabelConfig config, StationProfile station, TemplateSpec design) = WithWeightFormat("NET WT {fixedWeight:0.##} OZ ({fixedWeightGrams} g)");
         var renderer = new LabelRenderer(config);
 
         LabelRender light = renderer.Render(station, design, Bag(12), DateTime.Today, rasterize: false);
@@ -144,6 +147,18 @@ public sealed class NetQuantityTests
         Assert.Equal(ZoneStatus.Refused, refused.Status);
         Assert.Contains("must also be stated in pounds", refused.Detail, StringComparison.Ordinal);
         Assert.Contains("101.7(j)(1)", refused.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATokenWithoutAPoundsFormRefusesOnlyFromOnePound()
+    {
+        (LabelConfig config, StationProfile station, TemplateSpec design) = WithWeightFormat("{netQuantity:upper grams}");
+        var renderer = new LabelRenderer(config);
+
+        Assert.True(renderer.Render(station, design, Bag(7), DateTime.Today, rasterize: false).Printable);
+        LabelRender heavy = renderer.Render(station, design, Bag(28), DateTime.Today, rasterize: false);
+        Assert.False(heavy.Printable);
+        Assert.Contains("does not say how", Assert.Single(heavy.Problems).Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -175,6 +190,16 @@ public sealed class NetQuantityTests
         Assert.DoesNotContain(Preflight.NoNetWeight, Preflight.Run(config, station, [Bag(7)], config.FindTemplate("standard")).Single().Findings);
     }
 
+    [Fact]
+    public void ADesignThatPrintsNoWeightForAProductWithOneIsReported()
+    {
+        (LabelConfig config, StationProfile station, TemplateSpec design) = WithWeightFormat(null);
+
+        PreflightRow row = Preflight.Run(config, station, [Bag(7)], design).Single();
+
+        Assert.Contains(Preflight.DesignPrintsNoWeight, row.Findings);
+    }
+
     private static Product Bag(decimal ounces) => Product.FromFields("900001", new Dictionary<string, string>
     {
         ["name"] = "Test Bag",
@@ -185,13 +210,18 @@ public sealed class NetQuantityTests
         ["allergens"] = "Contains: Tree Nuts (Almonds).",
     });
 
-    private static (LabelConfig, StationProfile, TemplateSpec) OldStyleDesign()
+    /// <summary>The fixture's standard design with another weight line, or none.</summary>
+    private static (LabelConfig, StationProfile, TemplateSpec) WithWeightFormat(string? format)
     {
         LabelConfig config = Fixture.Load();
         StationProfile station = config.FindStation("north")!;
-        TemplateSpec standard = config.FindTemplate("standard")!;
-        TemplateSpec old = DesignStore.Clone(standard);
-        old.WeightFormats["FW"] = "NET WT {fixedWeight:0.##} OZ ({fixedWeightGrams} g)";
-        return (config, station, old);
+        TemplateSpec design = DesignStore.Clone(config.FindTemplate("standard")!);
+        design.WeightFormats.Clear();
+        if (format is not null)
+        {
+            design.WeightFormats["FW"] = format;
+        }
+
+        return (config, station, design);
     }
 }
