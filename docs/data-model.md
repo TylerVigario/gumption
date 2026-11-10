@@ -302,16 +302,22 @@ A rule pack is the law for one jurisdiction or one law, as versioned data with a
 citation on every value. It is shipped with the program, not edited by users, and
 tests pin each value to its citation. State law counts as "US" under D1.
 
-**One rules library, used by Gumption and by Larder.** It holds the packs, and the
-computations that need no glyphs: net-quantity wording, rounding, daily values,
-serving sizes, which panel formats a package's area allows, and the type-size
-*numbers*. It is plain .NET, not WPF, so it runs on a server. Measuring a face against
-those numbers stays in Gumption (D2), so Larder's panel is labelled a preview.
+**One set of rules, used by Gumption and by Larder.** The rules are kept with Larder,
+outside this repository (D3). They cover the net-quantity wording, rounding, daily
+values, serving sizes, which panel formats a package's area allows, and the type-size
+*numbers*. Measuring a face against those numbers stays in Gumption (D2), so Larder's
+panel is labelled a preview.
 
-**It is built with Larder, outside this repository, and published as a package**
-that Gumption references (D3). Until that package exists, the rules stay where they
-are today, as constants in `Gumption.Typography`, and nothing here moves them. Its name
-is not yet given.
+**How the rules reach Gumption is not settled.** There are two ways:
+- a library that both programs call;
+- rule packs as data, with conformance cases (figures in, expected result out, each
+  citing its rule) that each program's own code must pass. Each program would take in a
+  pinned copy of a pack release.
+
+Larder is likely not to be written in C#, which favours the second. Either way, a
+station recomputes what Larder computed and blocks a label where the two disagree.
+Until it is settled, the rules stay where they are today, as constants in
+`Gumption.Typography`.
 
 **`us-fda`, first version.** It holds what the code holds today, then moves it out of
 the code:
@@ -410,7 +416,7 @@ Code changes, in this order:
 1. **done, 2026-11-09:** the item source and facts source interfaces, with the CSV
    adapters behind them;
 2. the snapshot as the station's offline copy, written by every facts source;
-3. Gumption's use of the rules library's `us-fda` pack, holding today's rules and
-   composing the net-quantity statement. This waits on the library's package;
+3. Gumption's use of the `us-fda` rules, holding today's rules and composing the
+   net-quantity statement. This waits on how the rules reach Gumption;
 4. the Larder facts source, which is Gumption's, against Larder's published API;
 5. packages, product versions and claims, as the facts sources provide them.
