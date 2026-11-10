@@ -308,10 +308,10 @@ serving sizes, which panel formats a package's area allows, and the type-size
 *numbers*. It is plain .NET, not WPF, so it runs on a server. Measuring a face against
 those numbers stays in Gumption (D2), so Larder's panel is labelled a preview.
 
-**Not settled:** where the library lives and what it is called. The options are a
-repository of its own, published as a package both programs reference, or a
-self-contained project in this repository, lifted out with its history once its
-repository exists. Tyler is to decide. Nothing here is built until he has.
+**It is built with Larder, outside this repository, and published as a package**
+that Gumption references (D3). Until that package exists, the rules stay where they
+are today, as constants in `Gumption.Typography`, and nothing here moves them. Its name
+is not yet given.
 
 **`us-fda`, first version.** It holds what the code holds today, then moves it out of
 the code:
@@ -409,8 +409,8 @@ Existing configurations keep working:
 Code changes, in this order:
 1. **done, 2026-11-09:** the item source and facts source interfaces, with the CSV
    adapters behind them;
-2. the rules library and the `us-fda` pack, holding today's rules and composing the
-   net-quantity statement. This waits on where the library lives;
-3. the snapshot as the station's offline copy, written by the CSV facts source too;
-4. the Larder facts source, against Larder's published API;
+2. the snapshot as the station's offline copy, written by every facts source;
+3. Gumption's use of the rules library's `us-fda` pack, holding today's rules and
+   composing the net-quantity statement. This waits on the library's package;
+4. the Larder facts source, which is Gumption's, against Larder's published API;
 5. packages, product versions and claims, as the facts sources provide them.
