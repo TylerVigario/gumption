@@ -2,6 +2,7 @@
 {
   "defaultStation": "north",
   "designFolder": "designs",
+  "netQuantity": { "pounds": "ounces", "metric": true, "letters": "upper" },
   "stations": [
     {
       "id": "north",

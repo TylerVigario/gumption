@@ -93,9 +93,12 @@ pack from the product's `fixedWeight` in ounces:
   101.7(j)(1));
 - from 4 lb, in pounds only (101.7(k)).
 
-`netQuantity` in the configuration holds the site's choices, where the law gives one:
-- `pounds`: `ounces`, `fraction` or `decimal`, which are 101.7(m)(1)'s three forms;
-- `metric`: on by default, rounded down;
+`netQuantity` in the configuration holds the site's choices, where the law gives one.
+**None has a default:** Gumption makes no choice the law leaves to the labeler, and a
+statement that needs one the configuration has not made is refused, naming the options.
+- `pounds`: `ounces`, `fraction` or `decimal`, which are 101.7(m)(1)'s three forms.
+  Only packages of 1 lb or more need it.
+- `metric`: `true` for grams, rounded down, or `false`.
 - `letters`: `upper` or `mixed`.
 
 Two checks keep the statement honest:

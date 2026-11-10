@@ -432,20 +432,33 @@ public enum NetQuantityLetters
 /// How this site words its net quantity statements (<c>{netQuantity}</c>), where 21 CFR
 /// 101.7 lets the labeler choose. The rules themselves are the <c>us-fda</c> pack's.
 /// </summary>
+/// <remarks>
+/// <b>None of these has a default.</b> Where the law leaves a choice, Gumption does not
+/// make it for anyone: each configuration states its own. A statement that needs a
+/// choice the configuration has not made is refused, and the preflight names the options.
+/// </remarks>
 public sealed class NetQuantitySettings
 {
-    /// <summary>The pounds from 1 lb: <c>ounces</c> (the default), <c>fraction</c> or <c>decimal</c>.</summary>
-    public PoundsStyle Pounds { get; set; } = PoundsStyle.Ounces;
+    /// <summary>
+    /// The pounds from 1 lb: <c>ounces</c>, <c>fraction</c> or <c>decimal</c>. <b>No
+    /// default:</b> the law allows all three, so which one is the site's to say, not the
+    /// program's. Until it is set, a package of 1 lb or more is refused, and the preflight
+    /// says why; lighter packages need no pounds and print.
+    /// </summary>
+    public PoundsStyle? Pounds { get; set; }
 
     /// <summary>
-    /// Whether grams follow, rounded down. Default on: FDA allows it (101.7(p)), and
-    /// whether state law requires it on goods packed at retail is unverified, so
-    /// printing it is the side that cannot be wrong.
+    /// Whether grams follow, rounded down. FDA allows them and does not require them
+    /// (101.7(p)); whether a state's law requires them on goods packed at retail is
+    /// unverified. No default. Until it is set, every net quantity statement is refused.
     /// </summary>
-    public bool Metric { get; set; } = true;
+    public bool? Metric { get; set; }
 
-    /// <summary><c>upper</c> ("NET WT 28 OZ", the default) or <c>mixed</c> ("Net Wt 28 oz").</summary>
-    public NetQuantityLetters Letters { get; set; } = NetQuantityLetters.Upper;
+    /// <summary>
+    /// <c>upper</c> ("NET WT 28 OZ") or <c>mixed</c> ("Net Wt 28 oz"). No default. Until it
+    /// is set, every net quantity statement is refused.
+    /// </summary>
+    public NetQuantityLetters? Letters { get; set; }
 }
 
 /// <summary>Where a station's products come from, and how their columns map to fields.</summary>

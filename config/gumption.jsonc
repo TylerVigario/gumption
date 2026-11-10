@@ -17,10 +17,14 @@
 
   // "branding": { "name": "Your Business", "logo": "logo.png", "accent": "#1F6FEB" },
 
-  // How {netQuantity} words the net weight, where 21 CFR 101.7 lets you choose. From
-  // 1 lb the pounds follow: "ounces" gives NET WT 28 OZ (1 LB 12 OZ), "fraction" gives
-  // (1 3/4 LB), "decimal" gives (1.75 LB). "metric" adds grams, rounded down.
-  "netQuantity": { "pounds": "ounces", "metric": true, "letters": "upper" },
+  // How {netQuantity} words the net weight. 21 CFR 101.7 leaves these to you, so
+  // Gumption has no defaults: say what you want.
+  //   "metric":  true adds grams, rounded down (NET WT 8 OZ (226 g)); false leaves them off.
+  //   "letters": "upper" (NET WT 8 OZ) or "mixed" (Net Wt 8 oz).
+  //   "pounds":  needed once anything weighs 1 lb or more, and until then such labels are
+  //              refused: "ounces" (NET WT 28 OZ (1 LB 12 OZ)), "fraction" (1 3/4 LB) or
+  //              "decimal" (1.75 LB).
+  "netQuantity": { "metric": true, "letters": "upper" },
 
   "stations": [
     {

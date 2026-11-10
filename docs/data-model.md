@@ -1,7 +1,6 @@
 # Data model
 
-**Status: proposed, 2026-11-09, and reviewed the same day by the first site.** The
-review's outcomes are folded in below. Of this, only the two source interfaces and the
+**Status: proposed, 2026-11-09.** Of this, only the two source interfaces and the
 station's offline copy of its facts are built (*Sources and snapshots*);
 [`README.md`](../README.md) describes what is built.
 Settled decisions are in [`decisions.md`](decisions.md).
@@ -186,14 +185,17 @@ string in each design, because a per-design `weightFormats` string cannot expres
 CFR 101.7(j)(1).
 
 *Built, 2026-11-09, for fixed weights.* `{netQuantity}` composes the statement from the
-product's `fixedWeight`, under the site's `netQuantity` settings. A `weightFormats`
+product's `fixedWeight`, under the site's `netQuantity` settings. **None of those
+settings has a default:** where the law leaves a choice, Gumption does not make it for
+anyone. A statement needing a choice the configuration has not made is refused, naming
+the options. A `weightFormats`
 line that prints ounces only is refused for a package of 1 lb or more. A product with
 no weight is reported, citing 101.7(a). Random weights and counts are not built yet.
 
 - **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses
   (101.7(j)(1)) [read]. The remainder may be ounces, a common fraction or a decimal;
   101.7(m)(1)'s examples are "Net Wt. 24 oz (1 lb 8 oz)", "(1 1/2 lb)" and
-  "(1.5 lb)". The law allows all three, so which one is a **site setting**.
+  "(1.5 lb)". The law allows all three, so which one is a **site setting**, with no default.
 - **Weight, 4 lb and over:** in pounds, with the remainder as above (101.7(k)) [read].
 - **The words:** "net weight" must be used for a weight; abbreviations such as
   "Net wt." are fine (101.7(j)(3)) [read].
@@ -201,7 +203,8 @@ no weight is reported, citing 101.7(a). Random weights and counts are not built 
   1 lb, pounds and decimals to at most two places; at 1 lb or under, decimal pounds
   may replace ounces, e.g. "Net Wt. .75 lb" (101.7(j)(2), (m)(5)) [read].
 - **Metric:** a metric statement "may also appear" (101.7(p)) [read]. It is optional
-  under FDA, so whether to print grams, and how to round them, is a **site setting**.
+  under FDA, so whether to print grams is a **site setting**, with no default; grams are
+  rounded down, so they never overstate the contents.
   Whether a state's adoption of NIST Handbook 130 requires it on retail-packed goods
   is unverified.
 - **Kinds of `netQuantity`:**
@@ -224,9 +227,8 @@ no weight is reported, citing 101.7(a). Random weights and counts are not built 
 
 Claims are Larder's (D3). They come from a fixed list of terms, each with the
 conditions under which it may be made (101.60 and 101.61), and they change what the
-panel may omit and whether its exemptions apply (101.9(j)) [not re-read]. The first
-site's review asked for the fixed list, so that a term FDA does not define cannot reach
-a label as free text. Gumption prints a claim as its facts source gives it.
+panel may omit and whether its exemptions apply (101.9(j)) [not re-read]. A fixed list
+means a term FDA does not define cannot reach a label as free text. Gumption prints a claim as its facts source gives it.
 
 ## Sources and snapshots
 
@@ -239,9 +241,8 @@ on neither kind of source's insides:
   an item-list column that carries the product id.
 
 Today's CSV item list, and its `facts` join (table, keys file, fallback site,
-`include`, `expect`), are the first adapters, and configurations are unchanged. The
-preflight reports for the first site's two real item lists were byte-identical before
-and after the split.
+`include`, `expect`), are the first adapters, and configurations are unchanged. Two real
+item lists gave byte-identical preflight reports before and after the split.
 
 **Planned item sources:**
 - **A read-only SQL query**, for a register's own database. The query is site
@@ -394,9 +395,9 @@ the x-height.
 
 ## Policy settings
 
-Where the law lets the labeler choose, the choice is a site setting, recorded with the
-pack version so a label can say which choices it was drawn under:
-- whether to print the metric net quantity, and how to round it;
+Where the law lets the labeler choose, the choice is a site setting with no default,
+recorded with the pack version so a label can say which choices it was drawn under:
+- how the pounds are written, whether grams are printed, and in which letters;
 - advisory ("may contain") wording;
 - the panel's own choices, such as how a trace amount is shown and the basis for
   percent daily value, are Larder's settings.
@@ -425,7 +426,7 @@ stay.
    checked.
 5. **Field names** beyond allergens, against GS1's Global Data Model. Not yet checked.
 
-Settled by the review: product ids are opaque, packages are keyed by container type,
+Settled: product ids are opaque, packages are keyed by container type,
 and claims are a fixed list.
 
 ## Migration

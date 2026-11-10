@@ -19,13 +19,16 @@ namespace Gumption.Fields;
 /// <item>Under 4 lb, in ounces; from 1 lb, followed in parentheses by the pounds, with
 /// any remainder in ounces or a common or decimal fraction of the pound (101.7(j)(1)).
 /// 101.7(m)(1)'s examples: "Net Wt. 24 oz (1 lb 8 oz)", "(1 1/2 lb)", "(1.5 lb)". Which
-/// of the three is the site's choice (<see cref="NetQuantitySettings.Pounds"/>).</item>
+/// of the three is the site's choice (<see cref="NetQuantitySettings.Pounds"/>), with no
+/// default: until a site makes it, a package of 1 lb or more is refused.</item>
 /// <item>From 4 lb, in pounds, with the remainder the same way (101.7(k)).</item>
 /// <item>The term "net weight" is used (101.7(j)(3)), abbreviated only as 101.7(n)
 /// allows: wt, oz, lb.</item>
 /// <item>A metric statement may also appear (101.7(p)): the site's choice
 /// (<see cref="NetQuantitySettings.Metric"/>), in grams rounded down so it never
 /// overstates the contents. Rounding down is this program's choice.</item>
+/// <item>None of the site's choices has a default. A statement that needs one the
+/// configuration has not made is refused, naming the options.</item>
 /// </list>
 /// <para>
 /// Only fixed weights are composed. A package weighed when it is labelled, and goods
@@ -53,8 +56,24 @@ public static partial class NetQuantity
             return new Result(null, $"a net weight of {Number(ounces)} oz is not a weight");
         }
 
+        var unset = new List<string>();
+        if (settings.Metric is null)
+        {
+            unset.Add("netQuantity.metric (true for grams after the weight, false for none; 101.7(p) allows them)");
+        }
+
+        if (settings.Letters is null)
+        {
+            unset.Add("netQuantity.letters (upper for \"NET WT 7 OZ\", mixed for \"Net Wt 7 oz\")");
+        }
+
+        if (unset.Count > 0)
+        {
+            return new Result(null, $"this site has not chosen how its net quantity is worded: set {string.Join(" and ", unset)}");
+        }
+
         NetQuantityRules rules = RulePack.UsFda.NetQuantity;
-        Words w = Words.For(settings.Letters, rules);
+        Words w = Words.For(settings.Letters!.Value, rules);
         decimal dual = (decimal)rules.PoundsInParenthesesFromOunces.Value;
         decimal poundsOnly = (decimal)rules.PoundsOnlyFromOunces.Value;
 
@@ -66,7 +85,15 @@ public static partial class NetQuantity
         }
         else
         {
-            if (Pounds(ounces, settings.Pounds, w) is not { } pounds)
+            if (settings.Pounds is not { } style)
+            {
+                return new Result(null,
+                    $"a net weight of {Number(ounces)} oz must also be stated in pounds (21 CFR 101.7(j)(1), (k)), and this site " +
+                    "has not chosen how: set netQuantity.pounds to ounces (\"1 LB 12 OZ\"), fraction (\"1 3/4 LB\") or " +
+                    "decimal (\"1.75 LB\"), all three of which 101.7(m)(1) allows");
+            }
+
+            if (Pounds(ounces, style, w) is not { } pounds)
             {
                 return new Result(null,
                     $"{Number(ounces)} oz is not a common fraction of a pound; set the site's pounds to ounces or decimal");
@@ -83,7 +110,7 @@ public static partial class NetQuantity
             }
         }
 
-        if (settings.Metric)
+        if (settings.Metric == true)
         {
             string grams = Math.Floor((ounces * GramsPerOunce) + 0.000000001m).ToString(CultureInfo.InvariantCulture);
             statement += hasParentheses ? $" {grams} g" : $" ({grams} g)";
