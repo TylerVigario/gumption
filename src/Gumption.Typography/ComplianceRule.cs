@@ -46,15 +46,18 @@ public enum LetterCase
 /// </remarks>
 public static class ComplianceRule
 {
-    /// <summary>1/16 inch, which is 4.5 pt exactly.</summary>
-    public static readonly Points MinimumLetterHeight = Points.FromInches(1.0 / 16.0);
+    /// <summary>
+    /// 1/16 inch, which is 4.5 pt exactly: 21 CFR 101.2(c), from the <c>us-fda</c> rule
+    /// pack (<see cref="Rules.RulePack.UsFda"/>).
+    /// </summary>
+    public static readonly Points MinimumLetterHeight = Points.FromInches(Rules.RulePack.UsFda.TypeSize.MinimumLetterHeightInches.Value);
 
     /// <summary>
     /// The maximum height-to-width ratio, 21 CFR 101.7(h)(1), which 101.2(c) applies to
     /// all required label text. Aimed at narrow faces, and the reason "just condense it
     /// to fit" is not an escape from the height floor.
     /// </summary>
-    public const double MaximumHeightToWidthRatio = 3.0;
+    public static readonly double MaximumHeightToWidthRatio = Rules.RulePack.UsFda.TypeSize.MaximumHeightToWidthRatio.Value;
 
     /// <summary>
     /// The smallest point size at which this face clears the 1/16" floor for the given

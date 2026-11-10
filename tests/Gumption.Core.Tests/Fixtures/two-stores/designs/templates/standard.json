@@ -3,7 +3,7 @@
   "name": "Standard 3 x 5",
   "stock": "label-3x5",
   "weightFormats": {
-    "FW": "NET WT {fixedWeight:0.##} OZ ({fixedWeightGrams} g)"
+    "FW": "{netQuantity}"
   },
   "zones": [
     {

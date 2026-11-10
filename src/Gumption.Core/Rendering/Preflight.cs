@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 
 namespace Gumption.Rendering;
 
@@ -37,6 +38,10 @@ public static class Preflight
     /// <summary>Fields whose absence is worth flagging even when the label still fits.</summary>
     public static readonly IReadOnlyList<string> ExpectedFields = ["name", "price", "ingredients", "allergens"];
 
+    /// <summary>The finding for a product with no weight to declare.</summary>
+    public const string NoNetWeight =
+        "no net weight, so no net quantity statement prints; the principal display panel must declare one (21 CFR 101.7(a))";
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -65,6 +70,12 @@ public static class Preflight
                 {
                     findings.Add($"no {field}");
                 }
+            }
+
+            // A weight line hides itself when there is no weight, so the gap is said here.
+            if (!NetQuantity.TryOunces(product, out _))
+            {
+                findings.Add(NoNetWeight);
             }
 
             // Only where a facts table is configured is the item list the second-best source;

@@ -14,6 +14,9 @@ stocks, printers and print records, and reads the rest through the two adapters.
 entities below are what Gumption needs from those sources, whichever program holds
 them.
 
+**The FDA rules are split the same way (D3).** Larder decides what a Nutrition Facts
+panel *says*; Gumption decides how a label *prints*. See *Rule packs*.
+
 Legal references are marked: **[read]** means checked against the regulation's text in
 the eCFR (Title 21 current to 2026-11-05) while writing this; **[not re-read]** means
 recorded from memory or a secondary source and to be checked before code relies on it.
@@ -23,11 +26,12 @@ recorded from memory or a secondary source and to be checked before code relies 
 Today a product is a bag of columns from a CSV item list, optionally joined to a facts
 table. That is enough to print statements someone else wrote. It is not enough for:
 
-- **A Nutrition Facts panel computed from facts.** That needs figures before
-  rounding, the basis they were measured on, and the inputs for serving size, none of
-  which the bag of columns carries.
-- **Rules that change.** When FDA changes a rounding rule or a daily value, labels
-  must be re-rendered from stored inputs. Stored outputs cannot be re-rounded.
+- **A Nutrition Facts panel.** Larder computes what it says; Gumption draws it, in a
+  format the package allows, at legal type sizes. The bag of columns carries neither
+  the finished panel nor what drawing it needs.
+- **Rules that change.** When FDA changes a rounding rule or a daily value, Larder
+  computes again from stored inputs; when a type-size or net-quantity rule changes,
+  Gumption draws again. Stored outputs cannot be re-rounded.
 - **More than one source**, e.g. prices from a register's database and statements
   from a spreadsheet, without a hand-built join per site.
 - **Knowing what changed** since the last import, and **what exactly was printed** on
@@ -40,8 +44,9 @@ or at two stores at two prices, is one food and several items.
 ## Principles
 
 1. **Model the food, the thing sold and the package separately.**
-2. **Store inputs, not outputs.** Facts are kept unrounded, with their basis; rounding
-   and format are applied when the label is drawn.
+2. **Store inputs, not outputs.** Facts are kept unrounded, with their basis, by
+   Larder, which rounds when it computes a panel. Gumption composes only what it owns,
+   such as the net-quantity statement, when the label is drawn.
 3. **Every value says where it came from**: source, column, row, import.
 4. **Law is versioned data (rule packs); the labeler's choices are settings.** Neither
    is code, and no setting can lower a legal minimum.
@@ -64,10 +69,7 @@ or at two stores at two prices, is one food and several items.
 | `ingredients` | the ingredient statement, as it prints | 101.4 |
 | `allergens` | a list of `{ allergen, containment, detail }` and the statement as it prints | see below |
 | `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |
-| `nutrition` | `{ basis, servingGrams?, precision, source, values }` | see below |
-| `raccCategory` | the product category from 101.12(b), Table 2, and how it was chosen | a choice the table leaves open is marked provisional [not re-read] |
-| `form` | `discrete { unitGrams }` or `bulk { measure, gramsPerMeasure }` | serving size and household measure [not re-read] |
-| `claims` | see *Claims* | |
+| `panel` | the finished Nutrition Facts panel | see below |
 
 **Product ids are opaque.** A maker's item number can change while the food does not,
 and some sites build ids from names. So code never parses an id, and an id is never
@@ -86,13 +88,17 @@ renamed or reused.
 - The statement as printed stays the site's wording. The structured list lets the
   preflight check that the statement names every allergen it should.
 
-**Nutrition.**
-- `basis` is `per 100 g` or `per serving` (with `servingGrams`).
-- `precision` is `measured` (lab or calculated, unrounded) or `declared` (copied from a
-  printed panel, already rounded). A declared figure cannot be faithfully re-rounded
-  or rescaled to another serving, and the panel generator must know which it holds.
-- `values` maps a nutrient to an amount and unit. The nutrient vocabulary is an open
-  question.
+**The panel.**
+- **With Larder,** Gumption receives the panel finished: the figures rounded, the
+  serving size and servings per container chosen, what appears and what is left off,
+  and the format the package allows. Gumption draws it, and refuses a panel it cannot
+  draw or whose content is incomplete. It does not compute it again.
+- **Without Larder,** a site supplies the panel's figures as they should print, as a
+  previous label program would have taken them.
+- **The panel's inputs are Larder's design,** in its own repository: figures with
+  their basis and precision, the serving category, the product's form, and claims.
+- **The description of a finished panel is the one contract** between the programs
+  (D3).
 
 ### Item: what is sold, where
 
@@ -176,8 +182,13 @@ stock.
 ## Net quantity
 
 The net-quantity statement is **composed by the rule pack**, not written as a format
-string in each design. Today's per-design `weightFormats` cannot express 21 CFR
-101.7(j)(1).
+string in each design, because a per-design `weightFormats` string cannot express 21
+CFR 101.7(j)(1).
+
+*Built, 2026-11-09, for fixed weights.* `{netQuantity}` composes the statement from the
+product's `fixedWeight`, under the site's `netQuantity` settings. A `weightFormats`
+line that prints ounces only is refused for a package of 1 lb or more. A product with
+no weight is reported, citing 101.7(a). Random weights and counts are not built yet.
 
 - **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses
   (101.7(j)(1)) [read]. The remainder may be ounces, a common fraction or a decimal;
@@ -211,17 +222,11 @@ string in each design. Today's per-design `weightFormats` cannot express 21 CFR
 
 ## Claims
 
-Claims come from a **fixed list of terms defined in the rule pack**, each with the
-conditions under which it may be made (e.g. "sugar free", "no added sugar",
-"reduced sugar" and "no salt added" in 101.60 and 101.61) [not re-read].
-
-- **Each claim on a product records the term and where it came from**: the name as
-  sold, or the maker's own labeling.
-- **The pack flags a term it does not define.** A name as sold can say "sugar free"
-  where the maker's label says "no sugar added", or use a term FDA does not define at
-  all, and free text would carry either onto the label unchecked.
-- **Claims change what the panel may omit and whether its exemptions apply**
-  (101.9(j)) [not re-read].
+Claims are Larder's (D3). They come from a fixed list of terms, each with the
+conditions under which it may be made (101.60 and 101.61), and they change what the
+panel may omit and whether its exemptions apply (101.9(j)) [not re-read]. The first
+site's review asked for the fixed list, so that a term FDA does not define cannot reach
+a label as free text. Gumption prints a claim as its facts source gives it.
 
 ## Sources and snapshots
 
@@ -322,25 +327,27 @@ A rule pack is the law for one jurisdiction or one law, as versioned data with a
 citation on every value. It is shipped with the program, not edited by users, and
 tests pin each value to its citation. State law counts as "US" under D1.
 
-**One set of rules, used by Gumption and by Larder.** The rules are kept with Larder,
-outside this repository (D3). They cover the net-quantity wording, rounding, daily
-values, serving sizes, which panel formats a package's area allows, and the type-size
-*numbers*. Measuring a face against those numbers stays in Gumption (D2), so Larder's
-panel is labelled a preview.
+**The rules are split by job, and nothing is shared (D3).**
+- **Larder's: what the panel says.** Rounding, daily values and the serving size;
+  servings per container, or "varied" for packages weighed at packing; which nutrients
+  appear and which may be left off; which format the package's size allows; the
+  allergen line and the order of ingredients.
+- **Gumption's: how a label prints.** Type sizes, the 101.2(c) floor and the 3:1 cap;
+  the net quantity's heights, placement and wording; and drawing each panel format.
+- **The one contract** is the API's description of a finished panel.
 
-**How the rules reach Gumption is not settled.** There are two ways:
-- a library that both programs call;
-- rule packs as data, with conformance cases (figures in, expected result out, each
-  citing its rule) that each program's own code must pass. Each program would take in a
-  pinned copy of a pack release.
+**Gumption's pack is `us-fda`,** shipped with the program as data
+(`Gumption.Typography/Rules/us-fda.json`), each value with its citation. Its format
+follows three rules, so that a rule never hides in code:
+- conditions are named kinds the program knows, never an expression language;
+- the labeler's choices (pounds as "1 LB 12 OZ", "1 3/4 LB" or "1.75 LB"; metric on or
+  off) are site settings, never baked into the pack;
+- how a face is measured is the program's business; the pack says what is measured
+  (the "o", or capitals) and to what height.
 
-Larder is likely not to be written in C#, which favours the second. Either way, a
-station recomputes what Larder computed and blocks a label where the two disagree.
-Until it is settled, the rules stay where they are today, as constants in
-`Gumption.Typography`.
-
-**`us-fda`, first version.** It holds what the code holds today, then moves it out of
-the code:
+**`us-fda`, first version, built 2026-11-09.** It holds what the code held as
+constants, and the values the net-quantity wording uses. A test pins each value to its
+citation:
 
 - **Required statements:** letters at least 1/16 inch (21 CFR 101.2(c)) [read].
   - Measured on the lowercase "o" where lowercase letters are used, otherwise on
@@ -357,18 +364,15 @@ the code:
   - set apart from other text by space tied to the lettering's height and width, and
     placed in the bottom 30% of the panel (101.7(f));
   - its wording as set out under *Net quantity*.
-- **Later:**
-  - the Nutrition Facts panel: rounding, daily values, serving sizes, formats;
-  - the claim terms and their conditions;
-  - assortments, whose panels may be per component or composite (101.9(h)(1) and
-    (h)(3)) [not re-read];
-  - products whose nutrition is computed from a recipe and a nutrient database rather
-    than a finished-product sheet (101.9(g)(8)) [not re-read].
+- **Later:** drawing each Nutrition Facts format at the type sizes and rules of
+  101.9(d) [not re-read]. Rounding, serving sizes, claims, assortments (101.9(h)) and
+  recipe-computed figures (101.9(g)(8)) are Larder's.
 
 **`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product
 decision, not a free warning string. Its wording depends on the form used (full or
 short) and the chemical named, and OEHHA's rules for the short form have been amended
-with a future effective date [not re-read].
+with a future effective date [not re-read]. Split by job, whether a product needs it
+and its wording would be Larder's, and its type size and placement Gumption's.
 
 **Not yet assessed:** USDA's country-of-origin labeling (7 CFR 65), which covers
 peanuts, pecans and macadamia nuts sold by retailers subject to PACA. Whether it
@@ -394,8 +398,8 @@ Where the law lets the labeler choose, the choice is a site setting, recorded wi
 pack version so a label can say which choices it was drawn under:
 - whether to print the metric net quantity, and how to round it;
 - advisory ("may contain") wording;
-- for the panel, which permitted way to show a trace amount, and the basis for
-  percent daily value (to be confirmed when its rules are written down).
+- the panel's own choices, such as how a trace amount is shown and the basis for
+  percent daily value, are Larder's settings.
 
 ## Barcodes and item codes
 
@@ -437,7 +441,7 @@ Code changes, in this order:
    adapters behind them;
 2. **done, 2026-11-09, for the facts:** the station's offline copy, written by every
    facts source; its checks before a read replaces it are still to come;
-3. Gumption's use of the `us-fda` rules, holding today's rules and composing the
-   net-quantity statement. This waits on how the rules reach Gumption;
+3. **done, 2026-11-09, for fixed weights:** Gumption's `us-fda` pack as data, holding
+   today's printing rules, and `{netQuantity}` composing the statement from it;
 4. the Larder facts source, which is Gumption's, against Larder's published API;
 5. packages, product versions and claims, as the facts sources provide them.
