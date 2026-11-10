@@ -160,6 +160,52 @@ public sealed class ProductLoaderTests
     }
 
     [Fact]
+    public void TheLoaderNeedsNoFiles()
+    {
+        // The core depends on the source interfaces, not on CSV: a register's database or
+        // a facts service is another adapter. This one keeps its own map from item codes
+        // to products, as a facts service does, so the item list carries no product key.
+        var items = new MemoryItems("register", ["ItemNum", "ItemName", "Price"], [["7", "Brittle", "4.99"], ["8", "Unmapped", "1.00"]]);
+        var facts = new MemoryFacts(new() { ["7"] = ("brittle", new() { ["ingredients"] = "Sugar, peanuts." }) });
+        var spec = new ProductSourceSpec
+        {
+            Path = "not read",
+            Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "ItemNum", ["name"] = "ItemName", ["price"] = "Price", ["ingredients"] = "facts.ingredients" },
+        };
+
+        IReadOnlyList<Product> products = ProductLoader.Load(spec, items, facts).Products;
+
+        Assert.Equal("Sugar, peanuts.", products[0].Get("ingredients"));
+        Assert.Equal("facts.ingredients", products[0].Sources["ingredients"]);
+        Assert.Equal("brittle", products[0].Get("facts.key"));
+        Assert.Equal("4.99", products[0].Price);
+        Assert.Equal(string.Empty, products[1].Get("ingredients"));
+        Assert.Contains(products[1].Notes, n => n.Contains("not in the map", StringComparison.Ordinal));
+    }
+
+    private sealed class MemoryItems(string source, string[] header, string[][] rows) : IItemSource
+    {
+        public ItemList Load() => new(source, header, rows, []);
+    }
+
+    private sealed class MemoryFacts(Dictionary<string, (string Product, Dictionary<string, string> Columns)> map) : IFactsSource, IFactsLookup
+    {
+        public string? ItemKeyColumn => null;
+
+        public IReadOnlyList<string> Problems => [];
+
+        public IFactsLookup Load() => this;
+
+        public FactsMatch Find(string code, string? keyed)
+        {
+            Assert.Null(keyed); // no key column was named, so the item list is never asked for one
+            return map.TryGetValue(code, out var hit)
+                ? new FactsMatch(hit.Product, hit.Columns, [])
+                : FactsMatch.None("not in the map");
+        }
+    }
+
+    [Fact]
     public void EachSiteKeepsItsOwnPrice()
     {
         Assert.Equal("7.99", Fixture.Products("north").Single(p => p.Code == "100001").Price);
