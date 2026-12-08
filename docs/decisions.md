@@ -121,3 +121,21 @@ refused; any form 101.7(m)(1) allows passes.
     4 lb) and remainders for each designer to get right.
 - **Reopen when:** a design needs a wording the token cannot say, such as "NET WEIGHT"
   spelled out. Add a word to the token rather than a default.
+
+## D5. Printable documents are made with press
+
+*Decided 2026-12-08 by Tyler Vigario.*
+
+Anything Gumption hands someone to print, such as a sheet or a guide, is a press
+document: Typst, built by press's tools into a PDF that is stamped with when its content
+last changed and audited for fonts, glyphs and ink near the edge. press is vendored at
+`third_party/press`, at release 0.10.0, as its README asks: the copy the repository holds
+is the version it builds with.
+
+- **Why**, in Tyler's words: a "ground up redo within press was always the goal". press
+  is his own kit, AGPL like Gumption, made so every repository's documents start from
+  the same decisions about page, type and parts.
+- **Ruled out:** a page of HTML printed to PDF by a browser. It has no stamp to tell an
+  old copy from the current one, no audit, and its fonts are whatever the machine has.
+- **Reopen when:** press stops being kept. Move it only to a release, never to a commit
+  between releases.

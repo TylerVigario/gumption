@@ -28,6 +28,8 @@ CLAUDE.local.md
 
 # Build and test output
 /out/
+# press's documents, built from their sources (third_party/press, tools/build.sh)
+/print/
 /dist/
 /build/
 *.log

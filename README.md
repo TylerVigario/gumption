@@ -234,7 +234,8 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 
 - [`docs/decisions.md`](docs/decisions.md): what has been settled, why, and what was
   ruled out. US rules only, and Windows only, both for now. The facts live in their
-  own program, Larder, in its own repository.
+  own program, Larder, in its own repository. Printable documents are made with
+  [press](third_party/press/README.md), vendored at a release.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
   items and packages, imported snapshots, and the law as versioned rule packs. It
   comes before the Nutrition Facts panel, which needs it.
