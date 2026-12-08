@@ -46,6 +46,12 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   Toolkit, xunit.v3 on Microsoft.Testing.Platform. Before calling a change done, build
   it with Visual Studio's MSBuild as well as `dotnet`, and look at the rendered output --
   `tools/Gumption.Preflight --render` writes the labels as PNGs.
+- **A printable document is made with press** (D5), vendored at `third_party/press` at a
+  release; its `README.md` there is the guide, for that version. From the repository's
+  root, `sh third_party/press/tools/build.sh --tz UTC <doc>.typ` writes
+  `print/<same path>.pdf`, stamped and audited, and an audit finding fails the build. UTC
+  because Gumption's documents are read anywhere. Look at the pages before calling one
+  done. A site's document goes in `local/` and builds the same way.
 
 ## How to work here
 
@@ -70,6 +76,9 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   fails with an unhelpful message.
 - **WPF projects get no implicit `System.IO`** (because of `System.Windows.Shapes.Path`);
   each project adds it back with `<Using Include="System.IO" />`.
+- **press 0.10.0 cannot find Git 2.56's time zones**, which moved to
+  `/ucrt64/share/zoneinfo`, and so refuses `--tz`. Build with
+  `TZDIR=/ucrt64/share/zoneinfo` set, as its message says.
 
 ## Where state lives
 
@@ -83,5 +92,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
 | `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN), written by its Settings screen |
 | `C:\ProgramData\Gumption\facts\<station>\` | a station's offline copies of its facts, one file per content, and `current.json` |
+| `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
+| `print/` | documents built by press; git-ignored |
 | `CLAUDE.local.md` | a site's working instructions; git-ignored |
 | `local/` | anything site-specific on this machine; git-ignored |
