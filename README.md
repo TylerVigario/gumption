@@ -220,8 +220,8 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 ### What is not proven
 
 - **No label printer has received a job.** The encoders follow each vendor's manual;
-  what the manuals leave open (SBPL's STX/ETX framing, EPL and TSPL polarity) is a
-  setting, settled by the first test pattern on each make. The **Windows-driver
+  what the manuals leave open (SBPL's STX/ETX framing and bit order, EPL and TSPL
+  polarity) is a setting, settled by the first test pattern on each make. The **Windows-driver
   route has printed for real** — the test pattern and a label on an office laser
   printer, 2026-11-09, confirmed by the Windows print log.
 - **No label station has run it.** The x86 self-contained publish runs without an
