@@ -2,7 +2,10 @@
 
   <!--
     Shared by every project in the solution. .NET 10 is the current LTS; .NET 8 and 9
-    reach end of support on 2026-11-10.
+    reach end of support on 2026-11-10. The target is net10.0; global.json takes any SDK
+    from 10 up, since a newer SDK builds it and an update can remove the older one (SDK
+    11.0.100 replaced 10.0.403 on the development machine on 2026-11-10, and the exact
+    pin then stopped every build).
   -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
