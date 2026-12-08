@@ -257,6 +257,31 @@ public sealed class SbplTests
     }
 
     [Fact]
+    public void TheBitOrderAndPolarityAreSettingsForTheFirstTestPattern()
+    {
+        // Both are inferred from SATO's examples rather than stated for the CL4NX Plus,
+        // so each can be corrected at the printer without a new build.
+        var label = new MonoBitmap(16, 8);
+        label[0, 0] = true;
+        label[9, 0] = true;
+
+        PrinterProfile reversed = Printer(stxEtx: false);
+        reversed.Sbpl.ReverseBitOrder = true;
+        PrinterProfile inverted = Printer(stxEtx: false);
+        inverted.InvertGraphic = true;
+
+        Assert.Equal("0102", GraphicHead(SbplEncoder.Encode(label, 1, reversed, 16, 8)));
+        Assert.Equal("7FBF", GraphicHead(SbplEncoder.Encode(label, 1, inverted, 16, 8)));
+        Assert.Equal(new byte[] { 0x01, 0x02, 0xF0, 0x00 }, SbplEncoder.ReverseBits([0x80, 0x40, 0x0F, 0x00]));
+
+        static string GraphicHead(byte[] job)
+        {
+            string ascii = Encoding.ASCII.GetString(job);
+            return ascii.Substring(ascii.IndexOf("GH002001", StringComparison.Ordinal) + 8, 4);
+        }
+    }
+
+    [Fact]
     public void RotatingTwiceIsTheIdentity()
     {
         var bmp = new MonoBitmap(13, 7);

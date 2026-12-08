@@ -357,8 +357,9 @@ public sealed class PrinterProfile
 
     /// <summary>
     /// Flip black and white in the graphic. For a printer that prints the label as a
-    /// negative: the manuals for EPL and TSPL do not state the polarity outright, so the
-    /// documented reading is the default and this corrects it in the field.
+    /// negative: the manuals for EPL and TSPL do not state the polarity outright, and
+    /// SBPL's is taken from SATO's examples, so the documented reading is the default and
+    /// this corrects it in the field.
     /// </summary>
     public bool InvertGraphic { get; set; }
 
@@ -396,6 +397,14 @@ public sealed class SbplOptions
 
     /// <summary>Send <c>&lt;A1&gt;</c> with the stock size in dots.</summary>
     public bool SendMediaSize { get; set; } = true;
+
+    /// <summary>
+    /// Make the leftmost dot of each 8 the lowest bit of its byte rather than the highest.
+    /// SATO's older CT400 manual shows the highest; the CL4NX Plus manual does not say. A
+    /// test pattern whose text and barcode are scrambled in strips 8 dots wide, with the
+    /// label otherwise in place, is the sign to turn this on. Off by default.
+    /// </summary>
+    public bool ReverseBitOrder { get; set; }
 }
 
 public enum ProductSourceKind

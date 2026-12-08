@@ -25,7 +25,9 @@ namespace Gumption.Printing;
 /// </list>
 /// <para>Inferred, not stated, and each a setting rather than a guess baked in:</para>
 /// <list type="bullet">
-/// <item>The most significant bit is the leftmost dot (SATO's older CT400 manual shows it; the CL4NX Plus manual is silent).</item>
+/// <item>The most significant bit is the leftmost dot (SATO's older CT400 manual shows it; the CL4NX Plus manual is silent) --
+/// see <see cref="SbplOptions.ReverseBitOrder"/>.</item>
+/// <item>A 1 bit is black (SATO's examples) -- see <see cref="PrinterProfile.InvertGraphic"/>.</item>
 /// <item>Whether STX/ETX framing is needed under the USB default protocol, Status4 -- see <see cref="SbplOptions.StxEtx"/>.</item>
 /// </list>
 /// <para>
@@ -69,7 +71,13 @@ public static class SbplEncoder
         }
 
         SbplOptions options = printer.Sbpl;
-        var job = new MemoryStream(image.Data.Length * 2 + 128);
+        byte[] data = printer.InvertGraphic ? ZplEncoder.Invert(image.Data) : image.Data;
+        if (options.ReverseBitOrder)
+        {
+            data = ReverseBits(data);
+        }
+
+        var job = new MemoryStream(data.Length * 2 + 128);
 
         if (options.StxEtx)
         {
@@ -99,13 +107,13 @@ public static class SbplEncoder
         if (options.Graphic == SbplGraphicEncoding.Hex)
         {
             Command(job, $"GH{widthBytes:000}{heightUnits:000}");
-            byte[] hex = Encoding.ASCII.GetBytes(Convert.ToHexString(image.Data));
+            byte[] hex = Encoding.ASCII.GetBytes(Convert.ToHexString(data));
             job.Write(hex);
         }
         else
         {
             Command(job, $"GB{widthBytes:000}{heightUnits:000}");
-            job.Write(image.Data);
+            job.Write(data);
         }
 
         Command(job, $"Q{quantity:000000}");
@@ -123,6 +131,25 @@ public static class SbplEncoder
     {
         s.WriteByte(Esc);
         s.Write(Encoding.ASCII.GetBytes(command));
+    }
+
+    /// <summary>Each byte with its bits in the opposite order, so the leftmost dot is the lowest bit.</summary>
+    internal static byte[] ReverseBits(byte[] data)
+    {
+        byte[] reversed = new byte[data.Length];
+        for (int i = 0; i < data.Length; i++)
+        {
+            byte b = data[i];
+            byte r = 0;
+            for (int bit = 0; bit < 8; bit++)
+            {
+                r = (byte)((r << 1) | ((b >> bit) & 1));
+            }
+
+            reversed[i] = r;
+        }
+
+        return reversed;
     }
 
     /// <summary>The job with ESC, STX and ETX made visible, for logs and inspection. Graphic data is elided.</summary>
