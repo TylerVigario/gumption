@@ -1,0 +1,9 @@
+<UserControl x:Class="Gumption.Station.TypingKeyboard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- A full keyboard for a station with no physical one: it types into whichever field
+       has focus, and its keys never take focus themselves. -->
+  <Border Background="#E9ECF0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="6,4">
+    <StackPanel x:Name="Rows" />
+  </Border>
+</UserControl>

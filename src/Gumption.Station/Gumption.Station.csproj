@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The station application, for a touchscreen PC at the counter: designed for
+    Gumption itself, one program (D6): the station screen for a touchscreen PC at the
+    counter, and the Design screen for stocks and designs, opened from the station
+    behind its PIN or alone at a desk with design on the command line. Designed for
     1024x768 and modest hardware, and for Windows 10 (including LTSC) and 11. Published
     self-contained, so the station needs no .NET install; see Properties/PublishProfiles.
   -->

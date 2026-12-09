@@ -2,7 +2,7 @@ using System.Globalization;
 using Gumption.Configuration;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Gumption.Designer.ViewModels;
+namespace Gumption.Station.ViewModels;
 
 /// <summary>
 /// One element of a design, as the designer edits it. Every change is written straight

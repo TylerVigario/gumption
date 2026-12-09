@@ -293,7 +293,8 @@ a cost per unit, and the adapter leaves that out.
   SHA-256, and `current.json` saying which is current, when that content was first
   read and when it was last confirmed. It lives beside the machine's settings, in
   `facts\<station>`, unless `products.offline.folder` says otherwise. The preflight
-  tool and the designer read the source itself and keep nothing.
+  tool and the Design screen read the source itself and keep nothing; opened from the
+  counter, the Design screen uses the station's products as it loaded them.
 - **When the source cannot be read, the station prints from the copy** and says so on
   its status line, with the copy's age. The copy is checked against its hash before it
   is used. If there is no usable copy, the station shows the error and prints nothing.
