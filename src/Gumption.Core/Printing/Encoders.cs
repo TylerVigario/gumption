@@ -66,7 +66,7 @@ internal sealed class SbplLabelEncoder : ILabelEncoder
 
     public (int Min, int Max)? SpeedRange => (2, 14);
 
-    public string Provenance => "SATO CL4NX Plus / CL6NX Plus Programming Reference (2020). Not yet run on a printer.";
+    public string Provenance => "SATO CL4NX Plus / CL6NX Plus Programming Reference (2020). Printed on a CL4NX Plus at 305 dpi on USB, 2026-12-08, with the defaults; other models unrun.";
 
     public byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots) =>
         SbplEncoder.Encode(image, quantity, printer, stockWidthDots, stockHeightDots);

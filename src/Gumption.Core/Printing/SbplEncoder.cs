@@ -13,7 +13,13 @@ namespace Gumption.Printing;
 /// Source: SATO, <i>CL4NX Plus / CL6NX Plus Programming Reference</i> (2020) --
 /// <c>&lt;A&gt;</c>/<c>&lt;Z&gt;</c> pp.25-26, <c>&lt;A1&gt;</c> pp.329-331, <c>&lt;V&gt;</c>/<c>&lt;H&gt;</c>
 /// pp.32-34, <c>&lt;G&gt;</c> pp.319-320, <c>&lt;Q&gt;</c> p.27, <c>&lt;#E&gt;</c> pp.327-328,
-/// <c>&lt;CS&gt;</c> pp.323-324. Status: <b>vendor-spec, not yet run on a printer.</b>
+/// <c>&lt;CS&gt;</c> pp.323-324.
+/// </para>
+/// <para>
+/// Status: <b>run on one printer</b>, a CL4NX Plus at 305 dpi on USB, 2026-12-08. With every
+/// default below (STX/ETX on, hex graphic, the leftmost dot the highest bit, a 1 bit black,
+/// the media size sent), the test pattern and product labels printed one label per job,
+/// readable and at scale. Other SATO models and firmware are unrun.
 /// </para>
 /// <para>What the manual states and this relies on:</para>
 /// <list type="bullet">
@@ -23,7 +29,10 @@ namespace Gumption.Printing;
 /// <item><c>&lt;#E&gt;</c> darkness (1-5) and <c>&lt;CS&gt;</c> speed (2-14) <b>persist through power-off</b>, so they are sent
 /// only when configured. The printers' current settings are unread.</item>
 /// </list>
-/// <para>Inferred, not stated, and each a setting rather than a guess baked in:</para>
+/// <para>
+/// Inferred, not stated, and each a setting rather than a guess baked in. All three
+/// defaults held on the CL4NX Plus above:
+/// </para>
 /// <list type="bullet">
 /// <item>The most significant bit is the leftmost dot (SATO's older CT400 manual shows it; the CL4NX Plus manual is silent) --
 /// see <see cref="SbplOptions.ReverseBitOrder"/>.</item>

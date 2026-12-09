@@ -259,8 +259,9 @@ public sealed class SbplTests
     [Fact]
     public void TheBitOrderAndPolarityAreSettingsForTheFirstTestPattern()
     {
-        // Both are inferred from SATO's examples rather than stated for the CL4NX Plus,
-        // so each can be corrected at the printer without a new build.
+        // Both are inferred from SATO's examples rather than stated for the CL4NX Plus.
+        // The defaults held on one CL4NX Plus (2026-12-08); they stay settings, so other
+        // firmware can be corrected at the printer without a new build.
         var label = new MonoBitmap(16, 8);
         label[0, 0] = true;
         label[9, 0] = true;

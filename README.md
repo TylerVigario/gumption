@@ -13,9 +13,9 @@ product pick → preview → quantity → print, a preflight of every product, a
 touch settings screen, and any printer — its own language (SBPL, ZPL, EPL, TSPL) or its
 Windows driver. Its **Design** screen, behind the settings PIN at the station or alone
 at a desk, makes label sizes and designs with a live preview rendered as a station
-prints, and test-prints a design before it is saved. **The Windows-driver route has
-printed for real; the first label printer's results are not yet recorded** — see *What
-is not proven*.
+prints, and test-prints a design before it is saved. **A SATO label printer has printed
+through Gumption's own SBPL, and an office printer through its Windows driver; ZPL, EPL
+and TSPL are unrun** — see *What is not proven*.
 
 Open `Gumption.slnx` in Visual Studio 2026, or:
 
@@ -197,9 +197,11 @@ the window.
 
 **Test printing from the command line.** `Preflight --printers` lists this machine's
 printers and how each station would print; `Preflight --print-to "<queue>"
---test-pattern` prints the measurable test pattern (a 1" square, a ruler, a barcode,
-legal-floor text) through the route a station would use, and `--dry-run` only saves
-the picture.
+--test-pattern` prints the measurable test pattern (a 1" square, a ruler along the top
+edge and another down the side numbered in inches, a barcode, legal-floor text) through
+the route a station would use, and `--dry-run` only saves the picture. The pattern's
+top ruler belongs on the label's top edge, over any pre-printed art. On pre-printed
+stock a pattern that has slipped onto a blank panel can look the tidier of the two.
 
 ## How the legal type size binds the build
 
@@ -236,13 +238,25 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 
 ### What is not proven
 
-- **No label printer's results are recorded.** The encoders follow each vendor's
-  manual; what the manuals leave open (SBPL's STX/ETX framing and bit order, EPL and
-  TSPL polarity) is a setting, settled by the first test pattern on each make. The
-  first store test, on a SATO CL4NX Plus at its label station, was run on 2026-12-08;
-  until what it showed is written here, treat every printer language, and the x86
-  publish on Windows 10 LTSC 1809, as unproven. The **Windows-driver route has printed
-  for real** — the test pattern and a label on an office laser printer, 2026-11-09,
+- **One label printer has printed: a SATO CL4NX Plus at 305 dpi on USB, at a store's
+  label station, 2026-12-08.**
+  - Gumption ran there from the x86 self-contained folder, with no install and no admin
+    rights, on Windows 10 Enterprise LTSC 1809, the oldest Windows it is meant for.
+  - SBPL printed with every encoder default (STX/ETX framing, hex graphic, the leftmost
+    dot the highest bit, a 1 bit black, the media size sent) and rotation 180. The test
+    pattern and product labels printed one label per job, readable and at scale.
+  - After a few millimetres of vertical alignment on the Settings screen, a product
+    label sat correctly on pre-printed stock, and its barcode scanned at the register.
+- **Stock die-cut in two parts per label is not settled.** In that test, one test
+  pattern started at the gap inside a label and printed on its lower part; the prints
+  before and after it started at the label's top. Why is not known. The printer finds
+  where a label starts from the gap, and such stock has two gaps per label. Until the
+  cause is found, print the test pattern before labels on such stock, and check that
+  its top ruler lands on the label's top edge.
+- **ZPL, EPL and TSPL have not run on a printer.** Their encoders follow each vendor's
+  manual; what the manuals leave open (EPL and TSPL polarity) is a setting, settled by
+  the first test pattern on each make. The **Windows-driver route has printed for
+  real**: the test pattern and a label on an office laser printer, 2026-11-09,
   confirmed by the Windows print log.
 - **The Design screen has not been used by a designer, or by a finger.** UI automation
   drove it at 1024x768 and at a desk's size: the panels, the on-screen keyboard, a test
