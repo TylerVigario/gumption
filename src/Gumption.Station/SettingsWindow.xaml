@@ -236,7 +236,7 @@
             <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" />
 
             <TextBlock Style="{StaticResource SettingLabel}" Text="Move the print" />
-            <TextBlock Style="{StaticResource SettingHelp}" Text="Print the test pattern. If the printing sits to the right of where it should be on the label, press ◀; if it is too low, press ▲. Then print again to check." />
+            <TextBlock Style="{StaticResource SettingHelp}" Text="Print the test pattern. Its ruler along the top belongs on the label's top edge, over any pre-printed art, and the numbers down the side count inches from there. If the printing sits to the right of where it should be, press ◀; if it is too low, press ▲. Then print again to check. If it lands on another part of the label altogether, the printer has lost its place on the roll, and the arrows cannot fix that: print the pattern again, and print no labels until it lands right." />
             <TextBlock Text="{Binding OffsetText}" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap" />
             <TextBlock Style="{StaticResource SettingLabel}" Text="Each press moves" />
             <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Steps}"
