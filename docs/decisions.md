@@ -30,7 +30,7 @@ jurisdiction is then a new pack and its tests, not a rewrite.
 *Decided 2026-11-09 by Tyler Vigario. Rescoped the same day by D3: it covers the
 programs that measure and print, not the facts server.*
 
-Gumption's station app, designer and preflight are Windows desktop programs: .NET 10
+Gumption (its station and Design screens, D6) and its preflight are Windows desktop programs: .NET 10
 and WPF, built and opened in Visual Studio.
 
 - **Why:** the legal-size check is verified against WPF's text layout and font
@@ -43,7 +43,7 @@ and WPF, built and opened in Visual Studio.
   Windows. Larder says what a panel says; only a station can say that a label, in its
   face at its printer's resolution, meets the type-size floor.
 - **Ruled out for now:** a cross-platform toolkit (Avalonia, or Skia directly), a web
-  app, and MAUI for the station and designer. Each means that re-verification, with no
+  app, and MAUI for Gumption. Each means that re-verification, with no
   site asking for it.
 - **Reopen when:** a site without Windows wants to use Gumption.
 
@@ -112,7 +112,7 @@ refused; any form 101.7(m)(1) allows passes.
   assumptions about how lbs should be written", since the projects are "not to be
   client/site specific but universal in adoption".
 - **No defaults:** a token that does not say what a package needs is refused, naming
-  the options; the designer starts a new design with a bare `{netQuantity}`, which asks.
+  the options; the Design screen starts a new design with a bare `{netQuantity}`, which asks.
 - **Ruled out:**
   - a program default for the form, such as "1 LB 12 OZ": it decides for every adopter;
   - a site-level `netQuantity` setting, built and removed the same day: the form
@@ -139,3 +139,32 @@ is the version it builds with.
   old copy from the current one, no audit, and its fonts are whatever the machine has.
 - **Reopen when:** press stops being kept. Move it only to a release, never to a commit
   between releases.
+
+## D6. One program, at a desk and at the station
+
+*Decided 2026-12-08 by Tyler Vigario.*
+
+Gumption is one program, `Gumption.exe`. At the counter it prints; its Design screen
+edits designs and label sizes, behind the same PIN as Settings. At a desk, `--design`
+opens the Design screen alone. The screen lays itself out for the space it has: panels
+beside the label on a desk monitor, sliding over it on a 1024x768 touchscreen. A test
+print sends the label as edited, saved or not, to this machine's printer, so a design is
+judged on the real stock before it is saved.
+
+- **Why:** the first store test, the same day. The printer, the stock and the person who
+  can judge a label were all at the station, and a design could not be changed there.
+  In Tyler's words: "it was eye opening to see we couldnt edit designs at the label
+  station. i think they should be one", and "it should still able to be ran from a desk
+  just also editable from the printer station as well".
+- **Ruled out:**
+  - two programs, the station and Gumption Designer, as built on 2026-11-09. The split
+    was never put to Tyler; its only written reason was a project-file comment that
+    "staff at the counter print, they do not edit designs". The PIN keeps that
+    guard without the second program;
+  - a design screen only at the station: it loses the desk, where designs are first
+    made and where a site with no printer works.
+- **What follows:** every screen is checked at 1024x768 by touch, and the Design screen
+  at a desk's size too. Saving a design changes it for every station that reads the
+  same design folder, and the screen names them.
+- **Reopen when:** a site needs designs locked at the station beyond what a PIN gives,
+  such as a separate design PIN or an audit of who changed what.

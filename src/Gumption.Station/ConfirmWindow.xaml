@@ -1,0 +1,14 @@
+<Window x:Class="Gumption.Station.ConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Gumption" Width="480" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        WindowStyle="ToolWindow" Background="{StaticResource Surface}" FontFamily="Segoe UI" Foreground="{StaticResource Ink}">
+  <!-- A yes-or-no question with finger-sized answers, where a message box's buttons are too small to touch. -->
+  <StackPanel Margin="20">
+    <TextBlock x:Name="Message" FontSize="18" TextWrapping="Wrap" Margin="0,0,0,20" />
+    <UniformGrid Columns="2">
+      <Button x:Name="NoButton" Style="{StaticResource KeyButton}" Content="No" MinHeight="60" FontSize="18" Click="OnNo" />
+      <Button x:Name="YesButton" Style="{StaticResource PrintButton}" Content="Yes" MinHeight="60" FontSize="20" Click="OnYes" />
+    </UniformGrid>
+  </StackPanel>
+</Window>

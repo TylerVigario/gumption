@@ -36,6 +36,8 @@
         </Border>
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⚙  Settings" Margin="6,3,0,3"
                 Click="OnSettings" />
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="✎  Design" Margin="6,3,0,3"
+                Click="OnDesign" ToolTip="Change the designs and label sizes, behind the settings PIN" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Reload"
                 Command="{Binding ReloadCommand}" />
         <TextBlock DockPanel.Dock="Right" Text="{Binding SinkDescription}" Foreground="#C9D1DB" FontSize="13"

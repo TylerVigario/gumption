@@ -6,24 +6,27 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Printing;
 using Gumption.Rendering;
+using Gumption.Station.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Gumption.Designer.ViewModels;
-
-/// <summary>Command-line options: <c>--config &lt;path&gt;</c>.</summary>
-public sealed class DesignerOptions
-{
-    public string? Config { get; set; }
-}
+namespace Gumption.Station.ViewModels;
 
 /// <summary>
-/// The designer: stocks and templates, the elements of the selected template, a live
-/// preview rendered exactly as a station would print it, validation as you go, and a
-/// preflight of every product against the design.
+/// Where the Design screen was opened from at the counter: the station's products, as
+/// already loaded (and so available offline), and the design and product on screen.
+/// </summary>
+public sealed record DesignContext(string StationId, IReadOnlyList<Product> Products, string? TemplateId, string? ProductCode);
+
+/// <summary>
+/// The Design screen: stocks and templates, the elements of the selected template, a live
+/// preview rendered exactly as a station would print it, validation as you go, a
+/// preflight of every product against the design, and a test print on this machine's
+/// printer.
 /// </summary>
 public sealed partial class DesignerViewModel : ObservableObject
 {
@@ -34,18 +37,20 @@ public sealed partial class DesignerViewModel : ObservableObject
     ];
 
     private readonly ILogger<DesignerViewModel> _logger;
-    private readonly string? _requestedConfig;
+    private readonly LabelAppOptions _options;
     private readonly DispatcherTimer _refresh;
     private readonly HashSet<object> _dirty = new(ReferenceEqualityComparer.Instance);
     private readonly List<string> _pendingDeletes = [];
     private readonly Dictionary<string, IReadOnlyList<Product>> _products = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ImageSource?> _art = new(StringComparer.OrdinalIgnoreCase);
+    private LocalSettings _local = new();
+    private DesignContext? _context;
     private bool _loading;
 
-    public DesignerViewModel(IOptions<DesignerOptions> options, ILogger<DesignerViewModel> logger)
+    public DesignerViewModel(IOptions<LabelAppOptions> options, ILogger<DesignerViewModel> logger)
     {
         _logger = logger;
-        _requestedConfig = options.Value.Config;
+        _options = options.Value;
         _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _refresh.Tick += (_, _) =>
         {
@@ -145,6 +150,19 @@ public sealed partial class DesignerViewModel : ObservableObject
     [ObservableProperty]
     public partial string RenderSummary { get; set; } = string.Empty;
 
+    /// <summary>Whether the label in the preview would print: no element refused.</summary>
+    [ObservableProperty]
+    public partial bool RenderOk { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TestPrintCommand))]
+    public partial bool IsPrinting { get; set; }
+
+    /// <summary>Whether anything was saved since the screen opened, so the station knows to reload.</summary>
+    public bool SavedAny { get; private set; }
+
+    public bool HasSelectedZone => SelectedZone is not null;
+
     [ObservableProperty]
     public partial string PreflightSummary { get; set; } = string.Empty;
 
@@ -160,28 +178,41 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     public string Title => $"Gumption Designer: {Path.GetFileName(ConfigPath)}{(IsDirty ? " *" : string.Empty)}";
 
+    /// <summary>
+    /// Which stations print the selected design, so whoever saves it knows whose labels
+    /// change: every station reading this configuration prints the saved version once it
+    /// reloads.
+    /// </summary>
+    public string SaveScope
+    {
+        get
+        {
+            if (Config is null || SelectedTemplate is not { } t)
+            {
+                return string.Empty;
+            }
+
+            string[] users = StationsUsing(t.Id);
+            return users.Length == 0
+                ? "No station prints this design yet."
+                : $"Printed by {string.Join(", ", users)}. Saving changes their labels.";
+        }
+    }
+
+    private string[] StationsUsing(string templateId) =>
+    [
+        .. Config!.Stations
+            .Where(s => s.Template.Equals(templateId, StringComparison.OrdinalIgnoreCase) || s.TemplateCodes.ContainsValue(templateId))
+            .Select(s => s.Name),
+    ];
+
     // ---- loading ----
 
-    public static string ResolveConfigPath(string? requested)
+    /// <summary>Load the configuration and show it, opened from the counter (with a context) or alone at a desk.</summary>
+    public void Start(DesignContext? context)
     {
-        if (!string.IsNullOrWhiteSpace(requested))
-        {
-            return Path.GetFullPath(requested);
-        }
-
-        foreach (string start in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
-        {
-            for (string? dir = start; dir is not null; dir = Path.GetDirectoryName(dir))
-            {
-                string candidate = Path.Combine(dir, "config", "gumption.jsonc");
-                if (File.Exists(candidate))
-                {
-                    return candidate;
-                }
-            }
-        }
-
-        return Path.Combine(Environment.CurrentDirectory, "config", "gumption.jsonc");
+        _context = context;
+        Reload();
     }
 
     [RelayCommand]
@@ -192,16 +223,34 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        // What was on screen, so a reload comes back to it.
+        string? keepTemplate = SelectedTemplate?.Id ?? _context?.TemplateId;
+        string? keepStation = SelectedStation?.Id ?? _context?.StationId;
+        string? keepProduct = SelectedProduct?.Code ?? _context?.ProductCode;
+
         _loading = true;
         try
         {
-            ConfigPath = ResolveConfigPath(_requestedConfig);
+            ConfigPath = LabelSession.ResolveConfigPath(_options.Config);
             LoadResult result = ConfigLoader.Load(ConfigPath);
             Config = result.Config;
+            _local = LocalSettings.Load(_options.SettingsPath, out string? localError);
+            if (localError is not null)
+            {
+                _logger.LogWarning("{Error}", localError);
+            }
+
             _dirty.Clear();
             _pendingDeletes.Clear();
             _products.Clear();
             _art.Clear();
+
+            // At the counter the station's products are already loaded, and may have come
+            // from its offline copy: use them rather than reading the source again.
+            if (_context is { Products.Count: > 0 })
+            {
+                _products[_context.StationId] = _context.Products;
+            }
             Templates.Clear();
             Stocks.Clear();
             Stations.Clear();
@@ -241,9 +290,16 @@ public sealed partial class DesignerViewModel : ObservableObject
                 Stations.Add(s);
             }
 
-            SelectedStation = Stations.FirstOrDefault();
-            SelectedTemplate = Templates.FirstOrDefault();
+            // The preview starts as this machine's station, so it shows what this machine prints.
+            string? machine = keepStation ?? _options.Station ?? _local.Station ?? Config.DefaultStation;
+            SelectedStation = Stations.FirstOrDefault(s => s.Id.Equals(machine, StringComparison.OrdinalIgnoreCase)) ?? Stations.FirstOrDefault();
+            SelectedTemplate = Templates.FirstOrDefault(t => t.Id.Equals(keepTemplate, StringComparison.OrdinalIgnoreCase)) ?? Templates.FirstOrDefault();
             SelectedStock = SelectedTemplate?.Stock is { IsMissing: false } stock ? stock : Stocks.FirstOrDefault();
+            if (Products.FirstOrDefault(p => p.Code.Equals(keepProduct, StringComparison.OrdinalIgnoreCase)) is { } product)
+            {
+                SelectedProduct = product;
+            }
+
             IsDirty = false;
             Status = $"Loaded {Templates.Count} design(s) and {Stocks.Count} stock(s) from {Config.DesignFolderPath ?? ConfigPath}";
         }
@@ -251,6 +307,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             _loading = false;
             OnPropertyChanged(nameof(Title));
+            OnPropertyChanged(nameof(SaveScope));
+            SaveCommand.NotifyCanExecuteChanged();
             Refresh();
         }
     }
@@ -343,6 +401,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             newValue.IsSelected = true;
         }
+
+        OnPropertyChanged(nameof(HasSelectedZone));
     }
 
     partial void OnSelectedStockChanged(StockSpec? value) => OnStockPropertiesChanged();
@@ -422,7 +482,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private void OnTemplatePropertiesChanged()
     {
-        foreach (string p in new[] { nameof(TemplateId), nameof(TemplateName), nameof(TemplateStockId), nameof(TemplateNotes), nameof(TemplateBackground), nameof(WeightFormatsText) })
+        foreach (string p in new[] { nameof(TemplateId), nameof(TemplateName), nameof(TemplateStockId), nameof(TemplateNotes), nameof(TemplateBackground), nameof(WeightFormatsText), nameof(SaveScope) })
         {
             OnPropertyChanged(p);
         }
@@ -548,7 +608,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        string[] users = [.. Config.Stations.Where(s => s.Template.Equals(t.Id, StringComparison.OrdinalIgnoreCase) || s.TemplateCodes.ContainsValue(t.Id)).Select(s => s.Name)];
+        string[] users = StationsUsing(t.Id);
         if (users.Length > 0)
         {
             Status = $"\"{t.Id}\" is used by {string.Join(", ", users)}; change their configuration first.";
@@ -754,13 +814,22 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     // ---- save ----
 
-    private bool CanSave() => IsDirty;
+    // Always enabled once loaded: on a touchscreen the edit being typed is committed only
+    // when focus leaves its field, which tapping Save does, so a disabled Save could not be
+    // tapped to commit it. Saving with nothing changed says so.
+    private bool CanSave() => Config is not null;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
     {
         if (Config is null)
         {
+            return;
+        }
+
+        if (!IsDirty)
+        {
+            Status = "Nothing to save: no changes since the last save.";
             return;
         }
 
@@ -794,6 +863,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _dirty.Clear();
             _pendingDeletes.Clear();
             IsDirty = false;
+            SavedAny = true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -810,6 +880,80 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         return Confirm("There are unsaved changes. Close without saving?");
+    }
+
+    // ---- test print ----
+
+    private bool CanTestPrint() => !IsPrinting;
+
+    /// <summary>
+    /// One label of the design as it stands, saved or not, with the product in the
+    /// preview, printed as this machine's station prints: its printer, its alignment.
+    /// Refused, as at the counter, when the label does not fit at a legal size. With no
+    /// printer installed it is written as a picture, as the station does.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanTestPrint))]
+    private async Task TestPrintAsync()
+    {
+        if (Config is null || SelectedTemplate is not { } t)
+        {
+            return;
+        }
+
+        Config.ResolveStocks();
+        if (t.Stock.IsMissing)
+        {
+            Status = $"Not printed: the design has no stock \"{t.StockId}\".";
+            return;
+        }
+
+        if (_local.Apply(Config, _options.Station) is not { } station)
+        {
+            Status = "Not printed: this machine's station is not in the configuration.";
+            return;
+        }
+
+        Product product = SelectedProduct ?? Placeholder();
+        LabelRender render;
+        try
+        {
+            // Rendered here, on the thread that owns the design being edited.
+            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
+        {
+            Status = $"Not printed: {ex.Message}";
+            return;
+        }
+
+        if (!render.Printable)
+        {
+            Status = $"Not printed: {render.Problems.Count()} element(s) do not fit at a legal size for {product.Name} -- see the element list.";
+            return;
+        }
+
+        PrintRoute route = LabelSinks.Resolve(Config, station);
+        PrintLog? log = station.PrintLog is { } path ? new PrintLog(Config.ResolvePath(path)) : null;
+        IsPrinting = true;
+        Status = $"Test print: {product.Name}, {route.Sink.Description}";
+        try
+        {
+            PrintOutcome outcome = await Task.Run(() => route.Sink.Print(render, 1));
+            log?.Append(station, render, 1, outcome with { Message = $"design test print: {outcome.Message}" });
+            Status = outcome.Ok
+                ? $"Test print of \"{t.Name}\" with {product.Name}: {outcome.Message}"
+                : $"NOT PRINTED: {outcome.Message}";
+            _logger.LogInformation("Test print {Template} {Code}: {Ok} {Message}", t.Id, product.Code, outcome.Ok, outcome.Message);
+        }
+        catch (Exception ex)
+        {
+            Status = $"NOT PRINTED: {ex.Message}";
+            _logger.LogError(ex, "Test print failed for {Template}", t.Id);
+        }
+        finally
+        {
+            IsPrinting = false;
+        }
     }
 
     // ---- preview, validation, preflight ----
@@ -839,6 +983,7 @@ public sealed partial class DesignerViewModel : ObservableObject
     {
         Validate();
 
+        RenderOk = false;
         if (Config is null || SelectedTemplate is not { } t)
         {
             Preview = null;
@@ -883,6 +1028,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
 
             int problems = render.Problems.Count();
+            RenderOk = problems == 0;
             RenderSummary = problems == 0
                 ? $"Prints for {product.Name} at {station.Printer.Dpi} dpi ({render.Bitmap?.Width} x {render.Bitmap?.Height} dots)"
                 : $"Will not print for {product.Name}: {problems} element(s) refused -- see the element list";

@@ -7,7 +7,10 @@ using Microsoft.Extensions.Options;
 
 namespace Gumption.Station.Services;
 
-/// <summary>Command-line options: <c>--config &lt;path&gt;</c>, <c>--station &lt;id&gt;</c>, <c>--settings &lt;path&gt;</c>.</summary>
+/// <summary>
+/// Command-line options: <c>--config &lt;path&gt;</c>, <c>--station &lt;id&gt;</c>,
+/// <c>--settings &lt;path&gt;</c>, and <c>--design</c> for the Design screen alone.
+/// </summary>
 public sealed class LabelAppOptions
 {
     public string? Config { get; set; }
@@ -16,6 +19,12 @@ public sealed class LabelAppOptions
 
     /// <summary>This machine's settings file; ProgramData by default.</summary>
     public string? Settings { get; set; }
+
+    /// <summary>Open the Design screen on its own, as at a desk, rather than the station screen.</summary>
+    public bool Design { get; set; }
+
+    /// <summary>This machine's settings file, as <see cref="Settings"/> asks or the default.</summary>
+    public string SettingsPath => Settings is { Length: > 0 } p ? Path.GetFullPath(p) : LocalSettings.DefaultPath;
 }
 
 /// <summary>
@@ -55,14 +64,21 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <summary>This machine's settings, as loaded. The settings screen edits a copy and saves it back.</summary>
     public LocalSettings Local { get; private set; } = new();
 
-    public string LocalSettingsPath => options.Value.Settings is { Length: > 0 } p ? Path.GetFullPath(p) : LocalSettings.DefaultPath;
+    public string LocalSettingsPath => options.Value.SettingsPath;
 
     public bool Ready => Config is not null && Station is not null && Renderer is not null && Sink is not null;
 
     /// <summary>
-    /// Where the configuration is looked for, in order: <c>--config</c>; the
-    /// ProgramData copy a site would edit; the copy shipped beside the executable.
+    /// Where the configuration is looked for, in order: <c>--config</c>; the ProgramData
+    /// copy a site would edit; <c>config\gumption.jsonc</c> in the working folder or a
+    /// folder above it, which in a source tree is the repository's own; the copy shipped
+    /// beside the executable.
     /// </summary>
+    /// <remarks>
+    /// The working folder comes before the executable's so that, run from a source tree,
+    /// the Design screen saves into the repository's configuration, not into the copy the
+    /// build put beside the executable, which the next build overwrites.
+    /// </remarks>
     public static string ResolveConfigPath(string? explicitPath)
     {
         if (!string.IsNullOrWhiteSpace(explicitPath))
@@ -75,6 +91,15 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         if (File.Exists(programData))
         {
             return programData;
+        }
+
+        for (string? dir = Environment.CurrentDirectory; dir is not null; dir = Path.GetDirectoryName(dir))
+        {
+            string candidate = Path.Combine(dir, "config", "gumption.jsonc");
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
         }
 
         return Path.Combine(AppContext.BaseDirectory, "config", "gumption.jsonc");

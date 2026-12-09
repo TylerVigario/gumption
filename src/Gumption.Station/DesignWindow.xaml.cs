@@ -1,0 +1,342 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using Gumption.Station.ViewModels;
+using Microsoft.Win32;
+
+namespace Gumption.Station;
+
+/// <summary>A size in screen pixels, as a length inside the zoomed label: the pixels divided by the zoom.</summary>
+public sealed class ScreenPixels : System.Windows.Data.IValueConverter
+{
+    public static ScreenPixels Instance { get; } = new();
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        double.Parse((string)parameter, CultureInfo.InvariantCulture) / Math.Max(0.1, (double)value);
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>
+/// The Design screen (D6). Code here is only what WPF needs a view for: drags on the
+/// canvas, nudges by key and by finger, laying the panels out for the screen's width,
+/// the on-screen keyboard, file pickers and the close prompt. Everything else is in
+/// <see cref="DesignerViewModel"/>.
+/// </summary>
+public partial class DesignWindow : Window
+{
+    /// <summary>
+    /// Below this width the panels slide over the label, one at a time, rather than sit
+    /// beside it: at 1024 the two panels beside the label would leave it 330 px.
+    /// </summary>
+    private const double CompactBelow = 1200;
+
+    private readonly DesignerViewModel _vm;
+    private bool? _compact;
+
+    public DesignWindow(DesignerViewModel viewModel)
+    {
+        InitializeComponent();
+        _vm = viewModel;
+        DataContext = viewModel;
+
+        // A new label size, or a design on a different stock: fit it to the window, once
+        // layout has caught up -- which also makes the canvas take its new size.
+        viewModel.CanvasResized += (_, _) => Dispatcher.BeginInvoke(
+            () => OnZoomFit(this, new RoutedEventArgs()),
+            System.Windows.Threading.DispatcherPriority.Loaded);
+        viewModel.Confirm = message => ConfirmWindow.Ask(this, message);
+        Keys.HideRequested += (_, _) => ShowKeyboard(false);
+
+        // The label pans under a finger, but the scroll viewer marks the start of a pan
+        // handled, so this listens to handled events too.
+        Surface.AddHandler(
+            ManipulationStartingEvent,
+            new EventHandler<ManipulationStartingEventArgs>(OnSurfaceManipulationStarting),
+            handledEventsToo: true);
+    }
+
+    public DesignerViewModel ViewModel => _vm;
+
+    // ---- layout for the screen's width ----
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ApplyLayout();
+
+    private void OnPanelToggle(object sender, RoutedEventArgs e)
+    {
+        // On a small screen, one panel at a time: two would cover most of the label.
+        if (ReferenceEquals(sender, DesignsToggle) && DesignsToggle.IsChecked == true)
+        {
+            PropertiesToggle.IsChecked = false;
+        }
+        else if (ReferenceEquals(sender, PropertiesToggle) && PropertiesToggle.IsChecked == true)
+        {
+            DesignsToggle.IsChecked = false;
+        }
+
+        ApplyLayout();
+    }
+
+    private void ApplyLayout()
+    {
+        bool compact = ActualWidth < CompactBelow;
+        if (compact != _compact)
+        {
+            _compact = compact;
+            DesignsToggle.IsChecked = false;
+            PropertiesToggle.IsChecked = false;
+
+            // The label has a different space now: fit it again once layout has caught up.
+            Dispatcher.BeginInvoke(
+                () => OnZoomFit(this, new RoutedEventArgs()),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        bool designs = !compact || DesignsToggle.IsChecked == true;
+        bool properties = !compact || PropertiesToggle.IsChecked == true;
+        DesignsToggle.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        PropertiesToggle.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        DesignsPanel.Visibility = designs ? Visibility.Visible : Visibility.Collapsed;
+        PropertiesPanel.Visibility = properties ? Visibility.Visible : Visibility.Collapsed;
+
+        // Compact: the label takes the whole width and a panel slides over it.
+        Grid.SetColumn(Stage, compact ? 0 : 1);
+        Grid.SetColumnSpan(Stage, compact ? 3 : 1);
+        DesignsPanel.Effect = compact ? PanelShadow() : null;
+        PropertiesPanel.Effect = compact ? PanelShadow() : null;
+
+        // The tools over the label stay clear of whichever panel is open.
+        CanvasTools.HorizontalAlignment = !compact ? HorizontalAlignment.Center
+            : designs ? HorizontalAlignment.Right
+            : properties ? HorizontalAlignment.Left
+            : HorizontalAlignment.Center;
+    }
+
+    private static DropShadowEffect PanelShadow() => new() { BlurRadius = 16, ShadowDepth = 0, Opacity = 0.3 };
+
+    // ---- the on-screen keyboard ----
+
+    private void OnToggleKeyboard(object sender, RoutedEventArgs e) => ShowKeyboard(Keys.Visibility != Visibility.Visible);
+
+    private void ShowKeyboard(bool show)
+    {
+        Keys.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (TypingKeyboard.FocusedField(this) is not TextBox box)
+        {
+            return;
+        }
+
+        if (show)
+        {
+            // The keyboard takes the bottom of the screen: keep the field in view above it.
+            Dispatcher.BeginInvoke(() => box.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+        else
+        {
+            TypingKeyboard.Commit(box);
+        }
+    }
+
+    /// <summary>A finger on a field brings up the keyboard; a mouse click does not.</summary>
+    private void OnPreviewTouchUp(object? sender, TouchEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && FindAncestor<TextBox>(source) is { IsReadOnly: false })
+        {
+            ShowKeyboard(true);
+        }
+    }
+
+    // ---- the canvas ----
+
+    /// <summary>
+    /// A finger on an element or its handle drags it, as the mouse does; anywhere else on
+    /// the label it pans. Cancelling the pan hands the touch to the element as mouse input.
+    /// </summary>
+    private static void OnSurfaceManipulationStarting(object? sender, ManipulationStartingEventArgs e)
+    {
+        foreach (IManipulator manipulator in e.Manipulators)
+        {
+            if (manipulator is TouchDevice { DirectlyOver: DependencyObject over } && FindAncestor<Thumb>(over) is not null)
+            {
+                e.Cancel();
+                return;
+            }
+        }
+    }
+
+    private void OnZoneDragStarted(object sender, DragStartedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ZoneViewModel zone })
+        {
+            _vm.SelectedZone = zone;
+        }
+    }
+
+    // Thumb deltas are in the thumb's own coordinates -- inside the zoom transform -- so
+    // they are already DIU.
+    private void OnZoneDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ZoneViewModel zone })
+        {
+            zone.MoveBy(e.HorizontalChange, e.VerticalChange);
+        }
+    }
+
+    private void OnResizeDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ZoneViewModel zone })
+        {
+            zone.ResizeBy(e.HorizontalChange, e.VerticalChange);
+        }
+    }
+
+    private void OnZoneDragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ZoneViewModel zone })
+        {
+            zone.Snap();
+        }
+    }
+
+    /// <summary>The arrows over the label: one DIU (1/96 in) a step, or ten.</summary>
+    private void OnNudge(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string tag } && tag.Split(',') is [string dx, string dy])
+        {
+            double step = CoarseNudge.IsChecked == true ? 10 : 1;
+            _vm.Nudge(
+                double.Parse(dx, CultureInfo.InvariantCulture) * step,
+                double.Parse(dy, CultureInfo.InvariantCulture) * step);
+        }
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (_vm.SaveCommand.CanExecute(null))
+            {
+                // Commit the field being edited before saving it.
+                if (TypingKeyboard.FocusedField(this) is TextBox box)
+                {
+                    TypingKeyboard.Commit(box);
+                }
+
+                _vm.SaveCommand.Execute(null);
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.FocusedElement is TextBox or ComboBox || _vm.SelectedZone is null)
+        {
+            return;
+        }
+
+        double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
+        switch (e.Key)
+        {
+            case Key.Left:
+                _vm.Nudge(-step, 0);
+                break;
+            case Key.Right:
+                _vm.Nudge(step, 0);
+                break;
+            case Key.Up:
+                _vm.Nudge(0, -step);
+                break;
+            case Key.Down:
+                _vm.Nudge(0, step);
+                break;
+            case Key.Delete:
+                _vm.DeleteZoneCommand.Execute(null);
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    private void OnClosing(object? sender, CancelEventArgs e) => e.Cancel = !_vm.ConfirmClose();
+
+    private void OnZoomIn(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Min(6, _vm.Zoom * 1.25);
+
+    private void OnZoomOut(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Max(0.5, _vm.Zoom / 1.25);
+
+    /// <summary>The whole label in view, with the margin around it.</summary>
+    private void OnZoomFit(object sender, RoutedEventArgs e)
+    {
+        if (_vm.CanvasWidth <= 0 || _vm.CanvasHeight <= 0)
+        {
+            return;
+        }
+
+        // The margin round the label, and room below it for the tools.
+        double fit = Math.Min((Surface.ActualWidth - 120) / _vm.CanvasWidth, (Surface.ActualHeight - 170) / _vm.CanvasHeight);
+        _vm.Zoom = Math.Clamp(fit, 0.5, 6);
+    }
+
+    // ---- files ----
+
+    private string? PickImage()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Images (*.png;*.jpg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp|All files|*.*",
+            InitialDirectory = _vm.Config?.BaseDirectory,
+        };
+        return dialog.ShowDialog(this) == true ? _vm.RelativeToConfig(dialog.FileName) : null;
+    }
+
+    private void OnBrowseZoneImage(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SelectedZone is { } zone && PickImage() is { } path)
+        {
+            zone.Image = path;
+        }
+    }
+
+    private void OnBrowseTemplateBackground(object sender, RoutedEventArgs e)
+    {
+        if (PickImage() is { } path)
+        {
+            _vm.TemplateBackground = path;
+        }
+    }
+
+    private void OnBrowseStockBackground(object sender, RoutedEventArgs e)
+    {
+        if (PickImage() is { } path)
+        {
+            _vm.StockBackground = path;
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? node)
+        where T : DependencyObject
+    {
+        while (node is not null)
+        {
+            if (node is T found)
+            {
+                return found;
+            }
+
+            node = node is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+
+        return null;
+    }
+}

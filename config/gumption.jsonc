@@ -4,7 +4,8 @@
 // Make it yours:
 //   - Pick your printer, its resolution and alignment on the station's Settings screen
 //     (they are saved for that computer, not here).
-//   - Make or change designs and label sizes in Gumption Designer; they are the files
+//   - Make or change designs and label sizes on the Design screen (the station's Design
+//     button, or Gumption.exe --design at a desk); they are the files
 //     under designs/.
 //   - Point "products" at your own product list, and map its columns below.
 //   - Set "branding" to put your business's name and logo on the station.

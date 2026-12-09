@@ -37,10 +37,11 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   regulated zone and may *raise* its minimum (net quantity); nothing may lower it or
   shrink text below it. If a layout does not fit, the label is refused and the
   preflight says so.
-- **Touch first.** The apps run on touchscreen monitors: targets of 48 px and more,
+- **Touch first.** Gumption runs on touchscreen monitors: targets of 48 px and more,
   finger scrolling, on-screen keypads instead of relying on the Windows touch keyboard,
   segmented choices rather than small drop-downs. Check new UI at 1024x768 with UI
-  automation and a screenshot before calling it done.
+  automation and a screenshot before calling it done, and the Design screen at a desk's
+  size as well, since it serves both (D6).
 - **Latest Microsoft standards, openable in Visual Studio 2026:** .NET 10, `.slnx`,
   `Directory.Build.props` and central package management, the Generic Host, the MVVM
   Toolkit, xunit.v3 on Microsoft.Testing.Platform. Before calling a change done, build
@@ -88,7 +89,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `docs/decisions.md` | settled decisions: what, why, what was ruled out, what would reopen it |
 | `docs/data-model.md` | the proposed data model; proposals live in their design, not in `decisions.md` |
 | `config/gumption.jsonc` | the starter configuration: stations, printers, data sources -- hand-edited, comments kept |
-| `config/designs/` | the starter's stocks and designs, one JSON file each, written by the designer |
+| `config/designs/` | the starter's stocks and designs, one JSON file each, written by the Design screen |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
 | `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN), written by its Settings screen |
 | `C:\ProgramData\Gumption\facts\<station>\` | a station's offline copies of its facts, one file per content, and `current.json` |

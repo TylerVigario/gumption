@@ -37,6 +37,9 @@ public sealed partial class ProductRow(Product product) : ObservableObject
         search.Length == 0 ||
         Code.StartsWith(search, StringComparison.OrdinalIgnoreCase) ||
         Name.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What a screen reader, or UI automation, calls the row.</summary>
+    public override string ToString() => $"{Code} {Name}";
 }
 
 /// <summary>

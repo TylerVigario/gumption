@@ -8,22 +8,23 @@ particular business is in the program. Licensed **AGPL-3.0-or-later** (`LICENSE`
 *Gumption* — label gum, and the good sense to refuse a label below the legal type size
 rather than shrink it.
 
-**Status, 2026-11-09:** the station app (**Gumption**) and the designer (**Gumption
-Designer**) run end to end. At the station: product pick → preview → quantity → print,
-a preflight of every product, a print log, a touch settings screen, and any printer —
-its own language (SBPL, ZPL, EPL, TSPL) or its Windows driver. At a desk: the designer
-makes label sizes and designs with a live preview rendered as a station prints. **The
-Windows-driver route has printed for real; no label printer has yet** — see *What is
-not proven*.
+**Status, 2026-12-08:** Gumption runs end to end, as one program (D6). At the station:
+product pick → preview → quantity → print, a preflight of every product, a print log, a
+touch settings screen, and any printer — its own language (SBPL, ZPL, EPL, TSPL) or its
+Windows driver. Its **Design** screen, behind the settings PIN at the station or alone
+at a desk, makes label sizes and designs with a live preview rendered as a station
+prints, and test-prints a design before it is saved. **The Windows-driver route has
+printed for real; the first label printer's results are not yet recorded** — see *What
+is not proven*.
 
 Open `Gumption.slnx` in Visual Studio 2026, or:
 
 ```
 dotnet build                                              # whole solution
 dotnet test --solution Gumption.slnx                      # Microsoft.Testing.Platform
-dotnet run --project src/Gumption.Station                 # the station app, starter configuration
+dotnet run --project src/Gumption.Station                 # Gumption at the counter, starter configuration
 dotnet run --project src/Gumption.Station -- --config <path> --station <id>
-dotnet run --project src/Gumption.Designer                # the designer (finds config/ upward, or --config)
+dotnet run --project src/Gumption.Station -- --design     # the Design screen alone, as at a desk
 dotnet run --project tools/Gumption.Preflight -- --render # every product: CSV report + PNGs in out/
 dotnet run --project tools/Gumption.Preflight -- --config <path> --template <id>
 dotnet run --project tools/Gumption.Preflight -- --printers   # this machine's printers and routes
@@ -42,11 +43,16 @@ a printer is picked. To make it yours:
    computer, not in the configuration.
 2. **Point `products` at your product list** in `config/gumption.jsonc`, and map its
    columns to the fields the designs use.
-3. **Make your designs and label sizes** in Gumption Designer.
+3. **Make your designs and label sizes** on the **Design** screen: the station's
+   **Design** button, or `Gumption.exe --design` at a desk.
 4. **Set `branding`** to put your business's name and logo on the station.
 5. **Run the preflight** and read what it says about every product before printing.
 
-A configuration can live anywhere; `--config` points both apps and the preflight at it.
+A configuration can live anywhere; `--config` points Gumption and the preflight at it.
+Without it, Gumption looks for `C:\ProgramData\Gumption\gumption.jsonc`, then
+`config\gumption.jsonc` in the working folder or one above it (in a source tree, the
+repository's own, so the Design screen saves there and not into the build's copy), then
+the copy beside the executable.
 Keeping a business's configuration and data **outside** this repository is the
 intended arrangement.
 
@@ -65,7 +71,7 @@ configuration's `designs/` folder:
   the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
   `{station.packedBy}`, and any column of the data.
 
-The **designer** writes these files; they can also be written by hand. Every length
+The **Design** screen writes these files; they can also be written by hand. Every length
 carries its unit (`"85diu"`, `"0.885in"`, `"8pt"`, `"2mm"`) and keeps it on save; a
 bare number is refused, because 8 pt and 8 DIU differ by a third. The configuration
 file (`gumption.jsonc`) holds what is not a design — stations, printers, data sources,
@@ -102,8 +108,8 @@ The token's words, in any order:
 
 **Nothing is assumed.** A token that does not say what a package needs is refused,
 naming the options; a word Gumption does not know is a configuration error; a token
-with no letters is a configuration warning. A new design in the designer starts with a
-bare `{netQuantity}`, so it asks for its form.
+with no letters is a configuration warning. A new design on the Design screen starts
+with a bare `{netQuantity}`, so it asks for its form.
 
 Three checks keep the statement honest:
 - **A design whose weight line prints ounces only** (`{fixedWeight}` in a
@@ -135,7 +141,7 @@ Facts columns are fields as `facts.<column>`. Every gap — no mapping, no curre
 a fallback used, a statement that came from the item list instead — is a line in the
 preflight report, not a silent blank.
 
-**Offline.** The station app keeps a copy of every read of the facts. When the facts
+**Offline.** The station keeps a copy of every read of the facts. When the facts
 source cannot be read, for example because a share or a service is down, it prints
 from the copy and shows the copy's age on its status line. The age counts from the
 last time the source was read. **`offline`** in a station's `products` sets when to
@@ -159,7 +165,7 @@ a bitmap — so the legal-size check is of exactly what prints. Two settings dec
   printer's **raw queue**, a **network printer** on port 9100, the printer's own
   **Windows driver** (any printer at all, label printer or not), or files for testing.
 
-**Settings screen.** The station app's **Settings** button opens this machine's
+**Settings screen.** The station's **Settings** button opens this machine's
 settings, sized for a finger on a 1024x768 touchscreen: which station this PC is,
 the printer (picked from those installed, with the language and resolution
 detected), how to print, language, resolution, rotation, darkness and speed, a
@@ -172,10 +178,22 @@ is stored hashed. These settings are the machine's own — kept in
 `C:\ProgramData\Gumption\settings.json`, outside the program folder, so an update or a
 new design never loses them.
 
-**Touch.** Both apps assume a touchscreen: large targets, finger scrolling, an
-on-screen keyboard and keypads, segmented choices instead of small drop-downs, and
-in the designer finger-sized handles at any zoom and a label that fits itself to the
-window.
+**Design screen.** Designs are changed where they are printed (D6). The station's
+**Design** button, behind the same PIN as Settings, opens it on the design and product
+on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
+if that machine has one. **Test print** sends one label of the design as it stands,
+saved or not, to this machine's printer with its alignment, and refuses one that does
+not fit at a legal size; the print log marks it a design test print. Saving names the
+stations that print the design, since every station reading the same designs prints the
+new version once it reloads; the station the screen was opened from reloads when it
+closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
+over it, one at a time.
+
+**Touch.** Gumption assumes a touchscreen: large targets, finger scrolling, on-screen
+keyboards and keypads, segmented choices instead of small drop-downs, and on the Design
+screen finger-sized handles at any zoom, arrows that nudge the selected element, a full
+keyboard that comes up when a finger touches a field, and a label that fits itself to
+the window.
 
 **Test printing from the command line.** `Preflight --printers` lists this machine's
 printers and how each station would print; `Preflight --print-to "<queue>"
@@ -206,8 +224,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log |
-| `src/Gumption.Station` | the station app, 1024x768 touch: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. Generic Host + MVVM Toolkit |
-| `src/Gumption.Designer` | the label designer: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), 1024x768 touch. The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
@@ -219,16 +236,19 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 
 ### What is not proven
 
-- **No label printer has received a job.** The encoders follow each vendor's manual;
-  what the manuals leave open (SBPL's STX/ETX framing and bit order, EPL and TSPL
-  polarity) is a setting, settled by the first test pattern on each make. The **Windows-driver
-  route has printed for real** — the test pattern and a label on an office laser
-  printer, 2026-11-09, confirmed by the Windows print log.
-- **No label station has run it.** The x86 self-contained publish runs without an
-  install or admin rights by design; that is untested on Windows 10 LTSC 1809, the
-  oldest Windows it is meant for.
-- **The designer has not been used by a designer.** It was driven end to end by UI
-  automation — new stock, new design, elements, save, reload — not by a person.
+- **No label printer's results are recorded.** The encoders follow each vendor's
+  manual; what the manuals leave open (SBPL's STX/ETX framing and bit order, EPL and
+  TSPL polarity) is a setting, settled by the first test pattern on each make. The
+  first store test, on a SATO CL4NX Plus at its label station, was run on 2026-12-08;
+  until what it showed is written here, treat every printer language, and the x86
+  publish on Windows 10 LTSC 1809, as unproven. The **Windows-driver route has printed
+  for real** — the test pattern and a label on an office laser printer, 2026-11-09,
+  confirmed by the Windows print log.
+- **The Design screen has not been used by a designer, or by a finger.** UI automation
+  drove it at 1024x768 and at a desk's size: the panels, the on-screen keyboard, a test
+  print of an unsaved change, the PIN, saving, and the station reloading and printing
+  the saved design. Dragging an element with a finger is untested: it relies on the
+  label's scroll view handing a touch on an element to the element instead of panning.
 
 ## Decisions and design
 

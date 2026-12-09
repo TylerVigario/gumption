@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using Gumption.Configuration;
 
 namespace Gumption.Station;
 
@@ -23,6 +24,31 @@ public partial class PinWindow : Window
 
     /// <summary>What was typed, once OK was accepted.</summary>
     public string EnteredPin { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Whether this machine lets a guarded screen open: no PIN is set here, or the right
+    /// one was typed. Settings and the Design screen share the one PIN.
+    /// </summary>
+    /// <param name="owner">The window to centre on; null before any window is shown.</param>
+    public static bool Allows(Window? owner, LocalSettings local, LabelConfig config, string prompt)
+    {
+        if (!local.PinRequired(config))
+        {
+            return true;
+        }
+
+        var pin = new PinWindow(prompt, entered => local.PinMatches(config, entered));
+        if (owner is not null)
+        {
+            pin.Owner = owner;
+        }
+        else
+        {
+            pin.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        return pin.ShowDialog() == true;
+    }
 
     /// <summary>Ask for a new PIN twice. Returns it, or null if cancelled or the two differ.</summary>
     public static string? ChooseNew(Window owner, out string? problem)
