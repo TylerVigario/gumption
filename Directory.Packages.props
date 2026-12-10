@@ -16,7 +16,7 @@
          three. Serilog.Extensions.Logging stays on 10.x, built against .NET 10's logging
          as the rest of the app is; 11.x brings Microsoft.Extensions.Logging 11. -->
     <PackageVersion Include="Serilog" Version="4.4.2" />
-    <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
+    <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
 
     <!-- Core: barcode encoders for the symbologies beyond Code 39. Also the tests' independent decoder. -->
