@@ -40,7 +40,7 @@ internal sealed class HttpRemote : SiteRemote
         var handler = new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(15) };
         handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
             TrustedKeys.AcceptCertificate(certificate, errors, spec.TrustedKey, ref _presented);
-        _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
+        _http = WebTransfer.Client(handler);
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Gumption");
         if (secret is not null)
         {
@@ -56,26 +56,28 @@ internal sealed class HttpRemote : SiteRemote
 
     public override bool AtomicReplace => _dav;
 
+    /// <summary>How long a transfer may go without moving before it is given up; shorter in the tests.</summary>
+    internal TimeSpan Idle { get; set; } = WebTransfer.DefaultIdle;
+
     public override async Task<RemoteObject?> ReadAsync(string name, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(_base, name));
+        var request = new HttpRequestMessage(HttpMethod.Get, new Uri(_base, name));
         request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
-        using HttpResponseMessage response = await SendAsync(request, ct).ConfigureAwait(false);
-        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+        WebAnswer answer = await SendAsync(request, null, null, ct).ConfigureAwait(false);
+        if (answer.Status is HttpStatusCode.NotFound or HttpStatusCode.Gone)
         {
             return null;
         }
 
-        EnsureOk(response, name);
-        byte[] content = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
-        return new RemoteObject(content, response.Headers.ETag?.ToString());
+        EnsureOk(answer, new Uri(_base, name));
+        return new RemoteObject(answer.Body, answer.ETag);
     }
 
     public override async Task WriteAsync(string name, byte[] content, CancellationToken ct)
     {
         RequireDav();
-        using HttpResponseMessage response = await PutAsync(name, content, null, ct).ConfigureAwait(false);
-        EnsureOk(response, name);
+        WebAnswer answer = await PutAsync(name, content, null, ct).ConfigureAwait(false);
+        EnsureOk(answer, new Uri(_base, name));
     }
 
     public override async Task<bool> ReplaceAsync(string name, byte[] content, RemoteObject? expected, CancellationToken ct)
@@ -91,29 +93,21 @@ internal sealed class HttpRemote : SiteRemote
             }
         }
 
-        using HttpResponseMessage response = await PutAsync(name, content, expected, ct).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.PreconditionFailed)
+        WebAnswer answer = await PutAsync(name, content, expected, ct).ConfigureAwait(false);
+        if (answer.Status == HttpStatusCode.PreconditionFailed)
         {
             return false;
         }
 
-        EnsureOk(response, name);
+        EnsureOk(answer, new Uri(_base, name));
         return true;
     }
 
     public override async Task PrepareAsync(CancellationToken ct)
     {
-        if (!_dav)
+        if (_dav)
         {
-            return;
-        }
-
-        // WebDAV makes a folder only inside one that exists: each from the top down.
-        string path = "/";
-        foreach (string part in _base.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries))
-        {
-            path += part + "/";
-            await MakeFolderAsync(new Uri(_base, path), path, ct).ConfigureAwait(false);
+            await MakeFolderAsync(_base, ct).ConfigureAwait(false);
         }
     }
 
@@ -123,24 +117,23 @@ internal sealed class HttpRemote : SiteRemote
         base.Dispose();
     }
 
-    private async Task<HttpResponseMessage> PutAsync(string name, byte[] content, RemoteObject? expected, CancellationToken ct)
+    private async Task<WebAnswer> PutAsync(string name, byte[] content, RemoteObject? expected, CancellationToken ct)
     {
-        HttpResponseMessage response = await SendAsync(Put(name, content, expected), ct).ConfigureAwait(false);
-        if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound && name.Contains('/', StringComparison.Ordinal))
+        string type = name.EndsWith(".json", StringComparison.Ordinal) ? "application/json" : "application/zip";
+        WebAnswer answer = await SendAsync(Put(name, expected), content, type, ct).ConfigureAwait(false);
+        if (answer.Status is HttpStatusCode.Conflict or HttpStatusCode.NotFound && name.Contains('/', StringComparison.Ordinal))
         {
             // The folder it goes in is not there yet.
-            response.Dispose();
-            await MakeFoldersAsync(name, ct).ConfigureAwait(false);
-            response = await SendAsync(Put(name, content, expected), ct).ConfigureAwait(false);
+            await MakeFolderAsync(new Uri(new Uri(_base, name), "."), ct).ConfigureAwait(false);
+            answer = await SendAsync(Put(name, expected), content, type, ct).ConfigureAwait(false);
         }
 
-        return response;
+        return answer;
     }
 
-    private HttpRequestMessage Put(string name, byte[] content, RemoteObject? expected)
+    private HttpRequestMessage Put(string name, RemoteObject? expected)
     {
-        var request = new HttpRequestMessage(HttpMethod.Put, new Uri(_base, name)) { Content = new ByteArrayContent(content) };
-        request.Content.Headers.ContentType = new MediaTypeHeaderValue(name.EndsWith(".json", StringComparison.Ordinal) ? "application/json" : "application/zip");
+        var request = new HttpRequestMessage(HttpMethod.Put, new Uri(_base, name));
         if (expected is null)
         {
             request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
@@ -153,63 +146,40 @@ internal sealed class HttpRemote : SiteRemote
         return request;
     }
 
-    private async Task MakeFoldersAsync(string name, CancellationToken ct)
+    /// <summary>
+    /// MKCOL the folder, and those above it only when the server says one is missing (409),
+    /// so a folder that is there is never asked for: a server may refuse MKCOL on folders of
+    /// its own, such as a Nextcloud user's root or a site's. A 405 means it is there already.
+    /// </summary>
+    private async Task MakeFolderAsync(Uri folder, CancellationToken ct)
     {
-        string[] parts = name.Split('/');
-        string path = string.Empty;
-        for (int i = 0; i < parts.Length - 1; i++)
+        WebAnswer answer = await SendAsync(new HttpRequestMessage(new HttpMethod("MKCOL"), folder), null, null, ct).ConfigureAwait(false);
+        if (answer.Status == HttpStatusCode.Conflict && folder.AbsolutePath != "/")
         {
-            path += parts[i] + "/";
-            await MakeFolderAsync(new Uri(_base, path), path, ct).ConfigureAwait(false);
+            await MakeFolderAsync(new Uri(folder, ".."), ct).ConfigureAwait(false);
+            answer = await SendAsync(new HttpRequestMessage(new HttpMethod("MKCOL"), folder), null, null, ct).ConfigureAwait(false);
+        }
+
+        if (answer.Status != HttpStatusCode.MethodNotAllowed)
+        {
+            EnsureOk(answer, folder);
         }
     }
 
-    /// <summary>MKCOL; 405 means the folder is there already.</summary>
-    private async Task MakeFolderAsync(Uri folder, string name, CancellationToken ct)
-    {
-        using var request = new HttpRequestMessage(new HttpMethod("MKCOL"), folder);
-        using HttpResponseMessage response = await SendAsync(request, ct).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.MethodNotAllowed)
-        {
-            EnsureOk(response, name);
-        }
-    }
+    private Task<WebAnswer> SendAsync(HttpRequestMessage request, byte[]? body, string? contentType, CancellationToken ct) =>
+        WebTransfer.SendAsync(_http, request, body, contentType, Idle, _display, () => _presented, ct);
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    private void EnsureOk(WebAnswer answer, Uri where)
     {
-        try
-        {
-            return await _http.SendAsync(request, ct).ConfigureAwait(false);
-        }
-        catch (HttpRequestException) when (_presented is { } presented)
-        {
-            throw new UntrustedKeyException(_display, presented);
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new SiteRemoteException($"{_display} could not be reached: {ex.Message}", ex);
-        }
-        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
-        {
-            throw new SiteRemoteException($"{_display} did not answer in time", ex);
-        }
-        finally
-        {
-            request.Dispose();
-        }
-    }
-
-    private void EnsureOk(HttpResponseMessage response, string name)
-    {
-        if (response.IsSuccessStatusCode)
+        if (answer.Ok)
         {
             return;
         }
 
-        int code = (int)response.StatusCode;
-        throw new SiteRemoteException(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+        int code = (int)answer.Status;
+        throw new SiteRemoteException(answer.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
             ? $"{_display} refused this computer ({code}): check the user name and password"
-            : $"{new Uri(_base, name)}: the server answered {code} {response.ReasonPhrase}");
+            : $"{where}: the server answered {code} {answer.Reason}");
     }
 
     private void RequireDav()

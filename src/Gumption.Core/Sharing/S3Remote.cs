@@ -64,7 +64,7 @@ internal sealed partial class S3Remote : SiteRemote
         var handler = new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(15) };
         handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
             TrustedKeys.AcceptCertificate(certificate, errors, spec.TrustedKey, ref _presented);
-        _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
+        _http = WebTransfer.Client(handler);
     }
 
     public override string Display => _display;
@@ -73,23 +73,25 @@ internal sealed partial class S3Remote : SiteRemote
 
     public override bool AtomicReplace => true;
 
+    /// <summary>How long a transfer may go without moving before it is given up; shorter in the tests.</summary>
+    internal TimeSpan Idle { get; set; } = WebTransfer.DefaultIdle;
+
     public override async Task<RemoteObject?> ReadAsync(string name, CancellationToken ct)
     {
-        using HttpResponseMessage response = await SendAsync(HttpMethod.Get, name, null, [], ct).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        WebAnswer answer = await SendAsync(HttpMethod.Get, name, null, [], ct).ConfigureAwait(false);
+        if (answer.Status == HttpStatusCode.NotFound)
         {
             return null;
         }
 
-        await EnsureOkAsync(response, name, ct).ConfigureAwait(false);
-        byte[] content = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
-        return new RemoteObject(content, response.Headers.ETag?.ToString());
+        EnsureOk(answer, name, reading: true);
+        return new RemoteObject(answer.Body, answer.ETag);
     }
 
     public override async Task WriteAsync(string name, byte[] content, CancellationToken ct)
     {
-        using HttpResponseMessage response = await SendAsync(HttpMethod.Put, name, content, [], ct).ConfigureAwait(false);
-        await EnsureOkAsync(response, name, ct).ConfigureAwait(false);
+        WebAnswer answer = await SendAsync(HttpMethod.Put, name, content, [], ct).ConfigureAwait(false);
+        EnsureOk(answer, name, reading: false);
     }
 
     public override async Task<bool> ReplaceAsync(string name, byte[] content, RemoteObject? expected, CancellationToken ct)
@@ -99,13 +101,13 @@ internal sealed partial class S3Remote : SiteRemote
             : expected is null
                 ? new("if-none-match", "*")
                 : throw new SiteRemoteException($"{_display} gave no ETag for {name}, so it cannot be replaced safely");
-        using HttpResponseMessage response = await SendAsync(HttpMethod.Put, name, content, [condition], ct).ConfigureAwait(false);
-        if (response.StatusCode is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict)
+        WebAnswer answer = await SendAsync(HttpMethod.Put, name, content, [condition], ct).ConfigureAwait(false);
+        if (answer.Status is HttpStatusCode.PreconditionFailed or HttpStatusCode.Conflict)
         {
             return false;
         }
 
-        await EnsureOkAsync(response, name, ct).ConfigureAwait(false);
+        EnsureOk(answer, name, reading: false);
         return true;
     }
 
@@ -129,7 +131,7 @@ internal sealed partial class S3Remote : SiteRemote
         return new Uri($"{_endpoint.Scheme}://{_endpoint.Authority}{basePath}/{Uri.EscapeDataString(_bucket)}/{key}");
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string name, byte[]? body, IReadOnlyList<KeyValuePair<string, string>> extra, CancellationToken ct)
+    private Task<WebAnswer> SendAsync(HttpMethod method, string name, byte[]? body, IReadOnlyList<KeyValuePair<string, string>> extra, CancellationToken ct)
     {
         Uri uri = UriOf(name);
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -143,7 +145,7 @@ internal sealed partial class S3Remote : SiteRemote
         };
         headers.AddRange(extra);
 
-        using var request = new HttpRequestMessage(method, uri);
+        var request = new HttpRequestMessage(method, uri);
         foreach (KeyValuePair<string, string> h in headers.Where(h => h.Key != "host"))
         {
             request.Headers.TryAddWithoutValidation(h.Key, h.Value);
@@ -151,44 +153,32 @@ internal sealed partial class S3Remote : SiteRemote
 
         request.Headers.TryAddWithoutValidation("Authorization",
             S3Signer.Authorization(method.Method, uri.AbsolutePath, string.Empty, headers, payloadHash, _accessKey, _secretKey, _region, "s3", now));
-        if (body is not null)
-        {
-            request.Content = new ByteArrayContent(body);
-        }
-
-        try
-        {
-            return await _http.SendAsync(request, ct).ConfigureAwait(false);
-        }
-        catch (HttpRequestException) when (_presented is { } presented)
-        {
-            throw new UntrustedKeyException(_display, presented);
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new SiteRemoteException($"{_display} could not be reached: {ex.Message}", ex);
-        }
-        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
-        {
-            throw new SiteRemoteException($"{_display} did not answer in time", ex);
-        }
+        return WebTransfer.SendAsync(_http, request, body, null, Idle, _display, () => _presented, ct);
     }
 
-    private async Task EnsureOkAsync(HttpResponseMessage response, string name, CancellationToken ct)
+    private void EnsureOk(WebAnswer answer, string name, bool reading)
     {
-        if (response.IsSuccessStatusCode)
+        if (answer.Ok)
         {
             return;
         }
 
         // S3 says what went wrong in an XML body: <Error><Code>...</Code><Message>...</Message>.
-        string body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        string body = Encoding.UTF8.GetString(answer.Body);
         string? code = ErrorCode().Match(body) is { Success: true } m ? m.Groups[1].Value : null;
         string? message = ErrorMessage().Match(body) is { Success: true } mm ? mm.Groups[1].Value : null;
-        string why = code is null ? $"{(int)response.StatusCode} {response.ReasonPhrase}" : $"{code}{(message is null ? string.Empty : ": " + message)}";
-        throw new SiteRemoteException(response.StatusCode == HttpStatusCode.Forbidden
-            ? $"{_display} refused this computer ({why}): check the access key, the secret key and the region"
-            : $"{_display}/{name}: {why}");
+        string why = code is null ? $"{(int)answer.Status} {answer.Reason}" : $"{code}{(message is null ? string.Empty : ": " + message)}";
+        if (answer.Status != HttpStatusCode.Forbidden)
+        {
+            throw new SiteRemoteException($"{_display}/{name}: {why}");
+        }
+
+        // Amazon S3 answers AccessDenied, not NoSuchKey, for a file that is not there when
+        // the keys may not list the bucket: as for current.json before the first publish.
+        // From here the two cannot be told apart, so the message names both.
+        throw new SiteRemoteException(reading && code == "AccessDenied"
+            ? $"{_display} refused to read {name} ({why}). Either these keys may not read the bucket, or {name} is not there yet and they may not list the bucket, which S3 answers the same way: give them s3:ListBucket on the bucket as well as s3:GetObject (and s3:PutObject to publish), and check the keys and the region"
+            : $"{_display} refused this computer ({why}): check the access key, the secret key and the region");
     }
 
     [GeneratedRegex("<Code>([^<]*)</Code>")]

@@ -147,6 +147,8 @@ public sealed class SnapshotTests
     [InlineData("extra")]
     [InlineData("escape")]
     [InlineData("relisted")]
+    [InlineData("unlisted")]
+    [InlineData("oversized")]
     public void UnpackingTrustsNothingInTheFile(string attack)
     {
         using var temp = Fixture.Temp();
@@ -176,6 +178,18 @@ public sealed class SnapshotTests
                         var manifest = new SnapshotManifest(SiteSnapshot.ManifestFormat, SiteSnapshot.ContentId(files), DateTimeOffset.UtcNow, "x", null, files);
                         archive.GetEntry(SiteSnapshot.ManifestName)!.Delete();
                         Write(archive, SiteSnapshot.ManifestName, System.Text.Json.JsonSerializer.Serialize(manifest, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+                        break;
+                    case "unlisted":
+                        // A manifest with no file list at all.
+                        archive.GetEntry(SiteSnapshot.ManifestName)!.Delete();
+                        Write(archive, SiteSnapshot.ManifestName, $"{{ \"format\": \"{SiteSnapshot.ManifestFormat}\", \"contentId\": \"x\" }}");
+                        break;
+                    case "oversized":
+                        // Sizes whose sum would overflow, rather than be found too large.
+                        var huge = new List<SnapshotFile> { new("a.txt", SiteSnapshot.Hash([0x78]), long.MaxValue), new("b.txt", SiteSnapshot.Hash([0x78]), long.MaxValue) };
+                        var oversized = new SnapshotManifest(SiteSnapshot.ManifestFormat, SiteSnapshot.ContentId(huge), DateTimeOffset.UtcNow, "x", null, huge);
+                        archive.GetEntry(SiteSnapshot.ManifestName)!.Delete();
+                        Write(archive, SiteSnapshot.ManifestName, System.Text.Json.JsonSerializer.Serialize(oversized, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
                         break;
                 }
             }

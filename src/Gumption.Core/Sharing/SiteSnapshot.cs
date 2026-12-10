@@ -61,6 +61,13 @@ public sealed partial record SitePointer(string Format, string Snapshot, string 
             throw new InvalidDataException($"{FileName} is in format \"{pointer?.Format}\"; this version of Gumption reads \"{CurrentFormat}\"");
         }
 
+        // Text.Json leaves a missing field null whatever its type says: one written by hand
+        // or by another tool may lack any of them.
+        if (pointer.Snapshot is null || pointer.Sha256 is null || pointer.ContentId is null || pointer.By is null)
+        {
+            throw new InvalidDataException($"{FileName} is missing one of snapshot, sha256, contentId and by");
+        }
+
         if (!SnapshotName().IsMatch(pointer.Snapshot) || !Sha256Hex().IsMatch(pointer.Sha256) || pointer.Size <= 0)
         {
             throw new InvalidDataException($"{FileName} names a snapshot Gumption would not have written: \"{pointer.Snapshot}\"");
@@ -288,10 +295,16 @@ public static class SiteSnapshot
                 throw new InvalidDataException($"the snapshot is in format \"{manifest.Format}\"; this version of Gumption reads \"{ManifestFormat}\"");
             }
 
+            if (manifest.Files is null || manifest.Files.Any(f => f is null || f.Path is null || f.Sha256 is null))
+            {
+                throw new InvalidDataException($"the snapshot's {ManifestName} has a file list that is missing, or a file without its path or hash");
+            }
+
             var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (SnapshotFile file in manifest.Files)
             {
-                if (!IsSafe(file.Path) || !listed.Add(file.Path) || file.Size < 0)
+                // Each no larger than the whole may be, so their sum cannot overflow.
+                if (!IsSafe(file.Path) || !listed.Add(file.Path) || file.Size < 0 || file.Size > MaxSize)
                 {
                     throw new InvalidDataException($"the snapshot lists \"{file.Path}\", which cannot be unpacked safely");
                 }

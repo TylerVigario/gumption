@@ -155,12 +155,14 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"facts: the copy is older than this site's {warn} h warning"));
         }
 
-        string? hold = policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse)
+        return new FactsLoad(copy, [.. problems, .. copy.Problems], Hold(policy, age), state.Confirmed);
+    }
+
+    /// <summary>Why every label is held when the copy was confirmed <paramref name="age"/> ago, or null while that is within the site's limit.</summary>
+    public static string? Hold(OfflineSpec policy, TimeSpan age) =>
+        policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse)
             ? string.Create(CultureInfo.InvariantCulture, $"the facts copy was last confirmed current {Age(age)} ago, more than the {refuse} days this site allows; reconnect the facts source before printing")
             : null;
-
-        return new FactsLoad(copy, [.. problems, .. copy.Problems], hold, state.Confirmed);
-    }
 
     /// <summary>Failures that mean "cannot reach it", as opposed to a fault in the program.</summary>
     private static bool IsUnreachable(Exception ex) =>

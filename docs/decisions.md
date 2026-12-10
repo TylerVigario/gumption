@@ -236,7 +236,18 @@ publisher's copy was made from.
 4. only then prints from it.
 
 A snapshot that fails any of these is refused there, and the station keeps the copy it
-had. Copies are kept in the machine's folder, the one before too, so a station prints
+had. When the fault is the station's own, such as a file held open or a full disk,
+nothing is refused, and the next check tries again. A pointer naming an earlier publish
+than the station's copy is not installed either. A cache or a sync client that has not
+caught up can serve one. Earlier means the publish the copy replaced, or one published
+before it, unless it was made on top of the copy, so a publisher's slow clock cannot
+hold back a publish built on the current one.
+
+The station prints from whatever copy its computer has installed, whoever installed it:
+its own check, or a Design screen in another Gumption on that computer. Past
+`siteCopy.refuseAfterDays` without the copy confirmed, labels are held while the station
+runs, not only when it starts. The next check that confirms the copy, or a Reload,
+releases them. Copies are kept in the machine's folder, the one before too, so a station prints
 when the network does not work. Everything the station writes, such as the print log,
 pictures and its facts copies, goes to the machine's folder, never into a copy. The print
 log records which snapshot printed each label.
@@ -289,6 +300,20 @@ asks: publish mine, or keep theirs.
     not an error, since a shared site names lists that are on other stations.
   - The print log gains a `site` column. A log made before has the column added to its
     header in place.
+  - A site that names one of its own files by its full path is not published. Each
+    station would look for that path on its own disk instead of in its copy. Name such
+    files from the site's folder.
+  - Over HTTPS, WebDAV and S3, a transfer is given up after 60 s in which nothing moves,
+    however long it takes in all. A whole-transfer limit cannot tell a slow line from a
+    dead server: one long enough for a large site leaves a station waiting minutes on a
+    server that will never answer.
+  - WebDAV folders are made from the site's folder up, only as far as one is missing. A
+    server may refuse to make a folder above the user's own, and asking it is needless.
+  - Amazon S3 answers AccessDenied, not "no such key", for a file that is not there when
+    the keys may not list the bucket, as for `current.json` before the first publish.
+    Gumption cannot tell the two apart, so its message names both. The keys need
+    `s3:ListBucket` on the bucket as well as `s3:GetObject`, and `s3:PutObject` to
+    publish.
 - **Reopen when:**
   - a site needs a publish approved before it reaches the stations;
   - stations need to differ by more than their own settings;

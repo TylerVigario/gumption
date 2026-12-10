@@ -337,6 +337,10 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     - a conflict, answered each way;
     - printing while the share was away;
     - a station with no copy recovering on its own when the share came back.
+  - Proven the same way, later that day: a running station loading a publish that another
+    process installed on its computer, at its next check. With `refuseAfterDays` set to
+    86 s, it held labels at the first check past the limit while it ran. It released
+    them at the next check, or at once on Reload, when the share came back.
   - Tested against real server software running on the same computer:
     - pyftpdlib, for FTP with TLS;
     - asyncssh, for SFTP with a password and with a key file;
@@ -348,8 +352,11 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     file listing servers, as `RealServerTests` describes.
   - Not yet tried:
     - a real Windows file share between two machines;
-    - Amazon S3 or another provider;
-    - an OpenSSH, IIS or Nextcloud server;
+    - Amazon S3 or another provider. Amazon's AccessDenied for a missing file, to keys
+      that may not list the bucket, has been answered only by a stand-in server in the
+      tests, as Amazon documents it;
+    - an OpenSSH, IIS or Nextcloud server. A server that refuses to make the folders
+      above the site's has been tried only as a stand-in;
     - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
 
 ## Decisions and design

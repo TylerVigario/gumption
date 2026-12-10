@@ -979,14 +979,25 @@ public sealed partial class DesignerViewModel : ObservableObject
         switch (result.Outcome)
         {
             case PublishOutcome.Published:
-                FollowResult installed = shared.Follower.Install(result.Pointer!, result.Zip!);
-                shared.Work.Published(result.Pointer!);
+                // It is published, whatever happens on this computer next: say so first.
                 _shared = shared with { Status = new WorkStatus(shared.Work.Folder, result.Pointer!.Snapshot, HasChanges: false, Behind: false) };
                 SavedAny = true;
                 SiteNote = $"Editing the shared site at {shared.Follower.Location}. Save publishes to every station that follows it.";
-                Status = installed.Outcome == FollowOutcome.Installed
+                FollowResult installed;
+                try
+                {
+                    shared.Work.Published(result.Pointer!);
+                    installed = shared.Follower.Install(result.Pointer!, result.Zip!);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogError(ex, "Published, but not installed here");
+                    installed = new FollowResult(FollowOutcome.Failed, result.Pointer, ex.Message);
+                }
+
+                Status = installed.Outcome is FollowOutcome.Installed or FollowOutcome.Current
                     ? $"{result.Message} Stations that follow it change to these designs within {Config.SiteCopy.CheckMinutes:0} minutes; this one now."
-                    : $"{result.Message} This computer did not install it: {installed.Problem}";
+                    : $"{result.Message} This computer did not install it yet: {installed.Problem}";
                 return;
 
             case PublishOutcome.Conflict when !replaceTheirs:
@@ -996,10 +1007,27 @@ public sealed partial class DesignerViewModel : ObservableObject
                     return;
                 }
 
-                await shared.Follower.RefreshAsync();
-                if (shared.Follower.State.Installed is { } latest && shared.Follower.InstalledFolder is { } folder)
+                // Discard only once theirs is here to open in its place: if it cannot be
+                // fetched, or the location still names an earlier one, the changes stay.
+                FollowResult fetched = await shared.Follower.RefreshAsync();
+                if (fetched.Outcome is not (FollowOutcome.Installed or FollowOutcome.Current)
+                    || shared.Follower.State.Installed is not { } latest
+                    || (result.Theirs is { } theirs && !string.Equals(latest.Snapshot, theirs.Snapshot, StringComparison.Ordinal))
+                    || shared.Follower.InstalledFolder is not { } folder)
+                {
+                    Status = $"Theirs could not be opened here ({fetched.Problem ?? $"{shared.Follower.Location} does not name it yet"}), so your changes are kept on this computer, not published. Save again later to choose.";
+                    return;
+                }
+
+                try
                 {
                     shared.Work.Reset(latest, folder);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogError(ex, "Keeping theirs failed");
+                    Status = $"Theirs could not be copied in to edit: {ex.Message}. Close the Design screen and open it again.";
+                    return;
                 }
 
                 IsDirty = false;

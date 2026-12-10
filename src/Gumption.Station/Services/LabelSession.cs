@@ -149,13 +149,41 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     /// <summary>
     /// Check the shared site for a newer publish, waiting no longer than
-    /// <paramref name="within"/>. Null if it took longer: the check finishes on its own,
-    /// and its result is used the next time the station loads.
+    /// <paramref name="within"/>. Null if it took longer: the check finishes on its own, and
+    /// the station's next check of the shared site loads what it installed.
     /// </summary>
     public static FollowResult? Refresh(SiteFollower follower, TimeSpan within)
     {
         Task<FollowResult> check = Task.Run(() => follower.RefreshAsync());
-        return check.Wait(within) ? check.Result : null;
+        try
+        {
+            return check.Wait(within) ? check.Result : null;
+        }
+        catch (AggregateException ex)
+        {
+            // A fault in the check is no reason not to start: the station prints from its copy.
+            return new FollowResult(FollowOutcome.Unreachable, null, (ex.InnerException ?? ex).Message);
+        }
+    }
+
+    /// <summary>
+    /// Why labels must be held now, though they were not when the station loaded: its copy
+    /// of the shared site, or of the facts, has passed the site's limit while it ran. Null
+    /// while both are within it.
+    /// </summary>
+    public string? HoldNow(DateTimeOffset now)
+    {
+        if (Config is not { } config || Station is not { } station)
+        {
+            return null;
+        }
+
+        if (Following is { } follower && DescribeSite(follower, config.SiteCopy, now).Hold is { } site)
+        {
+            return site;
+        }
+
+        return FactsCopyConfirmed is { } confirmed ? OfflineFactsSource.Hold(station.Products.Offline, now - confirmed) : null;
     }
 
     /// <summary>
@@ -179,17 +207,24 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         TimeSpan age = now - (state.Confirmed ?? p.Published);
         bool old = policy.WarnAfterHours is { } warn && age > TimeSpan.FromHours(warn);
         // What the station does first, then why: the why holds a location, which can be long.
-        string status = state.Refused is not null
-            ? $"{published}. A newer publish was {state.Problem}"
-            : $"Printing from this computer's copy, confirmed current {OfflineFactsSource.Age(age)} ago, of the designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}: {state.Problem}";
         string? hold = policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse)
             ? $"this computer's copy of the shared site was last confirmed current {OfflineFactsSource.Age(age)} ago, more than the {refuse} days this site allows; reconnect {follower.Location} before printing"
             : null;
+        bool refusal = state.Refused is not null && string.Equals(state.Problem, state.Refusal, StringComparison.Ordinal);
+        string copy = $"confirmed current {OfflineFactsSource.Age(age)} ago, of the designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}: {state.Problem}";
+        string status = hold is not null ? $"Labels held. This computer's copy, {copy}"
+            : refusal ? $"{published}. A newer publish was {state.Problem}"
+            : $"Printing from this computer's copy, {copy}";
         return (status, old || state.Refused is not null || hold is not null, hold);
     }
 
 
-    public void Load()
+    /// <summary>Load everything again.</summary>
+    /// <param name="refresh">
+    /// Whether to check the shared site first, waiting up to 15 s. False when the caller has
+    /// just checked it, so a reload never waits on the network twice.
+    /// </param>
+    public void Load(bool refresh = true)
     {
         Config = null;
         Station = null;
@@ -211,7 +246,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             logger.LogWarning("{Error}", localError);
         }
 
-        if (!ConfigNamed && Local.Shared is { } shared)
+        if (refresh && !ConfigNamed && Local.Shared is { } shared)
         {
             var follower = new SiteFollower(MachineFolder, shared.Read);
             FollowResult? checkedNow = Refresh(follower, TimeSpan.FromSeconds(15));
