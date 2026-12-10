@@ -231,7 +231,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         _loading = true;
         try
         {
-            ConfigPath = LabelSession.ResolveConfigPath(_options.Config);
+            ConfigLocation where = LabelSession.Locate(_options.Config);
+            ConfigPath = where.Path;
             LoadResult result = ConfigLoader.Load(ConfigPath);
             Config = result.Config;
             _local = LocalSettings.Load(_options.SettingsPath, out string? localError);
@@ -261,6 +262,11 @@ public sealed partial class DesignerViewModel : ObservableObject
             if (Config is null)
             {
                 Issues.Clear();
+                if (where.Problem is { } problem)
+                {
+                    Issues.Add(problem);
+                }
+
                 foreach (ConfigIssue issue in result.Issues)
                 {
                     Issues.Add(issue.ToString());
@@ -836,6 +842,13 @@ public sealed partial class DesignerViewModel : ObservableObject
         if (Config.DesignFolder is null)
         {
             Status = "Not saved: the configuration has no designFolder.";
+            return;
+        }
+
+        // D7: never into Gumption's own folder, which an update replaces.
+        if (SiteFolder.IsInside(Config.DesignFolderPath!, SiteFolder.ProgramFolder))
+        {
+            Status = $"Not saved: these designs are inside Gumption's own folder, which an update replaces. Keep them elsewhere, such as {SiteFolder.DefaultRoot}.";
             return;
         }
 

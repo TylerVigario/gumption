@@ -27,6 +27,9 @@ public sealed class LabelAppOptions
     public string SettingsPath => Settings is { Length: > 0 } p ? Path.GetFullPath(p) : LocalSettings.DefaultPath;
 }
 
+/// <summary>Where the configuration is, and why it could not be made, if it could not.</summary>
+public sealed record ConfigLocation(string Path, string? Problem);
+
 /// <summary>
 /// The loaded state of one station: configuration, products, renderer and printer.
 /// Reloadable, so a configuration or data change needs no restart.
@@ -69,40 +72,39 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     public bool Ready => Config is not null && Station is not null && Renderer is not null && Sink is not null;
 
     /// <summary>
-    /// Where the configuration is looked for, in order: <c>--config</c>; the ProgramData
-    /// copy a site would edit; <c>config\gumption.jsonc</c> in the working folder or a
-    /// folder above it, which in a source tree is the repository's own; the copy shipped
-    /// beside the executable.
+    /// Where the configuration is (D7), in order:
+    /// <list type="number">
+    /// <item><c>--config</c>;</item>
+    /// <item><c>config\gumption.jsonc</c> in the working folder or a folder above it, outside
+    /// Gumption's own folder: a source tree's, or a site folder's;</item>
+    /// <item>this machine's site, <c>C:\ProgramData\Gumption\gumption.jsonc</c>, made from the
+    /// starter shipped beside the executable the first time nothing else is found.</item>
+    /// </list>
     /// </summary>
     /// <remarks>
-    /// The working folder comes before the executable's so that, run from a source tree,
-    /// the Design screen saves into the repository's configuration, not into the copy the
-    /// build put beside the executable, which the next build overwrites.
+    /// The working folder comes before ProgramData so that, run from a source tree, Gumption
+    /// and its Design screen use the repository's configuration, wherever this machine's
+    /// site is. Gumption's own folder is never used: what is there is edited in place, and
+    /// an update replaces it.
     /// </remarks>
-    public static string ResolveConfigPath(string? explicitPath)
+    public static ConfigLocation Locate(string? explicitPath)
     {
         if (!string.IsNullOrWhiteSpace(explicitPath))
         {
-            return Path.GetFullPath(explicitPath);
-        }
-
-        string programData = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Gumption", "gumption.jsonc");
-        if (File.Exists(programData))
-        {
-            return programData;
+            return new ConfigLocation(Path.GetFullPath(explicitPath), null);
         }
 
         for (string? dir = Environment.CurrentDirectory; dir is not null; dir = Path.GetDirectoryName(dir))
         {
-            string candidate = Path.Combine(dir, "config", "gumption.jsonc");
-            if (File.Exists(candidate))
+            string candidate = Path.Combine(dir, "config", SiteFolder.ConfigFileName);
+            if (File.Exists(candidate) && !SiteFolder.IsInside(candidate, SiteFolder.ProgramFolder))
             {
-                return candidate;
+                return new ConfigLocation(candidate, null);
             }
         }
 
-        return Path.Combine(AppContext.BaseDirectory, "config", "gumption.jsonc");
+        string? problem = SiteFolder.MakeFromStarter(SiteFolder.ShippedStarter, SiteFolder.DefaultRoot);
+        return new ConfigLocation(Path.Combine(SiteFolder.DefaultRoot, SiteFolder.ConfigFileName), problem);
     }
 
     public void Load()
@@ -116,7 +118,15 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         DataProblems = [];
         FactsCopyConfirmed = null;
 
-        ConfigPath = ResolveConfigPath(options.Value.Config);
+        ConfigLocation where = Locate(options.Value.Config);
+        ConfigPath = where.Path;
+        if (where.Problem is { } problem)
+        {
+            Issues = [new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
+            logger.LogError("{Problem}", problem);
+            return;
+        }
+
         logger.LogInformation("Loading configuration from {Path}", ConfigPath);
 
         LoadResult result = ConfigLoader.Load(ConfigPath);

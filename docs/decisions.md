@@ -168,3 +168,44 @@ judged on the real stock before it is saved.
   same design folder, and the screen names them.
 - **Reopen when:** a site needs designs locked at the station beyond what a PIN gives,
   such as a separate design PIN or an audit of who changed what.
+
+## D7. A site's configuration and designs live together, outside the program
+
+*Decided 2026-12-09 by Tyler Vigario.*
+
+A site is one folder: its `gumption.jsonc`, its designs and label sizes, and its product
+lists and pictures. On an installed machine, that folder is never Gumption's own folder.
+
+- Gumption ships its starter beside the executable as `starter\`. Nothing edits it
+  there.
+- The first run that finds no configuration copies the starter to
+  `C:\ProgramData\Gumption\` and uses the copy. That folder already holds the machine's
+  settings and its offline copies of the facts.
+- `--config` can still point anywhere, such as a shared folder for several stations.
+- A `config\gumption.jsonc` in the working folder or above it is found before
+  ProgramData, so running from a source tree uses the repository's starter.
+- The Design screen refuses to save into Gumption's own folder.
+
+- **Why:** D6 made the station a place where designs are edited. The build shipped the
+  starter as `config\` beside the executable, and a machine with nothing else used that
+  copy, so the Design screen saved inside the program's own folder. The documented way
+  to update is to copy a new folder over the old one, which would replace or delete
+  every design made at that station, along with hand edits to `gumption.jsonc`. Tyler
+  asked whether designs should "really live in config".
+- **Ruled out:**
+  - designs in a folder of their own, apart from the configuration. The files name each
+    other: a station names its design, and a design names its stock. A configuration
+    whose designs are somewhere else can name a design that is not there. A site that
+    wants them apart can still set `designFolder` to any path;
+  - leaving the starter in place and warning before an update. The loss is silent, and
+    nobody reads a warning in a folder they are replacing;
+  - renaming the repository's `config/`. It is the starter, and the starter is a site;
+    the name would move tests, documents and the source-tree lookup for one word.
+- **What follows:**
+  - An update is a new copy of the program folder and loses nothing.
+  - The starter changing in a later version does not change a site already made from
+    it.
+  - What running against the repository's `config/` writes, such as pictures and the
+    print log, is kept out of the shipped starter.
+- **Reopen when:** Gumption gets an installer that owns a data folder of its own, or a
+  site needs several configurations on one machine without `--config`.

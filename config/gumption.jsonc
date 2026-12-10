@@ -1,6 +1,9 @@
 // Gumption's starter configuration: one label station, two label sizes, a product
 // label and a shelf tag, and a few made-up products to try them with.
 //
+// Installed, Gumption copies this folder to C:\ProgramData\Gumption the first time it
+// runs, and uses and edits that copy, so an update never replaces it.
+//
 // Make it yours:
 //   - Pick your printer, its resolution and alignment on the station's Settings screen
 //     (they are saved for that computer, not here).

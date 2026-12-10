@@ -65,8 +65,7 @@ public sealed class LocalSettings
         _ => string.Equals(SettingsPin, HashPin(entered), StringComparison.Ordinal),
     };
 
-    public static string DefaultPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Gumption", "settings.json");
+    public static string DefaultPath { get; } = Path.Combine(SiteFolder.DefaultRoot, "settings.json");
 
     public static LocalSettings Load(string path, out string? error)
     {
