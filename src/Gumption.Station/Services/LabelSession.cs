@@ -74,6 +74,13 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <summary>Whether <see cref="SiteStatus"/> is something to act on: the copy has not been confirmed current for a while, or a publish was refused.</summary>
     public bool SiteNeedsAttention { get; private set; }
 
+    /// <summary>
+    /// Why every label is held though the configuration is sound: this machine's copy of
+    /// the shared site has gone unconfirmed past the site's limit. Null otherwise. Not one
+    /// of <see cref="Issues"/>, which are faults in the configuration to fix.
+    /// </summary>
+    public string? Held { get; private set; }
+
     /// <summary>This machine's settings, as loaded. The settings screen edits a copy and saves it back.</summary>
     public LocalSettings Local { get; private set; } = new();
 
@@ -237,6 +244,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Following = null;
         SiteStatus = string.Empty;
         SiteNeedsAttention = false;
+        Held = null;
 
         // This machine's settings first: they say whether the site is a shared one.
         Local = LocalSettings.Load(LocalSettingsPath, out string? localError);
@@ -283,7 +291,8 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             SiteNeedsAttention = attention;
             if (hold is not null)
             {
-                Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "siteCopy", hold)];
+                Held = hold;
+                logger.LogWarning("Labels held: {Hold}", hold);
                 return;
             }
         }

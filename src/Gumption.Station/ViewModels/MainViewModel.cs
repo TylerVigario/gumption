@@ -206,6 +206,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string PreflightSummary { get; set; } = string.Empty;
 
+    /// <summary>The heading over what stops the station printing: errors in the configuration, or labels held.</summary>
+    [ObservableProperty]
+    public partial string LoadErrorTitle { get; set; } = string.Empty;
+
     public void Initialize() => Reload();
 
     // No parameter: one would make ReloadCommand a RelayCommand<bool>, which the buttons,
@@ -229,6 +233,15 @@ public sealed partial class MainViewModel : ObservableObject
             LoadErrors.Add($"{issue.Where}: {issue.Message}");
         }
 
+        // A hold is not a fault in the configuration, and is not called one.
+        if (_session.Held is { } held)
+        {
+            LoadErrors.Add(char.ToUpperInvariant(held[0]) + held[1..]);
+        }
+
+        LoadErrorTitle = _session.Held is not null
+            ? "Labels are held: this computer cannot confirm its designs are current."
+            : "The configuration has errors. Nothing can print until they are fixed.";
         HasLoadErrors = !_session.Ready;
         _all = [.. _session.Products.Select(p => new ProductRow(p))];
         Templates.Clear();
@@ -246,10 +259,12 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!_session.Ready)
         {
-            StationTitle = "Gumption: configuration needs attention";
-            SinkDescription = _session.ConfigPath;
+            StationTitle = _session.Held is not null ? "Gumption: labels held" : "Gumption: configuration needs attention";
+            SinkDescription = _session.Held is not null && _session.Following is { } following
+                ? $"Designs from {following.Location}"
+                : _session.ConfigPath;
             VisibleProducts.Clear();
-            StatusMessage = "Nothing loaded: see above";
+            StatusMessage = _session.Held is not null ? "Nothing prints: see above" : "Nothing loaded: see above";
             PreflightSummary = string.Empty;
             return;
         }
