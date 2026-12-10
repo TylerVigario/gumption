@@ -26,6 +26,16 @@ public sealed class LabelAppOptions
 
     /// <summary>This machine's settings file, as <see cref="Settings"/> asks or the default.</summary>
     public string SettingsPath => Settings is { Length: > 0 } p ? Path.GetFullPath(p) : LocalSettings.DefaultPath;
+
+    /// <summary>
+    /// Whether this run may use the machine folder, <c>C:\ProgramData\Gumption</c>: for its
+    /// settings, or for its site when no configuration is named. A run that names both
+    /// keeps out of it, as the tests and the UI checks do.
+    /// </summary>
+    public bool UsesMachineFolder => string.IsNullOrWhiteSpace(Settings) || string.IsNullOrWhiteSpace(Config);
+
+    /// <summary>Gumption's own log, beside this machine's settings.</summary>
+    public string LogFolder => Path.Combine(Path.GetDirectoryName(SettingsPath)!, "logs");
 }
 
 /// <summary>Where the configuration is, why it cannot be used if it cannot, and the shared site it is a copy of, if any.</summary>

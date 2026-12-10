@@ -43,7 +43,9 @@ Installed, Gumption ships the starter beside `Gumption.exe` as `starter\` and ne
 edits it there. The first run copies it to **`C:\ProgramData\Gumption\`**, the machine's
 **site**: its configuration, designs, product lists and pictures. The Design screen
 saves there, so updating Gumption, which means copying a new program folder over the
-old one, loses nothing (D7). To make it yours:
+old one, loses nothing (D7). Every Windows account on the computer may change what is
+there, so whichever account runs Gumption first does not lock the others out. To make it
+yours:
 
 1. **Pick the printer** on the station's **Settings** screen — it is saved for that
    computer, not in the configuration.
@@ -226,6 +228,15 @@ is stored hashed. These settings are the machine's own: kept in
 `C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
 outside the program folder, so an update or a new design never loses them.
 
+**Gumption's log.** What Gumption did and what went wrong, errors on any thread
+included, one file a day in `logs\` beside the settings file:
+`C:\ProgramData\Gumption\logs\gumption-<date>.log`, where a site's print log usually is
+too. Each day's file is kept for 90 days. Each run starts with the build, as the bottom
+of the Settings screen shows it: `Gumption 0.1.0 (commit abc1234)`. The version is
+`VersionPrefix` in `Directory.Build.props`, below 1 until a first release; the commit is
+added by the .NET SDK, and a build from uncommitted changes shows the commit they were
+made on. `--Logging:LogLevel:Default=Debug` logs more.
+
 **Design screen.** Designs are changed where they are printed (D6). The station's
 **Design** button, behind the same PIN as Settings, opens it on the design and product
 on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
@@ -282,7 +293,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared site screen. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
-| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, and the Design screen's Keep theirs |
+| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs, Gumption's own log, and that every tab's contents reach UI Automation |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text |
@@ -338,6 +349,11 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   - whether the Windows touch keyboard also comes up over Gumption's own when a finger
     touches a field;
   - that a finger panning a list past its end no longer drags the whole window.
+- **A second Windows account saving on the same computer has not been tried.** The
+  permissions Gumption gives its machine folder (D7) are tested on folders this
+  account made, as is what it logs when it may not give them. That Windows' default
+  would have locked a second account out comes from reading ProgramData's permissions
+  on this development machine, not from meeting it.
 - **Shared sites have run on one computer, not across a network.**
   - Proven, on 2026-12-09: three copies of Gumption, each with its own machine folder,
     followed one folder, driven by UI automation at 1024x768. They covered:

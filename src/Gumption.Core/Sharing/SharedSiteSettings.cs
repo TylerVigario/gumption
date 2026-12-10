@@ -121,7 +121,10 @@ public sealed record RemoteLocation(RemoteKind Kind, string Display, string? Fol
 
         if (uri.UserInfo.Length > 0)
         {
-            return Fail(text, "put the user name and password in their own fields, not in the location");
+            // Named without them: what is refused is still shown, kept in the station's
+            // state and logged, and a password must not be.
+            string named = uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
+            return Fail(named, "put the user name and password in their own fields, not in the location");
         }
 
         string display = uri.GetLeftPart(UriPartial.Path);

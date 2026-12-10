@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Gumption.Configuration;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,10 @@ namespace Gumption.Station;
 public partial class App : Application
 {
     private readonly IHost _host;
+    private readonly ILogger<App> _logger;
+
+    /// <summary>Why every account cannot change the machine folder, if it cannot (D7).</summary>
+    private readonly string? _machineFolderProblem;
 
     public App()
     {
@@ -34,9 +39,20 @@ public partial class App : Application
 
         // --config <path>, --station <id>, --settings <path> and --design from the command line.
         builder.Services.Configure<LabelAppOptions>(builder.Configuration);
+        LabelAppOptions options = builder.Configuration.Get<LabelAppOptions>() ?? new LabelAppOptions();
 
+        // Every account on the computer may change the machine folder (D7). First, so that
+        // the log and anything else written into it inherits that.
+        _machineFolderProblem = options.UsesMachineFolder ? MachineFolderAccess.LetEveryAccountChange(SiteFolder.DefaultRoot) : null;
+
+        var log = new FileLog(options.LogFolder, TimeProvider.System);
+        log.Prune();
         builder.Logging.ClearProviders();
         builder.Logging.AddDebug();
+        builder.Logging.AddProvider(log);
+
+        // The host's console messages ("Press Ctrl+C to shut down") mean nothing in a window.
+        builder.Services.Configure<ConsoleLifetimeOptions>(o => o.SuppressStatusMessages = true);
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<LabelSession>();
@@ -49,7 +65,12 @@ public partial class App : Application
         builder.Services.AddSingleton<Func<DesignWindow>>(services => services.GetRequiredService<DesignWindow>);
 
         _host = builder.Build();
+        _logger = _host.Services.GetRequiredService<ILogger<App>>();
+
+        // An error nothing else caught, on any thread, is logged before anything else happens.
         DispatcherUnhandledException += OnUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnCrash;
+        TaskScheduler.UnobservedTaskException += OnUnobserved;
     }
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -62,9 +83,17 @@ public partial class App : Application
             UIElement.ManipulationBoundaryFeedbackEvent,
             new EventHandler<ManipulationBoundaryFeedbackEventArgs>((_, args) => args.Handled = true));
 
+        LabelAppOptions options = _host.Services.GetRequiredService<IOptions<LabelAppOptions>>().Value;
+        _logger.LogInformation(
+            "{Build} starting on Windows {Windows}{Design}; settings {Settings}",
+            BuildInfo.Description, Environment.OSVersion.Version, options.Design ? ", the Design screen alone" : string.Empty, options.SettingsPath);
+        if (_machineFolderProblem is not null)
+        {
+            _logger.LogWarning("The machine folder: {Problem}", _machineFolderProblem);
+        }
+
         await _host.StartAsync();
 
-        LabelAppOptions options = _host.Services.GetRequiredService<IOptions<LabelAppOptions>>().Value;
         if (options.Design)
         {
             StartDesigning(options);
@@ -102,14 +131,26 @@ public partial class App : Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        _logger.LogInformation("{Build} stopping", BuildInfo.Description);
         await _host.StopAsync(TimeSpan.FromSeconds(2));
         _host.Dispose();
         base.OnExit(e);
     }
 
+    /// <summary>An error on another thread that nothing caught: the process ends after this, so it is logged first.</summary>
+    private void OnCrash(object sender, UnhandledExceptionEventArgs e) =>
+        _logger.LogCritical(e.ExceptionObject as Exception, "Gumption is stopping on an error nothing caught");
+
+    /// <summary>A task that failed with nothing waiting for it: logged, and the process carries on.</summary>
+    private void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        _logger.LogError(e.Exception, "A background task failed and nothing was waiting for it");
+        e.SetObserved();
+    }
+
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        _host.Services.GetService<ILogger<App>>()?.LogError(e.Exception, "Unhandled exception");
+        _logger.LogError(e.Exception, "Unhandled exception");
         MessageBox.Show(
             $"Something went wrong and nothing was printed:\n\n{e.Exception.Message}",
             "Gumption",
