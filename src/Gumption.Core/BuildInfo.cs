@@ -13,6 +13,10 @@ public static class BuildInfo
     public static string Description { get; } = Describe(
         typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
+    /// <summary>Gumption's copyright notice, as the build sets it: <c>Copyright</c> in Directory.Build.props.</summary>
+    public static string Copyright { get; } =
+        typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;
+
     /// <summary>An informational version, <c>0.1.0+&lt;sha&gt;</c>, as people read it.</summary>
     public static string Describe(string? informational)
     {

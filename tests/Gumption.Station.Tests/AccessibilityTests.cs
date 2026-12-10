@@ -9,8 +9,11 @@ public sealed class AccessibilityTests
 {
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
-    /// <summary>Controls a person fills in or chooses from, which a screen reader announces by name alone.</summary>
-    private static readonly string[] Fields = ["TextBox", "PasswordBox", "ComboBox", "ListBox", "Slider"];
+    /// <summary>
+    /// Controls a person fills in, chooses from or reads through, which a screen reader
+    /// announces by name alone: a document's name says what it is before its text is read.
+    /// </summary>
+    private static readonly string[] Fields = ["TextBox", "PasswordBox", "ComboBox", "ListBox", "Slider", "FlowDocumentScrollViewer"];
 
     private static IEnumerable<(string File, XDocument Xaml)> Screens() =>
         Directory.EnumerateFiles(Path.Combine(Repo.Root, "src", "Gumption.Station"), "*.xaml", SearchOption.AllDirectories)
