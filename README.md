@@ -40,7 +40,8 @@ shelf tag, and four made-up products. It runs as it is, saving labels as picture
 a printer is picked.
 
 Installed, Gumption ships the starter beside `Gumption.exe` as `starter\` and never
-edits it there. The first run copies it to **`C:\ProgramData\Gumption\`**, the machine's
+edits it there. Its licence ships beside it too, as `LICENSE.txt`, with
+`THIRD-PARTY-NOTICES.txt` and a `notices\` folder for the parts it is built on. The first run copies it to **`C:\ProgramData\Gumption\`**, the machine's
 **site**: its configuration, designs, product lists and pictures. The Design screen
 saves there, so updating Gumption, which means copying a new program folder over the
 old one, loses nothing (D7). Every Windows account on the computer may change what is
@@ -303,7 +304,8 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs, Gumption's own log, that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
-| `LICENSE` | AGPL-3.0, the official text |
+| `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |
+| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses. A test holds it to the packages that ship, both ways |
 
 The tests use only fonts that ship with Windows. One — the word-order case of the
 font-naming trap — needs Franklin Gothic, which comes with Office, and skips without it.

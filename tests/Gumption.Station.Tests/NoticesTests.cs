@@ -1,0 +1,97 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Gumption.Tests;
+using Xunit;
+
+namespace Gumption.Station.Tests;
+
+/// <summary>
+/// The licences that ship beside Gumption.exe: its own, and THIRD-PARTY-NOTICES.txt for
+/// every part it is built on. MIT asks that a part's copyright and licence go with every
+/// copy, and Apache 2.0 that its licence does; a package added without its notice, or a
+/// notice left for one gone, is caught here rather than by whoever reads the folder.
+/// </summary>
+public sealed partial class NoticesTests
+{
+    private static string Notices => File.ReadAllText(Path.Combine(Repo.Root, "THIRD-PARTY-NOTICES.txt"));
+
+    /// <summary>The packages a notice names, from its "Packages:" lines; a name ending ".*" stands for a family.</summary>
+    private static List<string> Named() => PackagesLine().Matches(Notices)
+        .SelectMany(m => m.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries))
+        .ToList();
+
+    /// <summary>The packages Gumption runs with, from the dependency file the build writes beside it.</summary>
+    private static List<string> Shipped()
+    {
+        using JsonDocument deps = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Gumption.deps.json")));
+        return deps.RootElement.GetProperty("libraries").EnumerateObject()
+            .Where(library => library.Value.GetProperty("type").GetString() == "package")
+            .Select(library => library.Name.Split('/')[0])
+            .ToList();
+    }
+
+    private static bool Covers(string named, string package) =>
+        named.EndsWith(".*", StringComparison.Ordinal)
+            ? package.StartsWith(named[..^1], StringComparison.Ordinal)
+            : package == named;
+
+    [Fact]
+    public void EveryPackageThatShipsHasItsNotice()
+    {
+        List<string> named = Named();
+        List<string> shipped = Shipped();
+
+        Assert.True(shipped.Count > 20, $"only {shipped.Count} packages found in Gumption.deps.json");
+        Assert.All(shipped, package => Assert.True(named.Any(n => Covers(n, package)),
+            $"{package} ships with Gumption but THIRD-PARTY-NOTICES.txt names it on no Packages: line"));
+    }
+
+    [Fact]
+    public void EveryNoticeIsForAPackageThatShips()
+    {
+        List<string> shipped = Shipped();
+
+        Assert.All(Named(), named => Assert.True(shipped.Any(package => Covers(named, package)),
+            $"THIRD-PARTY-NOTICES.txt names {named}, which no longer ships with Gumption"));
+    }
+
+    [Fact]
+    public void EveryLicenceNamedIsWrittenOutOnceAndEveryOneWrittenIsNamed()
+    {
+        string notices = Notices;
+        var named = LicenceLine().Matches(notices).Select(m => m.Groups[1].Value.Trim()).Distinct().ToList();
+        var written = LicenceHeading().Matches(notices).Select(m => m.Groups[1].Value).ToList();
+
+        Assert.NotEmpty(named);
+        Assert.Equal(written.Distinct().Count(), written.Count);
+        Assert.Equal(named.Order(), written.Order());
+        Assert.Contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION", notices, StringComparison.Ordinal);
+    }
+
+    /// <summary>What the build puts beside Gumption.exe, as it reaches this test's own output.</summary>
+    [Fact]
+    public void TheLicencesShipBesideGumption()
+    {
+        string beside = AppContext.BaseDirectory;
+
+        Assert.Equal(File.ReadAllBytes(Path.Combine(Repo.Root, "LICENSE")), File.ReadAllBytes(Path.Combine(beside, "LICENSE.txt")));
+        Assert.Equal(File.ReadAllBytes(Path.Combine(Repo.Root, "THIRD-PARTY-NOTICES.txt")), File.ReadAllBytes(Path.Combine(beside, "THIRD-PARTY-NOTICES.txt")));
+        foreach (Match notice in NoticesLine().Matches(Notices))
+        {
+            var file = new FileInfo(Path.Combine(beside, notice.Groups[1].Value.Trim()));
+            Assert.True(file.Exists && file.Length > 1000, $"{notice.Groups[1].Value.Trim()} is not beside Gumption");
+        }
+    }
+
+    [GeneratedRegex(@"^\s+Packages:\s+(.+?)\s*$", RegexOptions.Multiline)]
+    private static partial Regex PackagesLine();
+
+    [GeneratedRegex(@"^\s+Licence:\s+(.+?)\s*$", RegexOptions.Multiline)]
+    private static partial Regex LicenceLine();
+
+    [GeneratedRegex(@"^---- (.+) ----\s*$", RegexOptions.Multiline)]
+    private static partial Regex LicenceHeading();
+
+    [GeneratedRegex(@"^\s+Notices:\s+(.+?)\s*$", RegexOptions.Multiline)]
+    private static partial Regex NoticesLine();
+}

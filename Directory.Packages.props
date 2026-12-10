@@ -1,6 +1,8 @@
 <Project>
 
-  <!-- Central Package Management: every version lives here, projects name packages only. -->
+  <!-- Central Package Management: every version lives here, projects name packages only.
+       A package that ships with Gumption.exe gets its notice in THIRD-PARTY-NOTICES.txt:
+       NoticesTests fails until it has one. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
