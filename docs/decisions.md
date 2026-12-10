@@ -163,9 +163,9 @@ judged on the real stock before it is saved.
     guard without the second program;
   - a design screen only at the station: it loses the desk, where designs are first
     made and where a site with no printer works.
-- **What follows:** every screen is checked at 1024x768 by touch, and the Design screen
-  at a desk's size too. Saving a design changes it for every station that reads the
-  same design folder, and the screen names them.
+- **What follows:** every screen is checked by touch at the sizes D9 sets, which include
+  a desk's. Saving a design changes it for every station that reads the same design
+  folder, and the screen names them.
 - **Reopen when:** a site needs designs locked at the station beyond what a PIN gives,
   such as a separate design PIN or an audit of who changed what.
 
@@ -293,3 +293,50 @@ asks: publish mine, or keep theirs.
   - a site needs a publish approved before it reaches the stations;
   - stations need to differ by more than their own settings;
   - someone needs to go back to an older snapshot often enough to want a screen for it.
+
+## D9. Every screen fits the display it is on, either way up
+
+*Required 2026-12-09 by Tyler Vigario. The 800 x 552 floor was chosen in building it,
+and is his to change.*
+
+Gumption's screens lay themselves out for the window they have. Sizes here are in DIPs,
+device-independent pixels, which already count the display's scaling: a 1920x1080
+display at 150% is 1280 x 720 DIPs. The smallest size laid out for is **800 x 552**, an
+800x600 screen less its taskbar; a 1024x600 panel is the same height. At that size and
+above, landscape or portrait, every target is on screen and at least 48 px. Below it a
+screen still fits, with the quantity keys under a finger's size.
+
+- **The station screen.** On a landscape screen the products, the label preview and the
+  quantity sit side by side. The preview is as wide as the label's shape and the height
+  allow, so a large monitor shows a large label. On a portrait screen the products take
+  the top, and the preview and the quantity sit beneath them. The quantity keys give up
+  height before Print leaves the screen.
+- **The Design screen.** Its panels sit beside the label from 1200 wide and slide over it
+  below that (D6). The toolbar takes a second row when one is too narrow, and the tools
+  over the label wrap beside an open panel.
+- **Settings and Shared site** scroll, and their rows of buttons wrap.
+
+- **Why:** Tyler, 2026-12-09: "not every person who runs gumption will have the same
+  resolution". The station screen had been built for one size, the store's 1024x768:
+  - its window would not be smaller than 1024 x 740. Even at 1024x768 that is taller than
+    the 720 a taskbar leaves;
+  - on an 800x600 or 1024x600 screen, Print was off the bottom;
+  - on a 1920x1080 monitor, the label preview stayed 232 px wide.
+- **Ruled out:**
+  - **One layout scaled to fit**, the whole window in a view box. On a small screen its
+    targets shrink below a finger. On a large one its text grows past reading size. A
+    portrait screen gets a landscape layout with bands above and below.
+  - **A layout per resolution.** Resolutions are many, and scaling makes one panel
+    several sizes.
+  - **A floor below 800 x 552 at full size.** Below it, the station screen cannot hold a
+    48 px keypad, the search and the preview at once. The setups that land there are
+    scaling a person has chosen, not Windows' defaults: 1920x1080 at 200% is 960 x 492,
+    and 1366x768 at 150% is 911 x 464.
+- **What follows:**
+  - New UI is checked with UI automation and screenshots at several sizes before it is
+    called done: at least 800 x 552, 1024 x 720, a portrait size, and a large monitor.
+  - Scaling other than 100% has been measured in DIPs but not seen on such a display.
+- **Reopen when:**
+  - a site's station runs below 800 x 552;
+  - a screen needs a different arrangement, not only different sizes, such as a very
+    wide, short panel.

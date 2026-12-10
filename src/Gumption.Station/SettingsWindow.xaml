@@ -187,12 +187,9 @@
             </ListBox.ItemTemplate>
           </ListBox>
 
-          <Grid Margin="0,4,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
+          <!-- Side by side when there is room, one above the other on a narrow screen. -->
+          <WrapPanel Margin="0,4,0,0">
+            <StackPanel Margin="0,0,32,0">
               <TextBlock Style="{StaticResource SettingLabel}" Text="Darkness" />
               <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding DarknessCommand}" CommandParameter="-" />
@@ -201,22 +198,22 @@
                 <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding DarknessCommand}" CommandParameter="clear" ToolTip="Leave it to the printer" />
               </StackPanel>
             </StackPanel>
-            <StackPanel Grid.Column="1">
+            <StackPanel>
               <TextBlock Style="{StaticResource SettingLabel}" Text="Speed" />
               <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding SpeedCommand}" CommandParameter="-" />
                 <TextBlock Text="{Binding SpeedText}" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
                 <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding SpeedCommand}" CommandParameter="+" />
-                <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding SpeedCommand}" CommandParameter="clear" />
+                <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding SpeedCommand}" CommandParameter="clear" ToolTip="Leave it to the printer" />
               </StackPanel>
             </StackPanel>
-          </Grid>
+          </WrapPanel>
           <TextBlock Style="{StaticResource SettingHelp}" Text="Leave both to the printer unless labels print too light or too dark. Some printers keep these settings after they are switched off." Margin="0,6,0,0" />
 
-          <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+          <WrapPanel Margin="0,18,0,0">
             <Button Style="{StaticResource Wide}" Content="Print test pattern" Command="{Binding PrintTestPatternCommand}" />
             <Button Style="{StaticResource Wide}" Content="Print a test label" Command="{Binding PrintTestLabelCommand}" Margin="12,3,3,3" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
       </ScrollViewer>
 
@@ -306,10 +303,10 @@
               </TextBlock.Style>
             </TextBlock>
           </Border>
-          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <WrapPanel Margin="0,8,0,0">
             <Button Style="{StaticResource Wide}" Content="Choose file..." Click="OnBrowseItems" />
             <Button Style="{StaticResource Wide}" Content="Use the shared setting" Click="OnClearItems" Margin="12,3,3,3" />
-          </StackPanel>
+          </WrapPanel>
           <TextBlock Style="{StaticResource SettingHelp}" Margin="0,24,0,0">
             <Run Text="These settings belong to this computer and are kept in" />
             <Run Text="{Binding SettingsPath, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=", outside the program folder, so an update does not lose them." />

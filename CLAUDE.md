@@ -39,9 +39,13 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   preflight says so.
 - **Touch first.** Gumption runs on touchscreen monitors: targets of 48 px and more,
   finger scrolling, on-screen keypads instead of relying on the Windows touch keyboard,
-  segmented choices rather than small drop-downs. Check new UI at 1024x768 with UI
-  automation and a screenshot before calling it done, and the Design screen at a desk's
-  size as well, since it serves both (D6).
+  segmented choices rather than small drop-downs.
+- **Any display, either way up (D9).** Screens lay themselves out for their window, from
+  800 x 552 DIPs up, landscape or portrait; nothing assumes one resolution. Check new UI
+  with UI automation and screenshots at several sizes before calling it done: at least
+  800 x 552, 1024 x 720, a portrait size and a large monitor. The Design screen serves a
+  desk as well as the station (D6). Give a list's items a `ToString` that says what the
+  list shows, or a screen reader names them by their type.
 - **Latest Microsoft standards, openable in Visual Studio 2026:** .NET 10, `.slnx`,
   `Directory.Build.props` and central package management, the Generic Host, the MVVM
   Toolkit, xunit.v3 on Microsoft.Testing.Platform. Before calling a change done, build

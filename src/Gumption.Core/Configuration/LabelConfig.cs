@@ -154,6 +154,9 @@ public sealed class StockSpec
     [JsonIgnore]
     public string Display => $"{Name ?? Id} ({Width.Inches:0.###}\" x {Height.Inches:0.###}\")";
 
+    /// <summary>What a list shows, and so what UI Automation, and a screen reader, names the stock.</summary>
+    public override string ToString() => Display;
+
     internal static StockSpec Missing(string id) => new()
     {
         Id = id,
@@ -199,6 +202,9 @@ public sealed class TemplateSpec
     /// <summary>The preview artwork to use: this design's own, else its stock's.</summary>
     [JsonIgnore]
     public string? EffectivePreviewBackground => PreviewBackground ?? Stock.PreviewBackground;
+
+    /// <summary>What a list shows, and so what UI Automation, and a screen reader, names the design.</summary>
+    public override string ToString() => Name;
 }
 
 /// <summary>One store's label station.</summary>
@@ -207,6 +213,9 @@ public sealed class StationProfile
     public required string Id { get; set; }
 
     public required string Name { get; set; }
+
+    /// <summary>What a list shows, and so what UI Automation, and a screen reader, names the station.</summary>
+    public override string ToString() => Name;
 
     /// <summary>The template a product uses when it does not name one.</summary>
     public required string Template { get; set; }

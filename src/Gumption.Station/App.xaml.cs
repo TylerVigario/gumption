@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Gumption.Configuration;
 using Gumption.Station.Services;
@@ -53,6 +54,13 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // A finger panning a list past its end would otherwise drag the whole window with it.
+        EventManager.RegisterClassHandler(
+            typeof(Window),
+            UIElement.ManipulationBoundaryFeedbackEvent,
+            new EventHandler<ManipulationBoundaryFeedbackEventArgs>((_, args) => args.Handled = true));
+
         await _host.StartAsync();
 
         LabelAppOptions options = _host.Services.GetRequiredService<IOptions<LabelAppOptions>>().Value;

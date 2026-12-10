@@ -115,7 +115,20 @@
 
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" Visibility="Collapsed" />
 
+    <!-- What Try it or Save found; no band at all until there is something to say. -->
     <Border DockPanel.Dock="Bottom" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Status}" Value="">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="{x:Null}">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
       <TextBlock Text="{Binding Status}" FontSize="15" TextWrapping="Wrap" />
     </Border>
 
