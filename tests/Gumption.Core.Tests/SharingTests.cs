@@ -53,6 +53,14 @@ public sealed class LocationTests
     }
 
     [Fact]
+    public void ALocationRefusedForHoldingAPasswordIsNamedWithoutIt()
+    {
+        RemoteLocation refused = RemoteLocation.Parse(new RemoteSpec { Location = "ftp://user:secret@files.example.com/gumption" });
+        Assert.NotNull(refused.Problem);
+        Assert.Equal("ftp://files.example.com/gumption", refused.Display);
+    }
+
+    [Fact]
     public void APasswordIsKeptEncryptedAndAPlainOneIsRefused()
     {
         string stored = SecretStore.Protect("correct horse");

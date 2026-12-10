@@ -185,6 +185,11 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
 - A `config\gumption.jsonc` in the working folder or above it is found before
   ProgramData, so running from a source tree uses the repository's starter.
 - The Design screen refuses to save into Gumption's own folder.
+- Every Windows account on the computer may change what is in `C:\ProgramData\Gumption\`
+  (added 2026-12-10). Gumption grants the Users group modify rights, to the folder and
+  everything in it, when it first makes the folder, or on the next run of an account
+  allowed to. A run that names both `--config` and `--settings` leaves the folder alone.
+  An account that may not grant them logs why, with the `icacls` line that would.
 
 - **Why:** D6 made the station a place where designs are edited. The build shipped the
   starter as `config\` beside the executable, and a machine with nothing else used that
@@ -192,6 +197,12 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
   to update is to copy a new folder over the old one, which would replace or delete
   every design made at that station, along with hand edits to `gumption.jsonc`. Tyler
   asked whether designs should "really live in config".
+- **Why every account may change it:** in ProgramData, Windows lets every account read a
+  file but only the account that made it change it, as this development machine's
+  `icacls C:\ProgramData` shows. The first account to run Gumption would own the
+  machine's site and settings, and the store's own account, or the next person at a
+  desk, could not save them. Found on 2026-12-10 in a review against Windows practice;
+  not yet met at a site.
 - **Ruled out:**
   - designs in a folder of their own, apart from the configuration. The files name each
     other: a station names its design, and a design names its stock. A configuration
@@ -200,15 +211,25 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
   - leaving the starter in place and warning before an update. The loss is silent, and
     nobody reads a warning in a folder they are replacing;
   - renaming the repository's `config/`. It is the starter, and the starter is a site;
-    the name would move tests, documents and the source-tree lookup for one word.
+    the name would move tests, documents and the source-tree lookup for one word;
+  - Windows' default for ProgramData, with a note in the README. It fails as a refused
+    save, met by whoever comes second, long after the first run;
+  - a folder for each account. A machine's site and settings are the machine's, which
+    is this decision's point;
+  - `Everyone` rather than `Users`. Users is everyone who signs in to the computer,
+    domain accounts included, and nothing else needs to change a station's site.
 - **What follows:**
   - An update is a new copy of the program folder and loses nothing.
+  - Any account on the computer can change the site's and the settings' files directly,
+    as the account that made them always could. The PIN guards the screens, not the
+    files.
   - The starter changing in a later version does not change a site already made from
     it.
   - What running against the repository's `config/` writes, such as pictures and the
     print log, is kept out of the shipped starter.
 - **Reopen when:** Gumption gets an installer that owns a data folder of its own, or a
-  site needs several configurations on one machine without `--config`.
+  site needs several configurations on one machine without `--config`, or a site wants
+  only some of a computer's accounts to change its site.
 
 ## D8. A shared site is published whole, and each station prints from its own copy
 

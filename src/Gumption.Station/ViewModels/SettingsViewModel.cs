@@ -104,6 +104,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Shared site", "PIN"];
 
+    /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>
+    public string Build => BuildInfo.Description;
+
     /// <summary>Where this computer gets its designs, changed on the Shared site screen (D8).</summary>
     [ObservableProperty]
     public partial string SharedSite { get; set; } = string.Empty;
