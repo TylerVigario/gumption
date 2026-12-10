@@ -87,10 +87,63 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
+    <!--
+      Tabs as the Settings screen's section list, turned on its side: equal tabs over a
+      rule, the selected one tinted and underlined in the accent, as that list tints its
+      row and bars its edge. Keyboard focus is a rounded accent outline, not a dotted box.
+    -->
+    <Style x:Key="TabFocus">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Rectangle Margin="3,3,3,5" Stroke="{DynamicResource Accent}" StrokeThickness="2" RadiusX="4" RadiusY="4" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="TabControl">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabControl">
+            <DockPanel>
+              <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                <UniformGrid Rows="1" IsItemsHost="True" />
+              </Border>
+              <ContentPresenter ContentSource="SelectedContent" Margin="0,4,0,0" />
+            </DockPanel>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style TargetType="TabItem">
       <Setter Property="MinHeight" Value="48" />
-      <Setter Property="Padding" Value="12,0" />
       <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource TabFocus}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Grid x:Name="Face" Background="Transparent">
+              <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0" />
+              <!-- Over the rule beneath the strip, so the selected tab sits on it. -->
+              <Border x:Name="Bar" Height="3" VerticalAlignment="Bottom" Margin="0,0,0,-1" Background="Transparent" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource Surface}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}" />
+                <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <!-- Touch: a short list of choices as a row of segments, not a small drop-down. -->
@@ -437,7 +490,7 @@
           <!-- Not focusable, so the field being edited keeps the focus the keyboard types into. -->
           <Button DockPanel.Dock="Bottom" Content="⌨  Keyboard" Focusable="False" Click="OnToggleKeyboard" Margin="6"
                   ToolTip="An on-screen keyboard for the field being edited" />
-          <TabControl Margin="6,6,6,0" BorderThickness="0">
+          <TabControl Margin="6,6,6,0">
 
             <TabItem Header="Element">
               <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
