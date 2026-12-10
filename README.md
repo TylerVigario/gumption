@@ -229,16 +229,16 @@ is stored hashed. These settings are the machine's own: kept in
 `C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
 outside the program folder, so an update or a new design never loses them.
 
-**About.** The last of the Settings sections shows which build this is, its copyright
+**About.** The last of the Settings sections, and the Design screen's **About** button,
+which serves it alone at a desk, show which build this is, its copyright
 (`Copyright` in `Directory.Build.props`), that Gumption is free software under the AGPL
 with no warranty, and the licence and the third-party notices to read, from the files
 beside `Gumption.exe`: what the AGPL asks a program with a screen to show (its
 "Appropriate Legal Notices", section 0). On screen they are a page to read, in the
 screen's own font, that nothing selects: their layout for a fixed-width page (the line
 breaks of their wrapping, the spaces that indent and centre) is taken out, so they wrap
-to any width; the files are word for word. A screen reader reads them line by line. It
-is behind the settings PIN when one is set, and the Design screen alone at a desk does
-not show it.
+to any width; the files are word for word. A screen reader reads them line by line. At
+the station it is behind the settings PIN when one is set.
 
 **Gumption's log.** What Gumption did and what went wrong, errors on any thread
 included, one file a day in `logs\` beside the settings file:

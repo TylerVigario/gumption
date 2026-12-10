@@ -284,6 +284,8 @@ public partial class DesignWindow : Window
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
+    private void OnAboutClick(object sender, RoutedEventArgs e) => new AboutWindow(this).ShowDialog();
+
     private void OnClosing(object? sender, CancelEventArgs e) => e.Cancel = !_vm.ConfirmClose();
 
     private void OnZoomIn(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Min(6, _vm.Zoom * 1.25);
