@@ -10,7 +10,7 @@
   <ItemGroup>
     <!-- App -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
 
     <!-- App: Gumption's own log, a file a day, behind the standard ILogger. Apache-2.0, all
          three. Serilog.Extensions.Logging stays on 10.x, built against .NET 10's logging
