@@ -26,8 +26,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- Path properties, for the notices each ships (below). -->
+    <PackageReference Include="CommunityToolkit.Mvvm" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" GeneratePathProperty="true" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Extensions.Logging" />
     <PackageReference Include="Serilog.Sinks.File" />
@@ -46,5 +47,32 @@
   <ItemGroup>
     <None Include="..\..\config\**\*" Exclude="..\..\config\output\**;..\..\config\logs\**" LinkBase="starter" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!--
+    The licences ship beside Gumption.exe: Gumption's own, as LICENSE.txt so Windows
+    opens it; the notices of every part it is built on, which a test holds to what
+    ships; and, in notices, the notices .NET and the .NET Community Toolkit ship for
+    what they took from others, copied from the packages this build uses.
+  -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgCommunityToolkit_Mvvm)\ThirdPartyNotices.txt" Link="notices\CommunityToolkit-ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    .NET's notices: the runtime's own when the runtime ships too (a self-contained
+    publish), since they change between its patch releases; otherwise those of the
+    Microsoft.Extensions libraries, the same file at their version.
+  -->
+  <Target Name="ShipDotNetNotices" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveFrameworkReferences">
+    <ItemGroup>
+      <_DotNetNotices Include="%(ResolvedRuntimePack.PackageDirectory)\THIRD-PARTY-NOTICES.TXT"
+                      Condition="'$(SelfContained)' == 'true' And '%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <_DotNetNotices Include="$(PkgMicrosoft_Extensions_Hosting)\THIRD-PARTY-NOTICES.TXT" Condition="'@(_DotNetNotices)' == ''" />
+      <None Include="@(_DotNetNotices)" Link="notices\dotnet-THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <Error Condition="!Exists('@(_DotNetNotices)')" Text=".NET's third-party notices were not found at @(_DotNetNotices)." />
+  </Target>
 
 </Project>

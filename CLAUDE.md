@@ -18,7 +18,9 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 - **Tests run on made-up data**: `tests/Gumption.Core.Tests/Fixtures/two-stores` (two
   fictional stores sharing a facts table) and fonts that ship with every Windows
   install. A test that needs a site's real files is a test that cannot ship.
-- **Licence: AGPL-3.0-or-later.** New dependencies must be AGPL-compatible.
+- **Licence: AGPL-3.0-or-later.** New dependencies must be AGPL-compatible, and one
+  that ships gets its notice in `THIRD-PARTY-NOTICES.txt`, with its licence's text if
+  the file has none yet; a test fails until it does.
 
 ## How it is built
 
