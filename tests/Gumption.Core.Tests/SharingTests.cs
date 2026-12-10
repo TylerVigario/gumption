@@ -6,44 +6,6 @@ using Xunit;
 
 namespace Gumption.Tests;
 
-/// <summary>A site to share: a copy of the starter, which any machine can load.</summary>
-internal static class Sites
-{
-    public static string CopyStarter(string to)
-    {
-        string from = Path.GetDirectoryName(Repo.StarterConfigPath)!;
-        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
-        {
-            string relative = Path.GetRelativePath(from, file);
-            if (relative.StartsWith("output", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("logs", StringComparison.OrdinalIgnoreCase))
-            {
-                continue; // what running the repository's starter wrote
-            }
-
-            string target = Path.Combine(to, relative);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target);
-        }
-
-        return to;
-    }
-
-    public static RemoteSpec Folder(string path) => new() { Location = path };
-
-    public static Task<PublishResult> Publish(string share, string site, string? basedOn, string by = "desk", bool replaceTheirs = false, DateTimeOffset? at = null)
-    {
-        using SiteRemote target = SiteRemotes.Open(Folder(share), null);
-        return SitePublisher.PublishAsync(target, site, null, basedOn, replaceTheirs, by, at ?? DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
-    }
-
-    public static void Edit(string file, string from, string to)
-    {
-        string text = File.ReadAllText(file);
-        Assert.Contains(from, text, StringComparison.Ordinal);
-        File.WriteAllText(file, text.Replace(from, to, StringComparison.Ordinal));
-    }
-}
-
 public sealed class LocationTests
 {
     [Theory]

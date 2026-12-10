@@ -35,7 +35,7 @@ public sealed record ConfigLocation(string Path, string? Problem, SiteFollower? 
 /// The loaded state of one station: configuration, products, renderer and printer.
 /// Reloadable, so a configuration or data change needs no restart.
 /// </summary>
-public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<LabelSession> logger)
+public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<LabelSession> logger, TimeProvider clock)
 {
     public LabelConfig? Config { get; private set; }
 
@@ -81,6 +81,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// </summary>
     public string? Held { get; private set; }
 
+    /// <summary>The time, for every age and hold the station judges: the system's, or a test's.</summary>
+    public TimeProvider Clock => clock;
+
     /// <summary>This machine's settings, as loaded. The settings screen edits a copy and saves it back.</summary>
     public LocalSettings Local { get; private set; } = new();
 
@@ -112,11 +115,11 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// its Design screen use the repository's configuration. Gumption's own folder is never
     /// used: what is there is edited in place, and an update replaces it.
     /// </remarks>
-    public static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder) =>
-        Locate(explicitPath, local, machineFolder, make: true);
+    public static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder, TimeProvider? clock = null) =>
+        Locate(explicitPath, local, machineFolder, make: true, clock);
 
     /// <param name="make">Whether to make this machine's site from the starter when nothing else is found, or only say where it would be.</param>
-    private static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder, bool make)
+    private static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder, bool make, TimeProvider? clock = null)
     {
         if (!string.IsNullOrWhiteSpace(explicitPath))
         {
@@ -125,7 +128,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
         if (local.Shared is { } shared)
         {
-            var follower = new SiteFollower(machineFolder, shared.Read);
+            var follower = new SiteFollower(machineFolder, shared.Read, clock: clock);
             return follower.InstalledConfig is { } installed
                 ? new ConfigLocation(installed, null, follower)
                 : new ConfigLocation(
@@ -256,12 +259,12 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
         if (refresh && !ConfigNamed && Local.Shared is { } shared)
         {
-            var follower = new SiteFollower(MachineFolder, shared.Read);
+            var follower = new SiteFollower(MachineFolder, shared.Read, clock: clock);
             FollowResult? checkedNow = Refresh(follower, TimeSpan.FromSeconds(15));
             logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, checkedNow?.Outcome.ToString() ?? "still checking", checkedNow?.Problem);
         }
 
-        ConfigLocation where = Locate(options.Value.Config, Local, MachineFolder);
+        ConfigLocation where = Locate(options.Value.Config, Local, MachineFolder, clock);
         ConfigPath = where.Path;
         Following = where.Following;
         if (where.Problem is { } problem)
@@ -286,7 +289,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         LabelConfig config = result.Config!;
         if (Following is not null)
         {
-            (string status, bool attention, string? hold) = DescribeSite(Following, config.SiteCopy, DateTimeOffset.UtcNow);
+            (string status, bool attention, string? hold) = DescribeSite(Following, config.SiteCopy, clock.GetUtcNow());
             SiteStatus = status;
             SiteNeedsAttention = attention;
             if (hold is not null)
@@ -355,7 +358,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             string folder = spec.Offline.Folder is { Length: > 0 } f
                 ? config.ResolveRuntimePath(f)
                 : Path.Combine(MachineFolder, "facts", station.Id);
-            facts = new OfflineFactsSource(facts, new FactsCopyStore(folder), spec.Offline, TimeProvider.System);
+            facts = new OfflineFactsSource(facts, new FactsCopyStore(folder), spec.Offline, clock);
         }
 
         return ProductLoader.Load(spec, ProductSources.Items(config, spec), facts);

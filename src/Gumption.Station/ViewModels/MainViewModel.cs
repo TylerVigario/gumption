@@ -83,7 +83,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// Past the site's limit for an unconfirmed copy, labels are held, as at a start. A check
     /// never interrupts a print: one that finds a print begun leaves the reload to the next.
     /// </summary>
-    private async Task CheckSiteAsync()
+    internal async Task CheckSiteAsync()
     {
         if (_session.Following is not { } follower || _checkingSite || IsBusy)
         {
@@ -121,7 +121,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
             else if (_session.Config is { } config)
             {
-                (string status, bool attention, string? hold) = LabelSession.DescribeSite(follower, config.SiteCopy, DateTimeOffset.UtcNow);
+                (string status, bool attention, string? hold) = LabelSession.DescribeSite(follower, config.SiteCopy, _session.Clock.GetUtcNow());
                 if (hold is not null)
                 {
                     Load(refresh: false);
@@ -388,7 +388,7 @@ public sealed partial class MainViewModel : ObservableObject
         LabelPrintable = render.Printable;
     }
 
-    private static string OfflineAge(DateTimeOffset confirmed) => OfflineFactsSource.Age(DateTimeOffset.UtcNow - confirmed);
+    private string OfflineAge(DateTimeOffset confirmed) => OfflineFactsSource.Age(_session.Clock.GetUtcNow() - confirmed);
 
     /// <summary>A site's name, logo and accent colour: configuration, never part of the program.</summary>
     private void ApplyBranding(LabelConfig config)
@@ -499,7 +499,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         // A copy that passed the site's limit while the station ran holds labels as it
         // would at a start: loading again shows why, and lifts the hold once reconnected.
-        if (_session.HoldNow(DateTimeOffset.UtcNow) is not null)
+        if (_session.HoldNow(_session.Clock.GetUtcNow()) is not null)
         {
             Load(refresh: false);
             return;

@@ -71,7 +71,7 @@ public sealed class ProductLoaderTests
         // The key column is matched case-sensitively, and when present it overrides the
         // keys file -- including leaving a code unmapped.
         LabelConfig fixture = Fixture.Load();
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"),
             "UPC,Product,UnitPrice,product\r\n" +
             "100001,Roasted Almonds,8.49,pistachios\r\n" +
@@ -105,7 +105,7 @@ public sealed class ProductLoaderTests
     public void TheFactsTableAloneNeedsNoKeysFile()
     {
         // The simplest join: the item list carries the facts key itself.
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"), "code,name,product\r\n1,Brittle,brittle\r\n2,Nothing,no-such-product\r\n");
         File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
 
@@ -134,7 +134,7 @@ public sealed class ProductLoaderTests
     {
         // Unlike an include filter, which would drop the row and leave the product
         // without statements, expect keeps the facts and asks for a look.
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"), "code,name,product\r\n1,Brittle,brittle\r\n2,Pistachios,pistachios\r\n");
         File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
 
@@ -271,7 +271,7 @@ public sealed class IncludeFilterTests
     [Fact]
     public void OnlyRowsMatchingEveryFilterAreLoaded()
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"),
             "code,name,status,kind\r\n" +
             "1,Kept,1 selling,packed here - own label\r\n" +

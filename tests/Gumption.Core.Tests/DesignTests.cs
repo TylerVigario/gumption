@@ -212,7 +212,7 @@ public sealed class DesignTests
     [Fact]
     public void SavingARenamedDesignMovesItsFile()
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         var (config, template) = Design(3, 2, Zone("bar", ZoneType.Box, 0, 0, 1, 1));
         config.BaseDirectory = dir.Path;
         config.DesignFolder = "designs";
@@ -289,7 +289,7 @@ public sealed class LocalSettingsTests
     public void SettingsSurviveASaveAndApplyToACopyOfTheStation()
     {
         LabelConfig config = Fixture.Load();
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         string path = dir.File("settings.json");
         new LocalSettings
         {

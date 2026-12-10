@@ -38,6 +38,7 @@ public partial class App : Application
         builder.Logging.ClearProviders();
         builder.Logging.AddDebug();
 
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<LabelSession>();
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
