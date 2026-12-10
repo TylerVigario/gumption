@@ -43,9 +43,13 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 - **Any display, either way up (D9).** Screens lay themselves out for their window, from
   800 x 552 DIPs up, landscape or portrait; nothing assumes one resolution. Check new UI
   with UI automation and screenshots at several sizes before calling it done: at least
-  800 x 552, 1024 x 720, a portrait size and a large monitor. The Design screen serves a
+  800 x 552, 1024 x 720, a portrait size and a large monitor. The scripts are in
+  `tools/ui`, and its README says how. The Design screen serves a
   desk as well as the station (D6). Give a list's items a `ToString` that says what the
   list shows, or a screen reader names them by their type.
+- **What a screen decides is tested without it.** The station's session and view models
+  are tested headless in `tests/Gumption.Station.Tests`, with a clock the test sets; a
+  behaviour seen only by running the app belongs there as a test.
 - **Latest Microsoft standards, openable in Visual Studio 2026:** .NET 10, `.slnx`,
   `Directory.Build.props` and central package management, the Generic Host, the MVVM
   Toolkit, xunit.v3 on Microsoft.Testing.Platform. Before calling a change done, build

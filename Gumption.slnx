@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Gumption.Core.Tests/Gumption.Core.Tests.csproj" />
+    <Project Path="tests/Gumption.Station.Tests/Gumption.Station.Tests.csproj" />
     <Project Path="tests/Gumption.Typography.Tests/Gumption.Typography.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">

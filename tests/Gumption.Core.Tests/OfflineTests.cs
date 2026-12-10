@@ -19,10 +19,10 @@ public sealed class OfflineCopyTests
     [InlineData("south")] // a fallback site, so mapping notes travel in the copy too
     public void ACopyReadBackGivesTheSameProductsAsTheSource(string stationId)
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         (LabelConfig config, StationProfile station) = Station(stationId);
         var facts = new Switchable(ProductSources.Facts(config, station.Products)!);
-        var clock = new Clock(T0);
+        var clock = new TestClock(T0);
         var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec(), clock);
         IItemSource items = ProductSources.Items(config, station.Products);
 
@@ -51,11 +51,11 @@ public sealed class OfflineCopyTests
     public void WhatTheStationWouldReportAboutAProductTravelsWithTheCopy()
     {
         // An expected value that does not match is worked out when the copy is made.
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         string table = Path.Combine(Fixture.Folder, "facts", "products.csv");
         var spec = new FactsSpec { Table = table, Expect = new(StringComparer.OrdinalIgnoreCase) { ["label"] = "(?i)^(house)?$" } };
         var facts = new Switchable(new CsvFactsSource(spec, table, null));
-        var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec(), new Clock(T0));
+        var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec(), new TestClock(T0));
 
         FactsMatch live = offline.Load().Copy.Find("1", "pistachios");
         facts.Down = true;
@@ -69,10 +69,10 @@ public sealed class OfflineCopyTests
     [Fact]
     public void TheAgeIsMeasuredFromTheLastConfirmationNotFromWhenTheFactsChanged()
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         (LabelConfig config, StationProfile station) = Station("north");
         var facts = new Switchable(ProductSources.Facts(config, station.Products)!);
-        var clock = new Clock(T0);
+        var clock = new TestClock(T0);
         var store = new FactsCopyStore(dir.Path);
         var offline = new OfflineFactsSource(facts, store, new OfflineSpec(), clock);
 
@@ -93,10 +93,10 @@ public sealed class OfflineCopyTests
     [Fact]
     public void AnOldCopyWarnsAndThenHoldsEveryLabel()
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         (LabelConfig config, StationProfile station) = Station("north");
         var facts = new Switchable(ProductSources.Facts(config, station.Products)!);
-        var clock = new Clock(T0);
+        var clock = new TestClock(T0);
         var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec(), clock);
         IItemSource items = ProductSources.Items(config, station.Products);
         ProductLoader.Load(station.Products, items, offline);
@@ -123,10 +123,10 @@ public sealed class OfflineCopyTests
     [Fact]
     public void ASiteCanTurnTheHoldOff()
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         (LabelConfig config, StationProfile station) = Station("north");
         var facts = new Switchable(ProductSources.Facts(config, station.Products)!);
-        var clock = new Clock(T0);
+        var clock = new TestClock(T0);
         var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec { RefuseAfterDays = null }, clock);
         offline.Load();
         facts.Down = true;
@@ -138,8 +138,8 @@ public sealed class OfflineCopyTests
     [Fact]
     public void WithNoCopyTheErrorSaysSo()
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
-        var offline = new OfflineFactsSource(new Switchable(null!) { Down = true }, new FactsCopyStore(dir.Path), new OfflineSpec(), new Clock(T0));
+        using TempFolder dir = Fixture.Temp();
+        var offline = new OfflineFactsSource(new Switchable(null!) { Down = true }, new FactsCopyStore(dir.Path), new OfflineSpec(), new TestClock(T0));
 
         IOException ex = Assert.Throws<IOException>(offline.Load);
         Assert.Contains("the share is not there", ex.Message, StringComparison.Ordinal);
@@ -149,10 +149,10 @@ public sealed class OfflineCopyTests
     [Fact]
     public void AnAlteredCopyIsNotUsed()
     {
-        using Fixture.TempFolder dir = Fixture.Temp();
+        using TempFolder dir = Fixture.Temp();
         (LabelConfig config, StationProfile station) = Station("north");
         var facts = new Switchable(ProductSources.Facts(config, station.Products)!);
-        var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec(), new Clock(T0));
+        var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec(), new TestClock(T0));
         offline.Load();
         string copy = Directory.GetFiles(dir.Path, "facts-*.json").Single();
         File.WriteAllText(copy, File.ReadAllText(copy).Replace("Almonds, sea salt.", "Almonds.", StringComparison.Ordinal));
@@ -192,13 +192,6 @@ public sealed class OfflineCopyTests
     {
         LabelConfig config = Fixture.Load();
         return (config, config.FindStation(id)!);
-    }
-
-    private sealed class Clock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     /// <summary>A facts source that can be taken down, as a share or a service goes away.</summary>

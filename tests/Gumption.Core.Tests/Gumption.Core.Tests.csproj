@@ -12,6 +12,11 @@
     <Using Include="System.IO" />
   </ItemGroup>
 
+  <!-- What both test projects need, written once. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\**\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
