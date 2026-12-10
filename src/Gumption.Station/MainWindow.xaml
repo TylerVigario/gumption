@@ -32,7 +32,9 @@
     <!--
       Header: which station, and where prints go. A test sink is impossible to miss. Docked
       in the order that keeps its room on a narrow screen: the buttons, the badge, the logo,
-      the title, and then where prints go, which Settings also shows in full.
+      the title, and then where prints go, which Settings also shows in full. Where prints
+      go takes all the room left, so it wraps only when the screen is too narrow for one
+      line, and is cut after two.
     -->
     <Border Grid.Row="0" Background="{StaticResource Header}">
       <DockPanel Margin="14,0">
@@ -52,7 +54,7 @@
         <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" Foreground="White" FontSize="22"
                    FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         <TextBlock x:Name="SinkText" Text="{Binding SinkDescription}" Foreground="#C9D1DB" FontSize="13" Margin="16,0,0,0"
-                   MaxWidth="520" MaxHeight="38" HorizontalAlignment="Right" VerticalAlignment="Center" TextAlignment="Right"
+                   MaxHeight="38" HorizontalAlignment="Right" VerticalAlignment="Center" TextAlignment="Right"
                    TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
