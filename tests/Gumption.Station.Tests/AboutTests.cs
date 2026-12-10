@@ -8,11 +8,14 @@ using Xunit;
 namespace Gumption.Station.Tests;
 
 /// <summary>
-/// Settings' About section: Gumption's copyright, that it is free software with no
-/// warranty, and its licence to read, as the AGPL asks a program with a screen to show.
+/// About Gumption: its copyright, that it is free software with no warranty, and its
+/// licence to read, as the AGPL asks a program with a screen to show. Settings shows it
+/// as a section, and the Design screen, which at a desk has no Settings, from its toolbar.
 /// </summary>
 public sealed class AboutTests
 {
+    private static string Screen(string file) => Path.Combine(Repo.Root, "src", "Gumption.Station", file);
+
     private static SettingsViewModel Settings(TempFolder temp)
     {
         TestStation station = TestStation.Own(temp.File("station"), Path.Combine(Repo.Root, "config", "gumption.jsonc"));
@@ -24,33 +27,48 @@ public sealed class AboutTests
     [Fact]
     public void AboutShowsTheCopyrightTheLicenceAndThatThereIsNoWarranty()
     {
-        using var temp = new TempFolder();
-        SettingsViewModel settings = Settings(temp);
+        var about = new AboutViewModel();
 
-        Assert.Contains("About", settings.Sections);
-        Assert.Equal(typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()!.Copyright, settings.Copyright);
-        Assert.StartsWith("Copyright (C) ", settings.Copyright, StringComparison.Ordinal);
-        Assert.Contains("GNU Affero General Public License, version 3 or (at your option) any later version", settings.LicenceStatement, StringComparison.Ordinal);
-        Assert.Contains("no warranty", settings.LicenceStatement, StringComparison.Ordinal);
+        Assert.Equal(typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()!.Copyright, about.Copyright);
+        Assert.StartsWith("Copyright (C) ", about.Copyright, StringComparison.Ordinal);
+        Assert.Contains("GNU Affero General Public License, version 3 or (at your option) any later version", about.Statement, StringComparison.Ordinal);
+        Assert.Contains("no warranty", about.Statement, StringComparison.Ordinal);
 
         // The licence itself, as it ships beside Gumption, flowed to wrap to the screen.
-        Assert.Equal(LegalNotices.Flow(File.ReadAllText(Path.Combine(Repo.Root, "LICENSE"))), settings.LicenceText);
+        Assert.Equal(LegalNotices.Flow(File.ReadAllText(Path.Combine(Repo.Root, "LICENSE"))), about.Text);
+        Assert.Equal("Gumption's licence, the GNU Affero General Public License", about.Title);
     }
 
     [Fact]
     public void AboutShowsTheNoticesOfThePartsGumptionIsBuiltOn()
     {
+        var about = new AboutViewModel();
+        var changed = new List<string?>();
+        about.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        about.Shown = about.Texts.Single(c => c.Label == "Parts it is built on").Value;
+
+        Assert.Contains(nameof(AboutViewModel.Text), changed);
+        Assert.Contains(nameof(AboutViewModel.Title), changed);
+        Assert.Equal("The notices of the parts Gumption is built on", about.Title);
+        Assert.Equal(LegalNotices.Flow(File.ReadAllText(Path.Combine(Repo.Root, "THIRD-PARTY-NOTICES.txt"))), about.Text);
+    }
+
+    /// <summary>Settings shows About as one of its sections, and the Design screen in a window from its toolbar.</summary>
+    [Fact]
+    public void SettingsAndTheDesignScreenBothShowAbout()
+    {
         using var temp = new TempFolder();
         SettingsViewModel settings = Settings(temp);
-        var changed = new List<string?>();
-        settings.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        XDocument settingsWindow = XDocument.Load(Screen("SettingsWindow.xaml"));
+        XDocument designWindow = XDocument.Load(Screen("DesignWindow.xaml"));
+        XDocument aboutWindow = XDocument.Load(Screen("AboutWindow.xaml"));
 
-        settings.Licence = settings.Licences.Single(c => c.Label == "Parts it is built on").Value;
-
-        Assert.Contains(nameof(SettingsViewModel.LicenceText), changed);
-        Assert.Contains(nameof(SettingsViewModel.LicenceTitle), changed);
-        Assert.Equal("The notices of the parts Gumption is built on", settings.LicenceTitle);
-        Assert.Equal(LegalNotices.Flow(File.ReadAllText(Path.Combine(Repo.Root, "THIRD-PARTY-NOTICES.txt"))), settings.LicenceText);
+        Assert.Contains("About", settings.Sections);
+        Assert.IsType<AboutViewModel>(settings.About);
+        Assert.Contains(settingsWindow.Descendants(), e => e.Name.LocalName == "AboutPanel" && (string?)e.Attribute("DataContext") == "{Binding About}");
+        Assert.Contains(designWindow.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Content") == "About" && (string?)e.Attribute("Click") == "OnAboutClick");
+        Assert.Contains(aboutWindow.Descendants(), e => e.Name.LocalName == "AboutPanel");
     }
 
     [Theory]
@@ -123,7 +141,7 @@ public sealed class AboutTests
     {
         using var temp = new TempFolder();
 
-        string text = LegalNotices.Read(temp.Path, LegalNotices.LicenceFile);
+        string text = new AboutViewModel(temp.Path).Text;
 
         Assert.Contains(LegalNotices.LicenceFile, text, StringComparison.Ordinal);
         Assert.Contains(LegalNotices.LicenceOnline, text, StringComparison.Ordinal);

@@ -285,6 +285,8 @@
               </Style>
             </Button.Style>
           </Button>
+          <!-- Gumption's copyright, licence and notices, as the AGPL asks: here for the Design screen alone at a desk, which has no Settings. -->
+          <Button Content="About" Click="OnAboutClick" ToolTip="Gumption's version, copyright, licence and notices" />
           <Button Content="Close" Click="OnCloseClick" />
           <ToggleButton x:Name="PropertiesToggle" Content="Properties  ☰" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
                         ToolTip="The selected element, the design, its stock, and the checks" />
