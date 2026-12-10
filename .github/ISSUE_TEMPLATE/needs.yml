@@ -1,0 +1,28 @@
+name: A label needs something Gumption lacks
+description: A printer, a label, a rule, a source of product data or a screen a real site needs, and Gumption does not have.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gumption grows from the labels and sites that use it, and what one site needs is
+        built as a setting any site can use. Start from the label or the job.
+  - type: textarea
+    id: need
+    attributes:
+      label: The label or the job
+      description: What is printed, on what, by whom, and what law or customer asks for it.
+    validations:
+      required: true
+  - type: textarea
+    id: lacks
+    attributes:
+      label: What it needs that Gumption does not do
+      description: And what is done in its place now.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: An example
+      description: A label, a sketch, a printer's manual page, or the rule's text and where it is from.

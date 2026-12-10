@@ -1,0 +1,65 @@
+name: Something prints or works wrong
+description: A label printed wrong, a screen that does not do what the README says, a refusal that should not be, or a crash.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Say what goes wrong, and give what shows it. Leave out a site's private things: real
+        passwords, keys, server addresses, and product data that is not yours to share. A
+        made-up design or product that shows the same thing is enough. A flaw that could be
+        used against someone who runs Gumption is not reported here: see the
+        [security policy](https://github.com/TylerVigario/gumption/security/policy).
+  - type: input
+    id: gumption
+    attributes:
+      label: Gumption version
+      description: As its Settings screen or the first line of its log shows it.
+      placeholder: Gumption 0.1.0 (commit abc1234)
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows
+      description: The edition and version, and the screen's size if it is about a screen.
+      placeholder: Windows 11 Pro 24H2, 1920 x 1080 touchscreen
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer
+      description: If it is about printing, the printer, how Gumption reaches it, and its language or driver.
+      placeholder: A thermal label printer on USB, ZPL, 203 dpi
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: >-
+        What you see, measured where you can: a type height, where on the label a print
+        landed, the message Gumption shows.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: And where the README says so, if it does.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: The steps, and a design that shows it
+      description: >-
+        What you did, in order. A design or label size as the Design screen saves it, as
+        JSON, and a photo or the preflight's PNG of the label, if it is about what printed.
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: >-
+        The lines around it from Gumption's log, in C:\ProgramData\Gumption\logs\. Check
+        them for anything private first.
+      render: text

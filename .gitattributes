@@ -1,0 +1,5 @@
+# Text is stored with LF line ends, whoever wrote it, and each checkout gets its platform's
+# ends as core.autocrlf says: CRLF on a Windows machine with Git for Windows' default, as
+# Visual Studio expects. Git decides what is text; a file it finds binary is never converted.
+# third_party/press has a .gitattributes of its own, which ships with press.
+* text=auto

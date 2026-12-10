@@ -426,7 +426,7 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 
 ## Contributing
 
-Conventions for working on the code are in [`CLAUDE.md`](CLAUDE.md). The short
-version: an unknown becomes a setting with a default, a validation and a line in the
-preflight; nothing site-specific goes in the program; and the 1/16" floor is never a
-setting.
+How to set up, test a change and shape a pull request is in
+[`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md), and the conventions every change
+keeps are in [`CLAUDE.md`](CLAUDE.md). Report a vulnerability privately, as
+[`.github/SECURITY.md`](.github/SECURITY.md) says, not in an issue.
