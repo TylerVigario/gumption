@@ -46,7 +46,9 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   800 x 552, 1024 x 720, a portrait size and a large monitor. The scripts are in
   `tools/ui`, and its README says how. The Design screen serves a
   desk as well as the station (D6). Give a list's items a `ToString` that says what the
-  list shows, or a screen reader names them by their type.
+  list shows, or a screen reader names them by their type; give a field the label beside
+  it with `AutomationProperties.LabeledBy`, or a `Name` when it has none, as a test
+  requires. Scan a new screen with `tools/Gumption.Accessibility` (Axe.Windows).
 - **What a screen decides is tested without it.** The station's session and view models
   are tested headless in `tests/Gumption.Station.Tests`, with a clock the test sets; a
   behaviour seen only by running the app belongs there as a test.

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Microsoft's Axe.Windows accessibility rules run against a running Gumption's windows,
+       as Accessibility Insights for Windows runs them. A development tool: nothing of it
+       ships. tools/ui drives the screens to scan; its README says how. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Gumption.Accessibility</RootNamespace>
+    <!-- For .NET's UI Automation client, which finds the window to scan by its title. -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Axe.Windows" />
+  </ItemGroup>
+
+</Project>

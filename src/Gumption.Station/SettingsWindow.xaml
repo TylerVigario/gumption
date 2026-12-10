@@ -68,7 +68,7 @@
 
       <!-- Sections -->
       <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-        <ListBox Style="{StaticResource Rows}" BorderThickness="0" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" FontSize="20" />
+        <ListBox Style="{StaticResource Rows}" BorderThickness="0" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" FontSize="20" AutomationProperties.Name="Sections" />
       </Border>
 
       <!-- Printer -->
@@ -102,10 +102,10 @@
 
           <DockPanel Margin="0,10,0,0">
             <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Refresh list" MinHeight="48" Command="{Binding RefreshPrintersCommand}" />
-            <TextBlock Style="{StaticResource SettingLabel}" Text="Printer" VerticalAlignment="Bottom" />
+            <TextBlock x:Name="PrinterLabel" Style="{StaticResource SettingLabel}" Text="Printer" VerticalAlignment="Bottom" />
           </DockPanel>
           <TextBlock Style="{StaticResource SettingHelp}" Text="The printers installed on this computer. A label printer's language is read from its driver; anything else prints through its Windows driver." />
-          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}" MaxHeight="290">
+          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}" MaxHeight="290" AutomationProperties.LabeledBy="{Binding ElementName=PrinterLabel}">
             <ListBox.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:PrinterRow}">
                 <StackPanel>
@@ -116,9 +116,9 @@
             </ListBox.ItemTemplate>
           </ListBox>
 
-          <TextBlock Style="{StaticResource SettingLabel}" Text="How to print" />
+          <TextBlock x:Name="OutputLabel" Style="{StaticResource SettingLabel}" Text="How to print" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="Automatic prints when the printer is connected and saves pictures when it is not. Windows driver works with any printer. Network printer sends straight to the printer's address." />
-          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Outputs}"
+          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Outputs}" AutomationProperties.LabeledBy="{Binding ElementName=OutputLabel}"
                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Output}" />
 
           <StackPanel Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVisibility}}">
@@ -162,14 +162,14 @@
             </StackPanel>
           </StackPanel>
 
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Printer language" />
+          <TextBlock x:Name="LanguageLabel" Style="{StaticResource SettingLabel}" Text="Printer language" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="Detect reads it from the driver. Set it for a printer that copies another make's language. Greyed languages print through the Windows driver for now." />
-          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Languages}"
+          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Languages}" AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}"
                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Language}" />
 
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Resolution" />
+          <TextBlock x:Name="ResolutionLabel" Style="{StaticResource SettingLabel}" Text="Resolution" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="Must match the printer, or labels print the wrong size. Set from the printer's name when it says." />
-          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Dpi}">
+          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Dpi}" AutomationProperties.LabeledBy="{Binding ElementName=ResolutionLabel}">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <TextBlock><Run Text="{Binding Mode=OneWay}" /> dpi</TextBlock>
@@ -177,9 +177,9 @@
             </ListBox.ItemTemplate>
           </ListBox>
 
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Rotation" />
+          <TextBlock x:Name="RotationLabel" Style="{StaticResource SettingLabel}" Text="Rotation" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="Turn the label half a turn if it comes out upside down." />
-          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}">
+          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}" AutomationProperties.LabeledBy="{Binding ElementName=RotationLabel}">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <TextBlock><Run Text="{Binding Mode=OneWay}" />°</TextBlock>
@@ -228,15 +228,15 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <StackPanel Margin="0,0,24,0">
-            <TextBlock Style="{StaticResource SettingLabel}" Text="Label stock" />
+            <TextBlock x:Name="AlignStockLabel" Style="{StaticResource SettingLabel}" Text="Label stock" />
             <TextBlock Style="{StaticResource SettingHelp}" Text="Each kind of label can sit a little differently in the printer, so each has its own alignment." />
-            <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" />
+            <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" AutomationProperties.LabeledBy="{Binding ElementName=AlignStockLabel}" />
 
             <TextBlock Style="{StaticResource SettingLabel}" Text="Move the print" />
             <TextBlock Style="{StaticResource SettingHelp}" Text="Print the test pattern. Its ruler along the top belongs on the label's top edge, over any pre-printed art, and the numbers down the side count inches from there. If the printing sits to the right of where it should be, press ◀; if it is too low, press ▲. Then print again to check. If it lands on another part of the label altogether, the printer has lost its place on the roll, and the arrows cannot fix that: print the pattern again, and print no labels until it lands right." />
             <TextBlock Text="{Binding OffsetText}" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap" />
-            <TextBlock Style="{StaticResource SettingLabel}" Text="Each press moves" />
-            <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Steps}"
+            <TextBlock x:Name="StepLabel" Style="{StaticResource SettingLabel}" Text="Each press moves" />
+            <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Steps}" AutomationProperties.LabeledBy="{Binding ElementName=StepLabel}"
                      DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Step}" />
             <Button Style="{StaticResource Wide}" Content="Print test pattern" Command="{Binding PrintTestPatternCommand}"
                     HorizontalAlignment="Left" Margin="3,12,3,3" />
@@ -268,9 +268,9 @@
           <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Station" />
         </ScrollViewer.Visibility>
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="This computer is the label station at" />
+          <TextBlock x:Name="StationLabel" Style="{StaticResource SettingLabel}" Text="This computer is the label station at" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="Decides the prices, the products and the &quot;Packaged at&quot; line printed here." />
-          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" FontSize="22">
+          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" FontSize="22" AutomationProperties.LabeledBy="{Binding ElementName=StationLabel}">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <TextBlock Text="{Binding Name}" />

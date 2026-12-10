@@ -473,10 +473,10 @@
       <Border x:Name="DesignsPanel" Grid.Column="0" Width="290" Style="{StaticResource SlidingPanel}" BorderThickness="0,0,1,0">
         <DockPanel Margin="8">
           <StackPanel DockPanel.Dock="Bottom">
-            <TextBlock Style="{StaticResource FieldLabel}" Text="Preview as station" />
-            <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" />
-            <TextBlock Style="{StaticResource FieldLabel}" Text="with product" />
-            <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" IsTextSearchEnabled="True"
+            <TextBlock x:Name="PreviewStationLabel" Style="{StaticResource FieldLabel}" Text="Preview as station" />
+            <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
+            <TextBlock x:Name="PreviewProductLabel" Style="{StaticResource FieldLabel}" Text="with product" />
+            <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" IsTextSearchEnabled="True" AutomationProperties.LabeledBy="{Binding ElementName=PreviewProductLabel}"
                       TextSearch.TextPath="Name">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
@@ -494,8 +494,8 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="3*" />
             </Grid.RowDefinitions>
-            <TextBlock Style="{StaticResource SectionHeader}" Margin="0,0,0,4" Text="Designs" />
-            <ListBox Grid.Row="1" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+            <TextBlock x:Name="DesignsLabel" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" Text="Designs" />
+            <ListBox Grid.Row="1" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" AutomationProperties.LabeledBy="{Binding ElementName=DesignsLabel}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
               <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -518,8 +518,8 @@
               <Button Content="Reload" Padding="4,0" Command="{Binding ReloadCommand}" ToolTip="Read the designs from disk again" />
             </UniformGrid>
             <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <TextBlock Grid.Row="4" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
-            <ListBox Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}"
+            <TextBlock x:Name="ElementsLabel" Grid.Row="4" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
+            <ListBox Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.LabeledBy="{Binding ElementName=ElementsLabel}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
               <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -593,10 +593,10 @@
                       <TextBlock Text="{Binding Error}" Style="{StaticResource Refusal}" />
                       <TextBlock Text="{Binding Problem}" Style="{StaticResource Refusal}" />
 
-                      <TextBlock Style="{StaticResource FieldLabel}" Text="Id" />
-                      <TextBox Text="{Binding Id}" />
-                      <TextBlock Style="{StaticResource FieldLabel}" Text="Type" />
-                      <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.ZoneTypes}" SelectedItem="{Binding Type}" />
+                      <TextBlock x:Name="ElementIdLabel" Style="{StaticResource FieldLabel}" Text="Id" />
+                      <TextBox Text="{Binding Id}" AutomationProperties.LabeledBy="{Binding ElementName=ElementIdLabel}" />
+                      <TextBlock x:Name="ElementTypeLabel" Style="{StaticResource FieldLabel}" Text="Type" />
+                      <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.ZoneTypes}" SelectedItem="{Binding Type}" AutomationProperties.LabeledBy="{Binding ElementName=ElementTypeLabel}" />
 
                       <TextBlock Style="{StaticResource SectionHeader}" Text="Position and size" />
                       <TextBlock Style="{StaticResource FieldLabel}" Margin="0,0,0,0" Text="With units: in, mm, pt, diu (1/96 in)" />
@@ -611,71 +611,65 @@
                           <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                          <TextBlock Style="{StaticResource FieldLabel}" Text="X" />
-                          <TextBox Text="{Binding XText}" />
+                          <TextBlock x:Name="XLabel" Style="{StaticResource FieldLabel}" Text="X" />
+                          <TextBox Text="{Binding XText}" AutomationProperties.LabeledBy="{Binding ElementName=XLabel}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                          <TextBlock Style="{StaticResource FieldLabel}" Text="Y" />
-                          <TextBox Text="{Binding YText}" />
+                          <TextBlock x:Name="YLabel" Style="{StaticResource FieldLabel}" Text="Y" />
+                          <TextBox Text="{Binding YText}" AutomationProperties.LabeledBy="{Binding ElementName=YLabel}" />
                         </StackPanel>
                         <StackPanel Grid.Column="4">
-                          <TextBlock Style="{StaticResource FieldLabel}" Text="Width" />
-                          <TextBox Text="{Binding WidthText}" />
+                          <TextBlock x:Name="ElementWidthLabel" Style="{StaticResource FieldLabel}" Text="Width" />
+                          <TextBox Text="{Binding WidthText}" AutomationProperties.LabeledBy="{Binding ElementName=ElementWidthLabel}" />
                         </StackPanel>
                         <StackPanel Grid.Column="6">
-                          <TextBlock Style="{StaticResource FieldLabel}" Text="Height" />
-                          <TextBox Text="{Binding HeightText}" />
+                          <TextBlock x:Name="ElementHeightLabel" Style="{StaticResource FieldLabel}" Text="Height" />
+                          <TextBox Text="{Binding HeightText}" AutomationProperties.LabeledBy="{Binding ElementName=ElementHeightLabel}" />
                         </StackPanel>
                       </Grid>
 
-                      <TextBlock Style="{StaticResource FieldLabel}" Text="Print only when (e.g. {fixedWeight}; empty = always)" />
-                      <TextBox Text="{Binding When}" />
+                      <TextBlock x:Name="WhenLabel" Style="{StaticResource FieldLabel}" Text="Print only when (e.g. {fixedWeight}; empty = always)" />
+                      <TextBox Text="{Binding When}" AutomationProperties.LabeledBy="{Binding ElementName=WhenLabel}" />
 
                       <!-- Text -->
                       <StackPanel Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="Text" />
-                        <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Height="96" VerticalContentAlignment="Top"
+                        <TextBlock x:Name="TextLabel" Style="{StaticResource SectionHeader}" Text="Text" />
+                        <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Height="96" VerticalContentAlignment="Top" AutomationProperties.LabeledBy="{Binding ElementName=TextLabel}"
                                  Padding="6,4" VerticalScrollBarVisibility="Auto" />
                         <DockPanel Margin="0,4,0,0">
                           <Button DockPanel.Dock="Right" Content="Insert" Margin="4,0,0,0"
                                   Command="{Binding DataContext.InsertFieldCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                   CommandParameter="{Binding SelectedItem, ElementName=FieldPicker}" />
-                          <ComboBox x:Name="FieldPicker" ItemsSource="{Binding DataContext.Fields, RelativeSource={RelativeSource AncestorType=Window}}" SelectedIndex="0" />
+                          <ComboBox x:Name="FieldPicker" ItemsSource="{Binding DataContext.Fields, RelativeSource={RelativeSource AncestorType=Window}}" SelectedIndex="0" AutomationProperties.Name="Field to insert" />
                         </DockPanel>
 
-                        <CheckBox Content="Regulated text (21 CFR 101.2(c): fitted from the 1/16&quot; floor, refused if it does not fit)"
-                                  IsChecked="{Binding Regulated}" Margin="0,10,0,0">
-                          <CheckBox.Template>
-                            <ControlTemplate TargetType="CheckBox">
-                              <DockPanel Background="Transparent">
-                                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Top"
-                                          MinHeight="0" Margin="0,4,8,0" />
-                                <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                              </DockPanel>
-                            </ControlTemplate>
-                          </CheckBox.Template>
+                        <!-- A wrapping text as the content, which also names the check box for
+                             UI Automation. Not a second check box drawn inside it as its box:
+                             that one could take the focus and had no name. -->
+                        <CheckBox IsChecked="{Binding Regulated}" Margin="0,10,0,0" VerticalContentAlignment="Top">
+                          <TextBlock Text="Regulated text (21 CFR 101.2(c): fitted from the 1/16&quot; floor, refused if it does not fit)" TextWrapping="Wrap" />
                         </CheckBox>
 
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="Face" />
-                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.FontFamilies}" IsEditable="True" Text="{Binding FaceFamily, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock x:Name="FaceLabel" Style="{StaticResource SectionHeader}" Text="Face" />
+                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.FontFamilies}" IsEditable="True" Text="{Binding FaceFamily, UpdateSourceTrigger=LostFocus}" AutomationProperties.LabeledBy="{Binding ElementName=FaceLabel}" />
                         <Grid Margin="0,4,0,0">
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="6" />
                             <ColumnDefinition Width="*" />
                           </Grid.ColumnDefinitions>
-                          <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Weights}" SelectedItem="{Binding FaceWeight}" ToolTip="Weight" />
-                          <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:DesignerViewModel.FontStretches}" SelectedItem="{Binding FaceStretch}" ToolTip="Stretch" />
+                          <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Weights}" SelectedItem="{Binding FaceWeight}" ToolTip="Weight" AutomationProperties.Name="Weight" />
+                          <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:DesignerViewModel.FontStretches}" SelectedItem="{Binding FaceStretch}" ToolTip="Stretch" AutomationProperties.Name="Stretch" />
                         </Grid>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Must resolve to font file (required for regulated text)" />
+                        <TextBlock x:Name="FaceFileLabel" Style="{StaticResource FieldLabel}" Text="Must resolve to font file (required for regulated text)" />
                         <DockPanel>
                           <Button DockPanel.Dock="Right" Content="Use current" Margin="4,0,0,0" ToolTip="Fill in the file this face resolves to now"
                                   Command="{Binding DataContext.PinFaceFileCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                          <TextBox Text="{Binding FaceExpectFile}" />
+                          <TextBox Text="{Binding FaceExpectFile}" AutomationProperties.LabeledBy="{Binding ElementName=FaceFileLabel}" />
                         </DockPanel>
                         <TextBlock Text="{Binding FaceResolution}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Fallback face if not installed (unregulated only)" />
-                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.FontFamilies}" IsEditable="True" Text="{Binding FallbackFamily, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock x:Name="FallbackLabel" Style="{StaticResource FieldLabel}" Text="Fallback face if not installed (unregulated only)" />
+                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.FontFamilies}" IsEditable="True" Text="{Binding FallbackFamily, UpdateSourceTrigger=LostFocus}" AutomationProperties.LabeledBy="{Binding ElementName=FallbackLabel}" />
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Size" />
                         <Grid>
@@ -687,16 +681,16 @@
                             <ColumnDefinition Width="*" />
                           </Grid.ColumnDefinitions>
                           <StackPanel>
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Fixed" />
-                            <TextBox Text="{Binding SizeText}" ToolTip="e.g. 8pt; leave empty to auto-fit" />
+                            <TextBlock x:Name="FixedSizeLabel" Style="{StaticResource FieldLabel}" Text="Fixed" />
+                            <TextBox Text="{Binding SizeText}" ToolTip="e.g. 8pt; leave empty to auto-fit" AutomationProperties.LabeledBy="{Binding ElementName=FixedSizeLabel}" />
                           </StackPanel>
                           <StackPanel Grid.Column="2">
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Min (auto-fit)" />
-                            <TextBox Text="{Binding MinSizeText}" ToolTip="Not for regulated text: its floor is computed" />
+                            <TextBlock x:Name="MinSizeLabel" Style="{StaticResource FieldLabel}" Text="Min (auto-fit)" />
+                            <TextBox Text="{Binding MinSizeText}" ToolTip="Not for regulated text: its floor is computed" AutomationProperties.LabeledBy="{Binding ElementName=MinSizeLabel}" />
                           </StackPanel>
                           <StackPanel Grid.Column="4">
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Max" />
-                            <TextBox Text="{Binding MaxSizeText}" />
+                            <TextBlock x:Name="MaxSizeLabel" Style="{StaticResource FieldLabel}" Text="Max" />
+                            <TextBox Text="{Binding MaxSizeText}" AutomationProperties.LabeledBy="{Binding ElementName=MaxSizeLabel}" />
                           </StackPanel>
                         </Grid>
                         <Grid>
@@ -706,22 +700,22 @@
                             <ColumnDefinition Width="*" />
                           </Grid.ColumnDefinitions>
                           <StackPanel>
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Min letter height (regulated)" />
-                            <TextBox Text="{Binding MinLetterHeightText}" ToolTip="Empty = 1/16 in. Never lower." />
+                            <TextBlock x:Name="MinLetterLabel" Style="{StaticResource FieldLabel}" Text="Min letter height (regulated)" />
+                            <TextBox Text="{Binding MinLetterHeightText}" ToolTip="Empty = 1/16 in. Never lower." AutomationProperties.LabeledBy="{Binding ElementName=MinLetterLabel}" />
                           </StackPanel>
                           <StackPanel Grid.Column="2">
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="...or from product field" />
-                            <TextBox Text="{Binding MinLetterHeightField}" />
+                            <TextBlock x:Name="MinLetterFieldLabel" Style="{StaticResource FieldLabel}" Text="...or from product field" />
+                            <TextBox Text="{Binding MinLetterHeightField}" AutomationProperties.LabeledBy="{Binding ElementName=MinLetterFieldLabel}" />
                           </StackPanel>
                         </Grid>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Layout" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Align" />
-                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.Aligns}" SelectedItem="{Binding Align}" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Vertical" />
-                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.VAligns}" SelectedItem="{Binding VAlign}" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Rotate" />
-                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.Rotations}" SelectedItem="{Binding Rotate}">
+                        <TextBlock x:Name="AlignLabel" Style="{StaticResource FieldLabel}" Text="Align" />
+                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.Aligns}" SelectedItem="{Binding Align}" AutomationProperties.LabeledBy="{Binding ElementName=AlignLabel}" />
+                        <TextBlock x:Name="VAlignLabel" Style="{StaticResource FieldLabel}" Text="Vertical" />
+                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.VAligns}" SelectedItem="{Binding VAlign}" AutomationProperties.LabeledBy="{Binding ElementName=VAlignLabel}" />
+                        <TextBlock x:Name="RotateLabel" Style="{StaticResource FieldLabel}" Text="Rotate" />
+                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.Rotations}" SelectedItem="{Binding Rotate}" AutomationProperties.LabeledBy="{Binding ElementName=RotateLabel}">
                           <ListBox.ItemTemplate>
                             <DataTemplate>
                               <TextBlock Text="{Binding StringFormat={}{0}°}" />
@@ -734,10 +728,10 @@
                       <!-- Barcode -->
                       <StackPanel Visibility="{Binding IsBarcode, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Barcode" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Symbology" />
-                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Symbologies}" SelectedItem="{Binding Symbology}" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Data (e.g. {itemNumber})" />
-                        <TextBox Text="{Binding Text}" />
+                        <TextBlock x:Name="SymbologyLabel" Style="{StaticResource FieldLabel}" Text="Symbology" />
+                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Symbologies}" SelectedItem="{Binding Symbology}" AutomationProperties.LabeledBy="{Binding ElementName=SymbologyLabel}" />
+                        <TextBlock x:Name="BarcodeDataLabel" Style="{StaticResource FieldLabel}" Text="Data (e.g. {itemNumber})" />
+                        <TextBox Text="{Binding Text}" AutomationProperties.LabeledBy="{Binding ElementName=BarcodeDataLabel}" />
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -747,41 +741,41 @@
                             <ColumnDefinition Width="*" />
                           </Grid.ColumnDefinitions>
                           <StackPanel>
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Narrow bar / module" />
-                            <TextBox Text="{Binding NarrowBarText}" ToolTip="Rounded to whole printer dots" />
+                            <TextBlock x:Name="NarrowBarLabel" Style="{StaticResource FieldLabel}" Text="Narrow bar / module" />
+                            <TextBox Text="{Binding NarrowBarText}" ToolTip="Rounded to whole printer dots" AutomationProperties.LabeledBy="{Binding ElementName=NarrowBarLabel}" />
                           </StackPanel>
                           <StackPanel Grid.Column="2">
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Wide ratio (Code 39)" />
-                            <TextBox Text="{Binding WideRatioText}" />
+                            <TextBlock x:Name="WideRatioLabel" Style="{StaticResource FieldLabel}" Text="Wide ratio (Code 39)" />
+                            <TextBox Text="{Binding WideRatioText}" AutomationProperties.LabeledBy="{Binding ElementName=WideRatioLabel}" />
                           </StackPanel>
                           <StackPanel Grid.Column="4">
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="Quiet zone" />
-                            <TextBox Text="{Binding QuietZoneText}" ToolTip="Modules each side; empty = the symbology's minimum" />
+                            <TextBlock x:Name="QuietZoneLabel" Style="{StaticResource FieldLabel}" Text="Quiet zone" />
+                            <TextBox Text="{Binding QuietZoneText}" ToolTip="Modules each side; empty = the symbology's minimum" AutomationProperties.LabeledBy="{Binding ElementName=QuietZoneLabel}" />
                           </StackPanel>
                         </Grid>
                       </StackPanel>
 
                       <!-- Image -->
                       <StackPanel Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="Image" />
+                        <TextBlock x:Name="ImageLabel" Style="{StaticResource SectionHeader}" Text="Image" />
                         <DockPanel>
                           <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseZoneImage" Margin="4,0,0,0" />
-                          <TextBox Text="{Binding Image}" />
+                          <TextBox Text="{Binding Image}" AutomationProperties.LabeledBy="{Binding ElementName=ImageLabel}" />
                         </DockPanel>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Fit" />
-                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.Stretches}" SelectedItem="{Binding Stretch}" />
+                        <TextBlock x:Name="FitLabel" Style="{StaticResource FieldLabel}" Text="Fit" />
+                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.Stretches}" SelectedItem="{Binding Stretch}" AutomationProperties.LabeledBy="{Binding ElementName=FitLabel}" />
                         <CheckBox Content="Required (a missing file stops printing)" IsChecked="{Binding ImageRequired}" Margin="0,8,0,0" />
                       </StackPanel>
 
                       <!-- Box -->
                       <StackPanel Visibility="{Binding IsBox, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Box" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Outline thickness (empty = filled; a thin filled box is a line)" />
-                        <TextBox Text="{Binding StrokeText}" />
+                        <TextBlock x:Name="StrokeLabel" Style="{StaticResource FieldLabel}" Text="Outline thickness (empty = filled; a thin filled box is a line)" />
+                        <TextBox Text="{Binding StrokeText}" AutomationProperties.LabeledBy="{Binding ElementName=StrokeLabel}" />
                       </StackPanel>
 
-                      <TextBlock Style="{StaticResource FieldLabel}" Text="Notes" />
-                      <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" Height="64" VerticalContentAlignment="Top" Padding="6,4" />
+                      <TextBlock x:Name="ElementNotesLabel" Style="{StaticResource FieldLabel}" Text="Notes" />
+                      <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" Height="64" VerticalContentAlignment="Top" Padding="6,4" AutomationProperties.LabeledBy="{Binding ElementName=ElementNotesLabel}" />
                     </StackPanel>
                   </StackPanel>
                 </StackPanel>
@@ -791,21 +785,21 @@
             <TabItem Header="Design">
               <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                 <StackPanel Margin="4,4,8,4">
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Name" />
-                  <TextBox Text="{Binding TemplateName}" />
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Id (the file name, and what stations refer to)" />
-                  <TextBox Text="{Binding TemplateId}" />
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Printed on stock" />
-                  <ComboBox ItemsSource="{Binding Stocks}" SelectedValuePath="Id" SelectedValue="{Binding TemplateStockId}" DisplayMemberPath="Display" />
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Preview artwork (overrides the stock's; never printed)" />
+                  <TextBlock x:Name="TemplateNameLabel" Style="{StaticResource FieldLabel}" Text="Name" />
+                  <TextBox Text="{Binding TemplateName}" AutomationProperties.LabeledBy="{Binding ElementName=TemplateNameLabel}" />
+                  <TextBlock x:Name="TemplateIdLabel" Style="{StaticResource FieldLabel}" Text="Id (the file name, and what stations refer to)" />
+                  <TextBox Text="{Binding TemplateId}" AutomationProperties.LabeledBy="{Binding ElementName=TemplateIdLabel}" />
+                  <TextBlock x:Name="TemplateStockLabel" Style="{StaticResource FieldLabel}" Text="Printed on stock" />
+                  <ComboBox ItemsSource="{Binding Stocks}" SelectedValuePath="Id" SelectedValue="{Binding TemplateStockId}" DisplayMemberPath="Display" AutomationProperties.LabeledBy="{Binding ElementName=TemplateStockLabel}" />
+                  <TextBlock x:Name="TemplateArtworkLabel" Style="{StaticResource FieldLabel}" Text="Preview artwork (overrides the stock's; never printed)" />
                   <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseTemplateBackground" Margin="4,0,0,0" />
-                    <TextBox Text="{Binding TemplateBackground}" />
+                    <TextBox Text="{Binding TemplateBackground}" AutomationProperties.LabeledBy="{Binding ElementName=TemplateArtworkLabel}" />
                   </DockPanel>
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Weight line per unit of measure ({weight}): one UOM=format per line" />
-                  <TextBox Text="{Binding WeightFormatsText}" AcceptsReturn="True" TextWrapping="Wrap" Height="80" VerticalContentAlignment="Top" Padding="6,4" />
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Notes: where this design came from, what it is for" />
-                  <TextBox Text="{Binding TemplateNotes}" AcceptsReturn="True" TextWrapping="Wrap" Height="140" VerticalContentAlignment="Top" Padding="6,4"
+                  <TextBlock x:Name="WeightFormatsLabel" Style="{StaticResource FieldLabel}" Text="Weight line per unit of measure ({weight}): one UOM=format per line" />
+                  <TextBox Text="{Binding WeightFormatsText}" AcceptsReturn="True" TextWrapping="Wrap" Height="80" VerticalContentAlignment="Top" Padding="6,4" AutomationProperties.LabeledBy="{Binding ElementName=WeightFormatsLabel}" />
+                  <TextBlock x:Name="TemplateNotesLabel" Style="{StaticResource FieldLabel}" Text="Notes: where this design came from, what it is for" />
+                  <TextBox Text="{Binding TemplateNotes}" AcceptsReturn="True" TextWrapping="Wrap" Height="140" VerticalContentAlignment="Top" Padding="6,4" AutomationProperties.LabeledBy="{Binding ElementName=TemplateNotesLabel}"
                            VerticalScrollBarVisibility="Auto" />
                 </StackPanel>
               </ScrollViewer>
@@ -814,18 +808,18 @@
             <TabItem Header="Stock">
               <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                 <StackPanel Margin="4,4,8,4">
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Label stocks: the physical sizes designs are printed on" />
-                  <ListBox ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" Height="150"
+                  <TextBlock x:Name="StocksLabel" Style="{StaticResource FieldLabel}" Text="Label stocks: the physical sizes designs are printed on" />
+                  <ListBox ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" Height="150" AutomationProperties.LabeledBy="{Binding ElementName=StocksLabel}"
                            ScrollViewer.PanningMode="VerticalOnly" />
                   <UniformGrid Rows="1" Margin="-3,4,-3,0">
                     <Button Content="New stock" Command="{Binding NewStockCommand}" />
                     <Button Content="Delete stock" Command="{Binding DeleteStockCommand}" />
                   </UniformGrid>
                   <TextBlock Text="{Binding StockError}" Style="{StaticResource Refusal}" />
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Name" />
-                  <TextBox Text="{Binding StockName}" />
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Id" />
-                  <TextBox Text="{Binding StockId}" />
+                  <TextBlock x:Name="StockNameLabel" Style="{StaticResource FieldLabel}" Text="Name" />
+                  <TextBox Text="{Binding StockName}" AutomationProperties.LabeledBy="{Binding ElementName=StockNameLabel}" />
+                  <TextBlock x:Name="StockIdLabel" Style="{StaticResource FieldLabel}" Text="Id" />
+                  <TextBox Text="{Binding StockId}" AutomationProperties.LabeledBy="{Binding ElementName=StockIdLabel}" />
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
@@ -833,22 +827,22 @@
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                      <TextBlock Style="{StaticResource FieldLabel}" Text="Width" />
-                      <TextBox Text="{Binding StockWidth}" />
+                      <TextBlock x:Name="StockWidthLabel" Style="{StaticResource FieldLabel}" Text="Width" />
+                      <TextBox Text="{Binding StockWidth}" AutomationProperties.LabeledBy="{Binding ElementName=StockWidthLabel}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                      <TextBlock Style="{StaticResource FieldLabel}" Text="Height (label length)" />
-                      <TextBox Text="{Binding StockHeight}" />
+                      <TextBlock x:Name="StockHeightLabel" Style="{StaticResource FieldLabel}" Text="Height (label length)" />
+                      <TextBox Text="{Binding StockHeight}" AutomationProperties.LabeledBy="{Binding ElementName=StockHeightLabel}" />
                     </StackPanel>
                   </Grid>
                   <TextBlock Text="{Binding StockDots}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" />
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Pre-printed artwork (preview only; never printed)" />
+                  <TextBlock x:Name="StockArtworkLabel" Style="{StaticResource FieldLabel}" Text="Pre-printed artwork (preview only; never printed)" />
                   <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseStockBackground" Margin="4,0,0,0" />
-                    <TextBox Text="{Binding StockBackground}" />
+                    <TextBox Text="{Binding StockBackground}" AutomationProperties.LabeledBy="{Binding ElementName=StockArtworkLabel}" />
                   </DockPanel>
-                  <TextBlock Style="{StaticResource FieldLabel}" Text="Notes: supplier, die, how it was measured" />
-                  <TextBox Text="{Binding StockNotes}" AcceptsReturn="True" TextWrapping="Wrap" Height="100" VerticalContentAlignment="Top" Padding="6,4"
+                  <TextBlock x:Name="StockNotesLabel" Style="{StaticResource FieldLabel}" Text="Notes: supplier, die, how it was measured" />
+                  <TextBox Text="{Binding StockNotes}" AcceptsReturn="True" TextWrapping="Wrap" Height="100" VerticalContentAlignment="Top" Padding="6,4" AutomationProperties.LabeledBy="{Binding ElementName=StockNotesLabel}"
                            VerticalScrollBarVisibility="Auto" />
                 </StackPanel>
               </ScrollViewer>
@@ -866,15 +860,15 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                   </Grid.RowDefinitions>
-                  <ListBox ItemsSource="{Binding PreflightLines}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
+                  <ListBox ItemsSource="{Binding PreflightLines}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" AutomationProperties.Name="Every product against this design">
                     <ListBox.ItemTemplate>
                       <DataTemplate>
                         <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" />
                       </DataTemplate>
                     </ListBox.ItemTemplate>
                   </ListBox>
-                  <TextBlock Grid.Row="1" Style="{StaticResource SectionHeader}" Text="Validation (this design, its stock, the stations)" TextWrapping="Wrap" />
-                  <ListBox Grid.Row="2" ItemsSource="{Binding Issues}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
+                  <TextBlock x:Name="ValidationLabel" Grid.Row="1" Style="{StaticResource SectionHeader}" Text="Validation (this design, its stock, the stations)" TextWrapping="Wrap" />
+                  <ListBox Grid.Row="2" ItemsSource="{Binding Issues}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" AutomationProperties.LabeledBy="{Binding ElementName=ValidationLabel}">
                     <ListBox.ItemTemplate>
                       <DataTemplate>
                         <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" />
