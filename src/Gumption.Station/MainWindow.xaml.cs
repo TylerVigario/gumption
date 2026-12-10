@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
 using Gumption.Configuration;
@@ -18,6 +19,110 @@ public partial class MainWindow : Window
         _session = session;
         _designWindow = designWindow;
         DataContext = viewModel;
+
+        // A label of another shape wants a preview of another width.
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MainViewModel.PreviewWidth) or nameof(MainViewModel.PreviewHeight))
+            {
+                Arrange();
+            }
+            else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors))
+            {
+                HideUnderErrors();
+            }
+        };
+        HideUnderErrors();
+    }
+
+    /// <summary>
+    /// The errors cover the working area; what they cover is hidden as well, so it cannot be
+    /// reached by the keyboard or a screen reader either.
+    /// </summary>
+    private void HideUnderErrors()
+    {
+        Visibility panes = _vm.HasLoadErrors ? Visibility.Hidden : Visibility.Visible;
+        ProductsPane.Visibility = panes;
+        PreviewPane.Visibility = panes;
+        QuantityPane.Visibility = panes;
+    }
+
+    // ---- layout for the screen's size and shape ----
+
+    private const double Gap = 10;
+    private const double QuantityWidth = 232;
+    private const double MinPreviewWidth = 200;
+    private const double MinProductsWidth = 320;
+
+    /// <summary>Narrower than this, a product's row puts its item number under its name.</summary>
+    private const double CompactRowsBelow = 460;
+
+    /// <summary>Shorter than this, the "Quantity" caption gives its line to the keys.</summary>
+    private const double CaptionBelow = 480;
+
+    /// <summary>Narrower than this, where prints go leaves the header; Settings shows it in full.</summary>
+    private const double SinkInHeaderFrom = 1000;
+
+    private void OnWorkSizeChanged(object sender, SizeChangedEventArgs e) => Arrange();
+
+    /// <summary>
+    /// Lays the station out for its screen, which may be any size and either way up. On a
+    /// landscape screen the products, the preview and the quantity sit side by side, the
+    /// preview as wide as the label's shape and the height allow, so a large screen shows a
+    /// large label. On a portrait screen the products take the top and the preview and the
+    /// quantity sit beneath them. The keyboard goes under the products either way.
+    /// </summary>
+    private void Arrange()
+    {
+        double width = Work.ActualWidth, height = Work.ActualHeight;
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        double products;
+        if (height > width)
+        {
+            PreviewColumn.Width = new GridLength(0);
+            PreviewGap.Width = new GridLength(0);
+            StackGap.Height = new GridLength(Gap);
+            BottomRow.Height = new GridLength(Math.Clamp(height * 0.42, 420, 640));
+            Place(ProductsPane, 0, 0, 1, 5);
+            Place(KeyboardPane, 1, 0, 1, 5);
+            Place(PreviewPane, 3, 0, 1, 1);
+            Place(QuantityPane, 3, 4, 1, 1);
+            products = width;
+        }
+        else
+        {
+            double aspect = _vm.PreviewWidth > 0 && _vm.PreviewHeight > 0 ? _vm.PreviewWidth / _vm.PreviewHeight : 2.0 / 3;
+            double labelHeight = height - 64; // under the template picker
+            double most = Math.Max(MinPreviewWidth, Math.Min(width - QuantityWidth - 2 * Gap - MinProductsWidth, width * 0.45));
+            double preview = Math.Clamp(labelHeight * aspect + 6, MinPreviewWidth, most);
+            PreviewColumn.Width = new GridLength(preview);
+            PreviewGap.Width = new GridLength(Gap);
+            StackGap.Height = new GridLength(0);
+            BottomRow.Height = new GridLength(0);
+            Place(ProductsPane, 0, 0, 1, 1);
+            Place(KeyboardPane, 1, 0, 1, 3);
+            Place(PreviewPane, 0, 2, 1, 1);
+            Place(QuantityPane, 0, 4, 2, 1);
+            products = width - preview - QuantityWidth - 2 * Gap;
+        }
+
+        Products.Tag = products < CompactRowsBelow ? "compact" : null;
+        QuantityLabel.Visibility = (height > width ? BottomRow.Height.Value : height) < CaptionBelow
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+        SinkText.Visibility = ActualWidth < SinkInHeaderFrom ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static void Place(UIElement element, int row, int column, int rowSpan, int columnSpan)
+    {
+        Grid.SetRow(element, row);
+        Grid.SetColumn(element, column);
+        Grid.SetRowSpan(element, rowSpan);
+        Grid.SetColumnSpan(element, columnSpan);
     }
 
     /// <summary>

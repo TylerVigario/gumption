@@ -103,6 +103,16 @@ public partial class DesignWindow : Window
         bool properties = !compact || PropertiesToggle.IsChecked == true;
         DesignsToggle.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
         PropertiesToggle.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+
+        // The toolbar's second group under the first when the screen is too narrow for both.
+        var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        LeftTools.Measure(any);
+        RightTools.Measure(any);
+        double room = (Toolbar.ActualWidth > 0 ? Toolbar.ActualWidth : ActualWidth) - Toolbar.Padding.Left - Toolbar.Padding.Right;
+        bool twoRows = LeftTools.DesiredSize.Width + RightTools.DesiredSize.Width > room;
+        Grid.SetRow(RightTools, twoRows ? 1 : 0);
+        Grid.SetColumn(RightTools, twoRows ? 0 : 2);
+        Grid.SetColumnSpan(RightTools, twoRows ? 3 : 1);
         DesignsPanel.Visibility = designs ? Visibility.Visible : Visibility.Collapsed;
         PropertiesPanel.Visibility = properties ? Visibility.Visible : Visibility.Collapsed;
 
@@ -117,6 +127,12 @@ public partial class DesignWindow : Window
             : designs ? HorizontalAlignment.Right
             : properties ? HorizontalAlignment.Left
             : HorizontalAlignment.Center;
+
+        // ... and wrap to the room it leaves them.
+        double body = Body.ActualWidth > 0 ? Body.ActualWidth : ActualWidth;
+        double stage = compact ? body : body - DesignsPanel.Width - PropertiesPanel.Width;
+        double covered = !compact ? 0 : designs ? DesignsPanel.Width : properties ? PropertiesPanel.Width : 0;
+        CanvasTools.MaxWidth = Math.Max(160, stage - covered - CanvasTools.Margin.Left - CanvasTools.Margin.Right);
     }
 
     private static DropShadowEffect PanelShadow() => new() { BlurRadius = 16, ShadowDepth = 0, Opacity = 0.3 };

@@ -65,6 +65,14 @@
           </ItemsPanelTemplate>
         </Setter.Value>
       </Setter>
+      <!-- No scroll viewer of its own, so a finger or a wheel over the choices still scrolls the page. -->
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBox">
+            <ItemsPresenter />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <!-- Touch: big rows in a list, scrolled by finger. -->

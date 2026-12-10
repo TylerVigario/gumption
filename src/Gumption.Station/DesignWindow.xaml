@@ -7,17 +7,17 @@
         xmlns:local="clr-namespace:Gumption.Station"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
-        Title="{Binding Title}" Width="1440" Height="900" MinWidth="800" MinHeight="600"
+        Title="{Binding Title}" Width="1440" Height="900" MinWidth="720" MinHeight="520"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="15" Foreground="{StaticResource Ink}"
         TextOptions.TextFormattingMode="Display"
         PreviewKeyDown="OnPreviewKeyDown" PreviewTouchUp="OnPreviewTouchUp" Closing="OnClosing" SizeChanged="OnSizeChanged">
 
   <!--
-    The Design screen (D6). One layout for a desk monitor and a 1024x768 touchscreen: on a
-    wide screen the panels sit beside the label; on a narrow one they slide over it, one
-    at a time, from the toolbar. Every target is finger-sized, and a full on-screen
-    keyboard types into the field being edited.
+    The Design screen (D6). One layout for a desk monitor and a touchscreen down to 800 x
+    552 DIPs: on a wide screen the panels sit beside the label; on a narrow one they slide
+    over it, one at a time, from the toolbar. Every target is finger-sized, and a full
+    on-screen keyboard types into the field being edited.
   -->
   <Window.Resources>
     <Style TargetType="TextBlock" x:Key="FieldLabel">
@@ -210,40 +210,53 @@
   </Window.Resources>
 
   <DockPanel>
-    <!-- Toolbar -->
-    <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
-      <DockPanel LastChildFill="False">
-        <ToggleButton x:Name="DesignsToggle" DockPanel.Dock="Left" Content="☰  Designs" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
-                      ToolTip="Designs, their elements, and the product in the preview" />
-        <TextBlock DockPanel.Dock="Left" Text="Add" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="10,0,4,0" />
-        <Button DockPanel.Dock="Left" Content="Text" Command="{Binding AddElementCommand}" CommandParameter="Text" />
-        <Button DockPanel.Dock="Left" Content="Barcode" Command="{Binding AddElementCommand}" CommandParameter="Barcode" />
-        <Button DockPanel.Dock="Left" Content="Image" Command="{Binding AddElementCommand}" CommandParameter="Image" />
-        <Button DockPanel.Dock="Left" Content="Box / line" Command="{Binding AddElementCommand}" CommandParameter="Box" />
+    <!-- Toolbar: two groups on one row; on a screen too narrow for both, the second gets a row of its own. -->
+    <Border x:Name="Toolbar" DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel x:Name="LeftTools" Orientation="Horizontal">
+          <ToggleButton x:Name="DesignsToggle" Content="☰  Designs" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
+                        ToolTip="Designs, their elements, and the product in the preview" />
+          <TextBlock Text="Add" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="10,0,4,0" />
+          <Button Content="Text" Command="{Binding AddElementCommand}" CommandParameter="Text" />
+          <Button Content="Barcode" Command="{Binding AddElementCommand}" CommandParameter="Barcode" />
+          <Button Content="Image" Command="{Binding AddElementCommand}" CommandParameter="Image" />
+          <Button Content="Box / line" Command="{Binding AddElementCommand}" CommandParameter="Box" />
+        </StackPanel>
 
-        <ToggleButton x:Name="PropertiesToggle" DockPanel.Dock="Right" Content="Properties  ☰" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
-                      ToolTip="The selected element, the design, its stock, and the checks" />
-        <Button DockPanel.Dock="Right" Content="Close" Click="OnCloseClick" />
-        <Button DockPanel.Dock="Right" Command="{Binding SaveCommand}" ToolTip="Ctrl+S">
-          <Button.Style>
-            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-              <Setter Property="FontWeight" Value="SemiBold" />
-              <Setter Property="Content" Value="Save" />
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding IsShared}" Value="True">
-                  <Setter Property="Content" Value="Publish" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding IsDirty}" Value="True">
-                  <Setter Property="Background" Value="{DynamicResource Accent}" />
-                  <Setter Property="Foreground" Value="White" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Button.Style>
-        </Button>
-        <Button DockPanel.Dock="Right" Content="Test print" Command="{Binding TestPrintCommand}"
-                ToolTip="One label of this design as it stands, saved or not, on this machine's printer" />
-      </DockPanel>
+        <StackPanel x:Name="RightTools" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Test print" Command="{Binding TestPrintCommand}"
+                  ToolTip="One label of this design as it stands, saved or not, on this machine's printer" />
+          <Button Command="{Binding SaveCommand}" ToolTip="Ctrl+S">
+            <Button.Style>
+              <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Content" Value="Save" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsShared}" Value="True">
+                    <Setter Property="Content" Value="Publish" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding IsDirty}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Accent}" />
+                    <Setter Property="Foreground" Value="White" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+          </Button>
+          <Button Content="Close" Click="OnCloseClick" />
+          <ToggleButton x:Name="PropertiesToggle" Content="Properties  ☰" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
+                        ToolTip="The selected element, the design, its stock, and the checks" />
+        </StackPanel>
+      </Grid>
     </Border>
 
     <!-- What Save does on a machine following a shared site (D8). -->
@@ -405,7 +418,8 @@
         <!-- Over the label: zoom, outlines, and nudging the selected element by finger. -->
         <Border x:Name="CanvasTools" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,12" Padding="4"
                 CornerRadius="8" Background="#F2FFFFFF" BorderBrush="{StaticResource Line}" BorderThickness="1">
-          <StackPanel Orientation="Horizontal">
+          <!-- Wraps beside a panel on a narrow screen, so no tool is ever under it. -->
+          <WrapPanel>
             <Button Content="−" FontSize="20" Click="OnZoomOut" ToolTip="Zoom out" />
             <Button Content="Fit" Click="OnZoomFit" ToolTip="The whole label in view" />
             <Button Content="+" FontSize="20" Click="OnZoomIn" ToolTip="Zoom in" />
@@ -418,7 +432,7 @@
               <RepeatButton Content="▶" Tag="1,0" Click="OnNudge" ToolTip="Move right" />
               <ToggleButton x:Name="CoarseNudge" Content="×10" ToolTip="Move ten times as far: 10/96 in a step, not 1/96" />
             </StackPanel>
-          </StackPanel>
+          </WrapPanel>
         </Border>
       </Grid>
 

@@ -9,54 +9,72 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="{Binding StationTitle}"
-        Width="1024" Height="768" MinWidth="1024" MinHeight="740"
+        Width="1024" Height="768" MinWidth="720" MinHeight="480"
         WindowState="Maximized"
         Background="{StaticResource Surface}"
         FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}"
         TextOptions.TextFormattingMode="Display">
 
+  <!--
+    One layout for any screen (see Arrange in the code-behind): side by side on a landscape
+    screen, the label preview as wide as its height allows; stacked on a portrait one. The
+    smallest it is laid out for is 800 x 552 DIPs, an 800 x 600 screen less its taskbar;
+    smaller, it still fits, with keys under a finger's size.
+  -->
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="64" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
-      <RowDefinition Height="34" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Header: which station, and where prints go. A test sink is impossible to miss. -->
+    <!--
+      Header: which station, and where prints go. A test sink is impossible to miss. Docked
+      in the order that keeps its room on a narrow screen: the buttons, the badge, the logo,
+      the title, and then where prints go, which Settings also shows in full.
+    -->
     <Border Grid.Row="0" Background="{StaticResource Header}">
-      <DockPanel Margin="14,0" LastChildFill="False">
-        <Image DockPanel.Dock="Left" Source="{Binding Logo}" MaxHeight="44" MaxWidth="160" Margin="0,0,12,0"
-               VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-        <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" Foreground="White" FontSize="22"
-                   FontWeight="SemiBold" VerticalAlignment="Center" />
-        <Border DockPanel.Dock="Left" Margin="16,0,0,0" Padding="10,4" CornerRadius="4" VerticalAlignment="Center"
-                Background="{StaticResource Caution}"
-                Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Text="NOT PRINTING" Foreground="White" FontWeight="Bold" FontSize="14" />
-        </Border>
+      <DockPanel Margin="14,0">
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⚙  Settings" Margin="6,3,0,3"
                 Click="OnSettings" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="✎  Design" Margin="6,3,0,3"
                 Click="OnDesign" ToolTip="Change the designs and label sizes, behind the settings PIN" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Reload"
                 Command="{Binding ReloadCommand}" />
-        <TextBlock DockPanel.Dock="Right" Text="{Binding SinkDescription}" Foreground="#C9D1DB" FontSize="13"
-                   VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+        <Border DockPanel.Dock="Right" Margin="12,0" Padding="10,4" CornerRadius="4" VerticalAlignment="Center"
+                Background="{StaticResource Caution}"
+                Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="NOT PRINTING" Foreground="White" FontWeight="Bold" FontSize="14" />
+        </Border>
+        <Image DockPanel.Dock="Left" Source="{Binding Logo}" MaxHeight="44" MaxWidth="160" Margin="0,0,12,0"
+               VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+        <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" Foreground="White" FontSize="22"
+                   FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="SinkText" Text="{Binding SinkDescription}" Foreground="#C9D1DB" FontSize="13" Margin="16,0,0,0"
+                   MaxWidth="520" MaxHeight="38" HorizontalAlignment="Right" VerticalAlignment="Center" TextAlignment="Right"
+                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
 
-    <Grid Grid.Row="1" Margin="10">
+    <!-- Where each pane goes, and how wide the preview is, is set by Arrange for the screen. -->
+    <Grid x:Name="Work" Grid.Row="1" Margin="10" SizeChanged="OnWorkSizeChanged">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="10" />
-        <ColumnDefinition Width="232" />
-        <ColumnDefinition Width="10" />
+        <ColumnDefinition x:Name="PreviewColumn" Width="232" />
+        <ColumnDefinition x:Name="PreviewGap" Width="10" />
         <ColumnDefinition Width="232" />
       </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition x:Name="StackGap" Height="0" />
+        <RowDefinition x:Name="BottomRow" Height="0" />
+      </Grid.RowDefinitions>
 
       <!-- Products -->
-      <DockPanel Grid.Column="0">
+      <DockPanel x:Name="ProductsPane">
         <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -72,37 +90,7 @@
                   Command="{Binding ClearSearchCommand}" ToolTip="Clear search" />
         </Grid>
 
-        <!-- On-screen keyboard, for a station with no physical one. -->
-        <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="4" Background="#E9ECF0" CornerRadius="6"
-                Visibility="{Binding ShowKeyboard, Converter={StaticResource BoolToVisibility}}">
-          <StackPanel>
-            <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Digits}" ItemTemplate="{DynamicResource KeyTemplate}">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Top}" ItemTemplate="{DynamicResource KeyTemplate}">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Middle}" ItemTemplate="{DynamicResource KeyTemplate}" Margin="24,0">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="7*" />
-                <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="1.5*" />
-              </Grid.ColumnDefinitions>
-              <ItemsControl Grid.Column="0" ItemsSource="{x:Static local:KeyboardRows.Bottom}" ItemTemplate="{DynamicResource KeyTemplate}">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-              </ItemsControl>
-              <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="space"
-                      Command="{Binding KeyCommand}" CommandParameter=" " FontSize="16" />
-              <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="⌫"
-                      Command="{Binding KeyBackspaceCommand}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <ListBox ItemsSource="{Binding VisibleProducts}" SelectedItem="{Binding SelectedProduct}"
+        <ListBox x:Name="Products" ItemsSource="{Binding VisibleProducts}" SelectedItem="{Binding SelectedProduct}"
                  BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.PanningMode="VerticalOnly"
@@ -110,7 +98,7 @@
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem">
               <Setter Property="MinHeight" Value="54" />
-              <Setter Property="Padding" Value="8,0" />
+              <Setter Property="Padding" Value="8,4" />
               <Setter Property="HorizontalContentAlignment" Value="Stretch" />
               <Setter Property="BorderThickness" Value="0,0,0,1" />
               <Setter Property="BorderBrush" Value="#ECEEF1" />
@@ -121,16 +109,20 @@
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="22" />
-                  <ColumnDefinition Width="92" />
+                  <ColumnDefinition x:Name="CodeColumn" Width="92" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="78" />
                 </Grid.ColumnDefinitions>
-                <Ellipse x:Name="Dot" Width="12" Height="12" Fill="#C2C8D0" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="{Binding Code}" Foreground="{StaticResource Muted}" FontSize="17"
-                           VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="19" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="3" Text="{Binding PriceText}" FontSize="17" HorizontalAlignment="Right"
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Ellipse x:Name="Dot" Grid.RowSpan="2" Width="12" Height="12" Fill="#C2C8D0" VerticalAlignment="Center" />
+                <TextBlock x:Name="Code" Grid.Column="1" Grid.RowSpan="2" Text="{Binding Code}" Foreground="{StaticResource Muted}"
+                           FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="ProductName" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Name}" FontSize="19"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="3" Grid.RowSpan="2" Text="{Binding PriceText}" FontSize="17" HorizontalAlignment="Right"
                            VerticalAlignment="Center" />
               </Grid>
               <DataTemplate.Triggers>
@@ -143,17 +135,57 @@
                 <DataTrigger Binding="{Binding Status}" Value="{x:Static rendering:PreflightStatus.Blocked}">
                   <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger}" />
                 </DataTrigger>
+                <!-- A narrow list: the item number goes under the name, so the name keeps its room. -->
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="compact">
+                  <Setter TargetName="CodeColumn" Property="Width" Value="0" />
+                  <Setter TargetName="Code" Property="Grid.Column" Value="2" />
+                  <Setter TargetName="Code" Property="Grid.Row" Value="1" />
+                  <Setter TargetName="Code" Property="Grid.RowSpan" Value="1" />
+                  <Setter TargetName="Code" Property="FontSize" Value="14" />
+                  <Setter TargetName="ProductName" Property="Grid.RowSpan" Value="1" />
+                </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </DockPanel>
 
-      <!-- Preview: the stock artwork (never printed) under exactly what will print. -->
-      <DockPanel Grid.Column="2">
+      <!-- On-screen keyboard, for a station with no physical one: under the products and the preview. -->
+      <Border x:Name="KeyboardPane" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0" Padding="2" Background="#E9ECF0"
+              CornerRadius="6" MaxWidth="1100"
+              Visibility="{Binding ShowKeyboard, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel>
+          <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Digits}" ItemTemplate="{DynamicResource KeyTemplate}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Top}" ItemTemplate="{DynamicResource KeyTemplate}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Middle}" ItemTemplate="{DynamicResource KeyTemplate}" Margin="24,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="7*" />
+              <ColumnDefinition Width="1.75*" />
+              <ColumnDefinition Width="1.25*" />
+            </Grid.ColumnDefinitions>
+            <ItemsControl Grid.Column="0" ItemsSource="{x:Static local:KeyboardRows.Bottom}" ItemTemplate="{DynamicResource KeyTemplate}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="space" Margin="1.5"
+                    Command="{Binding KeyCommand}" CommandParameter=" " FontSize="16" />
+            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="⌫" Margin="1.5"
+                    Command="{Binding KeyBackspaceCommand}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Preview: the stock artwork (never printed) under exactly what will print, framed at the label's own shape. -->
+      <DockPanel x:Name="PreviewPane" Grid.Column="2">
         <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
                   DisplayMemberPath="Name" Height="52" FontSize="16" VerticalContentAlignment="Center"
-                  Margin="0,0,0,8" ToolTip="Template: the product's own by default">
+                  Margin="0,0,0,8" AutomationProperties.Name="Template" ToolTip="Template: the product's own by default">
           <ComboBox.ItemContainerStyle>
             <Style TargetType="ComboBoxItem">
               <Setter Property="MinHeight" Value="56" />
@@ -163,11 +195,21 @@
             </Style>
           </ComboBox.ItemContainerStyle>
         </ComboBox>
-        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                Width="232" Height="411">
+        <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+          <ItemsControl ItemsSource="{Binding Problems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" FontSize="13"
+                           Margin="0,0,0,6" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <!-- The frame hugs the label at any size: the view box gives it the label's shape, scaled to fit. -->
+        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Top">
           <Grid>
-            <!-- Any stock size: the label keeps its proportions inside the preview area. -->
-            <Viewbox Stretch="Uniform" Margin="4">
+            <Viewbox Stretch="Uniform" Margin="2">
               <Grid Width="{Binding PreviewWidth}" Height="{Binding PreviewHeight}" Background="White">
                 <Image Source="{Binding PreviewBackground}" Stretch="Fill" Opacity="0.35" />
                 <Image Source="{Binding Preview}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -188,58 +230,58 @@
             </TextBlock>
           </Grid>
         </Border>
-        <ScrollViewer Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
-          <ItemsControl ItemsSource="{Binding Problems}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" FontSize="13"
-                           Margin="0,0,0,6" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
       </DockPanel>
 
-      <!-- Quantity and print -->
-      <DockPanel Grid.Column="4">
-        <TextBlock DockPanel.Dock="Top" Text="Quantity" Foreground="{StaticResource Muted}" Margin="2,0,0,4" />
-        <Grid DockPanel.Dock="Top">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="56" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="56" />
-          </Grid.ColumnDefinitions>
-          <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" />
-          <Border Grid.Column="1" Margin="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                  CornerRadius="6">
-            <TextBlock Text="{Binding Quantity}" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
-                       VerticalAlignment="Center" />
-          </Border>
-          <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" />
-        </Grid>
-
-        <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="0,8,0,0">
-          <Button Style="{StaticResource KeyButton}" Content="1" Command="{Binding DigitCommand}" CommandParameter="1" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="2" Command="{Binding DigitCommand}" CommandParameter="2" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="3" Command="{Binding DigitCommand}" CommandParameter="3" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="4" Command="{Binding DigitCommand}" CommandParameter="4" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="5" Command="{Binding DigitCommand}" CommandParameter="5" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="6" Command="{Binding DigitCommand}" CommandParameter="6" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="7" Command="{Binding DigitCommand}" CommandParameter="7" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="8" Command="{Binding DigitCommand}" CommandParameter="8" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="9" Command="{Binding DigitCommand}" CommandParameter="9" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="C" Command="{Binding ClearQuantityCommand}" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="0" Command="{Binding DigitCommand}" CommandParameter="0" MinHeight="60" />
-          <Button Style="{StaticResource KeyButton}" Content="⌫" Command="{Binding BackspaceCommand}" MinHeight="60" />
-        </UniformGrid>
-
+      <!-- Quantity and print. Print keeps its place; the keys give up height first, down to a finger's. -->
+      <DockPanel x:Name="QuantityPane" Grid.Column="4" Grid.RowSpan="2">
         <Button DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" Content="Print"
-                Command="{Binding PrintCommand}" Margin="3,12,3,3" />
-        <Border />
+                Command="{Binding PrintCommand}" Margin="3,8,3,3" />
+        <Grid ClipToBounds="True">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MaxHeight="300" />
+          </Grid.RowDefinitions>
+          <TextBlock x:Name="QuantityLabel" Text="Quantity" Foreground="{StaticResource Muted}" Margin="2,0,0,4" />
+          <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="56" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="56" />
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" />
+            <Border Grid.Column="1" Margin="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                    CornerRadius="6">
+              <TextBlock Text="{Binding Quantity}" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+            </Border>
+            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" />
+          </Grid>
+          <!-- At 800 x 552 and up the keys are 48 px or more; below that they shrink rather than overlap. -->
+          <UniformGrid Grid.Row="2" Columns="3" Rows="4" Margin="0,4,0,0">
+            <UniformGrid.Resources>
+              <Style TargetType="Button" BasedOn="{StaticResource KeyButton}">
+                <Setter Property="MinHeight" Value="0" />
+              </Style>
+            </UniformGrid.Resources>
+            <Button Content="1" Command="{Binding DigitCommand}" CommandParameter="1" />
+            <Button Content="2" Command="{Binding DigitCommand}" CommandParameter="2" />
+            <Button Content="3" Command="{Binding DigitCommand}" CommandParameter="3" />
+            <Button Content="4" Command="{Binding DigitCommand}" CommandParameter="4" />
+            <Button Content="5" Command="{Binding DigitCommand}" CommandParameter="5" />
+            <Button Content="6" Command="{Binding DigitCommand}" CommandParameter="6" />
+            <Button Content="7" Command="{Binding DigitCommand}" CommandParameter="7" />
+            <Button Content="8" Command="{Binding DigitCommand}" CommandParameter="8" />
+            <Button Content="9" Command="{Binding DigitCommand}" CommandParameter="9" />
+            <Button Content="C" Command="{Binding ClearQuantityCommand}" />
+            <Button Content="0" Command="{Binding DigitCommand}" CommandParameter="0" />
+            <Button Content="⌫" Command="{Binding BackspaceCommand}" />
+          </UniformGrid>
+        </Grid>
       </DockPanel>
 
       <!-- Configuration errors replace the whole working area: nothing prints until they are fixed. -->
-      <Border Grid.ColumnSpan="5" Background="{StaticResource Panel}" BorderBrush="{StaticResource Danger}"
+      <Border Grid.ColumnSpan="5" Grid.RowSpan="4" Background="{StaticResource Panel}" BorderBrush="{StaticResource Danger}"
               BorderThickness="2" CornerRadius="6" Padding="20"
               Visibility="{Binding HasLoadErrors, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
@@ -247,12 +289,12 @@
                      FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Danger}" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Foreground="{StaticResource Muted}"
                      Margin="0,6,0,12" TextWrapping="Wrap" />
-          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+          <WrapPanel DockPanel.Dock="Bottom">
             <Button Style="{StaticResource KeyButton}" Content="Reload" Padding="24,0" Command="{Binding ReloadCommand}" />
             <Button Style="{StaticResource KeyButton}" Content="Shared site..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
                     ToolTip="Where this computer gets its designs, behind the settings PIN" />
-          </StackPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
+          </WrapPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
             <ItemsControl ItemsSource="{Binding LoadErrors}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -265,8 +307,11 @@
       </Border>
     </Grid>
 
-    <!-- Who published the designs this station prints (D8); in caution colours when its copy needs attention. -->
-    <Border Grid.Row="2" Height="30" Padding="12,0" BorderThickness="0,1,0,0"
+    <!--
+      Who published the designs this station prints (D8); in caution colours when its copy
+      needs attention. Wrapped, not cut: a finger cannot hover for a tooltip.
+    -->
+    <Border Grid.Row="2" MinHeight="30" Padding="12,5" BorderThickness="0,1,0,0"
             Visibility="{Binding IsFollowing, Converter={StaticResource BoolToVisibility}}">
       <Border.Style>
         <Style TargetType="Border">
@@ -280,23 +325,21 @@
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SiteStatus}" VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis"
-                 ToolTip="{Binding SiteStatus}" />
+      <TextBlock Text="{Binding SiteStatus}" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
     </Border>
 
-    <Border Grid.Row="3" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
-      <DockPanel Margin="12,0">
+    <Border Grid.Row="3" MinHeight="34" Padding="12,5" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+      <DockPanel>
         <TextBlock DockPanel.Dock="Right" Text="{Binding PreflightSummary}" Foreground="{StaticResource Muted}"
-                   VerticalAlignment="Center" FontSize="14" />
-        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="14"
-                   TextTrimming="CharacterEllipsis" />
+                   VerticalAlignment="Center" FontSize="14" Margin="16,0,0,0" />
+        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
   </Grid>
 
   <Window.Resources>
     <DataTemplate x:Key="KeyTemplate">
-      <Button Style="{StaticResource KeyButton}" Content="{Binding}" MinWidth="0" Margin="2"
+      <Button Style="{StaticResource KeyButton}" Content="{Binding}" MinWidth="0" Margin="1.5"
               Command="{Binding DataContext.KeyCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}" />
     </DataTemplate>

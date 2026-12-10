@@ -214,7 +214,7 @@ a bitmap — so the legal-size check is of exactly what prints. Two settings dec
   **Windows driver** (any printer at all, label printer or not), or files for testing.
 
 **Settings screen.** The station's **Settings** button opens this machine's
-settings, sized for a finger on a 1024x768 touchscreen: which station this PC is,
+settings, sized for a finger on a touchscreen: which station this PC is,
 the printer (picked from those installed, with the language and resolution
 detected), how to print, language, resolution, rotation, darkness and speed, a
 network printer's address on an on-screen keypad, **alignment per label stock** with
@@ -242,6 +242,11 @@ keyboards and keypads, segmented choices instead of small drop-downs, and on the
 screen finger-sized handles at any zoom, arrows that nudge the selected element, a full
 keyboard that comes up when a finger touches a field, and a label that fits itself to
 the window.
+
+**Any display (D9).** Every screen lays itself out for the window it has, from 800 x 552
+DIPs (an 800x600 screen less its taskbar) up, landscape or portrait. On the station
+screen the label preview grows with the screen, and on a portrait screen the preview and
+the keypad sit under the products.
 
 **Test printing from the command line.** `Preflight --printers` lists this machine's
 printers and how each station would print; `Preflight --print-to "<queue>"
@@ -274,7 +279,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), 1024x768 touch. The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared site screen. Generic Host + MVVM Toolkit |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared site screen. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
@@ -311,6 +316,19 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   print of an unsaved change, the PIN, saving, and the station reloading and printing
   the saved design. Dragging an element with a finger is untested: it relies on the
   label's scroll view handing a touch on an element to the element instead of panning.
+- **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
+  measured the station screen, with and without its keyboard, at eleven sizes from
+  800 x 552 to 2560 x 1392 DIPs, two of them portrait. It measured the Design, Settings,
+  Shared site and PIN screens at the smallest, portrait and desk sizes among them. At
+  each size every target was on screen and at least 48 px. None covered another, apart
+  from list rows half scrolled out of view, which the list clips. Not tested, because
+  each needs a display or a touchscreen this development machine does not have, or would
+  change its owner's display settings:
+  - how text renders at 125% or 150% scaling. Layout is in DIPs, so the sizes hold, but
+    the result has not been seen;
+  - whether the Windows touch keyboard also comes up over Gumption's own when a finger
+    touches a field;
+  - that a finger panning a list past its end no longer drags the whole window.
 - **Shared sites have run on one computer, not across a network.**
   - Proven, on 2026-12-09: three copies of Gumption, each with its own machine folder,
     followed one folder, driven by UI automation at 1024x768. They covered:

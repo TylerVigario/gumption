@@ -47,6 +47,9 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         _ => $"{Zone.Id} [{Zone.Type}]",
     };
 
+    /// <summary>What UI Automation, and so a screen reader, names the element on the label.</summary>
+    public override string ToString() => Label;
+
     public void MoveBy(double dx, double dy) => SetGeometry(X + dx, Y + dy, W, H, snap: false);
 
     public void ResizeBy(double dw, double dh) => SetGeometry(X, Y, Math.Max(2, W + dw), Math.Max(2, H + dh), snap: false);
