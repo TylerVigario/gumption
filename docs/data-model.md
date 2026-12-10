@@ -94,8 +94,8 @@ renamed or reused.
   draw or whose content is incomplete. It does not compute it again.
 - **Without Larder,** a site supplies the panel's figures as they should print, as a
   previous label program would have taken them.
-- **The panel's inputs are Larder's design,** in its own repository: figures with
-  their basis and precision, the serving category, the product's form, and claims.
+- **The panel's inputs are Larder's design:** figures with their basis and precision,
+  the serving category, the product's form, and claims.
 - **The description of a finished panel is the one contract** between the programs
   (D3).
 
