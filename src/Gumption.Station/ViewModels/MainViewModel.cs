@@ -77,8 +77,11 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool SiteNeedsAttention { get; set; }
 
     /// <summary>
-    /// Between prints, check the shared site for a newer publish, and load it if one was
-    /// installed. A check never interrupts a print: one due during a print waits for the next.
+    /// Between prints, check the shared site for a newer publish, and load what this machine
+    /// has installed if the station is not printing from it, whoever installed it: this
+    /// check, the check at loading that finished late, or a Design screen that published.
+    /// Past the site's limit for an unconfirmed copy, labels are held, as at a start. A check
+    /// never interrupts a print: one that finds a print begun leaves the reload to the next.
     /// </summary>
     private async Task CheckSiteAsync()
     {
@@ -90,15 +93,41 @@ public sealed partial class MainViewModel : ObservableObject
         _checkingSite = true;
         try
         {
-            FollowResult result = await Task.Run(() => follower.RefreshAsync());
-            _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, result.Outcome, result.Problem);
-            if (result.Changed || (!_session.Ready && follower.InstalledConfig is not null))
+            FollowResult result;
+            try
             {
-                Reload();
+                result = await Task.Run(() => follower.RefreshAsync());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Shared site check failed");
+                result = new FollowResult(FollowOutcome.Unreachable, null, ex.Message);
+            }
+
+            _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, result.Outcome, result.Problem);
+            if (IsBusy)
+            {
+                return;
+            }
+
+            string? installed = follower.InstalledConfig;
+            bool otherCopy = installed is not null && !string.Equals(installed, _session.ConfigPath, StringComparison.OrdinalIgnoreCase);
+
+            // Not ready with a copy to load, as under a hold: loading it again is local, and is
+            // how the station notices the hold has lifted.
+            if (otherCopy || (!_session.Ready && installed is not null))
+            {
+                Load(refresh: false);
             }
             else if (_session.Config is { } config)
             {
-                (string status, bool attention, _) = LabelSession.DescribeSite(follower, config.SiteCopy, DateTimeOffset.UtcNow);
+                (string status, bool attention, string? hold) = LabelSession.DescribeSite(follower, config.SiteCopy, DateTimeOffset.UtcNow);
+                if (hold is not null)
+                {
+                    Load(refresh: false);
+                    return;
+                }
+
                 SiteStatus = status;
                 SiteNeedsAttention = attention;
             }
@@ -179,10 +208,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void Initialize() => Reload();
 
+    // No parameter: one would make ReloadCommand a RelayCommand<bool>, which the buttons,
+    // binding no parameter, could never run.
     [RelayCommand]
-    private void Reload()
+    private void Reload() => Load(refresh: true);
+
+    /// <summary>Load again; <paramref name="refresh"/> false when the shared site was just checked.</summary>
+    private void Load(bool refresh)
     {
-        _session.Load();
+        _session.Load(refresh);
         ShowSession();
     }
 
@@ -448,10 +482,19 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        // A copy that passed the site's limit while the station ran holds labels as it
+        // would at a start: loading again shows why, and lifts the hold once reconnected.
+        if (_session.HoldNow(DateTimeOffset.UtcNow) is not null)
+        {
+            Load(refresh: false);
+            return;
+        }
+
         int quantity = ParsedQuantity;
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
         ILabelSink sink = _session.Sink!;
+        PrintLog? log = _session.Log;
         IsBusy = true;
         StatusMessage = $"Printing {quantity} x {row.Name}...";
 
@@ -469,9 +512,18 @@ public sealed partial class MainViewModel : ObservableObject
                 return (r, sink.Print(r, quantity));
             });
 
-            _session.Log?.Append(station, render, quantity, outcome);
             StatusMessage = outcome.Ok ? $"{row.Name}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
             _logger.LogInformation("Print {Code} x{Quantity}: {Ok} {Message}", row.Code, quantity, outcome.Ok, outcome.Message);
+            try
+            {
+                log?.Append(station, render, quantity, outcome);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // What was printed was printed: saying otherwise would have it printed twice.
+                StatusMessage += $" (not written to the print log: {ex.Message})";
+                _logger.LogError(ex, "Print log not written for {Code}", row.Code);
+            }
         }
         catch (Exception ex)
         {

@@ -59,7 +59,9 @@ public static class SitePublisher
 
         if (OutsideTheSite(loaded.Config!, folder).FirstOrDefault() is { } outside)
         {
-            return Refused($"the site names \"{outside}\", outside its own folder, where a station following it would not find it; move it into the site's folder");
+            return Refused(Path.IsPathRooted(outside)
+                ? $"the site names \"{outside}\" by its full path, which a station following it would look for on its own disk rather than in the site; name it from the site's folder instead"
+                : $"the site names \"{outside}\", outside its own folder, where a station following it would not find it; move it into the site's folder");
         }
 
         IReadOnlyList<SnapshotFile> files = SiteSnapshot.Scan(folder, loaded.Config);
@@ -109,9 +111,11 @@ public static class SitePublisher
             : $"Not published: {theirs.By} published to {target.Display} at {theirs.Published.ToLocalTime():yyyy-MM-dd HH:mm}, after this copy was made.");
 
     /// <summary>
-    /// Relative paths in the configuration that leave its folder, which a snapshot cannot
-    /// carry. A full path is left alone: it names something each station reaches itself,
-    /// such as a product list on a share.
+    /// Paths in the configuration that a snapshot cannot carry to a station: relative ones
+    /// that leave its folder, and full ones into it, which the snapshot holds but each
+    /// station would look for at that path on its own disk. Any other full path is left
+    /// alone: it names something each station reaches itself, such as a product list on a
+    /// share.
     /// </summary>
     public static IEnumerable<string> OutsideTheSite(LabelConfig config, string folder)
     {
@@ -130,7 +134,9 @@ public static class SitePublisher
 
         return named
             .OfType<string>()
-            .Where(p => p.Length > 0 && !Path.IsPathRooted(p) && !SiteFolder.IsInside(Path.GetFullPath(Path.Combine(root, p)), root))
+            .Where(p => p.Length > 0 && (Path.IsPathRooted(p)
+                ? SiteFolder.IsInside(Path.GetFullPath(p), root)
+                : !SiteFolder.IsInside(Path.GetFullPath(Path.Combine(root, p)), root)))
             .Distinct(StringComparer.OrdinalIgnoreCase);
     }
 }

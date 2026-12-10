@@ -487,14 +487,25 @@ public sealed class PrintLog(string path, string? site = null)
         }
     }
 
+    /// <summary>
+    /// Give a log begun before the site column the column. Only the first line is read: the
+    /// log grows for as long as the station prints, and the whole of it is read only the one
+    /// time it has the old header.
+    /// </summary>
     private void AddSiteColumn()
     {
-        string[] lines = File.ReadAllLines(path, Encoding.UTF8);
-        if (lines.Length == 0 || !string.Equals(lines[0], HeaderWithoutSite, StringComparison.Ordinal))
+        string? first;
+        using (var reader = new StreamReader(path, Encoding.UTF8))
+        {
+            first = reader.ReadLine();
+        }
+
+        if (!string.Equals(first, HeaderWithoutSite, StringComparison.Ordinal))
         {
             return;
         }
 
+        string[] lines = File.ReadAllLines(path, Encoding.UTF8);
         lines[0] = Header;
         string temp = path + ".tmp";
         File.WriteAllLines(temp, lines, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));

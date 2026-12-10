@@ -19,6 +19,7 @@ internal sealed class StandInServer : IDisposable
     private readonly Dictionary<string, byte[]> _files = new(StringComparer.Ordinal);
     private readonly HashSet<string> _folders = new(StringComparer.Ordinal) { "/" };
     private readonly object _gate = new();
+    private readonly CancellationTokenSource _closing = new();
     private readonly bool _s3;
 
     public StandInServer(bool s3, params string[] folders)
@@ -41,7 +42,31 @@ internal sealed class StandInServer : IDisposable
 
     public List<string> Authorizations { get; } = [];
 
-    public void Dispose() => _listener.Close();
+    /// <summary>Folders that answer MKCOL with 403 though they are there, as a Nextcloud user's own folders do.</summary>
+    public HashSet<string> Locked { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>For S3: answer 403 AccessDenied for a file that is not there, as Amazon S3 does to keys that may not list the bucket.</summary>
+    public bool DenyMissing { get; set; }
+
+    /// <summary>Send a file this many bytes at a time, with <see cref="TricklePause"/> between: a slow line. 0 sends it at once.</summary>
+    public int TrickleBytes { get; set; }
+
+    public TimeSpan TricklePause { get; set; }
+
+    /// <summary>Put a file on the server, as if published.</summary>
+    public void Put(string path, byte[] content)
+    {
+        lock (_gate)
+        {
+            _files[path] = content;
+        }
+    }
+
+    public void Dispose()
+    {
+        _closing.Cancel();
+        _listener.Close();
+    }
 
     private async Task Serve()
     {
@@ -60,10 +85,12 @@ internal sealed class StandInServer : IDisposable
             try
             {
                 Handle(context.Request, context.Response);
-            }
-            finally
-            {
                 context.Response.Close();
+            }
+            catch (Exception ex) when (ex is HttpListenerException or IOException or ObjectDisposedException or InvalidOperationException)
+            {
+                // The client gave up partway, as a test of giving up makes it.
+                context.Response.Abort();
             }
         }
     }
@@ -94,7 +121,22 @@ internal sealed class StandInServer : IDisposable
                             response.AddHeader("ETag", Tag(file));
                         }
 
-                        response.OutputStream.Write(file);
+                        response.ContentLength64 = file.Length;
+                        for (int at = 0; at < file.Length; at += TrickleBytes > 0 ? TrickleBytes : file.Length)
+                        {
+                            if (at > 0 && _closing.Token.WaitHandle.WaitOne(TricklePause))
+                            {
+                                return;
+                            }
+
+                            response.OutputStream.Write(file, at, Math.Min(TrickleBytes > 0 ? TrickleBytes : file.Length, file.Length - at));
+                            response.OutputStream.Flush();
+                        }
+                    }
+                    else if (_s3 && DenyMissing)
+                    {
+                        response.StatusCode = 403;
+                        response.OutputStream.Write("<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>"u8);
                     }
                     else
                     {
@@ -125,6 +167,12 @@ internal sealed class StandInServer : IDisposable
                 case "MKCOL":
                     // As a real server: a folder is made only inside one that exists.
                     string folder = path.TrimEnd('/') + "/";
+                    if (Locked.Contains(folder))
+                    {
+                        response.StatusCode = 403;
+                        return;
+                    }
+
                     string parent = folder[..(folder.TrimEnd('/').LastIndexOf('/') + 1)];
                     response.StatusCode = _folders.Contains(folder) ? 405 : !_folders.Contains(parent) ? 409 : _folders.Add(folder) ? 201 : 405;
                     return;
@@ -253,6 +301,53 @@ public sealed class RemoteTests
         using SiteRemote remote = SiteRemotes.Open(new RemoteSpec { Location = $"http://localhost:{port}/site/", AllowUnencrypted = true }, null);
         SiteRemoteException ex = await Assert.ThrowsAsync<SiteRemoteException>(() => remote.ReadAsync("current.json", Ct));
         Assert.Contains("could not be reached", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WebDavNeverAsksForAFolderThatIsThere()
+    {
+        // As Nextcloud: the folders above the site are the server's own, and refuse MKCOL.
+        using var temp = Fixture.Temp();
+        using var server = new StandInServer(s3: false, "/remote/", "/remote/files/");
+        server.Locked.UnionWith(["/", "/remote/", "/remote/files/"]);
+        var spec = new RemoteSpec { Location = $"dav://localhost:{server.Port}/remote/files/labels/site", AllowUnencrypted = true };
+
+        await PublishFollowAndConflict(spec, null, temp.File("station"), temp.File("desk"));
+    }
+
+    [Fact]
+    public async Task ATransferIsGivenUpWhenItStopsNotWhenItIsSlow()
+    {
+        using var server = new StandInServer(s3: false, "/site/");
+        byte[] snapshot = RandomNumberGenerator.GetBytes(64 * 1024);
+        server.Put("/site/slow.zip", snapshot);
+        using var remote = (HttpRemote)SiteRemotes.Open(new RemoteSpec { Location = $"http://localhost:{server.Port}/site/", AllowUnencrypted = true }, null);
+        remote.Idle = TimeSpan.FromSeconds(1);
+
+        // Eight pieces a quarter of a second apart: twice the idle time in all, never idle.
+        server.TrickleBytes = 8 * 1024;
+        server.TricklePause = TimeSpan.FromMilliseconds(250);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        RemoteObject? slow = await remote.ReadAsync("slow.zip", Ct);
+        Assert.Equal(snapshot, slow!.Content);
+        Assert.True(watch.Elapsed > remote.Idle, $"the transfer took {watch.Elapsed}, no longer than the idle time, so proves nothing");
+
+        // A pause longer than the idle time: given up, and said so.
+        server.TricklePause = TimeSpan.FromSeconds(5);
+        SiteRemoteException ex = await Assert.ThrowsAsync<SiteRemoteException>(() => remote.ReadAsync("slow.zip", Ct));
+        Assert.Contains("stopped answering", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task S3RefusingAFileThatIsNotThereSaysWhatToGrant()
+    {
+        using var server = new StandInServer(s3: true) { DenyMissing = true };
+        var spec = new RemoteSpec { Location = "s3://labels/gumption", User = "AKIDEXAMPLE", Region = "auto", Endpoint = $"http://localhost:{server.Port}", AllowUnencrypted = true };
+        using SiteRemote remote = SiteRemotes.Open(spec, "secret");
+
+        SiteRemoteException ex = await Assert.ThrowsAsync<SiteRemoteException>(() => remote.ReadAsync(SitePointer.FileName, Ct));
+        Assert.Contains("s3:ListBucket", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("AccessDenied", ex.Message, StringComparison.Ordinal);
     }
 }
 

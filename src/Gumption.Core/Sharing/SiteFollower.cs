@@ -23,6 +23,9 @@ public sealed record FollowerState
 
     /// <summary>A snapshot that failed its checks here, not fetched again until another is published.</summary>
     public string? Refused { get; init; }
+
+    /// <summary>Why <see cref="Refused"/> was refused: kept apart from <see cref="Problem"/>, which a later check replaces.</summary>
+    public string? Refusal { get; init; }
 }
 
 public enum FollowOutcome
@@ -41,6 +44,18 @@ public enum FollowOutcome
 
     /// <summary>What the location names failed its checks here; the copy, if any, is kept.</summary>
     Refused,
+
+    /// <summary>
+    /// The location names a publish earlier than the one installed here, as a cache that
+    /// has not caught up does; the later copy is kept.
+    /// </summary>
+    Earlier,
+
+    /// <summary>
+    /// What the location names could not be installed on this computer for now: a file in
+    /// use, a full disk. The copy, if any, is kept, and the next check tries again.
+    /// </summary>
+    Failed,
 }
 
 public sealed record FollowResult(FollowOutcome Outcome, SitePointer? Pointer, string? Problem)
@@ -131,7 +146,10 @@ public sealed class SiteFollower
 
     private string FolderOf(SitePointer pointer) => Path.Combine(SitesFolder, pointer.Name);
 
-    /// <summary>Read the location and install what it names if it is newer and passes its checks.</summary>
+    /// <summary>
+    /// Read the location and install what it names if it is newer and passes its checks.
+    /// Never throws for what the location holds or this machine's disk: the outcome says.
+    /// </summary>
     public async Task<FollowResult> RefreshAsync(CancellationToken ct = default)
     {
         DateTimeOffset now = _clock.GetUtcNow();
@@ -148,19 +166,23 @@ public sealed class SiteFollower
 
             SitePointer pointer = SitePointer.FromJson(found.Content);
             FollowerState state = State;
-            if (state.Installed is { } installed
-                && string.Equals(installed.Snapshot, pointer.Snapshot, StringComparison.Ordinal)
-                && string.Equals(installed.Sha256, pointer.Sha256, StringComparison.Ordinal)
-                && InstalledFolder is not null)
+            if (state.Installed is { } installed && Same(installed, pointer) && InstalledFolder is not null)
             {
-                Update(s => s with { Confirmed = now, Checked = now, Problem = null, Refused = null });
+                Update(s => s with { Confirmed = now, Checked = now, Problem = null, Refused = null, Refusal = null });
                 return new FollowResult(FollowOutcome.Current, pointer, null);
+            }
+
+            if (state.Installed is { } have && IsEarlier(pointer, have))
+            {
+                string earlier = $"{Location} still names an earlier publish, {pointer.Name}, than the {have.Name} this computer has, which it keeps";
+                Update(s => s with { Checked = now, Problem = earlier });
+                return new FollowResult(FollowOutcome.Earlier, pointer, earlier);
             }
 
             if (string.Equals(state.Refused, pointer.Snapshot, StringComparison.Ordinal))
             {
-                Update(s => s with { Checked = now });
-                return new FollowResult(FollowOutcome.Refused, pointer, state.Problem);
+                Update(s => s with { Checked = now, Problem = s.Refusal ?? s.Problem });
+                return new FollowResult(FollowOutcome.Refused, pointer, state.Refusal ?? state.Problem);
             }
 
             RemoteObject zip = await remote.ReadAsync(pointer.Snapshot, ct).ConfigureAwait(false)
@@ -182,6 +204,17 @@ public sealed class SiteFollower
     {
         DateTimeOffset now = _clock.GetUtcNow();
         using FileStream held = LockLocal();
+
+        // Another check, or another Gumption on this machine, may have installed it while
+        // this one waited for the lock: installing it again would delete what it unpacked.
+        FollowerState state = State;
+        if (state.Installed is { } have && Same(have, pointer) && InstalledFolder is not null)
+        {
+            Update(s => s with { Confirmed = now, Checked = now, Problem = null, Refused = null, Refusal = null });
+            return new FollowResult(FollowOutcome.Current, pointer, null);
+        }
+
+        string? previous = state.Installed?.Name;
         if (zip.LongLength != pointer.Size || !string.Equals(SiteSnapshot.Hash(zip), pointer.Sha256, StringComparison.Ordinal))
         {
             return Refuse(pointer, $"{pointer.Name} does not match the hash its pointer gives; it was changed or damaged on the way", now);
@@ -214,22 +247,42 @@ public sealed class SiteFollower
 
             Directory.Move(partial, final);
         }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        catch (InvalidDataException ex)
         {
             TryDelete(partial);
             return Refuse(pointer, ex.Message, now);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // This machine's trouble, not the snapshot's: a scanner holding a file, a full
+            // disk. Refusing it would keep a good publish out until the next one.
+            TryDelete(partial);
+            string problem = $"{pointer.Name} could not be installed on this computer yet, and the next check tries again: {ex.Message}";
+            Update(s => s with { Checked = now, Problem = problem });
+            return new FollowResult(FollowOutcome.Failed, pointer, problem);
+        }
 
-        string? previous = State.Installed?.Name;
         Write(new FollowerState { Location = Location, Installed = pointer, Confirmed = now, Checked = now });
         Prune(keep: [pointer.Name, previous]);
         return new FollowResult(FollowOutcome.Installed, pointer, null);
     }
 
+    private static bool Same(SitePointer a, SitePointer b) =>
+        string.Equals(a.Snapshot, b.Snapshot, StringComparison.Ordinal) && string.Equals(a.Sha256, b.Sha256, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether <paramref name="pointer"/> names a publish from before <paramref name="have"/>:
+    /// the one it replaced, or one published before it. A publish made on top of it is
+    /// never earlier, whatever its publisher's clock says.
+    /// </summary>
+    private static bool IsEarlier(SitePointer pointer, SitePointer have) =>
+        !string.Equals(pointer.BasedOn, have.Snapshot, StringComparison.Ordinal)
+        && (string.Equals(pointer.Snapshot, have.BasedOn, StringComparison.Ordinal) || pointer.Published < have.Published);
+
     private FollowResult Refuse(SitePointer pointer, string why, DateTimeOffset now)
     {
         string problem = $"not installed: {why}";
-        Update(s => s with { Checked = now, Problem = problem, Refused = pointer.Snapshot });
+        Update(s => s with { Checked = now, Problem = problem, Refused = pointer.Snapshot, Refusal = problem });
         return new FollowResult(FollowOutcome.Refused, pointer, problem);
     }
 
