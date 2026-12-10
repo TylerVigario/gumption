@@ -12,10 +12,15 @@ namespace Gumption.Station.ViewModels;
 /// <remarks>
 /// Lengths are edited as text with their unit, exactly as the files hold them. Text
 /// that does not parse is not applied; <see cref="Error"/> says why. Dragging on the
-/// canvas works in DIU and snaps to whole DIU when the drag ends.
+/// canvas works in DIU and snaps to whole DIU when the drag ends. A value handed back as
+/// it was shown is not an edit, and raises nothing: leaving a field hands its text back,
+/// and so does closing the on-screen keyboard on it.
 /// </remarks>
 public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 {
+    /// <summary>Whether a drag or a nudge has moved it since it was last snapped.</summary>
+    private bool _moved;
+
     public ZoneSpec Zone { get; } = zone;
 
     public event EventHandler? Changed;
@@ -54,7 +59,19 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     public void ResizeBy(double dw, double dh) => SetGeometry(X, Y, Math.Max(2, W + dw), Math.Max(2, H + dh), snap: false);
 
-    public void Snap() => SetGeometry(X, Y, W, H, snap: true);
+    /// <summary>
+    /// To whole DIU, once a drag or a nudge has moved it. A tap is a drag that never moved,
+    /// and changes nothing: an element written between whole DIU, or in inches, stays as
+    /// it was written.
+    /// </summary>
+    public void Snap()
+    {
+        if (_moved)
+        {
+            _moved = false;
+            SetGeometry(X, Y, W, H, snap: true);
+        }
+    }
 
     private void SetGeometry(double x, double y, double w, double h, bool snap)
     {
@@ -66,10 +83,17 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
             h = Math.Max(1, Math.Round(h));
         }
 
-        Zone.X = Length.FromDiu(Math.Round(x, 2));
-        Zone.Y = Length.FromDiu(Math.Round(y, 2));
-        Zone.Width = Length.FromDiu(Math.Round(w, 2));
-        Zone.Height = Length.FromDiu(Math.Round(h, 2));
+        bool moved = false;
+        Zone.X = Moved(Zone.X, x, ref moved);
+        Zone.Y = Moved(Zone.Y, y, ref moved);
+        Zone.Width = Moved(Zone.Width, w, ref moved);
+        Zone.Height = Moved(Zone.Height, h, ref moved);
+        if (!moved)
+        {
+            return;
+        }
+
+        _moved = !snap;
         OnPropertyChanged(nameof(X));
         OnPropertyChanged(nameof(Y));
         OnPropertyChanged(nameof(W));
@@ -81,18 +105,30 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The length at <paramref name="diu"/>, to a hundredth of a DIU; one that has not moved keeps the unit it was written in.</summary>
+    private static Length Moved(Length was, double diu, ref bool moved)
+    {
+        if (Math.Abs(was.ToDiu().Value - diu) < 1e-6)
+        {
+            return was;
+        }
+
+        moved = true;
+        return Length.FromDiu(Math.Round(diu, 2));
+    }
+
     // ---- identity ----
 
     public string Id
     {
         get => Zone.Id;
-        set => Apply(() => Zone.Id = value.Trim(), nameof(Id), nameof(Label));
+        set => Edit(value, Id, () => Zone.Id = value.Trim(), nameof(Id), nameof(Label));
     }
 
     public ZoneType Type
     {
         get => Zone.Type;
-        set => Apply(() => ChangeType(value), nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox));
+        set => Edit(value, Type, () => ChangeType(value), nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox));
     }
 
     public bool IsText => Zone.Type == ZoneType.Text;
@@ -122,29 +158,29 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     // ---- lengths, as text with units ----
 
-    public string XText { get => Zone.X.ToString(); set => SetLength(value, l => Zone.X = l, nameof(XText), nameof(X)); }
+    public string XText { get => Zone.X.ToString(); set => SetLength(value, XText, l => Zone.X = l, nameof(XText), nameof(X)); }
 
-    public string YText { get => Zone.Y.ToString(); set => SetLength(value, l => Zone.Y = l, nameof(YText), nameof(Y)); }
+    public string YText { get => Zone.Y.ToString(); set => SetLength(value, YText, l => Zone.Y = l, nameof(YText), nameof(Y)); }
 
-    public string WidthText { get => Zone.Width.ToString(); set => SetLength(value, l => Zone.Width = l, nameof(WidthText), nameof(W)); }
+    public string WidthText { get => Zone.Width.ToString(); set => SetLength(value, WidthText, l => Zone.Width = l, nameof(WidthText), nameof(W)); }
 
-    public string HeightText { get => Zone.Height.ToString(); set => SetLength(value, l => Zone.Height = l, nameof(HeightText), nameof(H)); }
+    public string HeightText { get => Zone.Height.ToString(); set => SetLength(value, HeightText, l => Zone.Height = l, nameof(HeightText), nameof(H)); }
 
-    public string SizeText { get => Zone.Size?.ToString() ?? string.Empty; set => SetOptionalLength(value, l => Zone.Size = l, nameof(SizeText)); }
+    public string SizeText { get => Zone.Size?.ToString() ?? string.Empty; set => SetOptionalLength(value, SizeText, l => Zone.Size = l, nameof(SizeText)); }
 
-    public string MinSizeText { get => Zone.MinSize?.ToString() ?? string.Empty; set => SetOptionalLength(value, l => Zone.MinSize = l, nameof(MinSizeText)); }
+    public string MinSizeText { get => Zone.MinSize?.ToString() ?? string.Empty; set => SetOptionalLength(value, MinSizeText, l => Zone.MinSize = l, nameof(MinSizeText)); }
 
-    public string MaxSizeText { get => Zone.MaxSize?.ToString() ?? string.Empty; set => SetOptionalLength(value, l => Zone.MaxSize = l, nameof(MaxSizeText)); }
+    public string MaxSizeText { get => Zone.MaxSize?.ToString() ?? string.Empty; set => SetOptionalLength(value, MaxSizeText, l => Zone.MaxSize = l, nameof(MaxSizeText)); }
 
     public string MinLetterHeightText
     {
         get => Zone.MinLetterHeight?.ToString() ?? string.Empty;
-        set => SetOptionalLength(value, l => Zone.MinLetterHeight = l, nameof(MinLetterHeightText));
+        set => SetOptionalLength(value, MinLetterHeightText, l => Zone.MinLetterHeight = l, nameof(MinLetterHeightText));
     }
 
-    public string NarrowBarText { get => Zone.NarrowBar?.ToString() ?? string.Empty; set => SetOptionalLength(value, l => Zone.NarrowBar = l, nameof(NarrowBarText)); }
+    public string NarrowBarText { get => Zone.NarrowBar?.ToString() ?? string.Empty; set => SetOptionalLength(value, NarrowBarText, l => Zone.NarrowBar = l, nameof(NarrowBarText)); }
 
-    public string StrokeText { get => Zone.Stroke?.ToString() ?? string.Empty; set => SetOptionalLength(value, l => Zone.Stroke = l, nameof(StrokeText)); }
+    public string StrokeText { get => Zone.Stroke?.ToString() ?? string.Empty; set => SetOptionalLength(value, StrokeText, l => Zone.Stroke = l, nameof(StrokeText)); }
 
     // ---- text ----
 
@@ -152,57 +188,60 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public string Text
     {
         get => Zone.Text ?? string.Empty;
-        set => Apply(() => Zone.Text = value.Replace("\r\n", "\n"), nameof(Text));
+        set => Edit(value.Replace("\r\n", "\n"), Text, () => Zone.Text = value.Replace("\r\n", "\n"), nameof(Text));
     }
 
-    public string When { get => Zone.When ?? string.Empty; set => Apply(() => Zone.When = Blank(value), nameof(When)); }
+    public string When { get => Zone.When ?? string.Empty; set => Edit(value, When, () => Zone.When = Blank(value), nameof(When)); }
 
-    public string Notes { get => Zone.Notes ?? string.Empty; set => Apply(() => Zone.Notes = Blank(value), nameof(Notes)); }
+    public string Notes { get => Zone.Notes ?? string.Empty; set => Edit(value, Notes, () => Zone.Notes = Blank(value), nameof(Notes)); }
 
-    public bool Regulated { get => Zone.Regulated; set => Apply(() => Zone.Regulated = value, nameof(Regulated), nameof(Label)); }
+    public bool Regulated { get => Zone.Regulated; set => Edit(value, Regulated, () => Zone.Regulated = value, nameof(Regulated), nameof(Label)); }
 
     public string MinLetterHeightField
     {
         get => Zone.MinLetterHeightField ?? string.Empty;
-        set => Apply(() => Zone.MinLetterHeightField = Blank(value), nameof(MinLetterHeightField));
+        set => Edit(value, MinLetterHeightField, () => Zone.MinLetterHeightField = Blank(value), nameof(MinLetterHeightField));
     }
 
-    public bool Wrap { get => Zone.Wrap; set => Apply(() => Zone.Wrap = value, nameof(Wrap)); }
+    public bool Wrap { get => Zone.Wrap; set => Edit(value, Wrap, () => Zone.Wrap = value, nameof(Wrap)); }
 
-    public int Rotate { get => Zone.Rotate; set => Apply(() => Zone.Rotate = value, nameof(Rotate)); }
+    public int Rotate { get => Zone.Rotate; set => Edit(value, Rotate, () => Zone.Rotate = value, nameof(Rotate)); }
 
-    public HorizontalAlign Align { get => Zone.Align; set => Apply(() => Zone.Align = value, nameof(Align)); }
+    public HorizontalAlign Align { get => Zone.Align; set => Edit(value, Align, () => Zone.Align = value, nameof(Align)); }
 
-    public VerticalAlign VAlign { get => Zone.VAlign; set => Apply(() => Zone.VAlign = value, nameof(VAlign)); }
+    public VerticalAlign VAlign { get => Zone.VAlign; set => Edit(value, VAlign, () => Zone.VAlign = value, nameof(VAlign)); }
 
     public string FaceFamily
     {
         get => Zone.Face?.Family ?? string.Empty;
-        set => Apply(() => Face().Family = value.Trim(), nameof(FaceFamily), nameof(FaceResolution));
+        set => Edit(value, FaceFamily, () => Face().Family = value.Trim(), nameof(FaceFamily), nameof(FaceResolution));
     }
 
     public string FaceWeight
     {
         get => Zone.Face?.Weight ?? "Normal";
-        set => Apply(() => Face().Weight = value, nameof(FaceWeight), nameof(FaceResolution));
+        set => Edit(value, FaceWeight, () => Face().Weight = value, nameof(FaceWeight), nameof(FaceResolution));
     }
 
     public string FaceStretch
     {
         get => Zone.Face?.Stretch ?? "Normal";
-        set => Apply(() => Face().Stretch = value, nameof(FaceStretch), nameof(FaceResolution));
+        set => Edit(value, FaceStretch, () => Face().Stretch = value, nameof(FaceStretch), nameof(FaceResolution));
     }
 
     public string FaceExpectFile
     {
         get => Zone.Face?.ExpectFile ?? string.Empty;
-        set => Apply(() => Face().ExpectFile = Blank(value), nameof(FaceExpectFile), nameof(FaceResolution));
+        set => Edit(value, FaceExpectFile, () => Face().ExpectFile = Blank(value), nameof(FaceExpectFile), nameof(FaceResolution));
     }
 
+    /// <summary>The fallback's family. Handed back as it was, the fallback keeps whatever else its file gives it.</summary>
     public string FallbackFamily
     {
         get => Zone.Face?.Fallback?.Family ?? string.Empty;
-        set => Apply(
+        set => Edit(
+            value,
+            FallbackFamily,
             () => Face().Fallback = string.IsNullOrWhiteSpace(value) ? null : new FaceConfig { Family = value.Trim() },
             nameof(FallbackFamily),
             nameof(FaceResolution));
@@ -241,22 +280,26 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     // ---- image ----
 
-    public string Image { get => Zone.Image ?? string.Empty; set => Apply(() => Zone.Image = Blank(value), nameof(Image)); }
+    public string Image { get => Zone.Image ?? string.Empty; set => Edit(value, Image, () => Zone.Image = Blank(value), nameof(Image)); }
 
-    public ImageStretch Stretch { get => Zone.Stretch; set => Apply(() => Zone.Stretch = value, nameof(Stretch)); }
+    public ImageStretch Stretch { get => Zone.Stretch; set => Edit(value, Stretch, () => Zone.Stretch = value, nameof(Stretch)); }
 
-    public bool ImageRequired { get => Zone.ImageRequired; set => Apply(() => Zone.ImageRequired = value, nameof(ImageRequired)); }
+    public bool ImageRequired { get => Zone.ImageRequired; set => Edit(value, ImageRequired, () => Zone.ImageRequired = value, nameof(ImageRequired)); }
 
     // ---- barcode ----
 
-    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Apply(() => Zone.Symbology = value, nameof(Symbology), nameof(Label)); }
+    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Edit(value, Symbology, () => Zone.Symbology = value, nameof(Symbology), nameof(Label)); }
 
     public string WideRatioText
     {
         get => Zone.WideRatio.ToString("0.##", CultureInfo.InvariantCulture);
         set
         {
-            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double r))
+            if (value == WideRatioText)
+            {
+                Error = null;
+            }
+            else if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double r))
             {
                 Apply(() => Zone.WideRatio = r, nameof(WideRatioText));
             }
@@ -272,7 +315,11 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         get => Zone.QuietZone?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         set
         {
-            if (string.IsNullOrWhiteSpace(value))
+            if (value == QuietZoneText)
+            {
+                Error = null;
+            }
+            else if (string.IsNullOrWhiteSpace(value))
             {
                 Apply(() => Zone.QuietZone = null, nameof(QuietZoneText));
             }
@@ -293,6 +340,22 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
+    /// <summary>
+    /// Apply an edit, unless <paramref name="value"/> is what the field already shows: a
+    /// field left as it was hands its text back, and that is not a change. Either way an
+    /// earlier refusal no longer stands, since the field now shows a value that does.
+    /// </summary>
+    private void Edit<T>(T value, T shown, Action change, params string[] properties)
+    {
+        if (EqualityComparer<T>.Default.Equals(value, shown))
+        {
+            Error = null;
+            return;
+        }
+
+        Apply(change, properties);
+    }
+
     private void Apply(Action change, params string[] properties)
     {
         change();
@@ -305,9 +368,13 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private void SetLength(string text, Action<Length> set, params string[] properties)
+    private void SetLength(string text, string shown, Action<Length> set, params string[] properties)
     {
-        if (Length.TryParse(text, out Length value, out string? error))
+        if (text == shown)
+        {
+            Error = null;
+        }
+        else if (Length.TryParse(text, out Length value, out string? error))
         {
             Apply(() => set(value), properties);
         }
@@ -317,9 +384,13 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         }
     }
 
-    private void SetOptionalLength(string text, Action<Length?> set, params string[] properties)
+    private void SetOptionalLength(string text, string shown, Action<Length?> set, params string[] properties)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (text == shown)
+        {
+            Error = null;
+        }
+        else if (string.IsNullOrWhiteSpace(text))
         {
             Apply(() => set(null), properties);
         }

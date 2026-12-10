@@ -41,6 +41,13 @@ public sealed partial class DesignerViewModel : ObservableObject
     private readonly LabelAppOptions _options;
     private readonly DispatcherTimer _refresh;
     private readonly HashSet<object> _dirty = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Each design as Save would have written it when it was opened or last saved. A design
+    /// is unsaved only while Save would write something else: tapping an element or a
+    /// field, or a change undone by hand, leaves nothing to save.
+    /// </summary>
+    private readonly Dictionary<object, string> _saved = new(ReferenceEqualityComparer.Instance);
     private readonly List<string> _pendingDeletes = [];
     private readonly Dictionary<string, IReadOnlyList<Product>> _products = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ImageSource?> _art = new(StringComparer.OrdinalIgnoreCase);
@@ -285,6 +292,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             Config = result.Config;
 
             _dirty.Clear();
+            _saved.Clear();
             _pendingDeletes.Clear();
             _products.Clear();
             _art.Clear();
@@ -327,11 +335,13 @@ public sealed partial class DesignerViewModel : ObservableObject
             foreach (StockSpec s in Config.Stocks)
             {
                 Stocks.Add(s);
+                _saved[s] = Written(s);
             }
 
             foreach (TemplateSpec t in Config.Templates)
             {
                 Templates.Add(t);
+                _saved[t] = Written(t);
             }
 
             foreach (StationProfile s in Config.Stations)
@@ -677,7 +687,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _pendingDeletes.Add(t.SourceFile);
         }
 
-        IsDirty = true;
+        UpdateDirty();
         SelectedTemplate = Templates.FirstOrDefault();
     }
 
@@ -722,7 +732,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _pendingDeletes.Add(s.SourceFile);
         }
 
-        IsDirty = true;
+        UpdateDirty();
         SelectedStock = Stocks.FirstOrDefault();
     }
 
@@ -907,12 +917,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             foreach (StockSpec s in Stocks.Where(_dirty.Contains))
             {
                 DesignStore.Save(Config, s);
+                _saved[s] = Written(s);
                 files++;
             }
 
             foreach (TemplateSpec t in Templates.Where(_dirty.Contains))
             {
                 DesignStore.Save(Config, t);
+                _saved[t] = Written(t);
                 files++;
             }
 
@@ -1129,6 +1141,10 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     // ---- preview, validation, preflight ----
 
+    /// <summary>
+    /// A design was edited: unsaved if Save would now write something other than it would
+    /// have when the design was opened or last saved. A new design is unsaved until saved.
+    /// </summary>
     private void MarkDirty(object design)
     {
         if (_loading)
@@ -1136,10 +1152,28 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        _dirty.Add(design);
-        IsDirty = true;
+        if (_saved.TryGetValue(design, out string? saved) && saved == Written(design))
+        {
+            _dirty.Remove(design);
+        }
+        else
+        {
+            _dirty.Add(design);
+        }
+
+        UpdateDirty();
         ScheduleRefresh();
     }
+
+    private void UpdateDirty() => IsDirty = _dirty.Count > 0 || _pendingDeletes.Count > 0;
+
+    /// <summary>The design as its file would be written.</summary>
+    private static string Written(object design) => design switch
+    {
+        TemplateSpec t => DesignStore.Serialize(t),
+        StockSpec s => DesignStore.Serialize(s),
+        _ => throw new ArgumentException($"not a design: {design.GetType().Name}", nameof(design)),
+    };
 
     partial void OnShowOutlinesChanged(bool value) => ScheduleRefresh();
 

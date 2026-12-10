@@ -1,3 +1,5 @@
+using System.Reflection;
+using Gumption.Configuration;
 using Gumption.Sharing;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
@@ -5,10 +7,90 @@ using Xunit;
 
 namespace Gumption.Station.Tests;
 
-/// <summary>The Design screen on a computer that follows a shared site: Save publishes, and a conflict asks.</summary>
+/// <summary>
+/// The Design screen: what counts as unsaved; and on a computer that follows a shared
+/// site, Save publishes, and a conflict asks.
+/// </summary>
 public sealed class DesignScreenTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    /// <summary>
+    /// Only what saving would write differently is unsaved. A tap on an element is a drag
+    /// that never moved; leaving a field, or closing the keyboard on it, hands back the
+    /// text it showed; and a change undone by hand leaves nothing to save.
+    /// </summary>
+    [Fact]
+    public async Task OnlyAChangeIsUnsaved()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).Design();
+        design.Start(null);
+        design.SelectedTemplate = design.Templates.Single(t => t.Id == "shelf-2x1");
+        Assert.False(design.IsDirty, "opened, and nothing changed");
+
+        // Written in inches and between whole DIU, with a fallback face of its own weight,
+        // as a person may write a design by hand.
+        ZoneViewModel name = design.Zones.Single(z => z.Id == "name");
+        name.XText = "0.0625in";
+        name.YText = "4.4diu";
+        name.WidthText = "1.875in";
+        name.Zone.Face!.Fallback = new FaceConfig { Family = "Arial", Weight = "Bold" };
+        Assert.True(design.IsDirty);
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+
+        // A tap on it on the label: picked up and put down where it was.
+        design.SelectedZone = name;
+        name.Snap();
+        Assert.Equal(("0.0625in", "4.4diu"), (name.XText, name.YText));
+        Assert.False(design.IsDirty, "a tap on an element is not a change");
+
+        // Every field handed back what it shows: not even the preview is drawn again.
+        int changes = 0;
+        foreach (ZoneViewModel zone in design.Zones)
+        {
+            zone.Changed += (_, _) => changes++;
+            HandBack(zone, typeof(ZoneViewModel).GetProperties().Select(p => p.Name));
+        }
+
+        Assert.Equal(0, changes);
+
+        HandBack(design, [
+            nameof(design.TemplateName), nameof(design.TemplateId), nameof(design.TemplateStockId), nameof(design.TemplateBackground),
+            nameof(design.WeightFormatsText), nameof(design.TemplateNotes), nameof(design.StockName), nameof(design.StockId),
+            nameof(design.StockWidth), nameof(design.StockHeight), nameof(design.StockBackground), nameof(design.StockNotes),
+        ]);
+        Assert.False(design.IsDirty, "a field left as it was is not a change");
+        Assert.Equal("Bold", name.Zone.Face.Fallback?.Weight);
+
+        // A change is one, until it is undone.
+        name.Text = "{name} and more";
+        Assert.True(design.IsDirty);
+        name.Text = "{name}";
+        Assert.False(design.IsDirty, "a change undone by hand leaves nothing to save");
+
+        // A drag that moved snaps to whole DIU when it ends; the size it did not change
+        // stays as it was written.
+        name.MoveBy(3.3, 0);
+        name.Snap();
+        Assert.Equal(("9diu", "4diu", "1.875in"), (name.XText, name.YText, name.WidthText));
+        Assert.True(design.IsDirty);
+    }
+
+    /// <summary>Set each of <paramref name="names"/> that the view lets a person edit to the value it shows, as a field left as it was does.</summary>
+    private static void HandBack(object view, IEnumerable<string> names)
+    {
+        foreach (string name in names)
+        {
+            PropertyInfo property = view.GetType().GetProperty(name)!;
+            if (property.SetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0)
+            {
+                property.SetValue(view, property.GetValue(view));
+            }
+        }
+    }
 
     [Fact]
     public async Task KeepTheirsOpensTheirs()
