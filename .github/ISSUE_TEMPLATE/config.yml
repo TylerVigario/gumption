@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A vulnerability
+    url: https://github.com/TylerVigario/gumption/security/advisories/new
+    about: Report it privately, as the security policy says, not in an issue.
+  - name: How to run Gumption
+    url: https://github.com/TylerVigario/gumption#readme
+    about: Starting out, designs, printers, product data and shared sites are the README's.

@@ -1,0 +1,44 @@
+name: CI
+
+# Gumption is a WPF program, so it builds and its tests run on Windows alone.
+#
+#   Builds and passes its tests   the solution builds, warnings as errors, and every test
+#                                 passes: the compliance guards, the starter, the designs,
+#                                 the station's screens tested headless, the notices. A test
+#                                 that needs what a runner lacks, such as Office's Franklin
+#                                 Gothic or a remote server, skips and says why.
+#
+# main's ruleset requires this job by its name, so renaming it is a ruleset change too.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Builds and passes its tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # MinVer reads the version from the release tags (D10), so it needs all of them.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet build Gumption.slnx
+      - run: dotnet test --solution Gumption.slnx --no-build

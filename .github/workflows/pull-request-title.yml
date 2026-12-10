@@ -1,0 +1,30 @@
+name: Pull request title
+
+# A pull request squash-merges with its title as the commit, so the title is a Conventional
+# Commit: a type, an optional scope, an optional ! for a breaking change, then what is true
+# once it lands. It runs again when the title is edited. main's ruleset requires this job by
+# its name.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  title:
+    name: Title is a Conventional Commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+          if printf '%s' "$TITLE" | grep -Eq "^($types)(\([a-z0-9._-]+\))?!?: [^ ]"; then
+            echo "A Conventional Commit: $TITLE"
+          else
+            echo "::error::Not a Conventional Commit: \"$TITLE\". Write <type>[(scope)][!]: <what is true once it lands>, where the type is one of: ${types//|/, }."
+            exit 1
+          fi

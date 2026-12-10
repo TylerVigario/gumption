@@ -1,0 +1,37 @@
+# Dependabot watches two things:
+# - the NuGet packages, whose versions Directory.Packages.props sets for every project;
+# - the actions the workflows run, each pinned to a commit.
+#
+# It does not watch:
+# - the .NET SDK. global.json names the oldest SDK that builds Gumption and rolls forward to
+#   any newer one, so raising it would only refuse SDKs that work.
+# - third_party/press, which moves only to a press release, by its installer (D5).
+#
+# A new version waits a week before it is proposed: a compromised release is usually found and
+# pulled within days. A security update does not wait; the cooldown is for version updates only.
+# Minor and patch updates of NuGet packages come as one pull request a month, and a major
+# version, the update most likely to need reading, comes on its own.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
