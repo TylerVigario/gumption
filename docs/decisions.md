@@ -47,7 +47,7 @@ and WPF, built and opened in Visual Studio.
   site asking for it.
 - **Reopen when:** a site without Windows wants to use Gumption.
 
-## D3. The facts live in their own program, Larder, with its own repository
+## D3. The facts live in their own program, Larder
 
 *Decided 2026-11-09 by Tyler Vigario.*
 
@@ -56,7 +56,7 @@ kept by **Larder**: a web app on one server, with a database, an API and a web
 editor. Gumption prints. It reads items and facts through two adapters, an **item
 source** and a **facts source** ([`data-model.md`](data-model.md#sources-and-snapshots)),
 and neither program knows the other's insides: Gumption reaches Larder only through
-Larder's published API. Larder's own design and decisions belong in its repository.
+Larder's published API. Larder's own design and decisions are not recorded here.
 
 - **Why**, in Tyler's words: "csv can only get you so far and the more complex it gets
   the more convulted it gets. typically at that point its better served behind a ui";
@@ -68,7 +68,6 @@ Larder's published API. Larder's own design and decisions belong in its reposito
 - **Built, not bought:** "i wasnt say buy i was saying build". Its terms are
   Gumption's: AGPL and free ("yes AGPL"), branding as configuration. **Named** Larder
   by Tyler, the old word for the room where food is kept.
-- **Its own repository:** "Well it should be its own repo".
 - **The FDA rules are split by job, and nothing is shared** (Tyler, after asking "What
   rules need "sharing"?": "yes to splitting it that way"). Larder owns what a
   Nutrition Facts panel says: rounding, daily values, serving size, which nutrients
@@ -88,13 +87,13 @@ Larder's published API. Larder's own design and decisions belong in its reposito
     record, and a website or a report would then have to read a label program;
   - buying a commercial nutrition tool;
   - building Larder in this repository, which development had proposed so that one
-    commit could change a shared rule and both programs. Tyler chose its own;
+    commit could change a shared rule and both programs. Tyler kept them apart;
   - starting the rules library in this repository and moving it out later, which
     development proposed so that work here need not wait. Tyler said no;
   - one rules library, or one set of rule packs, shared by both programs, and with it
     the station computing the panel again to check Larder's. Once the rules are split
     by job, nothing needs sharing.
-- **Reopen when:** not wholesale; Larder's parts are argued in its own repository.
+- **Reopen when:** not wholesale. Larder's own parts are not decided here.
 
 ## D4. A label's wording is the design's; the law is Gumption's
 
