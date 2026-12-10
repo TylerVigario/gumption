@@ -320,9 +320,17 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 - **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
   measured the station screen, with and without its keyboard, at eleven sizes from
   800 x 552 to 2560 x 1392 DIPs, two of them portrait. It measured the Design, Settings,
-  Shared site and PIN screens at the smallest, portrait and desk sizes among them. At
-  each size every target was on screen and at least 48 px. None covered another, apart
-  from list rows half scrolled out of view, which the list clips. Not tested, because
+  Shared site and PIN screens at the smallest, portrait and desk sizes among them. The
+  Design screen's Properties panel was hidden from UI automation by its tabs' template
+  until 2026-12-10, so on 2026-12-09 it was only looked at in screenshots. On 2026-12-10
+  each of its four tabs was measured at 800 x 552, 1024 x 720, 768 x 976 and
+  1920 x 1032. At each size every target was on screen or scrolled into it, and at least
+  48 px. That count leaves out what a finger does not use: the elements drawn on the
+  label and their resize handles, which are the label's size (the Elements list and the
+  nudge keys reach them); scroll bars, because a finger pans; and the box drawn inside a
+  checkbox whose whole row is the target. Targets overlapped only where one is clipped or
+  covered: rows and fields half scrolled out of view, and the label under a panel that
+  slides over it. Not tested, because
   each needs a display or a touchscreen this development machine does not have, or would
   change its owner's display settings:
   - how text renders at 125% or 150% scaling. Layout is in DIPs, so the sizes hold, but

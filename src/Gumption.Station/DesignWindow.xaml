@@ -76,10 +76,41 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
+    <!--
+      A row in a list. The selected row keeps the Settings screen's tint and accent bar
+      whether the list has focus or not: WPF's own row fades to a grey that can hardly be
+      told from the others once focus moves to the label or a field, and nothing would
+      say which design or element is being changed. No look for the pointer over a row:
+      a finger leaves it on the last row touched.
+    -->
     <Style TargetType="ListBoxItem">
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Background" Value="Transparent" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Face" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+              <DockPanel>
+                <Border x:Name="Bar" DockPanel.Dock="Left" Width="5" Background="Transparent" />
+                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Face" Property="Opacity" Value="0.4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <Style TargetType="CheckBox">
@@ -110,7 +141,9 @@
               <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
                 <UniformGrid Rows="1" IsItemsHost="True" />
               </Border>
-              <ContentPresenter ContentSource="SelectedContent" Margin="0,4,0,0" />
+              <!-- The name is how UI Automation finds the open tab's contents: without it a
+                   screen reader, and tools/ui, see the tabs but nothing in them. -->
+              <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0,4,0,0" />
             </DockPanel>
           </ControlTemplate>
         </Setter.Value>

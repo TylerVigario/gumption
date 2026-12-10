@@ -47,14 +47,20 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
 
 | Finding | Meaning |
 |---|---|
-| `small` | A target under 48 px. Expected only below the 800 x 552 floor. |
+| `small` | A target under 48 px. Also reported for what a finger does not use: scroll bars (`#PART_LineUpButton`, `#PageDown` and the like), the parts of a larger target (a drop-down's `#PART_EditableTextBox`), and the elements drawn on the Design screen's label, which are the label's size. |
 | `cut-off` | A target past the screen's edge, not inside something that scrolls. |
 | `hidden-unscrollable` | A target off screen with nothing to scroll it into view. |
-| `overlap` | Two targets partly over each other. List rows half scrolled out of view also show up here, though the list hides the part that is out of view; ignore those. |
+| `overlap` | Two targets partly over each other. Also reported, and not a problem: a row or field half scrolled out of view, whose hidden part its list or panel clips, and whatever lies under a panel that slides over it, such as the label under the Design screen's Properties panel. The screenshot tells which. |
 | `window-too-big` | The window would not shrink to the size asked for. |
 
 ## Limits
 
+- **They see what UI Automation sees.** A control missing from the automation tree is
+  neither measured nor reported. The Design screen's Properties panel was missing until
+  2026-12-10: a restyled `TabControl` has to name its content presenter
+  `PART_SelectedContentHost`, or the open tab's contents are not exposed. If a view's
+  count of targets does not change when what it shows does, list it with `texts.ps1`
+  before trusting the audit.
 - **Sizes are in pixels.** At 100% display scaling a pixel is a DIP, the unit of D9's
   sizes, so run the scripts at 100%. At other scaling, divide by the scale. Nothing here
   changes display settings.
