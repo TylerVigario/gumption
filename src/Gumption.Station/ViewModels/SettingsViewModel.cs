@@ -102,10 +102,34 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<Choice<PrinterLanguage>> Languages { get; }
 
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Shared site", "PIN"];
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Shared site", "PIN", "About"];
 
     /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>
     public string Build => BuildInfo.Description;
+
+    /// <summary>Gumption's copyright, for the About section.</summary>
+    public string Copyright => BuildInfo.Copyright;
+
+    /// <summary>That Gumption is free software with no warranty, for the About section.</summary>
+    public string LicenceStatement => LegalNotices.Statement;
+
+    /// <summary>What the About section can show: the licence, or the notices of the parts Gumption is built on.</summary>
+    public IReadOnlyList<Choice<string>> Licences { get; } =
+    [
+        new(LegalNotices.LicenceFile, "Licence"),
+        new(LegalNotices.NoticesFile, "Parts it is built on"),
+    ];
+
+    /// <summary>Which of <see cref="Licences"/> the About section shows.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LicenceText), nameof(LicenceTitle))]
+    public partial string Licence { get; set; } = LegalNotices.LicenceFile;
+
+    /// <summary>What <see cref="Licence"/> is, which names its text for a screen reader.</summary>
+    public string LicenceTitle => LegalNotices.Title(Licence);
+
+    /// <summary>The text of <see cref="Licence"/>, from beside Gumption.exe, flowed to wrap to the screen.</summary>
+    public string LicenceText => LegalNotices.Flow(LegalNotices.Read(AppContext.BaseDirectory, Licence));
 
     /// <summary>Where this computer gets its designs, changed on the Shared site screen (D8).</summary>
     [ObservableProperty]

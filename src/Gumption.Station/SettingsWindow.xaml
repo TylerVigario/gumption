@@ -68,7 +68,14 @@
 
       <!-- Sections -->
       <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-        <ListBox Style="{StaticResource Rows}" BorderThickness="0" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" FontSize="20" AutomationProperties.Name="Sections" />
+        <!-- Rows of 56, not the usual 64: seven sections fit an 800 x 552 window without scrolling. -->
+        <ListBox Style="{StaticResource Rows}" BorderThickness="0" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" FontSize="20" AutomationProperties.Name="Sections">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
+              <Setter Property="MinHeight" Value="56" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+        </ListBox>
       </Border>
 
       <!-- Printer -->
@@ -351,6 +358,47 @@
                      Text="The PIN is stored as a code that does not show the digits. If it is forgotten, delete the settingsPin line from this computer's settings file to clear it." />
         </StackPanel>
       </ScrollViewer>
+
+      <!--
+        About: which Gumption this is, its copyright, that it is free software with no
+        warranty, and its licence to read: what the AGPL asks a program with a screen to
+        show, which an item in a list of options does. The texts are the files beside
+        Gumption.exe, flowed to wrap to the screen and shown as a document: read, not
+        edited, so nothing in it can be selected, and in the screen's own font on its own
+        background, not in a white box like a field. A document, not a TextBlock, so a
+        screen reader can read it line by line rather than as one name of 34,000
+        characters; its scroller is set to pan under a finger, which it does not by default.
+      -->
+      <DockPanel Grid.Column="1" Margin="20,8,20,12">
+        <DockPanel.Visibility>
+          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="About" />
+        </DockPanel.Visibility>
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Text="{Binding Build}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,2" />
+          <TextBlock Text="{Binding Copyright}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding LicenceStatement}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,6" />
+          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Licences}"
+                   DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Licence}"
+                   AutomationProperties.Name="Text to read" />
+        </StackPanel>
+        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
+          <FlowDocumentScrollViewer IsSelectionEnabled="False" IsToolBarVisible="False"
+                                    VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                    AutomationProperties.Name="Licence and notices">
+            <FlowDocumentScrollViewer.Document>
+              <MultiBinding Converter="{x:Static local:ReadingDocument.Instance}">
+                <Binding Path="LicenceText" />
+                <Binding Path="LicenceTitle" />
+              </MultiBinding>
+            </FlowDocumentScrollViewer.Document>
+            <FlowDocumentScrollViewer.Resources>
+              <Style TargetType="ScrollViewer">
+                <Setter Property="PanningMode" Value="VerticalOnly" />
+              </Style>
+            </FlowDocumentScrollViewer.Resources>
+          </FlowDocumentScrollViewer>
+        </Border>
+      </DockPanel>
     </Grid>
 
     <Border Grid.Row="2" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
