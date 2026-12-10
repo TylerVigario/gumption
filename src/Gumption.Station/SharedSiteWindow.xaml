@@ -92,8 +92,8 @@
         </StackPanel>
 
         <StackPanel Visibility="{Binding MayBeUnencrypted, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Encryption" />
-          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{x:Static vm:RemoteFields.EncryptionChoices}"
+          <TextBlock x:Name="EncryptionLabel" Style="{StaticResource SettingLabel}" Text="Encryption" />
+          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{x:Static vm:RemoteFields.EncryptionChoices}" AutomationProperties.LabeledBy="{Binding ElementName=EncryptionLabel}"
                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding AllowUnencrypted}" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="Unencrypted, the password and the designs cross the network readable by anything on it. Allow it only on a network you control." />
         </StackPanel>
@@ -138,10 +138,10 @@
           <TextBlock Text="{Binding Current}" FontSize="16" TextWrapping="Wrap" />
         </Border>
 
-        <TextBlock Style="{StaticResource SettingLabel}" Text="Where this computer gets its designs" />
+        <TextBlock x:Name="ModeLabel" Style="{StaticResource SettingLabel}" Text="Where this computer gets its designs" />
         <TextBlock Style="{StaticResource SettingHelp}"
                    Text="Following a shared site, every station prints the same designs: one place holds them, and each station keeps its own copy, so it prints when the network does not work." />
-        <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Modes}"
+        <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Modes}" AutomationProperties.LabeledBy="{Binding ElementName=ModeLabel}"
                  DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Follow}" />
 
         <StackPanel Visibility="{Binding Follow, Converter={StaticResource BoolToVisibility}}">
@@ -159,10 +159,10 @@
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="To start a shared site, publish one computer's designs to it, then set every station to follow it. Later changes are published from any station's Design screen." />
 
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Publish" />
+          <TextBlock x:Name="PublishLabel" Style="{StaticResource SettingLabel}" Text="Publish" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="Somewhere else when the site is read from a web address or CDN, and published to the folder, server or bucket behind it." />
-          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding PublishChoices}"
+          <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding PublishChoices}" AutomationProperties.LabeledBy="{Binding ElementName=PublishLabel}"
                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding PublishElsewhere}" />
           <StackPanel Visibility="{Binding PublishElsewhere, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Style="{StaticResource SettingLabel}" Text="Where to publish" />

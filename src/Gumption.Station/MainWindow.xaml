@@ -90,7 +90,7 @@
                   Command="{Binding ClearSearchCommand}" ToolTip="Clear search" />
         </Grid>
 
-        <ListBox x:Name="Products" ItemsSource="{Binding VisibleProducts}" SelectedItem="{Binding SelectedProduct}"
+        <ListBox x:Name="Products" ItemsSource="{Binding VisibleProducts}" SelectedItem="{Binding SelectedProduct}" AutomationProperties.Name="Products"
                  BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.PanningMode="VerticalOnly"
@@ -195,8 +195,9 @@
             </Style>
           </ComboBox.ItemContainerStyle>
         </ComboBox>
-        <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-          <ItemsControl ItemsSource="{Binding Problems}">
+        <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly"
+                      Visibility="{Binding HasItems, ElementName=ProblemList, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <TextBlock Text="{Binding}" Foreground="{StaticResource Danger}" TextWrapping="Wrap" FontSize="13"

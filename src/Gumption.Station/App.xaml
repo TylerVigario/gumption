@@ -21,6 +21,30 @@
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
+    <!--
+      For UI Automation, which screen readers and Accessibility Insights read (see
+      tools/ui). A list that only lays things out, such as a row of keys or a list of
+      problems, is not a stop for the Tab key; and empty, it takes no room and is reported
+      off screen rather than as something of no size. A picture not there yet, such as a
+      site's logo before one is set, the same. Styles keyed by type reach only that type:
+      a ListBox is not an ItemsControl here.
+    -->
+    <Style TargetType="ItemsControl">
+      <Setter Property="Focusable" Value="False" />
+      <Style.Triggers>
+        <Trigger Property="HasItems" Value="False">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="Image">
+      <Style.Triggers>
+        <Trigger Property="Source" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
     <!-- Touch: a row of large choices, one of which is selected. -->
     <Style TargetType="ListBoxItem" x:Key="SegmentItem">
       <Setter Property="MinHeight" Value="56" />

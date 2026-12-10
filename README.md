@@ -299,7 +299,8 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared site screen. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
-| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs, Gumption's own log, and that every tab's contents reach UI Automation |
+| `tools/Gumption.Accessibility` | Microsoft's Axe.Windows rules, the automated checks of Accessibility Insights for Windows, run against a running Gumption's window; `tools/ui`'s README says how. A development tool: nothing of it ships |
+| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs, Gumption's own log, that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text |
@@ -355,6 +356,13 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   - whether the Windows touch keyboard also comes up over Gumption's own when a finger
     touches a field;
   - that a finger panning a list past its end no longer drags the whole window.
+- **No screen reader has read Gumption.** On 2026-12-10, every screen passed Microsoft's
+  automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
+  with no findings, after fixes to each: fields and lists with no name, which a screen
+  reader would have called only "edit" or "list". Those rules check that each control
+  has a name and a place. They cannot check that the name makes sense read aloud, the
+  order the Tab key moves in, or what Narrator or NVDA make of a screen. Neither has
+  been tried, and neither has High Contrast: the screens' colours are fixed.
 - **A second Windows account saving on the same computer has not been tried.** The
   permissions Gumption gives its machine folder (D7) are tested on folders this
   account made, as is what it logs when it may not give them. That Windows' default

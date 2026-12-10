@@ -10,6 +10,7 @@
     <Project Path="tests/Gumption.Typography.Tests/Gumption.Typography.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/Gumption.Accessibility/Gumption.Accessibility.csproj" />
     <Project Path="tools/Gumption.Preflight/Gumption.Preflight.csproj" />
   </Folder>
 </Solution>

@@ -53,7 +53,44 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
 | `overlap` | Two targets partly over each other. Also reported, and not a problem: a row or field half scrolled out of view, whose hidden part its list or panel clips, and whatever lies under a panel that slides over it, such as the label under the Design screen's Properties panel. The screenshot tells which. |
 | `window-too-big` | The window would not shrink to the size asked for. |
 
+## Checking accessibility
+
+`tools/Gumption.Accessibility` runs Axe.Windows, Microsoft's accessibility rules and the
+automated checks of Accessibility Insights for Windows, against one of a running
+Gumption's windows. Get the screen on display with `drive.ps1`, then:
+
+```powershell
+dotnet run --project tools\Gumption.Accessibility -- --process $app.Id `
+    --window 'Gumption Designer' --label 'design, Element tab'
+```
+
+`--window` is the start of the window's title: `Gumption:` for the station, `Gumption
+Designer`, `Settings`, `Shared site`. A window's scan takes in the windows it opened, such
+as the Design screen opened from the station, because UI Automation holds them under it;
+scan the one on top. Each finding is printed with its rule, the element
+and what holds it, and the exit code is 1 when there is one. `--out <folder>` keeps
+Axe.Windows' `.a11ytest` files, which Accessibility Insights for Windows opens to show
+each element in its tree. The first, `<label>_1_of_<n>`, is the whole window; the rest
+are parts of it again. Axe.Windows sends nothing anywhere: its telemetry is an
+interface the program running it fills, and this one does not.
+
+On 2026-12-10 every screen scanned with no findings: the station, with and without its
+keyboard; the Design screen on each tab, and with a text, a barcode and a box selected;
+each Settings section; and Shared site. Before that day's fixes, the same views had 131
+findings between them, many of them one control seen from several views, under two rules:
+
+| Rule | What it found, and the fix |
+|---|---|
+| `NameNotNull` | A field or list a screen reader would call only "edit" or "list". Each is now labelled by the text beside it with `AutomationProperties.LabeledBy`, or named where nothing is beside it, and a test in `Gumption.Station.Tests` holds every field to it. Also a check box drawn inside "Regulated text" as its box, which took the focus, and rows of keys that were stops for the Tab key. |
+| `BoundingRectangleNotNull` | Something of no size reported as on screen: a picture not there yet, such as a site's logo before one is set, and an empty list. Both are now collapsed until there is something to show. |
+
+What a rule cannot check is listed under Limits.
+
 ## Limits
+
+- **Axe.Windows checks what a program can.** That each control has a name, a size and a
+  place: not that a name makes sense read aloud, nor the order the Tab key moves in, nor
+  what Narrator or NVDA make of a screen. Those need a person with a screen reader.
 
 - **They see what UI Automation sees.** A control missing from the automation tree is
   neither measured nor reported. The Design screen's Properties panel was missing until

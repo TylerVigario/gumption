@@ -24,6 +24,10 @@
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <PackageVersion Include="FluentFTP" Version="55.1.0" />
 
+    <!-- Tools: Microsoft's accessibility rules, for tools/Gumption.Accessibility. MIT, as
+         are its dependencies. Never shipped. -->
+    <PackageVersion Include="Axe.Windows" Version="2.4.2" />
+
     <!-- Tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
