@@ -30,10 +30,11 @@
          are its dependencies. Never shipped. -->
     <PackageVersion Include="Axe.Windows" Version="2.4.2" />
 
-    <!-- Tests -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <!-- Tests: xunit.v3 runs on Microsoft.Testing.Platform by itself, for dotnet test
+         (global.json) and for Visual Studio's Test Explorer. Microsoft.NET.Test.Sdk and
+         xunit.runner.visualstudio, for the older VSTest, were dropped on 2026-12-10; a
+         runner that knows only VSTest finds no tests here. -->
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
   </ItemGroup>
 
   <ItemGroup>
