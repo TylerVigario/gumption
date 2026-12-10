@@ -90,6 +90,8 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `docs/data-model.md` | the proposed data model; proposals live in their design, not in `decisions.md` |
 | `config/gumption.jsonc` | the starter configuration: stations, printers, data sources -- hand-edited, comments kept |
 | `config/designs/` | the starter's stocks and designs, one JSON file each, written by the Design screen |
+| `starter\` beside `Gumption.exe` | the starter as shipped; nothing edits it there (D7) |
+| `C:\ProgramData\Gumption\gumption.jsonc`, `designs\` | a machine's site, copied from the starter on first run; what the station and Design screen use without `--config` |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
 | `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN), written by its Settings screen |
 | `C:\ProgramData\Gumption\facts\<station>\` | a station's offline copies of its facts, one file per content, and `current.json` |

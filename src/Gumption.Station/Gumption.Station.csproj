@@ -30,9 +30,14 @@
     <ProjectReference Include="..\Gumption.Core\Gumption.Core.csproj" />
   </ItemGroup>
 
-  <!-- The configuration ships beside the executable. A station edits its own copy. -->
+  <!--
+    The starter ships beside the executable as starter, and nothing edits it there (D7).
+    The first run that finds no configuration copies it to C:\ProgramData\Gumption and
+    uses the copy, so an update that replaces this folder loses nothing a person made.
+    What running against the repository's config writes (pictures, the print log) stays out.
+  -->
   <ItemGroup>
-    <None Include="..\..\config\**\*" LinkBase="config" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\config\**\*" Exclude="..\..\config\output\**;..\..\config\logs\**" LinkBase="starter" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

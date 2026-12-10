@@ -14,7 +14,7 @@ namespace Gumption.Configuration;
 /// </para>
 /// <para>
 /// Stocks and templates live one per file under <see cref="DesignFolder"/>, which is
-/// what the designer app writes. Stations, data sources and printers stay in the main,
+/// what the Design screen writes. Stations, data sources and printers stay in the main,
 /// hand-edited configuration file, so a design save never rewrites anyone's comments.
 /// </para>
 /// <para>

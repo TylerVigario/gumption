@@ -37,24 +37,33 @@ dotnet publish src/Gumption.Station -p:PublishProfile=station-win-x86   # self-c
 
 [`config/`](config) is the starter: one station, a 4 x 6 product label and a 2 x 1
 shelf tag, and four made-up products. It runs as it is, saving labels as pictures until
-a printer is picked. To make it yours:
+a printer is picked.
+
+Installed, Gumption ships the starter beside `Gumption.exe` as `starter\` and never
+edits it there. The first run copies it to **`C:\ProgramData\Gumption\`**, the machine's
+**site**: its configuration, designs, product lists and pictures. The Design screen
+saves there, so updating Gumption, which means copying a new program folder over the
+old one, loses nothing (D7). To make it yours:
 
 1. **Pick the printer** on the station's **Settings** screen — it is saved for that
    computer, not in the configuration.
-2. **Point `products` at your product list** in `config/gumption.jsonc`, and map its
-   columns to the fields the designs use.
+2. **Point `products` at your product list** in the site's `gumption.jsonc`, and map
+   its columns to the fields the designs use.
 3. **Make your designs and label sizes** on the **Design** screen: the station's
    **Design** button, or `Gumption.exe --design` at a desk.
 4. **Set `branding`** to put your business's name and logo on the station.
 5. **Run the preflight** and read what it says about every product before printing.
 
-A configuration can live anywhere; `--config` points Gumption and the preflight at it.
-Without it, Gumption looks for `C:\ProgramData\Gumption\gumption.jsonc`, then
-`config\gumption.jsonc` in the working folder or one above it (in a source tree, the
-repository's own, so the Design screen saves there and not into the build's copy), then
-the copy beside the executable.
-Keeping a business's configuration and data **outside** this repository is the
-intended arrangement.
+A site can live anywhere; `--config` points Gumption and the preflight at its
+`gumption.jsonc`. Several stations can share one folder of designs. Without `--config`,
+Gumption uses the first of:
+1. `config\gumption.jsonc` in the working folder or one above it. In a source tree that
+   is the repository's own, so the Design screen edits the starter there.
+2. `C:\ProgramData\Gumption\gumption.jsonc`, made from the starter the first time.
+
+It never uses a configuration inside its own folder, and the Design screen will not
+save there. Keeping a business's site **outside** this repository is the intended
+arrangement.
 
 ## Designs and label sizes
 
@@ -174,9 +183,9 @@ arrow buttons, and where the product file is. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
 it off for this computer, or follow a shared `settingsPin` from the configuration. It
-is stored hashed. These settings are the machine's own — kept in
-`C:\ProgramData\Gumption\settings.json`, outside the program folder, so an update or a
-new design never loses them.
+is stored hashed. These settings are the machine's own: kept in
+`C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
+outside the program folder, so an update or a new design never loses them.
 
 **Design screen.** Designs are changed where they are printed (D6). The station's
 **Design** button, behind the same PIN as Settings, opens it on the design and product
@@ -230,7 +239,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
-| `config/` | the starter configuration |
+| `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text |
 
 The tests use only fonts that ship with Windows. One — the word-order case of the
