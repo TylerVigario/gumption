@@ -52,11 +52,26 @@ public sealed class LabelConfig
     public BrandingSpec? Branding { get; set; }
 
     /// <summary>
+    /// How a station that follows this site from a shared location treats its copy of it
+    /// (D8). Set by whoever publishes the site, for every station that follows it.
+    /// </summary>
+    public SiteCopySpec SiteCopy { get; set; } = new();
+
+    /// <summary>
     /// The directory relative paths in this configuration resolve against. Set by
     /// the loader to the configuration file's own directory; not read from JSON.
     /// </summary>
     [JsonIgnore]
     public string BaseDirectory { get; set; } = Environment.CurrentDirectory;
+
+    /// <summary>
+    /// Where relative paths to what a station writes resolve: pictures and files it
+    /// prints to, its print log, its offline copies of the facts. Null for
+    /// <see cref="BaseDirectory"/>. A station following a shared site sets it to its own
+    /// machine folder, because the copy it prints from is never written into (D8).
+    /// </summary>
+    [JsonIgnore]
+    public string? RuntimeDirectory { get; set; }
 
     /// <summary>The configuration file this was loaded from, if any.</summary>
     [JsonIgnore]
@@ -73,6 +88,10 @@ public sealed class LabelConfig
 
     public string ResolvePath(string path) =>
         Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(BaseDirectory, path));
+
+    /// <summary>A path to something a station writes, resolved against <see cref="RuntimeDirectory"/>.</summary>
+    public string ResolveRuntimePath(string path) =>
+        Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(RuntimeDirectory ?? BaseDirectory, path));
 
     /// <summary>The design folder as an absolute path, or null if none is configured.</summary>
     public string? DesignFolderPath => DesignFolder is null ? null : ResolvePath(DesignFolder);
@@ -473,6 +492,28 @@ public sealed class OfflineSpec
     /// <summary>
     /// Hold every label when the copy is older than this, in days. Default 7, a guess for
     /// a site to set (one label vendor's cloud allows 5); null never holds.
+    /// </summary>
+    public double? RefuseAfterDays { get; set; } = 7;
+}
+
+/// <summary>
+/// How a station that follows a shared site treats its copy of it (D8). The station
+/// prints from its own copy of the latest published snapshot, checks the shared location
+/// for a newer one, and keeps printing from its copy when the location cannot be read.
+/// The copy's age is measured from the last time the location was read, as the facts'
+/// is: designs that have not changed are old but current.
+/// </summary>
+public sealed class SiteCopySpec
+{
+    /// <summary>How often a station checks for a newer publish, in minutes. Default 10.</summary>
+    public double CheckMinutes { get; set; } = 10;
+
+    /// <summary>Report a copy not confirmed current for this long, in hours. Default 24; null never warns.</summary>
+    public double? WarnAfterHours { get; set; } = 24;
+
+    /// <summary>
+    /// Hold every label when the copy has not been confirmed current for this long, in
+    /// days. Default 7, the same guess as the facts' copy; null never holds.
     /// </summary>
     public double? RefuseAfterDays { get; set; } = 7;
 }

@@ -55,15 +55,54 @@ old one, loses nothing (D7). To make it yours:
 5. **Run the preflight** and read what it says about every product before printing.
 
 A site can live anywhere; `--config` points Gumption and the preflight at its
-`gumption.jsonc`. Several stations can share one folder of designs. Without `--config`,
-Gumption uses the first of:
-1. `config\gumption.jsonc` in the working folder or one above it. In a source tree that
-   is the repository's own, so the Design screen edits the starter there.
-2. `C:\ProgramData\Gumption\gumption.jsonc`, made from the starter the first time.
+`gumption.jsonc`. Without `--config`, Gumption uses the first of:
+1. its copy of the **shared site** this computer follows, if it follows one;
+2. `config\gumption.jsonc` in the working folder or one above it. In a source tree that
+   is the repository's own, so the Design screen edits the starter there;
+3. `C:\ProgramData\Gumption\gumption.jsonc`, made from the starter the first time.
 
 It never uses a configuration inside its own folder, and the Design screen will not
 save there. Keeping a business's site **outside** this repository is the intended
 arrangement.
+
+## Several stations, one site
+
+Stations that should print the same designs **follow a shared site** (D8). One place
+holds it, and each station prints from its own checked copy, so it keeps printing when
+the network does not work. Set it on **Settings → Shared site**. A station that cannot
+load anything offers the same screen beside its errors.
+
+| Location | Example | Notes |
+|---|---|---|
+| a folder | `\\server\labels\site`, `G:\labels\site` | a file share, a mapped drive, or a folder a sync client keeps |
+| a web address or CDN | `https://labels.example.com/site/` | read only; publish to the server or bucket behind it, set as **Publish → Somewhere else** |
+| WebDAV | `davs://cloud.example.com/remote.php/dav/files/labels/site` | Nextcloud, IIS, Apache, many NAS boxes |
+| S3 | `s3://bucket/site` | Amazon S3, or any S3-compatible service with its address set (Cloudflare R2, Backblaze B2, MinIO). The user name is the access key |
+| SFTP | `sftp://files.example.com/labels/site` | a password or a private key file; the server's host key must be trusted |
+| FTP | `ftp://files.example.com/site` (TLS required), `ftps://…` (implicit TLS) | plain FTP only with **Allow unencrypted** |
+
+To start one, set the location on one computer and press **Publish this computer's
+designs there**. Then set every station to follow it. From then on:
+- **The Design screen edits a working copy, and Save publishes it** to every station
+  that follows the site. Each station checks between prints every
+  `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
+- **If someone published after this copy was made**, Save asks whether to publish
+  over theirs or keep theirs and discard the changes made here.
+- **If the location cannot be reached**, the change stays saved on this computer,
+  unpublished. Every station, this one too, prints the last published designs until a
+  Save publishes it.
+- **Each station says on screen who published what it prints**, and since when it has
+  not been able to check. It warns after `siteCopy.warnAfterHours` (24) and stops
+  printing after `siteCopy.refuseAfterDays` (7); either can be turned off.
+- **The print log's `site` column** names the snapshot each label came from.
+
+**Security.**
+- Passwords are stored encrypted for the computer, never in plain text.
+- An unencrypted location is refused unless allowed.
+- A server whose key Windows does not trust, and every SFTP server, is accepted only by
+  the key set as trusted. **Try it** shows the key a server presents, to check with
+  whoever runs it before trusting it.
+- A snapshot is checked file by file before a station uses it.
 
 ## Designs and label sizes
 
@@ -192,11 +231,11 @@ outside the program folder, so an update or a new design never loses them.
 on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
 if that machine has one. **Test print** sends one label of the design as it stands,
 saved or not, to this machine's printer with its alignment, and refuses one that does
-not fit at a legal size; the print log marks it a design test print. Saving names the
-stations that print the design, since every station reading the same designs prints the
-new version once it reloads; the station the screen was opened from reloads when it
-closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
-over it, one at a time.
+not fit at a legal size; the print log marks it a design test print. The screen says
+where Save goes: this computer's designs, or a publish to every station that follows a
+shared site. The station the screen was opened from reloads when it closes. On a desk
+monitor its panels sit beside the label; below 1200 px wide they slide over it, one at a
+time.
 
 **Touch.** Gumption assumes a touchscreen: large targets, finger scrolling, on-screen
 keyboards and keypads, segmented choices instead of small drop-downs, and on the Design
@@ -234,10 +273,10 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | Project | What |
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
-| `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), 1024x768 touch. The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. Generic Host + MVVM Toolkit |
+| `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), 1024x768 touch. The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared site screen. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
-| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing |
+| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text |
@@ -272,13 +311,36 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   print of an unsaved change, the PIN, saving, and the station reloading and printing
   the saved design. Dragging an element with a finger is untested: it relies on the
   label's scroll view handing a touch on an element to the element instead of panning.
+- **Shared sites have run on one computer, not across a network.**
+  - Proven, on 2026-12-09: three copies of Gumption, each with its own machine folder,
+    followed one folder, driven by UI automation at 1024x768. They covered:
+    - starting a shared site;
+    - publishing from the Design screen;
+    - a conflict, answered each way;
+    - printing while the share was away;
+    - a station with no copy recovering on its own when the share came back.
+  - Tested against real server software running on the same computer:
+    - pyftpdlib, for FTP with TLS;
+    - asyncssh, for SFTP with a password and with a key file;
+    - WsgiDAV, for WebDAV over HTTPS;
+    - moto, for S3.
+
+    Against each, the test publishes, follows, and refuses a stale replace, and an
+    untrusted key is refused. To run those tests, set `GUMPTION_TEST_REMOTES` to a JSON
+    file listing servers, as `RealServerTests` describes.
+  - Not yet tried:
+    - a real Windows file share between two machines;
+    - Amazon S3 or another provider;
+    - an OpenSSH, IIS or Nextcloud server;
+    - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
 
 ## Decisions and design
 
 - [`docs/decisions.md`](docs/decisions.md): what has been settled, why, and what was
   ruled out. US rules only, and Windows only, both for now. The facts live in their
   own program, Larder, in its own repository. Printable documents are made with
-  [press](third_party/press/README.md), vendored at a release.
+  [press](third_party/press/README.md), vendored at a release. One program at a desk
+  and at the station; a site kept outside the program; a shared site published whole.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
   items and packages, imported snapshots, and the law as versioned rule packs. It
   comes before the Nutrition Facts panel, which needs it.

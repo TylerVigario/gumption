@@ -2,6 +2,7 @@ using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Printing;
 using Gumption.Rendering;
+using Gumption.Sharing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -27,8 +28,8 @@ public sealed class LabelAppOptions
     public string SettingsPath => Settings is { Length: > 0 } p ? Path.GetFullPath(p) : LocalSettings.DefaultPath;
 }
 
-/// <summary>Where the configuration is, and why it could not be made, if it could not.</summary>
-public sealed record ConfigLocation(string Path, string? Problem);
+/// <summary>Where the configuration is, why it cannot be used if it cannot, and the shared site it is a copy of, if any.</summary>
+public sealed record ConfigLocation(string Path, string? Problem, SiteFollower? Following = null);
 
 /// <summary>
 /// The loaded state of one station: configuration, products, renderer and printer.
@@ -64,17 +65,33 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     public string ConfigPath { get; private set; } = string.Empty;
 
+    /// <summary>The shared site this machine follows (D8), or null when it has a site of its own.</summary>
+    public SiteFollower? Following { get; private set; }
+
+    /// <summary>One line on the shared site: who published what this machine prints, and how current its copy is. Empty when it follows none.</summary>
+    public string SiteStatus { get; private set; } = string.Empty;
+
+    /// <summary>Whether <see cref="SiteStatus"/> is something to act on: the copy has not been confirmed current for a while, or a publish was refused.</summary>
+    public bool SiteNeedsAttention { get; private set; }
+
     /// <summary>This machine's settings, as loaded. The settings screen edits a copy and saves it back.</summary>
     public LocalSettings Local { get; private set; } = new();
 
     public string LocalSettingsPath => options.Value.SettingsPath;
 
+    /// <summary>The folder of this machine's settings: its offline copies, and what it writes when it follows a shared site.</summary>
+    public string MachineFolder => Path.GetDirectoryName(LocalSettingsPath)!;
+
+    /// <summary>Whether <c>--config</c> named the configuration, which sets aside any shared site this machine follows.</summary>
+    public bool ConfigNamed => !string.IsNullOrWhiteSpace(options.Value.Config);
+
     public bool Ready => Config is not null && Station is not null && Renderer is not null && Sink is not null;
 
     /// <summary>
-    /// Where the configuration is (D7), in order:
+    /// Where the configuration is (D7, D8), in order:
     /// <list type="number">
     /// <item><c>--config</c>;</item>
+    /// <item>the copy of the shared site this machine follows, if it follows one;</item>
     /// <item><c>config\gumption.jsonc</c> in the working folder or a folder above it, outside
     /// Gumption's own folder: a source tree's, or a site folder's;</item>
     /// <item>this machine's site, <c>C:\ProgramData\Gumption\gumption.jsonc</c>, made from the
@@ -82,16 +99,32 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// </list>
     /// </summary>
     /// <remarks>
-    /// The working folder comes before ProgramData so that, run from a source tree, Gumption
-    /// and its Design screen use the repository's configuration, wherever this machine's
-    /// site is. Gumption's own folder is never used: what is there is edited in place, and
-    /// an update replaces it.
+    /// A shared site comes before the working folder because following one is this
+    /// machine's own setting, where the working folder is only where it was started. The
+    /// working folder comes before ProgramData so that, run from a source tree, Gumption and
+    /// its Design screen use the repository's configuration. Gumption's own folder is never
+    /// used: what is there is edited in place, and an update replaces it.
     /// </remarks>
-    public static ConfigLocation Locate(string? explicitPath)
+    public static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder) =>
+        Locate(explicitPath, local, machineFolder, make: true);
+
+    /// <param name="make">Whether to make this machine's site from the starter when nothing else is found, or only say where it would be.</param>
+    private static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder, bool make)
     {
         if (!string.IsNullOrWhiteSpace(explicitPath))
         {
             return new ConfigLocation(Path.GetFullPath(explicitPath), null);
+        }
+
+        if (local.Shared is { } shared)
+        {
+            var follower = new SiteFollower(machineFolder, shared.Read);
+            return follower.InstalledConfig is { } installed
+                ? new ConfigLocation(installed, null, follower)
+                : new ConfigLocation(
+                    follower.SharedFolder,
+                    $"this computer follows the shared site at {follower.Location} and has no copy of it yet: {follower.State.Problem ?? "it has not been read"}",
+                    follower);
         }
 
         for (string? dir = Environment.CurrentDirectory; dir is not null; dir = Path.GetDirectoryName(dir))
@@ -103,9 +136,58 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             }
         }
 
-        string? problem = SiteFolder.MakeFromStarter(SiteFolder.ShippedStarter, SiteFolder.DefaultRoot);
+        string? problem = make ? SiteFolder.MakeFromStarter(SiteFolder.ShippedStarter, SiteFolder.DefaultRoot) : null;
         return new ConfigLocation(Path.Combine(SiteFolder.DefaultRoot, SiteFolder.ConfigFileName), problem);
     }
+
+    /// <summary>
+    /// This computer's own site, as it would be found if it followed no shared site: what it
+    /// publishes to start one. Made from the starter only when <paramref name="make"/>, so
+    /// that asking where it is changes nothing.
+    /// </summary>
+    public ConfigLocation OwnSite(bool make = false) => Locate(options.Value.Config, new LocalSettings(), MachineFolder, make);
+
+    /// <summary>
+    /// Check the shared site for a newer publish, waiting no longer than
+    /// <paramref name="within"/>. Null if it took longer: the check finishes on its own,
+    /// and its result is used the next time the station loads.
+    /// </summary>
+    public static FollowResult? Refresh(SiteFollower follower, TimeSpan within)
+    {
+        Task<FollowResult> check = Task.Run(() => follower.RefreshAsync());
+        return check.Wait(within) ? check.Result : null;
+    }
+
+    /// <summary>
+    /// What to say about a following machine's copy of the shared site, whether it needs
+    /// attention, and, past the site's limit, why labels are held.
+    /// </summary>
+    public static (string Status, bool Attention, string? Hold) DescribeSite(SiteFollower follower, SiteCopySpec policy, DateTimeOffset now)
+    {
+        FollowerState state = follower.State;
+        if (state.Installed is not { } p)
+        {
+            return ($"No copy yet of the shared site at {follower.Location}", true, null);
+        }
+
+        string published = $"Designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}";
+        if (state.Problem is null)
+        {
+            return (published, false, null);
+        }
+
+        TimeSpan age = now - (state.Confirmed ?? p.Published);
+        bool old = policy.WarnAfterHours is { } warn && age > TimeSpan.FromHours(warn);
+        // What the station does first, then why: the why holds a location, which can be long.
+        string status = state.Refused is not null
+            ? $"{published}. A newer publish was {state.Problem}"
+            : $"Printing from this computer's copy, confirmed current {OfflineFactsSource.Age(age)} ago, of the designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}: {state.Problem}";
+        string? hold = policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse)
+            ? $"this computer's copy of the shared site was last confirmed current {OfflineFactsSource.Age(age)} ago, more than the {refuse} days this site allows; reconnect {follower.Location} before printing"
+            : null;
+        return (status, old || state.Refused is not null || hold is not null, hold);
+    }
+
 
     public void Load()
     {
@@ -117,20 +199,41 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Products = [];
         DataProblems = [];
         FactsCopyConfirmed = null;
+        Following = null;
+        SiteStatus = string.Empty;
+        SiteNeedsAttention = false;
 
-        ConfigLocation where = Locate(options.Value.Config);
+        // This machine's settings first: they say whether the site is a shared one.
+        Local = LocalSettings.Load(LocalSettingsPath, out string? localError);
+        IReadOnlyList<ConfigIssue> early = localError is null ? [] : [new ConfigIssue(IssueSeverity.Warning, "settings", localError)];
+        if (localError is not null)
+        {
+            logger.LogWarning("{Error}", localError);
+        }
+
+        if (!ConfigNamed && Local.Shared is { } shared)
+        {
+            var follower = new SiteFollower(MachineFolder, shared.Read);
+            FollowResult? checkedNow = Refresh(follower, TimeSpan.FromSeconds(15));
+            logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, checkedNow?.Outcome.ToString() ?? "still checking", checkedNow?.Problem);
+        }
+
+        ConfigLocation where = Locate(options.Value.Config, Local, MachineFolder);
         ConfigPath = where.Path;
+        Following = where.Following;
         if (where.Problem is { } problem)
         {
-            Issues = [new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
+            Issues = [.. early, new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
+            SiteStatus = Following is null ? string.Empty : problem;
+            SiteNeedsAttention = Following is not null;
             logger.LogError("{Problem}", problem);
             return;
         }
 
         logger.LogInformation("Loading configuration from {Path}", ConfigPath);
 
-        LoadResult result = ConfigLoader.Load(ConfigPath);
-        Issues = result.Issues;
+        LoadResult result = ConfigLoader.Load(ConfigPath, Following is null ? null : MachineFolder);
+        Issues = [.. early, .. result.Issues];
         if (!result.Ok)
         {
             logger.LogError("Configuration has {Count} error(s)", result.Issues.Count(i => i.Severity == IssueSeverity.Error));
@@ -138,11 +241,16 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
 
         LabelConfig config = result.Config!;
-        Local = LocalSettings.Load(LocalSettingsPath, out string? localError);
-        if (localError is not null)
+        if (Following is not null)
         {
-            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Warning, "settings", localError)];
-            logger.LogWarning("{Error}", localError);
+            (string status, bool attention, string? hold) = DescribeSite(Following, config.SiteCopy, DateTimeOffset.UtcNow);
+            SiteStatus = status;
+            SiteNeedsAttention = attention;
+            if (hold is not null)
+            {
+                Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "siteCopy", hold)];
+                return;
+            }
         }
 
         // This machine's settings, applied to a copy of its station: which station it is,
@@ -185,7 +293,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             logger.LogWarning("Printer route: {Warning}", warning);
         }
 
-        Log = station.PrintLog is { } log ? new PrintLog(config.ResolvePath(log)) : null;
+        Log = station.PrintLog is { } log ? new PrintLog(config.ResolveRuntimePath(log), Following?.State.Installed?.Name) : null;
 
         logger.LogInformation("Station {Station}: {Count} products, sink: {Sink}", station.Id, Products.Count, Sink.Description);
     }
@@ -201,8 +309,8 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         if (facts is not null)
         {
             string folder = spec.Offline.Folder is { Length: > 0 } f
-                ? config.ResolvePath(f)
-                : Path.Combine(Path.GetDirectoryName(LocalSettingsPath)!, "facts", station.Id);
+                ? config.ResolveRuntimePath(f)
+                : Path.Combine(MachineFolder, "facts", station.Id);
             facts = new OfflineFactsSource(facts, new FactsCopyStore(folder), spec.Offline, TimeProvider.System);
         }
 

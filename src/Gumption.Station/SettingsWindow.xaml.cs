@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
 using Microsoft.Win32;
 
@@ -10,12 +11,28 @@ namespace Gumption.Station;
 public partial class SettingsWindow : Window
 {
     private readonly SettingsViewModel _vm;
+    private readonly LabelSession _session;
 
-    public SettingsWindow(SettingsViewModel viewModel)
+    public SettingsWindow(SettingsViewModel viewModel, LabelSession session)
     {
         InitializeComponent();
         _vm = viewModel;
+        _session = session;
         DataContext = viewModel;
+    }
+
+    /// <summary>Whether the Shared site screen saved, which reloads the station whether or not these settings are saved.</summary>
+    public bool SharedSiteChanged { get; private set; }
+
+    /// <summary>The Shared site screen. The PIN was asked to open Settings, so it is not asked again.</summary>
+    private void OnSharedSite(object sender, RoutedEventArgs e)
+    {
+        if (new SharedSiteWindow(new SharedSiteViewModel(_session)) { Owner = this }.ShowDialog() == true)
+        {
+            SharedSiteChanged = true;
+            _vm.SharedSite = SharedSiteViewModel.Describe(_session);
+            _vm.Status = "Saved where this computer gets its designs. The station has loaded them again; the settings here are as they were.";
+        }
     }
 
     private void OnSave(object sender, RoutedEventArgs e)

@@ -13,10 +13,22 @@ namespace Gumption.Station;
 /// </summary>
 /// <remarks>
 /// Enter commits a one-line field to what it edits (a multi-line field gets a new line),
-/// as leaving the field does. Shift capitalises the next letter only.
+/// as leaving the field does. Shift capitalises the next letter, or gives the next symbol
+/// key its second symbol, which together reach every printable ASCII character: a share's
+/// backslashes, an address's <c>@</c>, anything a password holds. It types into a password
+/// box too, at its end, since a password box shows no caret to move.
 /// </remarks>
 public partial class TypingKeyboard : UserControl
 {
+    /// <summary>Each symbol key's second symbol, under Shift.</summary>
+    private static readonly Dictionary<string, string> Shifted = new(StringComparer.Ordinal)
+    {
+        ["1"] = "!", ["2"] = "@", ["3"] = "#", ["4"] = "$", ["5"] = "%", ["6"] = "^", ["7"] = "&", ["8"] = "*", ["9"] = "(", ["0"] = ")",
+        ["."] = ">", ["-"] = "_", ["{"] = "[", ["}"] = "]", ["/"] = "\\", [":"] = ";", ["\""] = "?", ["'"] = "`",
+        [","] = "<", ["("] = "=", [")"] = "+", ["%"] = "~", ["&"] = "|",
+    };
+
+    private readonly List<Button> _symbols = [];
     private const string Backspace = "⌫";
     private const string Enter = "↵";
     private const string Shift = "⇧";
@@ -89,6 +101,10 @@ public partial class TypingKeyboard : UserControl
         {
             _letters.Add(button);
         }
+        else if (Shifted.ContainsKey(key))
+        {
+            _symbols.Add(button);
+        }
 
         return button;
     }
@@ -104,6 +120,28 @@ public partial class TypingKeyboard : UserControl
             case Shift:
                 SetShift(!_shift);
                 return;
+        }
+
+        string typed = _shift ? Shifted.GetValueOrDefault(key, key.ToUpperInvariant()) : key;
+        if (FocusedField(this) is PasswordBox password)
+        {
+            switch (key)
+            {
+                case Backspace when password.Password.Length > 0:
+                    password.Password = password.Password[..^1];
+                    break;
+                case Space:
+                    password.Password += " ";
+                    break;
+                case Backspace or Enter or Left or Right:
+                    break;
+                default:
+                    password.Password += typed;
+                    SetShift(false);
+                    break;
+            }
+
+            return;
         }
 
         if (FocusedField(this) is not TextBox box)
@@ -132,12 +170,8 @@ public partial class TypingKeyboard : UserControl
                 Type(box, " ");
                 break;
             default:
-                Type(box, _shift ? key.ToUpperInvariant() : key);
-                if (_shift && char.IsLetter(key[0]))
-                {
-                    SetShift(false);
-                }
-
+                Type(box, typed);
+                SetShift(false);
                 break;
         }
     }
@@ -149,6 +183,12 @@ public partial class TypingKeyboard : UserControl
         {
             string key = (string)letter.Tag;
             letter.Content = on ? key.ToUpperInvariant() : key;
+        }
+
+        foreach (Button symbol in _symbols)
+        {
+            string key = (string)symbol.Tag;
+            symbol.Content = on ? Shifted[key] : key;
         }
     }
 

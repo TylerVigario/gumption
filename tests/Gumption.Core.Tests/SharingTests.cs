@@ -1,0 +1,521 @@
+using System.IO.Compression;
+using System.Text;
+using Gumption.Configuration;
+using Gumption.Sharing;
+using Xunit;
+
+namespace Gumption.Tests;
+
+/// <summary>A site to share: a copy of the starter, which any machine can load.</summary>
+internal static class Sites
+{
+    public static string CopyStarter(string to)
+    {
+        string from = Path.GetDirectoryName(Repo.StarterConfigPath)!;
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(from, file);
+            if (relative.StartsWith("output", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("logs", StringComparison.OrdinalIgnoreCase))
+            {
+                continue; // what running the repository's starter wrote
+            }
+
+            string target = Path.Combine(to, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        return to;
+    }
+
+    public static RemoteSpec Folder(string path) => new() { Location = path };
+
+    public static Task<PublishResult> Publish(string share, string site, string? basedOn, string by = "desk", bool replaceTheirs = false, DateTimeOffset? at = null)
+    {
+        using SiteRemote target = SiteRemotes.Open(Folder(share), null);
+        return SitePublisher.PublishAsync(target, site, null, basedOn, replaceTheirs, by, at ?? DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
+    }
+
+    public static void Edit(string file, string from, string to)
+    {
+        string text = File.ReadAllText(file);
+        Assert.Contains(from, text, StringComparison.Ordinal);
+        File.WriteAllText(file, text.Replace(from, to, StringComparison.Ordinal));
+    }
+}
+
+public sealed class LocationTests
+{
+    [Theory]
+    [InlineData(@"\\server\share\gumption", RemoteKind.Folder)]
+    [InlineData(@"G:\Shared\Gumption", RemoteKind.Folder)]
+    [InlineData("https://cdn.example.com/gumption/", RemoteKind.Https)]
+    [InlineData("davs://nas.example.com/remote.php/dav/files/labels/gumption", RemoteKind.WebDav)]
+    [InlineData("s3://labels-bucket/gumption", RemoteKind.S3)]
+    [InlineData("sftp://files.example.com/srv/gumption", RemoteKind.Sftp)]
+    [InlineData("ftp://files.example.com/gumption", RemoteKind.Ftp)]
+    [InlineData("ftps://files.example.com/gumption", RemoteKind.Ftp)]
+    public void EveryKindOfLocationIsRecognised(string location, RemoteKind kind)
+    {
+        RemoteLocation where = RemoteLocation.Parse(new RemoteSpec { Location = location });
+        Assert.Null(where.Problem);
+        Assert.Equal(kind, where.Kind);
+        Assert.Equal(kind != RemoteKind.Https, where.CanWrite);
+    }
+
+    [Fact]
+    public void WebDavIsReachedOverHttps()
+    {
+        RemoteLocation where = RemoteLocation.Parse(new RemoteSpec { Location = "davs://nas.example.com/dav/gumption" });
+        Assert.Equal("https://nas.example.com/dav/gumption/", where.Uri!.ToString());
+    }
+
+    [Theory]
+    [InlineData("http://example.com/gumption")]
+    [InlineData("dav://nas.example.com/gumption")]
+    public void UnencryptedAddressesAreRefusedUnlessAllowed(string location)
+    {
+        Assert.Contains("not encrypted", RemoteLocation.Parse(new RemoteSpec { Location = location }).Problem, StringComparison.Ordinal);
+        Assert.Null(RemoteLocation.Parse(new RemoteSpec { Location = location, AllowUnencrypted = true }).Problem);
+    }
+
+    [Theory]
+    [InlineData("", "no location")]
+    [InlineData("gumption", "is not")]
+    [InlineData("ftp://user:secret@files.example.com/gumption", "own fields")]
+    [InlineData("gopher://example.com/gumption", "not a kind of location")]
+    [InlineData("s3:///gumption", "names its bucket")]
+    public void ALocationGumptionCannotUseSaysWhy(string location, string why)
+    {
+        Assert.Contains(why, RemoteLocation.Parse(new RemoteSpec { Location = location }).Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void APasswordIsKeptEncryptedAndAPlainOneIsRefused()
+    {
+        string stored = SecretStore.Protect("correct horse");
+        Assert.DoesNotContain("correct horse", stored, StringComparison.Ordinal);
+        Assert.Equal("correct horse", SecretStore.Unprotect(stored));
+        Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect("correct horse"));
+        Assert.Null(SecretStore.Unprotect(null));
+    }
+}
+
+public sealed class SnapshotTests
+{
+    [Fact]
+    public void ASnapshotHoldsTheSiteAndNothingOfTheMachineOrWhatStationsWrite()
+    {
+        using var temp = Fixture.Temp();
+        string site = Sites.CopyStarter(temp.File("site"));
+        foreach (string written in new[] { "settings.json", @"facts\north\current.json", @"shared\state.json", @"output\label.png", @"logs\prints.csv", @".git\HEAD", @"designs\stocks\half.json.tmp" })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(site, written))!);
+            File.WriteAllText(Path.Combine(site, written), "x");
+        }
+
+        LabelConfig config = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc")).Config!;
+        string[] paths = [.. SiteSnapshot.Scan(site, config).Select(f => f.Path)];
+
+        Assert.Contains("gumption.jsonc", paths);
+        Assert.Contains("sample/products.csv", paths);
+        Assert.Contains(paths, p => p.StartsWith("designs/templates/", StringComparison.Ordinal));
+        Assert.DoesNotContain(paths, p => p.StartsWith("settings", StringComparison.Ordinal) || p.StartsWith("facts/", StringComparison.Ordinal)
+            || p.StartsWith("shared/", StringComparison.Ordinal) || p.StartsWith("output/", StringComparison.Ordinal)
+            || p.StartsWith("logs/", StringComparison.Ordinal) || p.StartsWith(".git", StringComparison.Ordinal) || p.EndsWith(".tmp", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ASnapshotUnpacksToExactlyTheSameFiles()
+    {
+        using var temp = Fixture.Temp();
+        string site = Sites.CopyStarter(temp.File("site"));
+        IReadOnlyList<SnapshotFile> files = SiteSnapshot.Scan(site, null);
+        DateTimeOffset at = new(2026, 12, 9, 15, 30, 0, TimeSpan.Zero);
+        (byte[] zip, SnapshotManifest manifest) = SiteSnapshot.Pack(site, files, "desk", null, at);
+
+        SnapshotManifest read = SiteSnapshot.Unpack(zip, temp.File("unpacked"));
+
+        Assert.Equal(manifest.ContentId, read.ContentId);
+        Assert.Equal(manifest.ContentId, SiteSnapshot.ContentId(SiteSnapshot.Scan(temp.File("unpacked"), null)));
+        Assert.Equal(zip, SiteSnapshot.Pack(site, files, "desk", null, at).Zip); // the same files, the same bytes
+        Assert.Matches(@"^snapshots/site-20261209T153000Z-[0-9a-f]{12}\.zip$", SiteSnapshot.NameFor(manifest));
+    }
+
+    [Theory]
+    [InlineData("tampered")]
+    [InlineData("extra")]
+    [InlineData("escape")]
+    [InlineData("relisted")]
+    public void UnpackingTrustsNothingInTheFile(string attack)
+    {
+        using var temp = Fixture.Temp();
+        string site = Sites.CopyStarter(temp.File("site"));
+        (byte[] zip, _) = SiteSnapshot.Pack(site, SiteSnapshot.Scan(site, null), "desk", null, DateTimeOffset.UtcNow);
+
+        using (var stream = new MemoryStream())
+        {
+            stream.Write(zip);
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+            {
+                switch (attack)
+                {
+                    case "tampered":
+                        archive.GetEntry("gumption.jsonc")!.Delete();
+                        Write(archive, "gumption.jsonc", "{ }");
+                        break;
+                    case "extra":
+                        Write(archive, "designs/templates/smuggled.json", "{ }");
+                        break;
+                    case "escape":
+                        Write(archive, "../../outside.txt", "x");
+                        break;
+                    case "relisted":
+                        // A manifest rewritten to list a file outside the site, with a matching content id.
+                        var files = new List<SnapshotFile> { new("../outside.txt", SiteSnapshot.Hash([0x78]), 1) };
+                        var manifest = new SnapshotManifest(SiteSnapshot.ManifestFormat, SiteSnapshot.ContentId(files), DateTimeOffset.UtcNow, "x", null, files);
+                        archive.GetEntry(SiteSnapshot.ManifestName)!.Delete();
+                        Write(archive, SiteSnapshot.ManifestName, System.Text.Json.JsonSerializer.Serialize(manifest, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+                        break;
+                }
+            }
+
+            zip = stream.ToArray();
+        }
+
+        string target = temp.File("unpacked");
+        Assert.Throws<InvalidDataException>(() => SiteSnapshot.Unpack(zip, target));
+        Assert.False(Directory.Exists(target), "a refused snapshot left files behind");
+        Assert.False(File.Exists(Path.Combine(temp.Path, "outside.txt")));
+    }
+
+    private static void Write(ZipArchive archive, string name, string text)
+    {
+        using Stream s = archive.CreateEntry(name).Open();
+        s.Write(Encoding.UTF8.GetBytes(text));
+    }
+
+    [Theory]
+    [InlineData("snapshots/../../settings.zip")]
+    [InlineData("../current.zip")]
+    [InlineData("snapshots/site.json")]
+    [InlineData("C:/snapshots/site.zip")]
+    public void APointerCanNameOnlyASnapshot(string name)
+    {
+        var pointer = new SitePointer(SitePointer.CurrentFormat, name, new string('a', 64), 10, "id", DateTimeOffset.UtcNow, "x", null);
+        Assert.Throws<InvalidDataException>(() => SitePointer.FromJson(pointer.ToJson()));
+    }
+}
+
+public sealed class SharedSiteTests
+{
+    [Fact]
+    public async Task APublishedSiteReachesAStationWhichPrintsFromItsOwnCopy()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        string desk = Sites.CopyStarter(temp.File("desk"));
+
+        PublishResult published = await Sites.Publish(share, desk, basedOn: null, by: "desk at the office");
+        Assert.Equal(PublishOutcome.Published, published.Outcome);
+        Assert.True(File.Exists(Path.Combine(share, "current.json")));
+        Assert.True(File.Exists(Path.Combine(share, published.Pointer!.Snapshot.Replace('/', '\\'))));
+
+        var station = new SiteFollower(temp.File("station"), Sites.Folder(share));
+        FollowResult first = await station.RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(FollowOutcome.Installed, first.Outcome);
+        Assert.Equal("desk at the office", first.Pointer!.By);
+
+        LoadResult loaded = ConfigLoader.Load(station.InstalledConfig!, station.MachineFolder);
+        Assert.True(loaded.Ok, string.Join(Environment.NewLine, loaded.Issues));
+
+        // What a station writes goes beside its settings, never into the copy.
+        Assert.StartsWith(station.MachineFolder, loaded.Config!.ResolveRuntimePath("logs/prints.csv"), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"\shared\", loaded.Config.ResolveRuntimePath("logs/prints.csv"), StringComparison.OrdinalIgnoreCase);
+
+        Assert.Equal(FollowOutcome.Current, (await station.RefreshAsync(TestContext.Current.CancellationToken)).Outcome);
+    }
+
+    [Fact]
+    public async Task AnEditPublishedFromOneStationReachesTheOther()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        await Sites.Publish(share, Sites.CopyStarter(temp.File("desk")), null);
+
+        var north = new SiteFollower(temp.File("north"), Sites.Folder(share));
+        var south = new SiteFollower(temp.File("south"), Sites.Folder(share));
+        await north.RefreshAsync(TestContext.Current.CancellationToken);
+        await south.RefreshAsync(TestContext.Current.CancellationToken);
+
+        var work = new SiteWork(north.SharedFolder);
+        WorkStatus status = work.Prepare(north.State.Installed!, north.InstalledFolder!);
+        Assert.False(status.HasChanges);
+        string template = Directory.EnumerateFiles(Path.Combine(work.Folder, "designs", "templates")).First();
+        File.AppendAllText(template, " ");
+
+        using (SiteRemote target = SiteRemotes.Open(Sites.Folder(share), null))
+        {
+            PublishResult result = await SitePublisher.PublishAsync(target, work.Folder, north.MachineFolder, status.BasedOn, false, "north", DateTimeOffset.UtcNow.AddMinutes(1), TestContext.Current.CancellationToken);
+            Assert.Equal(PublishOutcome.Published, result.Outcome);
+            Assert.Equal(FollowOutcome.Installed, north.Install(result.Pointer!, result.Zip!).Outcome);
+            work.Published(result.Pointer!);
+        }
+
+        FollowResult reached = await south.RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(FollowOutcome.Installed, reached.Outcome);
+        Assert.Equal("north", reached.Pointer!.By);
+        Assert.EndsWith(" ", File.ReadAllText(Path.Combine(south.InstalledFolder!, "designs", "templates", Path.GetFileName(template))), StringComparison.Ordinal);
+        Assert.False(work.Prepare(north.State.Installed!, north.InstalledFolder!).HasChanges);
+    }
+
+    [Fact]
+    public async Task ASecondPublisherWorkingFromAnOlderCopyIsStoppedAndAskedNotOverruled()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        PublishResult first = await Sites.Publish(share, Sites.CopyStarter(temp.File("desk")), null);
+        string basedOn = first.Pointer!.Snapshot;
+
+        string mine = Sites.CopyStarter(temp.File("mine"));
+        string theirs = Sites.CopyStarter(temp.File("theirs"));
+        File.AppendAllText(Path.Combine(theirs, "sample", "products.csv"), "\n");
+        Assert.Equal(PublishOutcome.Published, (await Sites.Publish(share, theirs, basedOn, by: "south", at: DateTimeOffset.UtcNow.AddMinutes(1))).Outcome);
+
+        PublishResult stopped = await Sites.Publish(share, mine, basedOn, by: "north", at: DateTimeOffset.UtcNow.AddMinutes(2));
+        Assert.Equal(PublishOutcome.Conflict, stopped.Outcome);
+        Assert.Equal("south", stopped.Theirs!.By);
+        Assert.Contains("south published", stopped.Message, StringComparison.Ordinal);
+
+        PublishResult replaced = await Sites.Publish(share, mine, basedOn, by: "north", replaceTheirs: true, at: DateTimeOffset.UtcNow.AddMinutes(3));
+        Assert.Equal(PublishOutcome.Published, replaced.Outcome);
+        Assert.Equal(stopped.Theirs.Snapshot, replaced.Pointer!.BasedOn);
+    }
+
+    [Fact]
+    public async Task TwoPublishesAtTheSameMomentCannotBothWin()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        using SiteRemote a = SiteRemotes.Open(Sites.Folder(share), null);
+        using SiteRemote b = SiteRemotes.Open(Sites.Folder(share), null);
+
+        bool[] won = await Task.WhenAll(
+            Enumerable.Range(0, 8).Select(i => (i % 2 == 0 ? a : b).ReplaceAsync("current.json", Encoding.UTF8.GetBytes($"publisher {i}"), null, TestContext.Current.CancellationToken)));
+
+        Assert.Single(won, w => w);
+    }
+
+    [Fact]
+    public async Task ABrokenSiteIsRefusedAndTheStationKeepsPrintingTheLastGoodOne()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        PublishResult good = await Sites.Publish(share, Sites.CopyStarter(temp.File("desk")), null);
+        var station = new SiteFollower(temp.File("station"), Sites.Folder(share));
+        await station.RefreshAsync(TestContext.Current.CancellationToken);
+
+        // Published around the publisher's own check, as a hand-edited share would be.
+        string broken = Sites.CopyStarter(temp.File("broken"));
+        Sites.Edit(Path.Combine(broken, "gumption.jsonc"), "\"designFolder\": \"designs\",", "\"designFolder\": \"designs\", \"defaultStation\": \"nowhere\",");
+        (byte[] zip, SnapshotManifest manifest) = SiteSnapshot.Pack(broken, SiteSnapshot.Scan(broken, null), "someone", good.Pointer!.Snapshot, DateTimeOffset.UtcNow.AddMinutes(1));
+        var pointer = new SitePointer(SitePointer.CurrentFormat, SiteSnapshot.NameFor(manifest), SiteSnapshot.Hash(zip), zip.Length, manifest.ContentId, manifest.Published, "someone", good.Pointer.Snapshot);
+        File.WriteAllBytes(Path.Combine(share, pointer.Snapshot.Replace('/', '\\')), zip);
+        File.WriteAllBytes(Path.Combine(share, "current.json"), pointer.ToJson());
+
+        FollowResult refused = await station.RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(FollowOutcome.Refused, refused.Outcome);
+        Assert.Contains("defaultStation", refused.Problem, StringComparison.Ordinal);
+        Assert.Equal(good.Pointer.Snapshot, station.State.Installed!.Snapshot);
+        Assert.True(ConfigLoader.Load(station.InstalledConfig!).Ok);
+        Assert.Equal(FollowOutcome.Refused, (await station.RefreshAsync(TestContext.Current.CancellationToken)).Outcome);
+    }
+
+    [Fact]
+    public async Task ASnapshotChangedOnTheShareIsRefused()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        PublishResult good = await Sites.Publish(share, Sites.CopyStarter(temp.File("desk")), null);
+        string file = Path.Combine(share, good.Pointer!.Snapshot.Replace('/', '\\'));
+        byte[] bytes = File.ReadAllBytes(file);
+        bytes[^30] ^= 0xFF;
+        File.WriteAllBytes(file, bytes);
+
+        FollowResult result = await new SiteFollower(temp.File("station"), Sites.Folder(share)).RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(FollowOutcome.Refused, result.Outcome);
+        Assert.Contains("hash", result.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AStationThatCannotReachTheShareKeepsItsCopyAndSaysWhy()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        await Sites.Publish(share, Sites.CopyStarter(temp.File("desk")), null);
+        var station = new SiteFollower(temp.File("station"), Sites.Folder(share));
+        await station.RefreshAsync(TestContext.Current.CancellationToken);
+        DateTimeOffset? confirmed = station.State.Confirmed;
+
+        Directory.Move(share, share + "-gone");
+        FollowResult result = await station.RefreshAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(FollowOutcome.Unreachable, result.Outcome);
+        Assert.Contains("cannot be reached", result.Problem, StringComparison.Ordinal);
+        Assert.NotNull(station.InstalledConfig);
+        Assert.Equal(confirmed, station.State.Confirmed);
+        Assert.Equal(result.Problem, station.State.Problem);
+    }
+
+    [Fact]
+    public async Task APublishMakesTheSitesFolderButAStationFollowingAMissingOneSaysSo()
+    {
+        using var temp = Fixture.Temp();
+        string share = Path.Combine(temp.File("share"), "labels", "site");
+        CancellationToken ct = TestContext.Current.CancellationToken;
+
+        FollowResult missing = await new SiteFollower(temp.File("early"), Sites.Folder(share)).RefreshAsync(ct);
+        Assert.Equal(FollowOutcome.Unreachable, missing.Outcome);
+        Assert.False(Directory.Exists(share));
+
+        string desk = Sites.CopyStarter(temp.File("desk"));
+        using (SiteRemote target = SiteRemotes.Open(Sites.Folder(share)))
+        {
+            PublishResult result = await SitePublisher.PublishAsync(target, desk, null, null, false, "desk", DateTimeOffset.UtcNow, ct);
+            Assert.True(result.Outcome == PublishOutcome.Published, result.Message);
+        }
+
+        Assert.Equal(FollowOutcome.Installed, (await new SiteFollower(temp.File("station"), Sites.Folder(share)).RefreshAsync(ct)).Outcome);
+    }
+
+    [Fact]
+    public async Task APublishNeverMakesADriveOrShareThatIsNotThere()
+    {
+        using var temp = Fixture.Temp();
+        string desk = Sites.CopyStarter(temp.File("desk"));
+        string nowhere = @"\\gumption-no-such-host.invalid\share\site";
+        using SiteRemote target = SiteRemotes.Open(Sites.Folder(nowhere));
+
+        var ex = await Assert.ThrowsAnyAsync<IOException>(() =>
+            SitePublisher.PublishAsync(target, desk, null, null, false, "desk", DateTimeOffset.UtcNow, TestContext.Current.CancellationToken));
+        Assert.Contains("cannot be reached", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NothingPublishedYetIsSaidPlainly()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        FollowResult result = await new SiteFollower(temp.File("station"), Sites.Folder(share)).RefreshAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(FollowOutcome.NothingPublished, result.Outcome);
+        Assert.Contains("nothing has been published", result.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AWorkingCopyKeepsUnpublishedChangesAndKnowsWhenItIsBehind()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        PublishResult first = await Sites.Publish(share, Sites.CopyStarter(temp.File("desk")), null);
+        var station = new SiteFollower(temp.File("station"), Sites.Folder(share));
+        await station.RefreshAsync(TestContext.Current.CancellationToken);
+        var work = new SiteWork(station.SharedFolder);
+        work.Prepare(station.State.Installed!, station.InstalledFolder!);
+        File.AppendAllText(work.ConfigPath, "\n// changed here\n");
+
+        string other = Sites.CopyStarter(temp.File("other"));
+        File.AppendAllText(Path.Combine(other, "sample", "products.csv"), "\n");
+        await Sites.Publish(share, other, first.Pointer!.Snapshot, at: DateTimeOffset.UtcNow.AddMinutes(1));
+        await station.RefreshAsync(TestContext.Current.CancellationToken);
+
+        WorkStatus status = work.Prepare(station.State.Installed!, station.InstalledFolder!);
+        Assert.True(status.HasChanges);
+        Assert.True(status.Behind);
+        Assert.Contains("changed here", File.ReadAllText(work.ConfigPath), StringComparison.Ordinal);
+
+        work.Reset(station.State.Installed!, station.InstalledFolder!);
+        Assert.DoesNotContain("changed here", File.ReadAllText(work.ConfigPath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASiteThatNamesAFileOutsideItsFolderIsNotPublished()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        string site = Sites.CopyStarter(temp.File("desk"));
+        File.Copy(Path.Combine(site, "sample", "products.csv"), temp.File("products.csv"));
+        Sites.Edit(Path.Combine(site, "gumption.jsonc"), "\"path\": \"sample/products.csv\"", "\"path\": \"../products.csv\"");
+
+        PublishResult result = await Sites.Publish(share, site, null);
+        Assert.Equal(PublishOutcome.Refused, result.Outcome);
+        Assert.Contains("../products.csv", result.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(share, "current.json")));
+    }
+
+    [Fact]
+    public void APrintLogBegunBeforeSitesWereSharedGainsTheColumn()
+    {
+        using var temp = Fixture.Temp();
+        string path = temp.File("prints.csv");
+        File.WriteAllText(path, "time,station,code,name,template,quantity,ok,message\n2026-12-08T10:00:00,north,1,A,t,1,true,ok\n", new UTF8Encoding(true));
+        LabelConfig config = Fixture.Load();
+        StationProfile station = config.Stations[0];
+        var label = new Rendering.LabelRenderer(config).Render(station, config.FindTemplate(station.Template)!, Fixture.Products(station.Id)[0], DateTime.Today, rasterize: false);
+
+        new Printing.PrintLog(path, "site-20261209T153000Z-abcdef123456").Append(station, label, 1, new Printing.PrintOutcome(true, "printed"));
+
+        string[] lines = File.ReadAllLines(path);
+        Assert.Equal("time,station,code,name,template,quantity,ok,message,site", lines[0]);
+        Assert.EndsWith(",site-20261209T153000Z-abcdef123456", lines[^1], StringComparison.Ordinal);
+        Assert.Equal(3, lines.Length);
+    }
+}
+
+/// <summary>
+/// AWS Signature Version 4, against the examples AWS publishes: the signature suite's
+/// get-vanilla, and the S3 guide's GET and PUT examples.
+/// </summary>
+public sealed class S3SignerTests
+{
+    private const string EmptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+    [Fact]
+    public void GetVanilla()
+    {
+        string auth = S3Signer.Authorization("GET", "/", string.Empty,
+            [new("host", "example.amazonaws.com"), new("x-amz-date", "20150830T123600Z")],
+            EmptyHash, "AKIDEXAMPLE", "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", "us-east-1", "service",
+            new DateTimeOffset(2015, 8, 30, 12, 36, 0, TimeSpan.Zero));
+
+        Assert.Equal("AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/service/aws4_request, SignedHeaders=host;x-amz-date, Signature=5fa00fa31553b73ebf1942676e86291e8372ff2a2260956d9b8aae1d763fbf31", auth);
+    }
+
+    [Fact]
+    public void S3GetObject()
+    {
+        string auth = S3Signer.Authorization("GET", "/test.txt", string.Empty,
+            [new("host", "examplebucket.s3.amazonaws.com"), new("range", "bytes=0-9"), new("x-amz-content-sha256", EmptyHash), new("x-amz-date", "20130524T000000Z")],
+            EmptyHash, "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "us-east-1", "s3",
+            new DateTimeOffset(2013, 5, 24, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.EndsWith("SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41", auth, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void S3PutObject()
+    {
+        string payload = S3Signer.Hex(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("Welcome to Amazon S3.")));
+        string auth = S3Signer.Authorization("PUT", "/" + S3Signer.EncodePath("test$file.text"), string.Empty,
+            [
+                new("date", "Fri, 24 May 2013 00:00:00 GMT"),
+                new("host", "examplebucket.s3.amazonaws.com"),
+                new("x-amz-content-sha256", payload),
+                new("x-amz-date", "20130524T000000Z"),
+                new("x-amz-storage-class", "REDUCED_REDUNDANCY"),
+            ],
+            payload, "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "us-east-1", "s3",
+            new DateTimeOffset(2013, 5, 24, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.EndsWith("Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd", auth, StringComparison.Ordinal);
+    }
+}

@@ -40,7 +40,7 @@ public static class LabelSinks
     {
         catalog ??= new PrinterCatalog();
         PrinterProfile p = station.Printer;
-        string folder = config.ResolvePath(p.OutputFolder ?? "output");
+        string folder = config.ResolveRuntimePath(p.OutputFolder ?? "output");
         var warnings = new List<string>();
 
         PrinterOutput output = p.Output;
@@ -443,9 +443,19 @@ internal static partial class RawPrinter
 }
 
 /// <summary>Append-only CSV of prints.</summary>
-public sealed class PrintLog(string path)
+/// <param name="path">The log file.</param>
+/// <param name="site">
+/// The published snapshot of the site the station prints from (D8), so a label can be
+/// traced to the designs that made it; null when it prints from a site of its own.
+/// </param>
+public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
+
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site";
+
+    /// <summary>The header before the site column. A log begun with it gets the column added; its earlier rows leave it empty.</summary>
+    private const string HeaderWithoutSite = "time,station,code,name,template,quantity,ok,message";
 
     public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome)
     {
@@ -453,10 +463,15 @@ public sealed class PrintLog(string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             bool fresh = !File.Exists(path);
+            if (!fresh)
+            {
+                AddSiteColumn();
+            }
+
             using var writer = new StreamWriter(path, append: true, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             if (fresh)
             {
-                writer.WriteLine("time,station,code,name,template,quantity,ok,message");
+                writer.WriteLine(Header);
             }
 
             writer.WriteLine(string.Join(',',
@@ -467,8 +482,23 @@ public sealed class PrintLog(string path)
                 Csv(label.Template.Id),
                 quantity.ToString(CultureInfo.InvariantCulture),
                 outcome.Ok ? "true" : "false",
-                Csv(outcome.Message)));
+                Csv(outcome.Message),
+                Csv(site ?? string.Empty)));
         }
+    }
+
+    private void AddSiteColumn()
+    {
+        string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+        if (lines.Length == 0 || !string.Equals(lines[0], HeaderWithoutSite, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        lines[0] = Header;
+        string temp = path + ".tmp";
+        File.WriteAllLines(temp, lines, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        File.Move(temp, path, overwrite: true);
     }
 
     private static string Csv(string s) =>

@@ -19,6 +19,7 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="64" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="34" />
     </Grid.RowDefinitions>
 
@@ -62,7 +63,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBox x:Name="Search" Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+          <TextBox x:Name="Search" Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search products"
                    FontSize="22" Height="52" VerticalContentAlignment="Center" Padding="8,0"
                    ToolTip="Search by item number or name" />
           <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌨" Width="56"
@@ -246,8 +247,11 @@
                      FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Danger}" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Foreground="{StaticResource Muted}"
                      Margin="0,6,0,12" TextWrapping="Wrap" />
-          <Button DockPanel.Dock="Bottom" Style="{StaticResource KeyButton}" Content="Reload" HorizontalAlignment="Left"
-                  Padding="24,0" Command="{Binding ReloadCommand}" />
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+            <Button Style="{StaticResource KeyButton}" Content="Reload" Padding="24,0" Command="{Binding ReloadCommand}" />
+            <Button Style="{StaticResource KeyButton}" Content="Shared site..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
+                    ToolTip="Where this computer gets its designs, behind the settings PIN" />
+          </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding LoadErrors}">
               <ItemsControl.ItemTemplate>
@@ -261,7 +265,26 @@
       </Border>
     </Grid>
 
-    <Border Grid.Row="2" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+    <!-- Who published the designs this station prints (D8); in caution colours when its copy needs attention. -->
+    <Border Grid.Row="2" Height="30" Padding="12,0" BorderThickness="0,1,0,0"
+            Visibility="{Binding IsFollowing, Converter={StaticResource BoolToVisibility}}">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Background" Value="#EEF2F7" />
+          <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding SiteNeedsAttention}" Value="True">
+              <Setter Property="Background" Value="#FFF4E5" />
+              <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <TextBlock Text="{Binding SiteStatus}" VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding SiteStatus}" />
+    </Border>
+
+    <Border Grid.Row="3" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
       <DockPanel Margin="12,0">
         <TextBlock DockPanel.Dock="Right" Text="{Binding PreflightSummary}" Foreground="{StaticResource Muted}"
                    VerticalAlignment="Center" FontSize="14" />

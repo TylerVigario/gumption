@@ -11,7 +11,11 @@ using CommunityToolkit.Mvvm.Input;
 namespace Gumption.Station.ViewModels;
 
 /// <summary>One option in a row of large touch buttons.</summary>
-public sealed record Choice<T>(T Value, string Label, bool Enabled = true);
+public sealed record Choice<T>(T Value, string Label, bool Enabled = true)
+{
+    /// <summary>The label, which is also what UI Automation, and so a screen reader, names the choice.</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>A printer installed on this machine, as the settings list shows it.</summary>
 public sealed record PrinterRow(InstalledPrinter Printer)
@@ -47,6 +51,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _session = session;
         _config = session.Config ?? throw new InvalidOperationException("settings need a loaded configuration");
         _printer = DesignStore.Clone(session.Station?.Printer ?? new PrinterProfile());
+        SharedSite = SharedSiteViewModel.Describe(session);
 
         foreach (StationProfile s in _config.Stations)
         {
@@ -97,7 +102,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<Choice<PrinterLanguage>> Languages { get; }
 
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "PIN"];
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Shared site", "PIN"];
+
+    /// <summary>Where this computer gets its designs, changed on the Shared site screen (D8).</summary>
+    [ObservableProperty]
+    public partial string SharedSite { get; set; } = string.Empty;
 
     public IReadOnlyList<int> Resolutions { get; } = [203, 300, 305, 600];
 
@@ -432,6 +441,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             Printer = DesignStore.Clone(_printer),
             ItemsPath = string.IsNullOrWhiteSpace(ItemsPath) ? null : ItemsPath,
             SettingsPin = _pin,
+
+            // Set on the Shared site screen, not here: kept as it is on disk.
+            Shared = LocalSettings.Load(SettingsPath, out _).Shared,
         };
 
         try

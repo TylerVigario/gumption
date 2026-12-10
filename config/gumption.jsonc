@@ -12,6 +12,8 @@
 //     under designs/.
 //   - Point "products" at your own product list, and map its columns below.
 //   - Set "branding" to put your business's name and logo on the station.
+//   - For several stations, publish this site to a shared folder or server and have
+//     every station follow it (Settings, Shared site).
 //
 // Every length carries its unit: "in", "diu" (1/96 in), "pt" or "mm". A bare number is
 // refused, because 8 pt and 8 diu differ by a third.
@@ -20,6 +22,11 @@
   "designFolder": "designs",
 
   // "branding": { "name": "Your Business", "logo": "logo.png", "accent": "#1F6FEB" },
+
+  // Published as a shared site: how often a station checks for a newer publish, after
+  // how long without one confirmed it warns, and after how long it stops printing from
+  // its own copy. null turns a limit off.
+  // "siteCopy": { "checkMinutes": 10, "warnAfterHours": 24, "refuseAfterDays": 7 },
 
   "stations": [
     {

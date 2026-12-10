@@ -209,3 +209,87 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
     print log, is kept out of the shipped starter.
 - **Reopen when:** Gumption gets an installer that owns a data folder of its own, or a
   site needs several configurations on one machine without `--config`.
+
+## D8. A shared site is published whole, and each station prints from its own copy
+
+*Decided 2026-12-09 by Tyler Vigario.*
+
+Several stations can follow one **shared site**. One place holds it:
+- a folder (a mapped drive, a `\\server\share` path, or a folder a sync client keeps);
+- a web address or CDN, read only;
+- WebDAV;
+- an S3 bucket;
+- an SFTP server;
+- an FTP server.
+
+**Publishing** makes a snapshot: a zip of the whole site, with the size and SHA-256 of
+every file in it. The snapshot is written under `snapshots/` at the shared location, and
+it is never changed after that. A small pointer, `current.json`, names the current
+snapshot. Publishing replaces the pointer only if it still names the snapshot the
+publisher's copy was made from.
+
+**A station that follows a shared site** checks the pointer between prints, every
+`siteCopy.checkMinutes`. When the pointer names a new snapshot, the station:
+1. downloads it;
+2. checks every hash;
+3. loads it as a configuration on this machine;
+4. only then prints from it.
+
+A snapshot that fails any of these is refused there, and the station keeps the copy it
+had. Copies are kept in the machine's folder, the one before too, so a station prints
+when the network does not work. Everything the station writes, such as the print log,
+pictures and its facts copies, goes to the machine's folder, never into a copy. The print
+log records which snapshot printed each label.
+
+Any station may publish, behind the settings PIN. Its Design screen edits a working copy,
+and Save publishes it. If someone else published after that copy was made, the screen
+asks: publish mine, or keep theirs.
+
+- **Why:** Tyler, 2026-12-09: "there should be the ability to define a shared folder
+  via common methods, smb, ftp, cdn, etc", then "yes a station can publish and [the
+  first site] only needs shared folder, but all should be built". Since D7, each machine has its own
+  copy of the site, so a design saved at one station changed no other. The Design screen
+  still said "Saving changes their labels", which was untrue on a second machine.
+- **Ruled out:**
+  - **Reading the site live from the share**, with `--config` pointed at it, as D7
+    allowed:
+    - every station stops when the share does;
+    - a station can read a save half-written;
+    - one broken save stops them all at once.
+  - **Copying the files across one by one**, as a mirror would. A station can catch a
+    site mid-copy, with designs from two different saves. A snapshot is used whole or
+    not at all.
+  - **Letting the last save win.** Two people saving at two stations would lose one's
+    work without either knowing.
+  - **Plain FTP by default.** The password and the designs would cross the network
+    readable. `ftp://` asks for TLS, and plain FTP needs `allowUnencrypted`; the same
+    applies to `http://`, `dav://` and an `http://` S3 endpoint.
+  - **The AWS SDK, for S3.** It is a large dependency for three requests. Gumption signs
+    them itself, and the signing is tested against Amazon's published examples.
+  - **Passwords in plain text, or encrypted for the user rather than the machine.** A
+    station may run under different Windows accounts. They are stored encrypted for the
+    machine, which protects a copied settings file. It does not protect against someone
+    already signed in to that computer.
+  - **Trusting any server key on first sight.** An SFTP host key, or a certificate
+    Windows does not trust, is accepted only when it matches the `trustedKey` set for
+    that location. Try it shows the key the server presented, to be checked with whoever
+    runs the server.
+- **What follows:**
+  - A site that has a file server needs nothing more.
+  - A site that publishes to a CDN sets a separate `publish` location: the bucket or
+    server behind the CDN.
+  - FTP cannot check and replace the pointer in one step, so two publishes in the same
+    moment could both succeed, the later replacing the earlier. The message after a
+    publish there says so. A folder kept by a sync client has the same weakness, since
+    each machine writes its own copy and the client settles the difference afterwards.
+  - Old snapshots stay at the shared location; Gumption never deletes one. There is no
+    screen to go back to one.
+  - A missing font refuses an install at the station that lacks it, not at the publisher,
+    whose machine may differ. A product list that is not on this machine is a warning,
+    not an error, since a shared site names lists that are on other stations.
+  - The print log gains a `site` column. A log made before has the column added to its
+    header in place.
+- **Reopen when:**
+  - a site needs a publish approved before it reaches the stations;
+  - stations need to differ by more than their own settings;
+  - someone needs to go back to an older snapshot often enough to want a screen for it.

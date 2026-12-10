@@ -93,7 +93,8 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `starter\` beside `Gumption.exe` | the starter as shipped; nothing edits it there (D7) |
 | `C:\ProgramData\Gumption\gumption.jsonc`, `designs\` | a machine's site, copied from the starter on first run; what the station and Design screen use without `--config` |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
-| `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN), written by its Settings screen |
+| `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN, the shared site it follows with its password encrypted for the machine), written by its Settings and Shared site screens |
+| `C:\ProgramData\Gumption\shared\` | a station following a shared site (D8): `sites\` its installed copy and the one before, never edited; `state.json` what it has and when it last checked; `work\` and `work.json` the Design screen's working copy, published on Save |
 | `C:\ProgramData\Gumption\facts\<station>\` | a station's offline copies of its facts, one file per content, and `current.json` |
 | `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
 | `print/` | documents built by press; git-ignored |
