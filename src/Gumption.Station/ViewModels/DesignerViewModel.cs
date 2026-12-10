@@ -8,6 +8,7 @@ using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Printing;
 using Gumption.Rendering;
+using Gumption.Sharing;
 using Gumption.Station.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -64,6 +65,27 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     /// <summary>Asked before discarding unsaved work. The window supplies the dialog.</summary>
     public Func<string, bool> Confirm { get; set; } = _ => true;
+
+    /// <summary>
+    /// A question with two named answers, true for the first. The window supplies the
+    /// dialog; with none, the answer is the second, the one that changes nothing elsewhere.
+    /// </summary>
+    public Func<string, string, string, bool> Choose { get; set; } = (_, _, _) => false;
+
+    /// <summary>The shared site this machine follows and the working copy being edited, when it follows one (D8).</summary>
+    private (SiteFollower Follower, SiteWork Work, WorkStatus Status)? _shared;
+
+    /// <summary>What Save does here: publish to a shared site, or save on this computer. Shown under the Design screen's header.</summary>
+    [ObservableProperty]
+    public partial string SiteNote { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool IsPublishing { get; set; }
+
+    /// <summary>Whether this machine follows a shared site, so Save publishes.</summary>
+    [ObservableProperty]
+    public partial bool IsShared { get; set; }
 
     public LabelConfig? Config { get; private set; }
 
@@ -193,9 +215,10 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
 
             string[] users = StationsUsing(t.Id);
-            return users.Length == 0
-                ? "No station prints this design yet."
-                : $"Printed by {string.Join(", ", users)}. Saving changes their labels.";
+            string printedBy = users.Length == 0 ? "No station prints this design yet." : $"Printed by {string.Join(", ", users)}.";
+            return _shared is { } shared
+                ? $"{printedBy} Save publishes it to every station that follows {shared.Follower.Location}."
+                : $"{printedBy} Save changes the designs in {Config.DesignFolderPath}; a station using another copy is not changed.";
         }
     }
 
@@ -231,15 +254,35 @@ public sealed partial class DesignerViewModel : ObservableObject
         _loading = true;
         try
         {
-            ConfigLocation where = LabelSession.Locate(_options.Config);
-            ConfigPath = where.Path;
-            LoadResult result = ConfigLoader.Load(ConfigPath);
-            Config = result.Config;
             _local = LocalSettings.Load(_options.SettingsPath, out string? localError);
             if (localError is not null)
             {
                 _logger.LogWarning("{Error}", localError);
             }
+
+            string machineFolder = Path.GetDirectoryName(_options.SettingsPath)!;
+            ConfigLocation where = LabelSession.Locate(_options.Config, _local, machineFolder);
+            ConfigPath = where.Path;
+            _shared = null;
+            SiteNote = string.Empty;
+            if (where is { Following: { } follower, Problem: null })
+            {
+                // A shared site is edited in this machine's working copy, and Save publishes it.
+                var work = new SiteWork(follower.SharedFolder);
+                WorkStatus status = work.Prepare(follower.State.Installed!, follower.InstalledFolder!);
+                _shared = (follower, work, status);
+                ConfigPath = work.ConfigPath;
+                SiteNote = status switch
+                {
+                    { HasChanges: true, Behind: true } => $"This computer has changes not yet published, made before the latest publish to {follower.Location}. Save offers to publish them over it.",
+                    { HasChanges: true } => $"This computer has changes not yet published to {follower.Location}. Save publishes them.",
+                    _ => $"Editing the shared site at {follower.Location}. Save publishes to every station that follows it.",
+                };
+            }
+
+            IsShared = _shared is not null;
+            LoadResult result = ConfigLoader.Load(ConfigPath, _shared is null ? null : machineFolder);
+            Config = result.Config;
 
             _dirty.Clear();
             _pendingDeletes.Clear();
@@ -823,10 +866,10 @@ public sealed partial class DesignerViewModel : ObservableObject
     // Always enabled once loaded: on a touchscreen the edit being typed is committed only
     // when focus leaves its field, which tapping Save does, so a disabled Save could not be
     // tapped to commit it. Saving with nothing changed says so.
-    private bool CanSave() => Config is not null;
+    private bool CanSave() => Config is not null && !IsPublishing;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private void Save()
+    private async Task SaveAsync()
     {
         if (Config is null)
         {
@@ -835,6 +878,12 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         if (!IsDirty)
         {
+            if (_shared is { Status.HasChanges: true })
+            {
+                await PublishAsync(replaceTheirs: false);
+                return;
+            }
+
             Status = "Nothing to save: no changes since the last save.";
             return;
         }
@@ -882,6 +931,85 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             Status = $"Not saved: {ex.Message}";
             _logger.LogError(ex, "Save failed");
+            return;
+        }
+
+        if (_shared is { } shared)
+        {
+            _shared = shared with { Status = shared.Status with { HasChanges = true } };
+            await PublishAsync(replaceTheirs: false);
+        }
+    }
+
+    /// <summary>
+    /// Publish the working copy to the shared site (D8), and install it here at once. On a
+    /// conflict, the person saving chooses: theirs is kept unless they say to replace it.
+    /// </summary>
+    private async Task PublishAsync(bool replaceTheirs)
+    {
+        if (_shared is not { } shared || _local.Shared is not { } settings || Config is null)
+        {
+            return;
+        }
+
+        string machine = Path.GetDirectoryName(_options.SettingsPath)!;
+        string by = _context?.StationId is { } id && Config.FindStation(id) is { } station
+            ? $"{station.Name} on {Environment.MachineName}"
+            : Environment.MachineName;
+        Status = "Publishing...";
+        IsPublishing = true;
+        PublishResult result;
+        try
+        {
+            using SiteRemote target = SiteRemotes.Open(settings.PublishTarget);
+            result = await SitePublisher.PublishAsync(target, shared.Work.Folder, machine, shared.Status.BasedOn, replaceTheirs, by, DateTimeOffset.UtcNow);
+        }
+        catch (Exception ex) when (SiteRemotes.IsUnreachable(ex))
+        {
+            Status = $"Saved on this computer, not published: {ex.Message}. Every station, this one too, prints the last published designs until Save publishes these.";
+            _logger.LogWarning(ex, "Publish failed");
+            SiteNote = $"This computer has changes not yet published to {shared.Follower.Location}. Save publishes them.";
+            return;
+        }
+        finally
+        {
+            IsPublishing = false;
+        }
+
+        switch (result.Outcome)
+        {
+            case PublishOutcome.Published:
+                FollowResult installed = shared.Follower.Install(result.Pointer!, result.Zip!);
+                shared.Work.Published(result.Pointer!);
+                _shared = shared with { Status = new WorkStatus(shared.Work.Folder, result.Pointer!.Snapshot, HasChanges: false, Behind: false) };
+                SavedAny = true;
+                SiteNote = $"Editing the shared site at {shared.Follower.Location}. Save publishes to every station that follows it.";
+                Status = installed.Outcome == FollowOutcome.Installed
+                    ? $"{result.Message} Stations that follow it change to these designs within {Config.SiteCopy.CheckMinutes:0} minutes; this one now."
+                    : $"{result.Message} This computer did not install it: {installed.Problem}";
+                return;
+
+            case PublishOutcome.Conflict when !replaceTheirs:
+                if (Choose($"{result.Message}\n\nPublishing yours replaces theirs at every station. Keeping theirs discards your changes here.", "Publish mine", "Keep theirs"))
+                {
+                    await PublishAsync(replaceTheirs: true);
+                    return;
+                }
+
+                await shared.Follower.RefreshAsync();
+                if (shared.Follower.State.Installed is { } latest && shared.Follower.InstalledFolder is { } folder)
+                {
+                    shared.Work.Reset(latest, folder);
+                }
+
+                IsDirty = false;
+                Reload();
+                Status = "Kept theirs: your changes were discarded, and the designs published last are open.";
+                return;
+
+            default:
+                Status = $"{result.Message} Your changes are saved on this computer and nothing was published.";
+                return;
         }
     }
 
@@ -946,7 +1074,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         PrintRoute route = LabelSinks.Resolve(Config, station);
-        PrintLog? log = station.PrintLog is { } path ? new PrintLog(Config.ResolvePath(path)) : null;
+        PrintLog? log = station.PrintLog is { } path
+            ? new PrintLog(Config.ResolveRuntimePath(path), _shared is { } s ? $"unpublished, from {Path.GetFileNameWithoutExtension(s.Status.BasedOn)}" : null)
+            : null;
         IsPrinting = true;
         Status = $"Test print: {product.Name}, {route.Sink.Description}";
         try

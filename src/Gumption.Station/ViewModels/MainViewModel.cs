@@ -7,6 +7,7 @@ using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Printing;
 using Gumption.Rendering;
+using Gumption.Sharing;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -52,13 +53,60 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly LabelSession _session;
     private readonly ILogger<MainViewModel> _logger;
     private readonly Dictionary<string, ImageSource?> _backgrounds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Windows.Threading.DispatcherTimer _siteCheck = new();
     private List<ProductRow> _all = [];
     private int _previewVersion;
+    private bool _checkingSite;
 
     public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
     {
         _session = session;
         _logger = logger;
+        _siteCheck.Tick += async (_, _) => await CheckSiteAsync();
+    }
+
+    /// <summary>Whether this station follows a shared site (D8).</summary>
+    [ObservableProperty]
+    public partial bool IsFollowing { get; set; }
+
+    /// <summary>Who published the designs this station prints, and how current its copy is.</summary>
+    [ObservableProperty]
+    public partial string SiteStatus { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool SiteNeedsAttention { get; set; }
+
+    /// <summary>
+    /// Between prints, check the shared site for a newer publish, and load it if one was
+    /// installed. A check never interrupts a print: one due during a print waits for the next.
+    /// </summary>
+    private async Task CheckSiteAsync()
+    {
+        if (_session.Following is not { } follower || _checkingSite || IsBusy)
+        {
+            return;
+        }
+
+        _checkingSite = true;
+        try
+        {
+            FollowResult result = await Task.Run(() => follower.RefreshAsync());
+            _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, result.Outcome, result.Problem);
+            if (result.Changed || (!_session.Ready && follower.InstalledConfig is not null))
+            {
+                Reload();
+            }
+            else if (_session.Config is { } config)
+            {
+                (string status, bool attention, _) = LabelSession.DescribeSite(follower, config.SiteCopy, DateTimeOffset.UtcNow);
+                SiteStatus = status;
+                SiteNeedsAttention = attention;
+            }
+        }
+        finally
+        {
+            _checkingSite = false;
+        }
     }
 
     public ObservableCollection<ProductRow> VisibleProducts { get; } = [];
@@ -151,11 +199,24 @@ public sealed partial class MainViewModel : ObservableObject
         _all = [.. _session.Products.Select(p => new ProductRow(p))];
         Templates.Clear();
 
+        IsFollowing = _session.Following is not null;
+        SiteStatus = _session.SiteStatus;
+        SiteNeedsAttention = _session.SiteNeedsAttention;
+        _siteCheck.Stop();
+        if (_session.Following is not null)
+        {
+            // With no copy to print from, look again every minute rather than wait.
+            _siteCheck.Interval = TimeSpan.FromMinutes(_session.Config?.SiteCopy.CheckMinutes ?? 1);
+            _siteCheck.Start();
+        }
+
         if (!_session.Ready)
         {
             StationTitle = "Gumption: configuration needs attention";
             SinkDescription = _session.ConfigPath;
             VisibleProducts.Clear();
+            StatusMessage = "Nothing loaded: see above";
+            PreflightSummary = string.Empty;
             return;
         }
 

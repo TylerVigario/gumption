@@ -224,11 +224,15 @@
         <ToggleButton x:Name="PropertiesToggle" DockPanel.Dock="Right" Content="Properties  ☰" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
                       ToolTip="The selected element, the design, its stock, and the checks" />
         <Button DockPanel.Dock="Right" Content="Close" Click="OnCloseClick" />
-        <Button DockPanel.Dock="Right" Content="Save" Command="{Binding SaveCommand}" ToolTip="Ctrl+S">
+        <Button DockPanel.Dock="Right" Command="{Binding SaveCommand}" ToolTip="Ctrl+S">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
               <Setter Property="FontWeight" Value="SemiBold" />
+              <Setter Property="Content" Value="Save" />
               <Style.Triggers>
+                <DataTrigger Binding="{Binding IsShared}" Value="True">
+                  <Setter Property="Content" Value="Publish" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsDirty}" Value="True">
                   <Setter Property="Background" Value="{DynamicResource Accent}" />
                   <Setter Property="Foreground" Value="White" />
@@ -242,12 +246,26 @@
       </DockPanel>
     </Border>
 
+    <!-- What Save does on a machine following a shared site (D8). -->
+    <Border DockPanel.Dock="Top" Background="#EEF2F7" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,5">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding SiteNote}" Value="">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <TextBlock Text="{Binding SiteNote}" FontSize="14" TextWrapping="Wrap" />
+    </Border>
+
     <!-- On-screen keyboard: shown by a finger on a field, or by the Keyboard button. -->
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" Visibility="Collapsed" />
 
-    <!-- Status -->
+    <!-- Status: wrapped, not cut, because what a publish did has to be read in full. -->
     <Border DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
-      <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" FontSize="14" />
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
     </Border>
 
     <Grid x:Name="Body">

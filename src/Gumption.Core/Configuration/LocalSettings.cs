@@ -37,6 +37,12 @@ public sealed class LocalSettings
     /// </summary>
     public string? SettingsPin { get; set; }
 
+    /// <summary>
+    /// The shared site this machine follows (D8), or null when it has a site of its own.
+    /// Set on the Shared site screen, which keeps its password protected.
+    /// </summary>
+    public Sharing.SharedSiteSettings? Shared { get; set; }
+
     public const string NoPin = "none";
 
     /// <summary>

@@ -1,0 +1,384 @@
+using System.Text.Json;
+using Gumption.Configuration;
+
+namespace Gumption.Sharing;
+
+/// <summary>What a machine following a shared site knows about its copy, kept in <c>shared\state.json</c>.</summary>
+public sealed record FollowerState
+{
+    /// <summary>The location the copy came from. A copy from anywhere else is not used.</summary>
+    public required string Location { get; init; }
+
+    /// <summary>The snapshot this machine prints from, or null before the first.</summary>
+    public SitePointer? Installed { get; init; }
+
+    /// <summary>When the location was last read and found to name <see cref="Installed"/>: what the copy's age is measured from.</summary>
+    public DateTimeOffset? Confirmed { get; init; }
+
+    /// <summary>When the location was last tried.</summary>
+    public DateTimeOffset? Checked { get; init; }
+
+    /// <summary>Why the last check did not confirm the copy: the location could not be read, or what it named was refused.</summary>
+    public string? Problem { get; init; }
+
+    /// <summary>A snapshot that failed its checks here, not fetched again until another is published.</summary>
+    public string? Refused { get; init; }
+}
+
+public enum FollowOutcome
+{
+    /// <summary>The copy is the one published.</summary>
+    Current,
+
+    /// <summary>A newer snapshot was checked and installed.</summary>
+    Installed,
+
+    /// <summary>Nothing has been published at the location yet.</summary>
+    NothingPublished,
+
+    /// <summary>The location could not be read; the copy, if any, is kept.</summary>
+    Unreachable,
+
+    /// <summary>What the location names failed its checks here; the copy, if any, is kept.</summary>
+    Refused,
+}
+
+public sealed record FollowResult(FollowOutcome Outcome, SitePointer? Pointer, string? Problem)
+{
+    public bool Changed => Outcome == FollowOutcome.Installed;
+}
+
+/// <summary>
+/// A machine following a shared site (D8): its copy of the latest published snapshot,
+/// unpacked under <c>shared\sites\</c> beside its settings, and how it keeps it current.
+/// The station prints from the copy, never from the location itself.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A new snapshot is installed only when it matches the hash its pointer gives, unpacks
+/// cleanly, and its configuration loads without errors on this machine, with this
+/// machine's fonts. Otherwise the copy already here is kept and the reason recorded, so a
+/// mistake published at one desk leaves every station printing the last good site.
+/// </para>
+/// <para>
+/// The copy in use and the one before it are kept; older ones are removed when a new one
+/// is installed. A copy is never written to: what the station writes goes beside its
+/// settings (<see cref="LabelConfig.RuntimeDirectory"/>), and designs are edited in the
+/// working copy (<see cref="SiteWork"/>).
+/// </para>
+/// </remarks>
+public sealed class SiteFollower
+{
+    private readonly string _machineFolder;
+    private readonly RemoteSpec _read;
+    private readonly Func<RemoteSpec, SiteRemote> _open;
+    private readonly TimeProvider _clock;
+
+    /// <param name="machineFolder">The folder of this machine's settings, such as <c>C:\ProgramData\Gumption</c>.</param>
+    /// <param name="read">Where the site is read.</param>
+    /// <param name="open">How a location is opened; <see cref="SiteRemotes.Open(RemoteSpec)"/> unless a test says otherwise.</param>
+    /// <param name="clock">The time.</param>
+    public SiteFollower(string machineFolder, RemoteSpec read, Func<RemoteSpec, SiteRemote>? open = null, TimeProvider? clock = null)
+    {
+        _machineFolder = Path.GetFullPath(machineFolder);
+        _read = read;
+        _open = open ?? SiteRemotes.Open;
+        _clock = clock ?? TimeProvider.System;
+        Location = RemoteLocation.Parse(read).Display;
+    }
+
+    /// <summary>The location as shown.</summary>
+    public string Location { get; }
+
+    public string MachineFolder => _machineFolder;
+
+    /// <summary><c>shared\</c> beside the machine's settings.</summary>
+    public string SharedFolder => Path.Combine(_machineFolder, "shared");
+
+    private string SitesFolder => Path.Combine(SharedFolder, "sites");
+
+    private string StatePath => Path.Combine(SharedFolder, "state.json");
+
+    /// <summary>What is known about the copy. A copy from another location counts as none.</summary>
+    public FollowerState State
+    {
+        get
+        {
+            FollowerState? state = null;
+            try
+            {
+                state = File.Exists(StatePath) ? JsonSerializer.Deserialize<FollowerState>(File.ReadAllBytes(StatePath), SiteSnapshot.Json) : null;
+            }
+            catch (JsonException)
+            {
+                // A damaged state file: start again, as on a new machine.
+            }
+
+            return state is not null && string.Equals(state.Location, Location, StringComparison.Ordinal)
+                ? state
+                : new FollowerState { Location = Location };
+        }
+    }
+
+    /// <summary>The folder of the copy this machine prints from, or null when it has none.</summary>
+    public string? InstalledFolder =>
+        State.Installed is { } p && Directory.Exists(FolderOf(p)) && File.Exists(Path.Combine(FolderOf(p), SiteFolder.ConfigFileName))
+            ? FolderOf(p)
+            : null;
+
+    /// <summary>The copy's configuration file, or null when there is none.</summary>
+    public string? InstalledConfig => InstalledFolder is { } f ? Path.Combine(f, SiteFolder.ConfigFileName) : null;
+
+    private string FolderOf(SitePointer pointer) => Path.Combine(SitesFolder, pointer.Name);
+
+    /// <summary>Read the location and install what it names if it is newer and passes its checks.</summary>
+    public async Task<FollowResult> RefreshAsync(CancellationToken ct = default)
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        try
+        {
+            using SiteRemote remote = _open(_read);
+            RemoteObject? found = await remote.ReadAsync(SitePointer.FileName, ct).ConfigureAwait(false);
+            if (found is null)
+            {
+                string nothing = $"nothing has been published to {Location} yet";
+                Update(s => s with { Checked = now, Problem = nothing });
+                return new FollowResult(FollowOutcome.NothingPublished, null, nothing);
+            }
+
+            SitePointer pointer = SitePointer.FromJson(found.Content);
+            FollowerState state = State;
+            if (state.Installed is { } installed
+                && string.Equals(installed.Snapshot, pointer.Snapshot, StringComparison.Ordinal)
+                && string.Equals(installed.Sha256, pointer.Sha256, StringComparison.Ordinal)
+                && InstalledFolder is not null)
+            {
+                Update(s => s with { Confirmed = now, Checked = now, Problem = null, Refused = null });
+                return new FollowResult(FollowOutcome.Current, pointer, null);
+            }
+
+            if (string.Equals(state.Refused, pointer.Snapshot, StringComparison.Ordinal))
+            {
+                Update(s => s with { Checked = now });
+                return new FollowResult(FollowOutcome.Refused, pointer, state.Problem);
+            }
+
+            RemoteObject zip = await remote.ReadAsync(pointer.Snapshot, ct).ConfigureAwait(false)
+                ?? throw new SiteRemoteException($"{Location}: {SitePointer.FileName} names {pointer.Snapshot}, which is not there");
+            return Install(pointer, zip.Content);
+        }
+        catch (Exception ex) when (SiteRemotes.IsUnreachable(ex))
+        {
+            Update(s => s with { Checked = now, Problem = ex.Message });
+            return new FollowResult(FollowOutcome.Unreachable, null, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Install a snapshot this machine already holds the bytes of, as after publishing it
+    /// here, if it passes the same checks as one fetched.
+    /// </summary>
+    public FollowResult Install(SitePointer pointer, byte[] zip)
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        using FileStream held = LockLocal();
+        if (zip.LongLength != pointer.Size || !string.Equals(SiteSnapshot.Hash(zip), pointer.Sha256, StringComparison.Ordinal))
+        {
+            return Refuse(pointer, $"{pointer.Name} does not match the hash its pointer gives; it was changed or damaged on the way", now);
+        }
+
+        Directory.CreateDirectory(SitesFolder);
+        string final = FolderOf(pointer);
+        string partial = $"{final}.partial-{Guid.NewGuid():N}";
+        try
+        {
+            SnapshotManifest manifest = SiteSnapshot.Unpack(zip, partial);
+            if (!string.Equals(manifest.ContentId, pointer.ContentId, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException($"{pointer.Name} holds other content than its pointer says");
+            }
+
+            LoadResult loaded = ConfigLoader.Load(Path.Combine(partial, SiteFolder.ConfigFileName), _machineFolder);
+            if (!loaded.Ok)
+            {
+                ConfigIssue first = loaded.Issues.First(i => i.Severity == IssueSeverity.Error);
+                int count = loaded.Issues.Count(i => i.Severity == IssueSeverity.Error);
+                throw new InvalidDataException(
+                    $"the site {pointer.By} published at {pointer.Published.ToLocalTime():yyyy-MM-dd HH:mm} has {count} error(s) on this computer, the first: {first.Where.Replace(partial, pointer.Name, StringComparison.OrdinalIgnoreCase)}: {first.Message.Replace(partial, pointer.Name, StringComparison.OrdinalIgnoreCase)}");
+            }
+
+            if (Directory.Exists(final))
+            {
+                Directory.Delete(final, recursive: true);
+            }
+
+            Directory.Move(partial, final);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            TryDelete(partial);
+            return Refuse(pointer, ex.Message, now);
+        }
+
+        string? previous = State.Installed?.Name;
+        Write(new FollowerState { Location = Location, Installed = pointer, Confirmed = now, Checked = now });
+        Prune(keep: [pointer.Name, previous]);
+        return new FollowResult(FollowOutcome.Installed, pointer, null);
+    }
+
+    private FollowResult Refuse(SitePointer pointer, string why, DateTimeOffset now)
+    {
+        string problem = $"not installed: {why}";
+        Update(s => s with { Checked = now, Problem = problem, Refused = pointer.Snapshot });
+        return new FollowResult(FollowOutcome.Refused, pointer, problem);
+    }
+
+    private void Prune(IEnumerable<string?> keep)
+    {
+        var kept = new HashSet<string>(keep.OfType<string>(), StringComparer.OrdinalIgnoreCase);
+        foreach (string folder in Directory.EnumerateDirectories(SitesFolder))
+        {
+            if (!kept.Contains(Path.GetFileName(folder)))
+            {
+                TryDelete(folder);
+            }
+        }
+    }
+
+    private void Update(Func<FollowerState, FollowerState> change)
+    {
+        try
+        {
+            Write(change(State));
+        }
+        catch (IOException)
+        {
+            // Another Gumption on this machine is writing it now; its check is as good as ours.
+        }
+    }
+
+    private void Write(FollowerState state)
+    {
+        Directory.CreateDirectory(SharedFolder);
+        string temp = $"{StatePath}.{Guid.NewGuid():N}.tmp";
+        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(state, SiteSnapshot.Json));
+        File.Move(temp, StatePath, overwrite: true);
+    }
+
+    /// <summary>One installer at a time on this machine: the station and a Design screen may both be open.</summary>
+    private FileStream LockLocal()
+    {
+        Directory.CreateDirectory(SharedFolder);
+        string path = Path.Combine(SharedFolder, "install.lock");
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            catch (IOException) when (attempt < 100)
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
+
+    private static void TryDelete(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // In use by a Gumption still printing from it; removed after the next install.
+        }
+    }
+}
+
+/// <summary>Where a working copy stands against the copy it was made from.</summary>
+/// <param name="Folder">The working copy's folder.</param>
+/// <param name="BasedOn">The snapshot it was made from.</param>
+/// <param name="HasChanges">Whether it holds changes not yet published.</param>
+/// <param name="Behind">Whether a newer snapshot has been installed since it was made.</param>
+public sealed record WorkStatus(string Folder, string BasedOn, bool HasChanges, bool Behind);
+
+/// <summary>
+/// A machine's working copy of a shared site, <c>shared\work\</c>: where its Design screen
+/// saves, and what it publishes from. Made from the installed copy, and kept while it holds
+/// changes that are not yet published, so a publish that fails loses nothing.
+/// </summary>
+public sealed class SiteWork(string sharedFolder)
+{
+    private sealed record State(string BasedOn, string ContentId);
+
+    public string Folder => Path.Combine(sharedFolder, "work");
+
+    public string ConfigPath => Path.Combine(Folder, SiteFolder.ConfigFileName);
+
+    private string StatePath => Path.Combine(sharedFolder, "work.json");
+
+    /// <summary>Ready the working copy to edit, from <paramref name="installed"/> unless it holds unpublished changes.</summary>
+    public WorkStatus Prepare(SitePointer installed, string installedFolder)
+    {
+        if (Read() is { } state && File.Exists(ConfigPath))
+        {
+            bool changed = !string.Equals(SiteSnapshot.ContentId(SiteSnapshot.Scan(Folder, null)), state.ContentId, StringComparison.Ordinal);
+            bool behind = !string.Equals(state.BasedOn, installed.Snapshot, StringComparison.Ordinal);
+            if (changed)
+            {
+                return new WorkStatus(Folder, state.BasedOn, HasChanges: true, Behind: behind);
+            }
+
+            if (!behind)
+            {
+                return new WorkStatus(Folder, state.BasedOn, HasChanges: false, Behind: false);
+            }
+        }
+
+        Reset(installed, installedFolder);
+        return new WorkStatus(Folder, installed.Snapshot, HasChanges: false, Behind: false);
+    }
+
+    /// <summary>Discard the working copy and make it again from <paramref name="installed"/>.</summary>
+    public void Reset(SitePointer installed, string installedFolder)
+    {
+        if (Directory.Exists(Folder))
+        {
+            Directory.Delete(Folder, recursive: true);
+        }
+
+        foreach (string file in Directory.EnumerateFiles(installedFolder, "*", SearchOption.AllDirectories))
+        {
+            string to = Path.Combine(Folder, Path.GetRelativePath(installedFolder, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
+
+        Write(new State(installed.Snapshot, installed.ContentId));
+    }
+
+    /// <summary>Record that the working copy is now published as <paramref name="pointer"/>.</summary>
+    public void Published(SitePointer pointer) => Write(new State(pointer.Snapshot, pointer.ContentId));
+
+    private State? Read()
+    {
+        try
+        {
+            return File.Exists(StatePath) ? JsonSerializer.Deserialize<State>(File.ReadAllBytes(StatePath), SiteSnapshot.Json) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private void Write(State state)
+    {
+        Directory.CreateDirectory(sharedFolder);
+        File.WriteAllBytes(StatePath, JsonSerializer.SerializeToUtf8Bytes(state, SiteSnapshot.Json));
+    }
+}

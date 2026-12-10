@@ -317,6 +317,24 @@
         </StackPanel>
       </ScrollViewer>
 
+      <!-- Shared site (D8) -->
+      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
+        <ScrollViewer.Visibility>
+          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Shared site" />
+        </ScrollViewer.Visibility>
+        <StackPanel>
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Where this computer gets its designs" />
+          <TextBlock Style="{StaticResource SettingHelp}"
+                     Text="Its own designs, or a shared site every station follows: a shared folder, a web server, a bucket, or an SFTP or FTP server. Each station keeps a copy, so it prints when the network does not work." />
+          <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,4,0,0">
+            <TextBlock Text="{Binding SharedSite}" FontSize="16" TextWrapping="Wrap" />
+          </Border>
+          <WrapPanel Margin="0,8,0,0">
+            <Button Style="{StaticResource Wide}" Content="Change..." Click="OnSharedSite" />
+          </WrapPanel>
+        </StackPanel>
+      </ScrollViewer>
+
       <!-- PIN -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
         <ScrollViewer.Visibility>

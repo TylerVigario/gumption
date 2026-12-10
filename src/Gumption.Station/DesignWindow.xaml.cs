@@ -52,6 +52,7 @@ public partial class DesignWindow : Window
             () => OnZoomFit(this, new RoutedEventArgs()),
             System.Windows.Threading.DispatcherPriority.Loaded);
         viewModel.Confirm = message => ConfirmWindow.Ask(this, message);
+        viewModel.Choose = (message, first, second) => ConfirmWindow.Ask(this, message, first, second);
         Keys.HideRequested += (_, _) => ShowKeyboard(false);
 
         // The label pans under a finger, but the scroll viewer marks the start of a pan

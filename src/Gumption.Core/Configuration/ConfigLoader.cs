@@ -37,7 +37,9 @@ public static class ConfigLoader
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
-    public static LoadResult Load(string path)
+    /// <param name="path">The configuration file.</param>
+    /// <param name="runtimeDirectory">Where what a station writes goes, if not beside the configuration: see <see cref="LabelConfig.RuntimeDirectory"/>.</param>
+    public static LoadResult Load(string path, string? runtimeDirectory = null)
     {
         string full = Path.GetFullPath(path);
         if (!File.Exists(full))
@@ -45,10 +47,10 @@ public static class ConfigLoader
             return new LoadResult(null, [new ConfigIssue(IssueSeverity.Error, full, "configuration file not found")]);
         }
 
-        return Parse(File.ReadAllText(full), Path.GetDirectoryName(full)!, full);
+        return Parse(File.ReadAllText(full), Path.GetDirectoryName(full)!, full, runtimeDirectory);
     }
 
-    public static LoadResult Parse(string json, string baseDirectory, string source = "configuration")
+    public static LoadResult Parse(string json, string baseDirectory, string source = "configuration", string? runtimeDirectory = null)
     {
         LabelConfig? config;
         try
@@ -68,6 +70,7 @@ public static class ConfigLoader
         }
 
         config.BaseDirectory = baseDirectory;
+        config.RuntimeDirectory = runtimeDirectory;
         config.SourceFile = File.Exists(source) ? source : null;
 
         var issues = new List<ConfigIssue>();
@@ -137,7 +140,26 @@ public static class ConfigLoader
             ValidateTemplate(config, template, Error, Warn);
         }
 
+        ValidateSiteCopy(config.SiteCopy, Error);
         return issues;
+    }
+
+    private static void ValidateSiteCopy(SiteCopySpec copy, Action<string, string> error)
+    {
+        if (copy.CheckMinutes is < 1 or > 1440 || double.IsNaN(copy.CheckMinutes))
+        {
+            error("siteCopy.checkMinutes", "must be from 1 to 1440 minutes");
+        }
+
+        if (copy.WarnAfterHours is <= 0)
+        {
+            error("siteCopy.warnAfterHours", "must be more than 0, or null to never warn");
+        }
+
+        if (copy.RefuseAfterDays is <= 0)
+        {
+            error("siteCopy.refuseAfterDays", "must be more than 0, or null to never hold labels");
+        }
     }
 
     private static void ValidateStation(
@@ -194,10 +216,13 @@ public static class ConfigLoader
 
         ValidatePrinter(p, $"{at}.printer", error, warn);
 
+        // A warning, not an error: one configuration serves every station, and each
+        // station's product list is often only on that station, or set by its own settings.
+        // A station whose own list is missing is refused when it loads its products.
         string products = config.ResolvePath(station.Products.Path);
         if (!File.Exists(products))
         {
-            error($"{at}.products.path", $"\"{products}\" does not exist");
+            warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station cannot print until it can read its product list");
         }
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
@@ -239,7 +264,7 @@ public static class ConfigLoader
             warn($"{at}.products.offline", "the warning comes after labels are already held");
         }
 
-        if (station.PrintLog is { } log && Path.GetDirectoryName(config.ResolvePath(log)) is { } logDir && !Directory.Exists(logDir))
+        if (station.PrintLog is { } log && Path.GetDirectoryName(config.ResolveRuntimePath(log)) is { } logDir && !Directory.Exists(logDir))
         {
             warn($"{at}.printLog", $"\"{logDir}\" does not exist yet; it will be created on the first print");
         }

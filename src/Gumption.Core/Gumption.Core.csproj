@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <PackageReference Include="ZXing.Net" />
+    <PackageReference Include="SSH.NET" />
+    <PackageReference Include="FluentFTP" />
   </ItemGroup>
 
   <ItemGroup>

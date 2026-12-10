@@ -49,6 +49,34 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Where this computer gets its designs (D8), behind the settings PIN. It opens when
+    /// nothing has loaded too, since a shared site that cannot be reached is what it fixes;
+    /// then the PIN is the one in the last copy this machine installed, or in its own site.
+    /// </summary>
+    private void OnSharedSite(object sender, RoutedEventArgs e)
+    {
+        if (OpenSharedSite(this, _session))
+        {
+            _vm.ShowSession(); // the session has already reloaded with the new settings
+        }
+    }
+
+    /// <summary>The Shared site screen over <paramref name="owner"/>, after the PIN; true when it saved.</summary>
+    internal static bool OpenSharedSite(Window owner, LabelSession session)
+    {
+        LabelConfig config = session.Config
+            ?? (session.Following?.InstalledConfig is { } installed ? ConfigLoader.Load(installed).Config : null)
+            ?? ConfigLoader.Load(session.OwnSite().Path).Config
+            ?? new LabelConfig();
+        if (!PinWindow.Allows(owner, LocalSettings.Load(session.LocalSettingsPath, out _), config, "Enter the settings PIN to change where designs come from"))
+        {
+            return false;
+        }
+
+        return new SharedSiteWindow(new SharedSiteViewModel(session)) { Owner = owner }.ShowDialog() == true;
+    }
+
     /// <summary>This machine's settings, behind the PIN if the configuration sets one.</summary>
     private void OnSettings(object sender, RoutedEventArgs e)
     {
@@ -65,8 +93,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var settings = new SettingsWindow(new SettingsViewModel(_session)) { Owner = this };
-        if (settings.ShowDialog() == true)
+        var settings = new SettingsWindow(new SettingsViewModel(_session), _session) { Owner = this };
+        if (settings.ShowDialog() == true || settings.SharedSiteChanged)
         {
             _vm.ShowSession(); // the session has already reloaded with the new settings
         }
