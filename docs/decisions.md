@@ -386,3 +386,37 @@ screen still fits, with the quantity keys under a finger's size.
   - a site's station runs below 800 x 552;
   - a screen needs a different arrangement, not only different sizes, such as a very
     wide, short panel.
+
+## D10. A version comes from its release tag
+
+*Decided 2026-12-10 by Tyler Vigario: "it will be derived from GH tags/releases".*
+
+A release is a tag, `v<major>.<minor>.<patch>`, made on GitHub with the release or by
+hand. The build reads its version from the tags through MinVer:
+
+- a tagged commit builds as that version: `v1.2.0` is 1.2.0;
+- a commit after it builds as the next patch's pre-release, `1.2.1-alpha.0.<n>`, `n`
+  commits on, so no build between releases claims a release's number;
+- before the first tag, builds are `0.1.0-alpha.0.<n>`;
+- outside git, such as from a release's source archive, `0.0.0-alpha.0`, unless the
+  build is given one with `-p:MinVerVersionOverride=<version>`.
+
+The .NET SDK adds the commit. Gumption shows both, as `Gumption 1.2.0 (commit abc1234)`,
+on the Settings screen and at the start of each run's log.
+
+- **Why:** a store's Gumption could not say which build it was; every build said
+  1.0.0.0. A version set by hand in `Directory.Build.props` is one more thing to
+  remember at a release, and is wrong for every build between releases.
+- **Ruled out:**
+  - **a version set by hand**, as above;
+  - **Nerdbank.GitVersioning**: the version lives in a file, and the patch number is
+    the count of commits, so releases skip numbers unless every commit is released;
+  - **the commit alone**: it says which build, but not which is newer.
+- **What follows:**
+  - Making a release is making its tag; nothing in the repository changes for it.
+  - A build in CI needs the whole history and the tags. GitHub Actions' checkout fetches
+    one commit unless told otherwise (`fetch-depth: 0`).
+  - The tag prefix (`v`) and the version before the first tag (0.1) are
+    `MinVerTagPrefix` and `MinVerMinimumMajorMinor` in `Directory.Build.props`.
+- **Reopen when:** releases are made somewhere tags are not, or several products come to
+  be released from one repository.

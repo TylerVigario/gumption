@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Serilog;
 
 namespace Gumption.Station;
 
@@ -45,11 +46,10 @@ public partial class App : Application
         // the log and anything else written into it inherits that.
         _machineFolderProblem = options.UsesMachineFolder ? MachineFolderAccess.LetEveryAccountChange(SiteFolder.DefaultRoot) : null;
 
-        var log = new FileLog(options.LogFolder, TimeProvider.System);
-        log.Prune();
         builder.Logging.ClearProviders();
         builder.Logging.AddDebug();
-        builder.Logging.AddProvider(log);
+        LogLevel least = builder.Configuration.GetValue(GumptionLog.LevelSetting, LogLevel.Information);
+        builder.Logging.AddSerilog(GumptionLog.Create(options.LogFolder, least), dispose: true);
 
         // The host's console messages ("Press Ctrl+C to shut down") mean nothing in a window.
         builder.Services.Configure<ConsoleLifetimeOptions>(o => o.SuppressStatusMessages = true);

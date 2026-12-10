@@ -16,10 +16,13 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest</AnalysisLevel>
     <Deterministic>true</Deterministic>
-    <!-- Below 1 until a first release, whose number is Tyler's to give. The SDK adds the
-         commit, so a build reads as 0.1.0+<sha>; Gumption shows it as "Gumption 0.1.0
-         (commit abc1234)" on the Settings screen and at the top of each run in its log. -->
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <!-- The version comes from the release tags (D10), through MinVer: a build of a commit
+         tagged v1.2.0 is 1.2.0; one after it, 1.2.1-alpha.0.<commits since>. Before the
+         first tag a build is 0.1.0-alpha.0.<commits>. The SDK adds the commit, and Gumption
+         shows the whole as "Gumption 1.2.0 (commit abc1234)" on the Settings screen and at
+         the top of each run in its log. -->
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
     <!-- Gumption is free software: AGPL-3.0-or-later (LICENSE). No site's branding lives
          here; a site's name, logo and colour are configuration. -->
     <Product>Gumption</Product>

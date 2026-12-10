@@ -6,9 +6,9 @@ namespace Gumption;
 public static class BuildInfo
 {
     /// <summary>
-    /// This build, as people read it: <c>Gumption 0.1.0 (commit c4343ee)</c>. The version is
-    /// <c>VersionPrefix</c> in Directory.Build.props; the .NET SDK adds the commit, as
-    /// <c>0.1.0+&lt;sha&gt;</c>, when it builds in a git repository.
+    /// This build, as people read it: <c>Gumption 1.2.0 (commit c4343ee)</c>. The version
+    /// comes from the release tags through MinVer (D10); the .NET SDK adds the commit, as
+    /// <c>1.2.0+&lt;sha&gt;</c>, when it builds in a git repository.
     /// </summary>
     public static string Description { get; } = Describe(
         typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Gumption.Configuration;
@@ -99,12 +100,20 @@ public sealed class MachineFolderTests
         Assert.Equal(described, BuildInfo.Describe(informational));
     }
 
-    [Fact]
-    public void TheBuildCarriesTheVersionFromDirectoryBuildProps()
+    [Theory]
+    [InlineData("0.1.0-alpha.0.28+0d7d7f880655200bbc568d37cf75d2854d6a4490", "Gumption 0.1.0-alpha.0.28 (commit 0d7d7f8)")]
+    [InlineData("1.2.0+0d7d7f880655200bbc568d37cf75d2854d6a4490", "Gumption 1.2.0 (commit 0d7d7f8)")]
+    public void ABuildFromTheTagsIsDescribedSo(string informational, string described)
     {
-        Version version = typeof(BuildInfo).Assembly.GetName().Version!;
-        Assert.StartsWith($"Gumption {version.ToString(3)}", BuildInfo.Description, StringComparison.Ordinal);
-        Assert.NotEqual("1.0.0", version.ToString(3));
+        Assert.Equal(described, BuildInfo.Describe(informational));
+    }
+
+    [Fact]
+    public void TheBuildIsGivenItsVersionNotTheSdksDefault()
+    {
+        string informational = typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        Assert.False(informational.StartsWith("1.0.0", StringComparison.Ordinal), informational);
+        Assert.Equal(BuildInfo.Describe(informational), BuildInfo.Description);
     }
 
     private static bool UsersMayChange(string file) =>
