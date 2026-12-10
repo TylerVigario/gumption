@@ -230,12 +230,18 @@ outside the program folder, so an update or a new design never loses them.
 
 **Gumption's log.** What Gumption did and what went wrong, errors on any thread
 included, one file a day in `logs\` beside the settings file:
-`C:\ProgramData\Gumption\logs\gumption-<date>.log`, where a site's print log usually is
-too. Each day's file is kept for 90 days. Each run starts with the build, as the bottom
-of the Settings screen shows it: `Gumption 0.1.0 (commit abc1234)`. The version is
-`VersionPrefix` in `Directory.Build.props`, below 1 until a first release; the commit is
-added by the .NET SDK, and a build from uncommitted changes shows the commit they were
-made on. `--Logging:LogLevel:Default=Debug` logs more.
+`C:\ProgramData\Gumption\logs\gumption-<yyyymmdd>.log`, where a site's print log usually
+is too. Each day's file is kept for 90 days. A station and a Design screen open at once
+on one computer both write to it. `--Logging:LogLevel:Default=Debug` logs more. The log
+is Serilog's file sink behind .NET's standard `ILogger`.
+
+**Which build.** Each run's log starts with the build, as the bottom of the Settings
+screen shows it: `Gumption 1.2.0 (commit abc1234)`. The version comes from the release
+tags (D10): a commit tagged `v1.2.0` builds as 1.2.0, and the commits after it as
+`1.2.1-alpha.0.<n>`. Before the first tag, builds are `0.1.0-alpha.0.<n>`. The commit is
+added by the .NET SDK; a build from uncommitted changes shows the commit they were made
+on. Built outside git, such as from a release's source archive, the version reads
+`0.0.0-alpha.0`; build from a clone, or give it with `-p:MinVerVersionOverride=1.2.0`.
 
 **Design screen.** Designs are changed where they are printed (D6). The station's
 **Design** button, behind the same PIN as Settings, opens it on the design and product
