@@ -280,12 +280,12 @@
         </Grid>
       </DockPanel>
 
-      <!-- Configuration errors replace the whole working area: nothing prints until they are fixed. -->
+      <!-- Configuration errors, or labels held, replace the whole working area: nothing prints until they are cleared. -->
       <Border Grid.ColumnSpan="5" Grid.RowSpan="4" Background="{StaticResource Panel}" BorderBrush="{StaticResource Danger}"
               BorderThickness="2" CornerRadius="6" Padding="20"
               Visibility="{Binding HasLoadErrors, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="The configuration has errors. Nothing can print until they are fixed."
+          <TextBlock DockPanel.Dock="Top" Text="{Binding LoadErrorTitle}"
                      FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Danger}" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Foreground="{StaticResource Muted}"
                      Margin="0,6,0,12" TextWrapping="Wrap" />
