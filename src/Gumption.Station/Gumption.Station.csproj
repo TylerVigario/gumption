@@ -66,6 +66,9 @@
     <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(PkgCommunityToolkit_Mvvm)\ThirdPartyNotices.txt" Link="notices\CommunityToolkit-ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What Velopack's executables are built from, which Velopack does not publish:
+         made by tools/notices/velopack.ps1 for the Velopack this build ships (D11). -->
+    <None Include="..\..\third_party\velopack\THIRD-PARTY-NOTICES.txt" Link="notices\velopack-THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--

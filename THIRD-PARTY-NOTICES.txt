@@ -63,11 +63,13 @@ FluentFTP: shared sites over FTP and FTPS.
   Copyright: Copyright (c) 2015 Robin Rodricks and FluentFTP Contributors
 
 Velopack: installing and updating Gumption, by its installer, its Update.exe beside the
-program, and its library inside it.
+program, and its library inside it. Its installer, Update.exe and the code in an MSI are
+Rust programs, and what is compiled into them is listed in their own notices.
   Packages:  Velopack
   From:      https://github.com/velopack/velopack
   Licence:   MIT License, for Velopack
   Copyright: Copyright (c) 2021 Caelan Sayler; Copyright (c) 2024 Velopack Ltd.
+  Notices:   notices\velopack-THIRD-PARTY-NOTICES.txt
 
 
 LICENCES

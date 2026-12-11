@@ -499,10 +499,15 @@ Releases are not code-signed, for now.
   - Making a release is still making its tag (D10). The release's packages are built
     from the tag.
   - Velopack's executables come with Gumption too: Setup, `Update.exe`, and the MSI's
-    own code, all of them Rust programs that compile in other people's libraries. The MSI
-    also carries WiX's MS-RL interface images. Before a release ships them,
-    `THIRD-PARTY-NOTICES.txt` has to name what they carry; Velopack publishes no list of
-    it, and the notices test sees only NuGet's packages.
+    own code, all of them Rust programs that compile in other people's libraries.
+    Velopack publishes no list of what they carry, so `tools/notices/velopack.ps1` makes
+    one from Velopack's source at its tag, `third_party/velopack/THIRD-PARTY-NOTICES.txt`,
+    which ships in `notices\`. A test fails when Velopack's version moves and the list
+    does not.
+  - The MSI also carries WiX's dialogs and their pictures, under the Microsoft Reciprocal
+    License (MS-RL), which the Free Software Foundation lists as incompatible with the GNU
+    GPL. Whether that may ship beside Gumption, as a separate installer rather than part
+    of the program, is not decided; until it is, no release ships the MSI.
   - What of this is proven, and what is not yet, is in the README's "What is not
     proven".
 - **Reopen when:** Velopack stops being maintained, or drops a Windows version that a

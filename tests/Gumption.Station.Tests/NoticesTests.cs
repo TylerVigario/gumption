@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Gumption.Tests;
 using Xunit;
 
@@ -66,6 +67,24 @@ public sealed partial class NoticesTests
         Assert.Equal(written.Distinct().Count(), written.Count);
         Assert.Equal(named.Order(), written.Order());
         Assert.Contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION", notices, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Velopack's executables' notices are for the Velopack that ships: its library, and vpk,
+    /// which writes the executables. When Dependabot moves them, this fails until
+    /// tools/notices/velopack.ps1 has been run (D11).
+    /// </summary>
+    [Fact]
+    public void VelopacksExecutablesNoticesAreForTheVelopackThatShips()
+    {
+        string library = XDocument.Load(Path.Combine(Repo.Root, "Directory.Packages.props"))
+            .Descendants("PackageVersion").Single(p => (string?)p.Attribute("Include") == "Velopack").Attribute("Version")!.Value;
+        using JsonDocument tools = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repo.Root, ".config", "dotnet-tools.json")));
+        string vpk = tools.RootElement.GetProperty("tools").GetProperty("vpk").GetProperty("version").GetString()!;
+        string first = File.ReadLines(Path.Combine(Repo.Root, "third_party", "velopack", "THIRD-PARTY-NOTICES.txt")).First();
+
+        Assert.Equal(library, vpk);
+        Assert.Equal($"VELOPACK {library}: THIRD-PARTY NOTICES OF ITS EXECUTABLES", first);
     }
 
     /// <summary>What the build puts beside Gumption.exe, as it reaches this test's own output.</summary>
