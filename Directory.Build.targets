@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- Switches on the git hooks in .github/hooks: pre-push runs CI's build and tests before a
+       push, and commit-msg holds each commit message to the convention CI holds a pull
+       request's title to. Building is the setup the checks need, so a working tree that can
+       run the checks has the hooks too. They are tracked files, so a second worktree has them
+       as well: the path is read in whichever working tree a hook runs in.
+
+       Once a build, in one project; not in a design-time build; not in CI, which runs the
+       checks as jobs; and only in a git working tree. Failing to set it fails nothing: the
+       hooks are a convenience, and CI's required checks are the gate. -->
+  <Target Name="UseGitHooks" BeforeTargets="Build"
+          Condition="'$(MSBuildProjectName)' == 'Gumption.Core' and '$(DesignTimeBuild)' != 'true' and '$(GITHUB_ACTIONS)' != 'true' and '$(CI)' != 'true' and Exists('$(MSBuildThisFileDirectory).git')">
+    <Exec Command="git config core.hooksPath .github/hooks"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ContinueOnError="true"
+          StandardOutputImportance="low" />
+  </Target>
+
+</Project>

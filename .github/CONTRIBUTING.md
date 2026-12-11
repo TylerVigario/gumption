@@ -9,7 +9,8 @@ setting; and screens are built for touch, at any size.
 ## Set up
 
 - **Windows 10 or 11.** Gumption is a WPF program and builds and runs on Windows only (D2).
-- **The .NET SDK** that `global.json` names, or a newer one.
+- **The .NET SDK** that `global.json` names, or a newer one. CI builds with exactly the one it
+  names.
 - **Visual Studio 2026**, if you want it: it opens `Gumption.slnx`. A change is built with its
   MSBuild as well as with `dotnet` before it is called done.
 
@@ -18,9 +19,15 @@ The README's commands build it, run it, and run the preflight.
 ## Test a change
 
 ```sh
-dotnet build
-dotnet test --solution Gumption.slnx
+dotnet build Gumption.slnx
+dotnet test --solution Gumption.slnx --no-build
 ```
+
+The first build switches on two git hooks, kept in `.github/hooks`. Before a push, `pre-push`
+runs those two commands, as CI's jobs run them, so a failure costs a minute here rather than a
+CI run. `commit-msg` checks each commit message's first line as CI checks a pull request's
+title. They are a convenience, not a gate: `--no-verify` skips them, and CI's required checks
+are what is enforced.
 
 - **What a screen decides is tested without it,** in `tests/Gumption.Station.Tests`. A
   behaviour seen only by running the app belongs there as a test.
@@ -32,16 +39,24 @@ dotnet test --solution Gumption.slnx
 - **A change to what prints** is looked at: `dotnet run --project tools/Gumption.Preflight --
   --render` writes every product's label as a PNG.
 
-CI builds the solution and runs every test on Windows for each pull request. A test that needs
-what a runner lacks, such as Office's Franklin Gothic, skips and says why.
+CI builds the solution and runs every test on Windows for each pull request, each as a check of
+its own, and checks that every workflow is in `.github/workflows/actions.lock`. A test that
+needs what a runner lacks, such as Office's Franklin Gothic, skips and says why.
+
+A workflow names each action by its release tag, and the lockfile records the commit that tag
+named. A workflow you add or change is recorded by `gh actions-lock`, which writes the file;
+it is never edited by hand. One it leaves out does not run.
 
 ## Shape a pull request
 
 - **One concern a pull request.** A fix and the test that proves it go together, and an
   unrelated tidy goes in its own.
 - **The title is a Conventional Commit**, and the pull request squash-merges with it as the
-  commit: `feat`, `fix`, `docs`, `build`, `ci`, `test`, `refactor`, `perf`, `style`, `chore`
-  or `revert`, then what is true once it lands. CI checks it.
+  commit: a type, a scope in parentheses if one helps, then what is true once it lands, as in
+  `fix(print): the test pattern names its stock`. Two types mean something: `feat` is a new
+  feature and `fix` a fix. Any other, such as `docs`, `build` or `test`, is a label for the
+  reader. A `!` before the colon marks a change that breaks what worked before. CI checks the
+  title, and checks it again when you edit it.
 - **The description says what changed and what was measured,** and closes the issue it fixes:
   `Closes #123`.
 - **When behaviour changes, change the README with it.** A settled decision goes in
