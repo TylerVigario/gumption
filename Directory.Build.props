@@ -23,6 +23,15 @@
          the top of each run in its log. -->
     <MinVerTagPrefix>v</MinVerTagPrefix>
     <MinVerMinimumMajorMinor>0.1</MinVerMinimumMajorMinor>
+    <!-- The last release, as that release recorded it when it wrote its changelog
+         (CHANGELOG.md). The release writes this line; nothing else does. A build in git does
+         not read it. A build outside git, as from a release's source archive, has no tags
+         for MinVer to read, and takes its version from here: exact from a release's own
+         archive; from an archive of a later commit, the release that commit follows, since
+         without git nothing says how far past it the commit is. Empty before the first
+         release, when such a build is 0.0.0-alpha.0, as MinVer makes it. -->
+    <ReleasedVersion></ReleasedVersion>
+    <MinVerVersionOverride Condition="'$(MinVerVersionOverride)' == '' And '$(ReleasedVersion)' != '' And !Exists('$(MSBuildThisFileDirectory).git')">$(ReleasedVersion)</MinVerVersionOverride>
     <!-- Gumption is free software: AGPL-3.0-or-later (LICENSE). No site's branding lives
          here; a site's name, logo and colour are configuration. -->
     <Product>Gumption</Product>

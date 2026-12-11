@@ -85,9 +85,10 @@ alert at error level, does not merge. Medium, because CodeQL rates a script inje
 workflow as medium, so a gate at high would merge one. A false positive is dismissed with a
 reason, never answered by lowering the threshold.
 
-**No bypass actor.** Nothing writes `main` but a merge. When a release comes to record its
-version in the branch, the one exemption will be an App installed on Gumption alone, with its
-key kept to the release, and listed here, never on `main-history-protection`.
+**No bypass actor, until the release's App is installed.** Nothing writes `main` but a merge.
+A release records its version in the branch (D12), so once its App is installed the App is
+listed here as the one exemption, and never on `main-history-protection`; see "The release's
+App" below.
 
 ## main-history-protection.json
 
@@ -110,7 +111,40 @@ so a tag is create-once. `**/*` because `*` stops at a slash: `refs/tags/*` woul
 named with one free to move. No bypass actor, the release's included, since an exemption here
 would be an exemption from the one thing this ruleset is for.
 
-Who may create a `v` tag is the release's alone, and waits for the first release, with its App.
+Who may create a `v` tag is the release's alone, in a ruleset of its own once the release's
+App is installed; see below.
+
+## The release's App
+
+A release (`.github/workflows/release.yml`, D12) publishes, then moves `main` to a commit
+GitHub makes for its App, and its publishing creates the version's tag. Both are writes the
+rulesets refuse to everyone else, so once the App is installed:
+
+- **`main-protection.json`** lists the App as its one bypass actor, in mode `always`:
+  `{"actor_id": <the App's ID>, "actor_type": "Integration", "bypass_mode": "always"}`. In mode
+  `exempt` its writes would pass without being recorded, and the exemption could never be
+  shown.
+- **`version-tag-protection.json`**, a ruleset of its own, holds `creation` alone on
+  `refs/tags/v*` and `refs/tags/v*/**/*`, with the App its one bypass actor, in mode `always`.
+  The newest version tag is what tells a release that the one before was left half-done, and
+  finishing one moves `main` past every review; were creation open, anything able to write the
+  repository's contents could name a version, and since no tag can be deleted, every release
+  after it would be refused. Two patterns because each misses what the other covers:
+  `refs/tags/v*` stops at a slash and leaves `v9/x` to anyone, and `refs/tags/v*/**/*` leaves
+  `v9.0.0`. A tag that does not start with `v` stays open to create, and nobody may change it.
+- **`main-history-protection.json` and `tag-protection.json` list nobody, the App included.**
+  The App adds one commit by fast-forward and creates tags without moving them, so it needs
+  nothing either withholds, and an exemption there would be from the one thing each is for.
+- **Two more required contexts**, the release's rehearsal on each pull request, both from
+  `release.yml`: `Decide the version and the changelog` and `The release's files build, the
+  same each time`. Both, because a job whose job before it fails is skipped, and a skipped
+  check counts as passed.
+
+The files are written once the App exists, since they name its ID; the App is installed
+before any payload names it. Then each is proven by an attempt: the release's write to
+`main` is in the rule log as a bypass naming the App; a `v` tag pushed by the maintainer is
+refused; adding a file to a published release is refused; and a run of the release from
+another branch is refused the `release` environment.
 
 ## Proving it bites
 

@@ -109,6 +109,56 @@ The site's `gumption.jsonc` says whether and where, under `updates`:
 Looking sends the source the computer's architecture, its Windows, Gumption's package
 name and the installed version.
 
+### Check a release
+
+A release on GitHub carries two proofs, each signed through GitHub (D12): that its files
+are the ones it published, and that Gumption's release workflow built them, from main.
+With the [GitHub CLI](https://cli.github.com), in the folder the files were downloaded
+to (for release 0.1.0, say):
+
+```sh
+gh release verify-asset v0.1.0 Gumption-win-Setup.exe --repo TylerVigario/gumption
+```
+
+checks that the file is the one release 0.1.0 published. A pass ends with
+`✓ Verification succeeded! Gumption-win-Setup.exe is present in release v0.1.0`.
+`gh release verify v0.1.0 --repo TylerVigario/gumption` checks the release as a whole,
+and lists each of its files with its SHA-256.
+
+```sh
+gh attestation verify Gumption-win-Setup.exe --repo TylerVigario/gumption \
+  --signer-workflow TylerVigario/gumption/.github/workflows/release.yml \
+  --source-ref refs/heads/main --format json \
+  --jq '.[].verificationResult.signature.certificate | [.buildSignerURI, .sourceRepositoryRef] | @tsv'
+```
+
+checks where the file came from. Any workflow in the repository, run from any branch,
+can have GitHub sign a statement about a file, so the command names the workflow that
+makes releases and the branch it runs from, and fails on any other. A pass exits 0 and
+prints them:
+
+```
+https://github.com/TylerVigario/gumption/.github/workflows/release.yml@refs/heads/main	refs/heads/main
+```
+
+Without `--format`, the command prints nothing at all when its output is not a terminal,
+which looks the same as a check that never ran. The statement is also a file on the
+release, `Gumption-<version>.sigstore.json`; given with `--bundle`, it is checked instead
+of GitHub's copy, and with `--custom-trusted-root` and a root fetched beforehand by
+`gh attestation trusted-root`, with no network.
+
+A release's files can also be built again from its tag, and come out byte for byte as
+published: on Windows, with PowerShell 7 and exactly the .NET SDK `global.json` names,
+
+```sh
+git clone https://github.com/TylerVigario/gumption
+cd gumption
+git checkout v0.1.0
+pwsh tools/release/build.ps1 -Version 0.1.0 -Out out/rebuild
+```
+
+which prints each file's SHA-256, to compare with the ones `gh release verify` lists.
+
 ## Several stations, one site
 
 Stations that should print the same designs **follow a shared site** (D8). One place
@@ -295,8 +345,10 @@ screen shows it: `Gumption 1.2.0 (commit abc1234)`. The version comes from the r
 tags (D10): a commit tagged `v1.2.0` builds as 1.2.0, and the commits after it as
 `1.2.1-alpha.0.<n>`. Before the first tag, builds are `0.1.0-alpha.0.<n>`. The commit is
 added by the .NET SDK; a build from uncommitted changes shows the commit they were made
-on. Built outside git, such as from a release's source archive, the version reads
-`0.0.0-alpha.0`; build from a clone, or give it with `-p:MinVerVersionOverride=1.2.0`.
+on. Built outside git, such as from a release's source archive, the version is the last
+release the tree records, with no commit: exact from a release's own archive, and the
+release a later commit follows otherwise. Build from a clone, or give the version with
+`-p:MinVerVersionOverride=1.2.0`.
 
 **Design screen.** Designs are changed where they are printed (D6). The station's
 **Design** button, behind the same PIN as Settings, opens it on the design and product
@@ -356,6 +408,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared site screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11). Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
+| `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |
 | `tools/Gumption.Accessibility` | Microsoft's Axe.Windows rules, the automated checks of Accessibility Insights for Windows, run against a running Gumption's window; `tools/ui`'s README says how. A development tool: nothing of it ships |
 | `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs and what it counts as unsaved, Gumption's own log, its updates (when it looks, where, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
@@ -475,7 +528,13 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     - The uninstall removed the program, its shortcuts and its entry in Windows' list of
       apps, and left `C:\ProgramData\Gumption` as it was.
     - Two separate builds of one commit gave byte-identical installers, packages and
-      zips.
+      zips, and, once `tools/release/build.ps1` set its codes and times, MSIs (D12). Two
+      builds by that script into different folders, one inside this repository and one
+      outside any, matched in every file. Both were made on the development machine,
+      with SDK 11, not the SDK `global.json` names; the pull request check builds twice
+      with that one.
+    - The MSI with its codes and times set still opens in Windows Installer, and Windows'
+      `expand` unpacks all 450 files of its cabinet. It has not been installed.
     - The Updates section passed the touch audit at 800 x 552, 1024 x 720, 768 x 976 and
       1920 x 1032, and Axe.Windows found nothing in it.
   - The MSI has been built, and its tables read: for the whole computer, in Program
@@ -490,6 +549,11 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     - an update of a copy the MSI installed, which asks Windows for an administrator.
   - Setup hangs if it is given arguments for the program after `--` (D11, under "Ruled
     out"). Nothing Gumption documents passes them.
+- Releases (D12): no release has been made. The release workflow has not run, since its
+  App, its environment and immutable releases are not yet set up; so neither publishing,
+  nor recording, nor finishing a half-done release has been tried, nor a rebuild from a
+  release's tag. The pass `gh attestation verify` prints in "Check a release" is in the
+  form it printed for another project's release, with Gumption's names in it.
 
 ## Decisions and design
 
@@ -498,7 +562,8 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   own program, Larder. Printable documents are made with
   [press](third_party/press/README.md), vendored at a release. One program at a desk
   and at the station; a site kept outside the program; a shared site published whole;
-  a version from its release tag; installed with Velopack, and updating itself.
+  a version from its release tag; installed with Velopack, and updating itself; a release
+  made by a workflow with an App, published, signed for, and built again byte for byte.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
   items and packages, imported snapshots, and the law as versioned rule packs. It
   comes before the Nutrition Facts panel, which needs it.

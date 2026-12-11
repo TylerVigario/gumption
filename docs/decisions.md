@@ -388,17 +388,22 @@ screen still fits, with the quantity keys under a finger's size.
 
 ## D10. A version comes from its release tag
 
-*Decided 2026-12-10 by Tyler Vigario: "it will be derived from GH tags/releases".*
+*Decided 2026-12-10 by Tyler Vigario: "it will be derived from GH tags/releases".
+Amended 2026-12-11: the release records itself in the branch as well, "MinVer, plus a
+record" (D12).*
 
-A release is a tag, `v<major>.<minor>.<patch>`, made on GitHub with the release or by
-hand. The build reads its version from the tags through MinVer:
+A release is a tag, `v<major>.<minor>.<patch>`, which the release workflow makes, and
+nothing else may (D12). The build reads its version from the tags through MinVer:
 
 - a tagged commit builds as that version: `v1.2.0` is 1.2.0;
 - a commit after it builds as the next patch's pre-release, `1.2.1-alpha.0.<n>`, `n`
   commits on, so no build between releases claims a release's number;
 - before the first tag, builds are `0.1.0-alpha.0.<n>`;
-- outside git, such as from a release's source archive, `0.0.0-alpha.0`, unless the
-  build is given one with `-p:MinVerVersionOverride=<version>`.
+- outside git, such as from a release's source archive, the version the tree records,
+  `ReleasedVersion` in `Directory.Build.props`: exact from a release's own archive; from
+  an archive of a later commit, the release that commit follows, since without git
+  nothing says how far past it the commit is. Before the first release, `0.0.0-alpha.0`.
+  `-p:MinVerVersionOverride=<version>` gives one instead.
 
 The .NET SDK adds the commit. Gumption shows both, as `Gumption 1.2.0 (commit abc1234)`,
 on the Settings screen and at the start of each run's log.
@@ -406,13 +411,24 @@ on the Settings screen and at the start of each run's log.
 - **Why:** a store's Gumption could not say which build it was; every build said
   1.0.0.0. A version set by hand in `Directory.Build.props` is one more thing to
   remember at a release, and is wrong for every build between releases.
+  - The record (2026-12-11): deciding the version from the commits and writing it down
+    are not alternatives. The tags decide; the release's commit is the receipt. A
+    repository whose tree holds no version and no changelog cannot be read from itself,
+    only from the forge that holds its tags and releases.
 - **Ruled out:**
   - **a version set by hand**, as above;
   - **Nerdbank.GitVersioning**: the version lives in a file, and the patch number is
     the count of commits, so releases skip numbers unless every commit is released;
-  - **the commit alone**: it says which build, but not which is newer.
+  - **the commit alone**: it says which build, but not which is newer;
+  - **the record as the version, without MinVer** (2026-12-11): builds between releases
+    would claim the last release's number, unless something marked them as later, which
+    is what MinVer does from the tags already;
+  - **the tags alone, as first decided** (2026-12-11): no changelog, and nothing in the
+    tree says what was released.
 - **What follows:**
-  - Making a release is making its tag; nothing in the repository changes for it.
+  - A release writes its version into `ReleasedVersion` in `Directory.Build.props` and
+    its entries into `CHANGELOG.md`, in a commit of its own after the tag (D12). A build
+    in git reads neither.
   - A build in CI needs the whole history and the tags. GitHub Actions' checkout fetches
     one commit unless told otherwise (`fetch-depth: 0`).
   - The tag prefix (`v`) and the version before the first tag (0.1) are
@@ -548,8 +564,10 @@ Releases are not code-signed, for now.
     MIT licence; the notices say that too. vpk can replace the banner and the background
     with Gumption's own pictures, which the licence does not need.
   - Someone given the MSI sees those notices only once it has installed. So a release
-    puts the notices beside the MSI too; the release workflow, still to be built, has to
-    do that.
+    puts the notices beside the MSI too, with Gumption's licence (D12).
+  - Velopack gives each MSI it builds two random codes and the time it was built, so no
+    two builds of one version match. The release sets them from the version and the
+    commit instead (`tools/release/msi.ps1`, D12).
   - `tools/notices/velopack.ps1` stops if a new Velopack's MSI embeds anything besides
     its own code and those pictures, or is built with a WiX extension, which could put
     WiX's own code in it. Either needs a look before that Velopack ships.
@@ -561,3 +579,141 @@ Releases are not code-signed, for now.
   Foundation says an installer carrying WiX's dialogs makes one work with what it
   installs; when Velopack puts WiX's own code in the MSI; or when WiX's fee reaches
   builds made from its source.
+
+## D12. A release is made by a workflow, with an App
+
+*Decided 2026-12-11 by Tyler Vigario: a release is "a workflow with an app"; it records
+itself, "MinVer, plus a record" (D10); the MSI is made to rebuild byte for byte, "make it
+reproducible".*
+
+A release is made by `.github/workflows/release.yml`, started by hand from Actions on
+main, with two inputs: the step from the last release (auto, patch, minor or major) and a
+dry run, which writes nothing. It decides the version with git-cliff from the commits
+since the last release, gates and builds the release's files, has GitHub sign where they
+came from, publishes them, and then records the version and the changelog in main. The
+file's header says each step and why it comes where it does.
+
+- **One GitHub App, the release's**, installed on Gumption alone, is the only thing that
+  may write main without a pull request, and the only thing that may create a `v` tag.
+  Its key is a secret of the `release` environment, which only main may deploy to and
+  only the publishing job declares.
+- **The record is a commit GitHub makes and signs for the App**, on the commit the release
+  built; main moves to it by fast-forward once the release is published.
+- **Releases are immutable:** once published, a release's tag and files cannot change.
+- **Each file has build provenance:** a statement, signed through GitHub when it is built,
+  that the release workflow, run from main, built a file with exactly those bytes. It is
+  also a file on the release. The README's "Check a release" says how to check both.
+- **A release's files build again from its tag, byte for byte**
+  (`tools/release/build.ps1`), by exactly the SDK `global.json` names and the vpk the
+  tool manifest names. The release itself is built that way, and every pull request
+  builds its files twice that way and fails if they differ.
+
+- **Why:**
+  - Recording a release in the branch needs a writer that main's protection lets
+    through, which it lets nothing through but a merged pull request. An App installed
+    on one repository is an actor nothing else can authenticate as; a role, or every
+    deploy key, would exempt everyone holding it, which is everyone the protection
+    is for.
+  - It is that actor only while its key is out of reach. A repository secret reaches any
+    run of any branch, so anyone able to push a branch could take the App's token and
+    write main with no pull request. The environment gives the key only to a job running
+    from main, so a workflow changed on another branch is refused it.
+  - Its bypass is in mode `always`, so each of its writes is recorded as a bypass; one in
+    mode `exempt` passes the rules without a record, and could never be shown. A bypass
+    reaches every rule of the ruleset that lists it, so it is listed where the App needs
+    it and nowhere else: on `main-protection`, since its commit comes through no pull
+    request and is never checked; not on `main-history-protection`, since it adds one
+    commit by fast-forward and removes none; not on `tag-protection`, since it creates a
+    tag and never moves one. An exemption from either would be an exemption from the one
+    thing that ruleset is for.
+  - Only the release creates a `v` tag, in a ruleset of its own (`version-tag-protection`,
+    creation alone, the App its one bypass). The newest version tag is what tells a
+    release that the one before it was left half-done, and finishing one moves main past
+    every review. Were creation open, anything able to write the repository's contents
+    could name a version, and since no tag can be deleted, every release after it would
+    be refused until the protection was relaxed to remove it.
+  - It publishes first and records after. Publishing is the step that cannot be taken
+    back, and a tag cannot be moved or deleted; tag and record first, and a failed
+    publish leaves the repository asserting a release that does not exist, under a name
+    nobody can remove.
+  - It publishes only while main is still at the commit it built. The record's parent is
+    that commit, so the tag names the tree the files came from and the record lands by
+    fast-forward. A pull request merged while the release built would leave the record
+    unable to land; laid on the moved branch instead, it would name a tree nobody built,
+    which no rebuild could match.
+  - It asks GitHub for its commit rather than pushing one. The release is the one writer
+    that reaches main unreviewed, and every commit on main is signed, though no rule
+    requires it (`.github/rulesets/README.md`). A commit pushed from a runner would be
+    signed by whatever the runner held, or not at all. GitHub signs a commit it makes
+    for an App that supplies no author, committer or signature of its own.
+  - A release left half-done, published and not recorded, is finished onto the release's
+    own commit and nothing else: one GitHub made and signed for the App, changing only
+    the version and the changelog, with the version the tag's and a published release
+    the App made. A tag alone is not that evidence.
+  - A release's file was never in git, so replacing one leaves the history untouched, and
+    without provenance a file shows only that someone able to write the repository put it
+    there. Immutability says a file has not changed since it was published; provenance
+    says where it came from. Both are needed, and each has its own signature. Building
+    and signing are separate jobs, so the job that runs everything the build depends on
+    holds no signing identity. That meets SLSA's Build Level 2. Level 3 asks that the
+    platform keep the signing material from the build's own steps, and is not claimed
+    while one person maintains both the builder and what calls it.
+  - A rebuild that matches is the one check of a release that takes nobody's word,
+    GitHub's included. So nothing from the moment or the machine reaches the files: the
+    MSI's times are the commit's and its codes come from its version (Velopack's zips
+    already give every entry one fixed date), line ends are as the repository stores
+    them, and recorded paths start at the copy. And the SDK is exactly
+    the one named: a compiler or a compressor can lay the same input out differently from
+    one version to the next, and the provenance records the workflow and the commit, not
+    which version of a tool ran.
+  - The step is an input beside the commits: a squash merged under the wrong type cannot
+    be retyped, and leaving 0.x is a choice no commit carries. Without it, both would
+    need a commit made only to steer the tool. Before 1.0 a breaking change moves only
+    the minor version; that is a choice, so it is written in `tools/release/cliff.toml`
+    rather than left to the tool's default.
+  - No reviewer and no wait timer on the environment while one person maintains
+    Gumption: an environment's reviewer may approve their own run, so it would only
+    confirm what that person decided by starting it.
+- **Ruled out:**
+  - **a token or a deploy key for the release:** a person's token writes as that person,
+    and a deploy key's exemption is every deploy key's;
+  - **a release pull request, as release-please makes:** the record would land before the
+    release was published, and a failed publish would leave main recording a release
+    that does not exist;
+  - **tools that push the release's commit or tag themselves**, as much version tooling
+    does: see why the commit is GitHub's;
+  - **`vpk upload github`**, Velopack's own publisher: it makes the tag and the release
+    itself, with nowhere for the provenance or the checks between drafting and
+    publishing;
+  - **building from the working tree:** a checkout's line ends follow the machine's
+    settings, and reach the files through the licence, the starter and the source the
+    debug files record;
+  - **Velopack's MSI as it builds it:** two random codes and its build time in each, so
+    no rebuild matches; and holding the MSI back until Velopack builds it the same each
+    time;
+  - **a reusable workflow for SLSA's Build Level 3:** see why above.
+- **What follows:**
+  - Before the first release, Tyler, once:
+    - creates the App, with Contents read and write and Metadata read, no webhook, and
+      installs it on Gumption alone. A release that edits a workflow would also need the
+      App's Workflows permission; this one edits `Directory.Build.props` and
+      `CHANGELOG.md` only;
+    - makes the `release` environment, deployable from main alone, with no reviewer and
+      no wait timer; its secret `RELEASE_APP_PRIVATE_KEY` holds the App's private key,
+      and its variable `RELEASE_APP_CLIENT_ID` the App's client ID;
+    - turns immutable releases on;
+    - and the rulesets take the App and the release's checks, as
+      `.github/rulesets/README.md` says.
+  - Each is proven by an attempt once it is in place: the release's write to main is in
+    the rule log as a bypass naming the App; a `v` tag created by anyone else is refused;
+    adding a file to a published release is refused; a run from another branch that
+    declares the environment is refused it.
+  - A release's own commit is titled `release: Gumption <version>`; the changelog leaves
+    it out.
+  - `tools/release/msi.ps1` changes bytes inside Velopack's MSI, and stops if the MSI is
+    not laid out as vpk 1.2.161 lays it out.
+  - A rebuild needs Windows, PowerShell 7 and exactly the SDK `global.json` names.
+- **Reopen when:** a second person maintains Gumption (reviewers on the environment come
+  with them, and who holds the App's key is reviewed); Velopack builds its MSIs the same
+  each time, and `msi.ps1` can go; GitHub stops signing the commits it makes for an App;
+  or a release must edit a workflow.

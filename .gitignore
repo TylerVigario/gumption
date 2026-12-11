@@ -39,6 +39,8 @@ CLAUDE.local.md
 [Oo]bj/
 [Dd]ebug/
 [Rr]elease/
+# How a release is made, which is source, not a build's output (D12).
+!/tools/release/
 *.user
 *.suo
 TestResults/
