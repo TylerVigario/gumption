@@ -202,11 +202,42 @@ public sealed class DesignTests
             LabelRender a = renderer.Render(station, original, product, new DateTime(2026, 11, 9));
             LabelRender b = renderer.Render(station, copy, product, new DateTime(2026, 11, 9));
             Assert.Equal(a.Printable, b.Printable);
+            Assert.Equal(a.Zones, b.Zones);
             if (a.Bitmap is not null)
             {
-                Assert.Equal(a.Bitmap.Data, b.Bitmap!.Data);
+                int differ = DotsThatDiffer(a.Bitmap, b.Bitmap!, out string where);
+                Assert.True(differ <= RenderJitter,
+                    $"{original.Id}: {differ} dots differ after a save that changed nothing, first at {where}");
             }
         }
+    }
+
+    /// <summary>
+    /// How many dots two renders of one design may differ by. On this development machine
+    /// WPF repeats a render exactly. On GitHub's Windows Server runner it does not: two
+    /// renders of the same design, with no save between them, were seen to differ in one or
+    /// two dots of a 915 x 1525 label, at a letter's edge (2026-12-10). A save that lost a
+    /// face, a size, an alignment or a position would move hundreds.
+    /// </summary>
+    private const int RenderJitter = 16;
+
+    private static int DotsThatDiffer(MonoBitmap a, MonoBitmap b, out string where)
+    {
+        Assert.Equal((a.Width, a.Height), (b.Width, b.Height));
+        int count = 0;
+        where = "none";
+        for (int y = 0; y < a.Height; y++)
+        {
+            for (int x = 0; x < a.Width; x++)
+            {
+                if (a[x, y] != b[x, y] && count++ == 0)
+                {
+                    where = $"({x}, {y})";
+                }
+            }
+        }
+
+        return count;
     }
 
     [Fact]
