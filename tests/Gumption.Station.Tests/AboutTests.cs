@@ -39,6 +39,18 @@ public sealed class AboutTests
         Assert.Equal("Gumption's licence, the GNU Affero General Public License", about.Title);
     }
 
+    /// <summary>About says where the source code is: the repository Directory.Build.props names, as the build carries it.</summary>
+    [Fact]
+    public void AboutSaysWhereTheSourceCodeIs()
+    {
+        string url = XDocument.Load(Path.Combine(Repo.Root, "Directory.Build.props"))
+            .Descendants().Single(e => e.Name.LocalName == "RepositoryUrl").Value;
+
+        Assert.StartsWith("https://", url, StringComparison.Ordinal);
+        Assert.Equal(url, BuildInfo.SourceUrl);
+        Assert.Equal($"Its source code: {url}", new AboutViewModel().Source);
+    }
+
     [Fact]
     public void AboutShowsTheNoticesOfThePartsGumptionIsBuiltOn()
     {

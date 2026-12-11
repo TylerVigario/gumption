@@ -232,7 +232,9 @@ outside the program folder, so an update or a new design never loses them.
 **About.** The last of the Settings sections, and the Design screen's **About** button,
 which serves it alone at a desk, show which build this is, its copyright
 (`Copyright` in `Directory.Build.props`), that Gumption is free software under the AGPL
-with no warranty, and the licence and the third-party notices to read, from the files
+with no warranty, where its source code is (`RepositoryUrl` there, shown as text: a link
+at a station would open a browser over its screen), and the licence and the third-party
+notices to read, from the files
 beside `Gumption.exe`: what the AGPL asks a program with a screen to show (its
 "Appropriate Legal Notices", section 0). On screen they are a page to read, in the
 screen's own font, that nothing selects: their layout for a fixed-width page (the line
