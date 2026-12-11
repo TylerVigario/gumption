@@ -221,11 +221,22 @@ jobs:
       COMMIT: ${{ needs.plan.outputs.commit }}
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
+      # The run's own commit, as in plan: every job of a run, and every re-run of one, checks
+      # out the same commit, even when the branch has moved. Not a ref taken from plan's
+      # output: a checkout of a computed ref, in a workflow pull requests run, is what CodeQL
+      # reads as checking out a pull request's head, and a check below holds the two equal.
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
+      - name: The commit plan decided on
+        shell: pwsh
+        run: |
+          $head = git rev-parse HEAD
+          if ($head -ne $env:COMMIT) {
+            Write-Output "::error::This job checked out $head, not $env:COMMIT, the commit plan decided on."
+            exit 1
+          }
       # The SDK global.json names and no other, as ci.yml installs it: in a folder of its own,
       # where the dotnet on the path finds nothing newer to roll forward to.
       - name: The SDK global.json names
