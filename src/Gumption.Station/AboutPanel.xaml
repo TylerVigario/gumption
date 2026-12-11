@@ -10,7 +10,9 @@
 
   <!--
     About Gumption: which build this is, its copyright, that it is free software with no
-    warranty, and its licence to read: what the AGPL asks a program with a screen to show.
+    warranty, where its source code is, and its licence to read: what the AGPL asks a
+    program with a screen to show, and where to get the source. The address is text, not a
+    link: at a station, a link would open a browser over the counter's screen.
     Settings shows it as a section, an item in a list of options, which the AGPL says
     does; the Design screen in a window from its toolbar. The texts are the files beside
     Gumption.exe, flowed to wrap to the screen and shown as a document: read, not edited,
@@ -23,7 +25,8 @@
     <StackPanel DockPanel.Dock="Top">
       <TextBlock Text="{Binding Build}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,2" />
       <TextBlock Text="{Binding Copyright}" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding Statement}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,6" />
+      <TextBlock Text="{Binding Statement}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,4" />
+      <TextBlock Text="{Binding Source}" FontSize="15" TextWrapping="Wrap" Margin="0,0,0,6" />
       <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Texts}"
                DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Shown}"
                AutomationProperties.Name="Text to read" />
