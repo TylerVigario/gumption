@@ -41,6 +41,10 @@ jq -S . .github/rulesets/<file>.json | diff - applied.json
 The files hold only what the API takes; `id`, `source` and the dates are GitHub's. Read a
 ruleset by its id, not through the old branch-protection API, which knows nothing of rulesets.
 
+GitHub keeps a ruleset's rules in the order they were added, whatever order a payload gives,
+so a rule taken out and put back goes last. The order means nothing to the ruleset, but the
+file keeps GitHub's, so the two compare whole.
+
 ## main-protection.json
 
 **`pull_request`, squash only, no approving review.** Only a merged pull request writes `main`.
