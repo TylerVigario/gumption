@@ -33,8 +33,9 @@ sort_commits = "oldest"
 # the tool's default. Leaving 0 is also a choice no commit carries: the run names "major".
 breaking_always_bump_major = false
 features_always_bump_minor = true
-# The first release, when there is no tag yet. Builds before it are 0.1.0-alpha (D10).
-initial_tag = "0.1.0"
+# The first release, when there is no tag yet, as its tag: git-cliff holds the next version to
+# tag_pattern above. Builds before it are 0.1.0-alpha (D10).
+initial_tag = "v0.1.0"
 
 [changelog]
 header = """
