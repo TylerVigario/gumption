@@ -80,5 +80,18 @@ test fails until then.
 
 ## Releases
 
-A maintainer makes each release as a `v<major>.<minor>.<patch>` tag, and every build takes its
-version from the tags (D10). A pull request does not set a version.
+A maintainer starts each release from Actions, and the release workflow does the rest (D12):
+it decides the version from the titles of the pull requests merged since the last release,
+publishes its files, and writes the version and the changelog into `main` itself. Every build
+takes its version from the release tags (D10). A pull request does not set a version, and
+nobody edits `CHANGELOG.md` or `ReleasedVersion` by hand.
+
+So the title of your pull request decides the step it makes: `feat` a new minor version, `fix`
+a new patch, a `!` a breaking change, and its words become its line in the changelog.
+
+Each pull request also runs the release's rehearsal, which writes nothing: it decides the
+version the release would, and builds the release's files twice, as the release does,
+failing if any file differs. A release can be rebuilt from its tag byte for byte, and that
+check keeps it so. `pwsh tools/release/build.ps1 -Version 0.0.0` builds them on your machine
+from your last commit; with an SDK other than the one `global.json` names, add `-AnySdk`,
+and the files will not match a release's.

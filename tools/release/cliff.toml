@@ -1,0 +1,62 @@
+# How a release decides its version and writes its changelog, with git-cliff, at the version
+# .github/workflows/release.yml names. Read by that workflow only; nothing else runs it.
+
+[git]
+# Every commit on main is a squashed pull request whose title was checked as a Conventional
+# Commit (.github/conventional-commit.sh). feat and fix carry meaning, as the specification
+# gives them; any other type is a label. The root commit, which came before the convention,
+# is left out.
+conventional_commits = true
+filter_unconventional = true
+# A breaking change is listed whatever its type.
+protect_breaking_commits = true
+split_commits = false
+commit_parsers = [
+  # A release's own commit, which records it, is not a change.
+  { message = "^release: Gumption [0-9]", skip = true },
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Fixes" },
+  { message = ".*", group = "<!-- 2 -->Other changes" },
+]
+# A release's tag is v and its version: v1.2.0. Nothing else that starts with v names one.
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+topo_order = true
+sort_commits = "oldest"
+
+[bump]
+# The step from the last release, when the run leaves it to the commits ("auto"): a breaking
+# change, the major version; feat, the minor; anything else, the patch. The run can name the
+# step instead.
+#
+# Before 1.0 a breaking change moves only the minor version. That is a choice, not SemVer's
+# rule, which leaves 0.y.z free to change anything, so it is made here rather than left to
+# the tool's default. Leaving 0 is also a choice no commit carries: the run names "major".
+breaking_always_bump_major = false
+features_always_bump_minor = true
+# The first release, when there is no tag yet, as its tag: git-cliff holds the next version to
+# tag_pattern above. Builds before it are 0.1.0-alpha (D10).
+initial_tag = "v0.1.0"
+
+[changelog]
+header = """
+# Changelog
+
+What changed in each release of Gumption, newest first. The release writes this file from
+the titles of the pull requests it takes in; it is not edited by hand.
+
+"""
+body = """
+{% if version %}\
+## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
+{% else %}\
+## Unreleased
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.breaking %}**Breaking:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }}\
+{% endfor %}
+{% endfor %}\n
+"""
+footer = ""
+trim = true
