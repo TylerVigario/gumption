@@ -73,6 +73,11 @@ new dependency must be AGPL-compatible. One that ships gets its notice in
 [`THIRD-PARTY-NOTICES.txt`](../THIRD-PARTY-NOTICES.txt), with its licence's text if the file
 has none yet; a test fails until it does.
 
+Velopack's installer and updater are Rust programs whose makers publish no list of what is
+compiled into them, so Gumption makes its own: when Velopack's version moves, run
+`pwsh tools/notices/velopack.ps1`, which needs Rust's `cargo`, and commit what it writes. A
+test fails until then.
+
 ## Releases
 
 A maintainer makes each release as a `v<major>.<minor>.<patch>` tag, and every build takes its
