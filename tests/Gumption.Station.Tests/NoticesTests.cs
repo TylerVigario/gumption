@@ -70,21 +70,26 @@ public sealed partial class NoticesTests
     }
 
     /// <summary>
-    /// Velopack's executables' notices are for the Velopack that ships: its library, and vpk,
-    /// which writes the executables. When Dependabot moves them, this fails until
-    /// tools/notices/velopack.ps1 has been run (D11).
+    /// Velopack's notices are for the Velopack that ships: its library, and vpk, which writes
+    /// the executables and the MSI. When Dependabot moves them, this fails until
+    /// tools/notices/velopack.ps1 has been run. They name the WiX Toolset's parts of the MSI
+    /// with their licence and where their source is, at that Velopack's tag, as WiX's
+    /// licence asks (D11).
     /// </summary>
     [Fact]
-    public void VelopacksExecutablesNoticesAreForTheVelopackThatShips()
+    public void VelopacksNoticesAreForTheVelopackThatShips()
     {
         string library = XDocument.Load(Path.Combine(Repo.Root, "Directory.Packages.props"))
             .Descendants("PackageVersion").Single(p => (string?)p.Attribute("Include") == "Velopack").Attribute("Version")!.Value;
         using JsonDocument tools = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repo.Root, ".config", "dotnet-tools.json")));
         string vpk = tools.RootElement.GetProperty("tools").GetProperty("vpk").GetProperty("version").GetString()!;
-        string first = File.ReadLines(Path.Combine(Repo.Root, "third_party", "velopack", "THIRD-PARTY-NOTICES.txt")).First();
+        string[] notices = File.ReadAllLines(Path.Combine(Repo.Root, "third_party", "velopack", "THIRD-PARTY-NOTICES.txt"));
 
         Assert.Equal(library, vpk);
-        Assert.Equal($"VELOPACK {library}: THIRD-PARTY NOTICES OF ITS EXECUTABLES", first);
+        Assert.Equal($"VELOPACK {library}: THIRD-PARTY NOTICES OF ITS EXECUTABLES AND MSI", notices[0]);
+        Assert.Contains("THE WIX TOOLSET, IN GUMPTION'S MSI", notices);
+        Assert.Contains($"  Source:    https://github.com/velopack/velopack/tree/{library}/src/vpk/Velopack.Packaging.Windows/Msi", notices);
+        Assert.Contains(notices, line => line.StartsWith("---- Microsoft Reciprocal License (MS-RL), for the WiX Toolset ", StringComparison.Ordinal));
     }
 
     /// <summary>What the build puts beside Gumption.exe, as it reaches this test's own output.</summary>

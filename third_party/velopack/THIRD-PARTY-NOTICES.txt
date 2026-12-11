@@ -1,4 +1,4 @@
-VELOPACK 1.2.161: THIRD-PARTY NOTICES OF ITS EXECUTABLES
+VELOPACK 1.2.161: THIRD-PARTY NOTICES OF ITS EXECUTABLES AND MSI
 
 Velopack's own executables come with Gumption: its installer, Setup; Update.exe and
 the stub that starts Gumption, beside the program; and the code in Gumption's MSI.
@@ -6,8 +6,9 @@ Velopack writes them in Rust, under its MIT licence (THIRD-PARTY-NOTICES.txt, be
 this folder), and compiles into them Rust's standard library and the libraries below.
 Each is listed with its version, the licence it declares, the licence it is taken
 under where it offers a choice, and the copyright its licence files state, or, where
-they state none, its authors. The licences follow the list: MIT and Apache-2.0 once
-each, and every other licence as its library words it.
+they state none, its authors. After them come the parts of the WiX Toolset that
+Gumption's MSI shows. The licences follow: MIT and Apache-2.0 once each, every other
+licence as its library words it, and WiX's.
 
 Listed by tools/notices/velopack.ps1, from Velopack's source at its tag 1.2.161, as its
 release build of the x86 executables resolves it, and from Rust's standard library as
@@ -1045,6 +1046,31 @@ zune-jpeg 0.5.15
   Copyright: Copyright (c) zune-image developers
 
 
+THE WIX TOOLSET, IN GUMPTION'S MSI
+
+Gumption-win.msi, which installs Gumption for every account on a computer, is built
+with Velopack's own build of the WiX Toolset 7.0.0, from dialogs Velopack keeps in its
+source. Those listed here, and the pictures that are WiX's, are the WiX Toolset's,
+adapted by Velopack, under WiX's licence: the Microsoft Reciprocal License (MS-RL),
+below. Their source is Velopack's, at the tag Gumption's MSI is built with.
+
+  Copyright: Copyright (c) .NET Foundation and contributors
+  Licence:   Microsoft Reciprocal License (MS-RL), for the WiX Toolset, below
+  Source:    https://github.com/velopack/velopack/tree/1.2.161/src/vpk/Velopack.Packaging.Windows/Msi
+  Dialogs:   in Templates/: BrowseDlg.wxs, CancelDlg.wxs, DiskCostDlg.wxs, ErrorDlg.wxs,
+             ExitDialog.wxs, FatalError.wxs, FilesInUse.wxs, InstallScopeDlg.wxs,
+             InvalidDirDlg.wxs, LicenseAgreementDlg.wxs, MaintenanceTypeDlg.wxs,
+             MaintenanceWelcomeDlg.wxs, MsiRMFilesInUse.wxs, OutOfDiskDlg.wxs,
+             OutOfRbDiskDlg.wxs, PrepareDlg.wxs, ProgressDlg.wxs, ResumeDlg.wxs,
+             UserExit.wxs, VerifyReadyDlg.wxs, WelcomeDlg.wxs
+  Pictures:  in Bitmaps/: banner.bmp (WiX's bannrbmp.bmp), dialog.bmp (WiX's dlgbmp.bmp),
+             exclam.ico (WiX's exclamic.ico), new.ico (WiX's New.ico),
+             up.ico (WiX's Up.ico)
+  Wording:   58 of the MSI's 104 English phrases in Velopack's locales/en-US.ftl
+             are WiX's own, word for word (WixUI_en-us.wxl). Velopack compiles them
+             into the MSI's code, listed above, under its MIT licence.
+
+
 LICENCES
 
 ---- MIT ----
@@ -1921,3 +1947,34 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---- Microsoft Reciprocal License (MS-RL), for the WiX Toolset 7.0.0 ----
+
+Copyright (c) .NET Foundation and contributors.
+This software is released under the Microsoft Reciprocal License (MS-RL) (the "License"); you may not use the software except in compliance with the License.
+
+The text of the Microsoft Reciprocal License (MS-RL) can be found online at:
+ http://opensource.org/licenses/ms-rl
+
+
+Microsoft Reciprocal License (MS-RL)
+
+This license governs use of the accompanying software. If you use the software, you accept this license. If you do not accept the license, do not use the software.
+
+1. Definitions
+ The terms "reproduce," "reproduction," "derivative works," and "distribution" have the same meaning here as under U.S. copyright law.
+ A "contribution" is the original software, or any additions or changes to the software.
+ A "contributor" is any person that distributes its contribution under this license.
+ "Licensed patents" are a contributor's patent claims that read directly on its contribution.
+
+2. Grant of Rights
+ (A) Copyright Grant- Subject to the terms of this license, including the license conditions and limitations in section 3, each contributor grants you a non-exclusive, worldwide, royalty-free copyright license to reproduce its contribution, prepare derivative works of its contribution, and distribute its contribution or any derivative works that you create.
+ (B) Patent Grant- Subject to the terms of this license, including the license conditions and limitations in section 3, each contributor grants you a non-exclusive, worldwide, royalty-free license under its licensed patents to make, have made, use, sell, offer for sale, import, and/or otherwise dispose of its contribution in the software or derivative works of the contribution in the software.
+
+3. Conditions and Limitations
+ (A) Reciprocal Grants- For any file you distribute that contains code from the software (in source code or binary format), you must provide recipients the source code to that file along with a copy of this license, which license will govern that file. You may license other files that are entirely your own work and do not contain code from the software under any terms you choose.
+ (B) No Trademark License- This license does not grant you rights to use any contributors' name, logo, or trademarks.
+ (C) If you bring a patent claim against any contributor over patents that you claim are infringed by the software, your patent license from such contributor to the software ends automatically.
+ (D) If you distribute any portion of the software, you must retain all copyright, patent, trademark, and attribution notices that are present in the software.
+ (E) If you distribute any portion of the software in source code form, you may do so only under this license by including a complete copy of this license with your distribution. If you distribute any portion of the software in compiled or object code form, you may only do so under a license that complies with this license.
+ (F) The software is licensed "as-is." You bear the risk of using it. The contributors give no express warranties, guarantees or conditions. You may have additional consumer rights under your local laws which this license cannot change. To the extent permitted under your local laws, the contributors exclude the implied warranties of merchantability, fitness for a particular purpose and non-infringement.
