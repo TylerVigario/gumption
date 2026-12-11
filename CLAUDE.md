@@ -100,7 +100,8 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `README.md` | what Gumption is, what is built, how to run it, what is not proven |
 | `docs/decisions.md` | settled decisions: what, why, what was ruled out, what would reopen it |
 | `docs/data-model.md` | the proposed data model; proposals live in their design, not in `decisions.md` |
-| `.github/` | how to contribute and report a vulnerability, the issue and pull request templates, CI, and Dependabot. GitHub's settings and main's ruleset are not in files: change them with `gh` |
+| `.github/` | how to contribute and report a vulnerability, the issue and pull request templates, CI and its `actions.lock`, Dependabot, and the git hooks the build switches on |
+| `.github/rulesets/` | what protects `main` and the tags, as the payloads applied with `gh api`; its README says how to apply, compare and prove them, and which settings are set by hand |
 | `config/gumption.jsonc` | the starter configuration: stations, printers, data sources -- hand-edited, comments kept |
 | `config/designs/` | the starter's stocks and designs, one JSON file each, written by the Design screen |
 | `starter\` beside `Gumption.exe` | the starter as shipped; nothing edits it there (D7) |

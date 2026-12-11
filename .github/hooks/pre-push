@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs, before a push, what CI's required jobs run that needs nothing but this machine: the
+# build, warnings as errors, and the tests, by the jobs' own commands. A failure here costs a
+# minute at the keyboard rather than a CI run and a round trip.
+#
+# CI's "Builds, warnings as errors" and "Tests pass" jobs run these same commands (ci.yml);
+# change them together, in one commit. What needs GitHub stays in CI: the check that every
+# workflow is in actions.lock, and CodeQL. And CI builds with exactly the SDK global.json
+# names, where this machine may build with a newer one.
+#
+# Not a gate: --no-verify skips it, and a push from anywhere else never runs it. CI's required
+# checks are the whole of what is enforced. The build switches the hooks on
+# (Directory.Build.targets).
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+# A check that cannot run here says so and lets the push go; CI runs it.
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "pre-push: not run: dotnet is not installed here, so the build and the tests went unchecked. CI runs them." >&2
+    exit 0
+fi
+if ! dotnet --version >/dev/null 2>&1; then
+    echo "pre-push: not run: no .NET SDK here satisfies global.json, so the build and the tests went unchecked. CI runs them." >&2
+    exit 0
+fi
+
+echo "pre-push: dotnet build Gumption.slnx" >&2
+dotnet build Gumption.slnx
+echo "pre-push: dotnet test --solution Gumption.slnx --no-build" >&2
+dotnet test --solution Gumption.slnx --no-build

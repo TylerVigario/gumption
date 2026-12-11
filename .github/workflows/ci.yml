@@ -1,14 +1,26 @@
 name: CI
 
-# Gumption is a WPF program, so it builds and its tests run on Windows alone.
+# One job for each thing a change must prove, so a red check names what failed rather than
+# summing it up. main's ruleset requires each job by its name
+# (.github/rulesets/main-protection.json), so renaming one is a ruleset change too: relax the
+# rule, merge, tighten it again.
 #
-#   Builds and passes its tests   the solution builds, warnings as errors, and every test
-#                                 passes: the compliance guards, the starter, the designs,
-#                                 the station's screens tested headless, the notices. A test
-#                                 that needs what a runner lacks, such as Office's Franklin
-#                                 Gothic or a remote server, skips and says why.
+#   Builds, warnings as errors   the solution builds with the .NET SDK global.json names, and
+#                                no more than it: every warning is an error.
+#   Tests pass                   every test passes: the compliance guards, the starter, the
+#                                designs, the station's screens tested headless, the notices.
+#                                A test that needs what a runner lacks, such as Office's
+#                                Franklin Gothic or a remote server, skips and says why.
+#   Every workflow and each action it runs are in actions.lock
+#                                gh actions-lock --verify. A workflow names each action by its
+#                                release tag, and .github/workflows/actions.lock records the
+#                                commit it runs at. A workflow the lockfile leaves out does not
+#                                start, and its run says nothing of why; this says what is
+#                                missing.
 #
-# main's ruleset requires this job by its name, so renaming it is a ruleset change too.
+# Gumption is a WPF program, so it builds and its tests run on Windows. The pre-push hook
+# (.github/hooks/pre-push) runs the first two jobs' commands before a push; change a job's
+# commands and the hook in one commit.
 
 on:
   pull_request:
@@ -25,20 +37,88 @@ concurrency:
 
 jobs:
   build:
-    name: Builds and passes its tests
+    name: Builds, warnings as errors
     runs-on: windows-latest
-    timeout-minutes: 30
-    env:
+    timeout-minutes: &timeout 30
+    env: &dotnet-env
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@v7.0.1
         with:
           # MinVer reads the version from the release tags (D10), so it needs all of them.
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - &sdk-version
+        name: The SDK global.json names
+        id: sdk
+        shell: pwsh
+        run: |
+          $version = (Get-Content global.json -Raw | ConvertFrom-Json).sdk.version
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - &setup-dotnet
+        # That SDK and no other. global.json lets a developer's machine build with a newer
+        # one, and the runner comes with SDKs of its own, so the SDK goes into a folder of its
+        # own, where the dotnet it puts on the path finds nothing else to roll forward to.
+        uses: actions/setup-dotnet@v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.sdk.outputs.version }}
+      - &sdk-check
+        name: The build runs on that SDK
+        shell: pwsh
+        env:
+          WANTED: ${{ steps.sdk.outputs.version }}
+        run: |
+          $running = dotnet --version
+          if ($running -ne $env:WANTED) {
+            Write-Output "::error::The SDK that runs is $running, not $env:WANTED, which global.json names."
+            exit 1
+          }
+          Write-Output "SDK $running, as global.json names."
+      - run: dotnet build Gumption.slnx
+
+  test:
+    name: Tests pass
+    runs-on: windows-latest
+    timeout-minutes: *timeout
+    env: *dotnet-env
+    steps:
+      - *checkout
+      - *sdk-version
+      - *setup-dotnet
+      - *sdk-check
       - run: dotnet build Gumption.slnx
       - run: dotnet test --solution Gumption.slnx --no-build
+
+  lockfile:
+    name: Every workflow and each action it runs are in actions.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The tool runs on its own, not through gh, so it is fetched at an exact version from
+      # its release, which is immutable, and held to the digest GitHub records for that file.
+      # A bump changes both lines.
+      ACTIONS_LOCK_VERSION: "0.5.1"
+      ACTIONS_LOCK_SHA256: "94009f287cfcc046ff371824824c203a8a44c981ca2dac344052744897c29c3a"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up gh-actions-lock
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl -sSfL --retry 3 -o "$tmp/gh-actions-lock" \
+            "https://github.com/github/gh-actions-lock/releases/download/v${ACTIONS_LOCK_VERSION}/linux-amd64"
+          echo "${ACTIONS_LOCK_SHA256}  $tmp/gh-actions-lock" | sha256sum -c -
+          sudo install -m 0755 "$tmp/gh-actions-lock" /usr/local/bin/gh-actions-lock
+          gh-actions-lock --version
+      - name: gh actions-lock --verify
+        # Writes nothing. It asks GitHub whether each locked commit is still the one its tag
+        # named, with the job's token, which can read and nothing more.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh-actions-lock --verify
