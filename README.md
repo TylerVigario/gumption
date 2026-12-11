@@ -43,8 +43,8 @@ Installed, Gumption ships the starter beside `Gumption.exe` as `starter\` and ne
 edits it there. Its licence ships beside it too, as `LICENSE.txt`, with
 `THIRD-PARTY-NOTICES.txt` and a `notices\` folder for the parts it is built on. The first run copies it to **`C:\ProgramData\Gumption\`**, the machine's
 **site**: its configuration, designs, product lists and pictures. The Design screen
-saves there, so updating Gumption, which means copying a new program folder over the
-old one, loses nothing (D7). Every Windows account on the computer may change what is
+saves there, so updating Gumption, which replaces its program folder whole, loses
+nothing (D7, D11). Every Windows account on the computer may change what is
 there, so whichever account runs Gumption first does not lock the others out. To make it
 yours:
 
@@ -320,7 +320,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |
-| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses. A test holds it to the packages that ship, both ways |
+| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses. A test holds it to the packages that ship, both ways |
 
 The tests use only fonts that ship with Windows. One — the word-order case of the
 font-naming trap — needs Franklin Gothic, which comes with Office, and skips without it.
@@ -429,7 +429,8 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   ruled out. US rules only, and Windows only, both for now. The facts live in their
   own program, Larder. Printable documents are made with
   [press](third_party/press/README.md), vendored at a release. One program at a desk
-  and at the station; a site kept outside the program; a shared site published whole.
+  and at the station; a site kept outside the program; a shared site published whole;
+  a version from its release tag; installed with Velopack, and updating itself.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
   items and packages, imported snapshots, and the law as versioned rule packs. It
   comes before the Nutrition Facts panel, which needs it.

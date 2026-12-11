@@ -218,7 +218,7 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
   - `Everyone` rather than `Users`. Users is everyone who signs in to the computer,
     domain accounts included, and nothing else needs to change a station's site.
 - **What follows:**
-  - An update is a new copy of the program folder and loses nothing.
+  - An update replaces the program folder whole (D11) and loses nothing.
   - Any account on the computer can change the site's and the settings' files directly,
     as the account that made them always could. The PIN guards the screens, not the
     files.
@@ -419,3 +419,94 @@ on the Settings screen and at the start of each run's log.
     `MinVerTagPrefix` and `MinVerMinimumMajorMinor` in `Directory.Build.props`.
 - **Reopen when:** releases are made somewhere tags are not, or several products come to
   be released from one repository.
+
+## D11. Gumption installs with Velopack and updates itself
+
+*Decided 2026-12-11 by Tyler Vigario: "an updater built into the application is probably
+the way its going to be done vs an installer with an updater"; installs for one account
+and for the whole computer, "both"; updates offered at the station, "yes"; "unsigned for
+now is fine".*
+
+A release is packaged with [Velopack](https://github.com/velopack/velopack), from the
+self-contained build, as:
+
+- **`Gumption-win-Setup.exe`**, which installs Gumption for the account that runs it, in
+  `%LocalAppData%\Gumption`, with no admin rights;
+- **`Gumption-win.msi`**, which installs it for every account on the computer, in
+  Program Files. It needs an administrator, by hand or by Group Policy;
+- **`Gumption-win-Portable.zip`**, which runs from any folder, uninstalled;
+- the release's feed: its list of releases, and its packages, each one whole and as a
+  change from the one before.
+
+Gumption updates itself, using Velopack's library inside it and Velopack's `Update.exe`
+beside it. It checks for a newer version when it starts, and offers it at the station
+behind the PIN. It applies an update only when the person there agrees, and never in the
+middle of printing; Gumption then restarts as the new version. Where it looks, and
+whether it looks at all, are site settings, each with a documented default.
+
+Releases are not code-signed, for now.
+
+- **Why:**
+  - A program folder copied by hand is how D7 was written, and how Gumption first ran
+    at a store. Every update then means a visit to every station. Tyler wants the
+    updater inside the program rather than an installer that comes with an updater.
+  - Velopack is MIT-licensed and maintained. Its code keeps its own executables working
+    on Windows 7, so Windows 10 LTSC 1809, the oldest Windows Gumption is meant for, is
+    inside its range. Gumption itself has already run on 1809 (README, "What is not
+    proven").
+  - Tried on a development machine on 2026-12-11 with Velopack 1.2.161, as an
+    unelevated account:
+    - Setup installed Gumption in 2.5 seconds, with no admin rights.
+    - Gumption found a newer version in a folder feed and downloaded it, and `Update.exe`
+      swapped it in when Gumption exited. The download was 180 KB, against 72 MB for the
+      whole package, and the new version started and logged its version.
+    - The uninstall removed the program, its shortcuts and its entry in Windows' list of
+      apps, and left `C:\ProgramData\Gumption` as it was.
+    - Two separate builds of one commit gave byte-identical installers, packages and
+      zips.
+- **Ruled out:**
+  - **a zip of the program folder, copied by hand**, as the only form: no updates
+    without a visit. The portable zip stays, for whoever wants it;
+  - **ClickOnce**, Microsoft's own: ClickOnce's launcher updates the program, not the
+    program itself, and only as it starts, because .NET 5 and later cannot update in
+    the background. It also needs a web host laid out its own way, which GitHub's list
+    of a release's files is not;
+  - **MSIX**: it installs only with a signing certificate the computer trusts. Windows
+    10 LTSC has no Store, and so no App Installer;
+  - **Inno Setup, or an MSI of our own, with an updater written for Gumption.** Tyler
+    knows Inno, and Gumption already swaps a shared site whole (D8). But a running
+    program cannot replace its own files, so the updater would need folders for each
+    version, a launcher, and a way back from a failed update. Velopack's `Update.exe`
+    already does that;
+  - **WiX's own binaries**: from version 7, they carry WiX's Open Source Maintenance
+    Fee for anyone who makes money with them. Velopack builds its MSI with its own
+    build of WiX's MS-RL source code, which its documentation says the fee does not
+    apply to;
+  - **Velopack's 1.3 prerelease**: it fixes Setup hanging when it is given arguments for
+    the program (Velopack issue 1039), but it is a prerelease, and Gumption's install
+    passes none.
+- **What follows:**
+  - An update replaces the program's folder whole. The site, the settings and the
+    facts stay in `C:\ProgramData\Gumption` (D7), shared by every account and every copy
+    of Gumption on the computer, and an update loses none of them.
+  - Installed for one account, each Windows account has its own copy. A computer with
+    several accounts needs Setup run in each of them, or the MSI.
+  - Installed for the whole computer, every update needs an administrator: `Update.exe`
+    asks Windows to run it as one, to write to Program Files. At a station whose account
+    has no admin rights, an update waits for someone who has them, or comes as a new MSI
+    from whoever manages the computers.
+  - Checking for an update sends Gumption's update source the computer's architecture,
+    its Windows, Gumption's package name and the installed version. Velopack also keeps
+    an identifier for each install, which it sends only to Velopack's own paid hosting,
+    which Gumption does not use.
+  - Unsigned, Windows' SmartScreen warns about a downloaded Setup or MSI ("Windows
+    protected your PC") until someone chooses to run it anyway, and an antivirus may flag
+    it.
+  - Making a release is still making its tag (D10). The release's packages are built
+    from the tag.
+  - Not yet tried: Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809; GitHub
+    Releases as the update source; a station's own account; the MSI installed; the
+    portable zip updating itself.
+- **Reopen when:** Velopack stops being maintained, or drops a Windows version that a
+  site runs; a site cannot run unsigned software; or updates must be applied with no one
+  at the station.
