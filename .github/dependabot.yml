@@ -25,6 +25,13 @@ updates:
     groups:
       nuget-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Packages versioned with .NET stay on the major of the .NET Gumption targets, 10.
+      # They move together with the target framework, as one change made by hand.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Serilog.Extensions.Logging"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
