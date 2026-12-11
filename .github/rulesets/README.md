@@ -136,7 +136,10 @@ is set.
   from something that is not a person reads as reviewed when nobody was.
 - **CodeQL's default setup** off: CodeQL runs from `.github/workflows/codeql.yml`, where its
   query suite is a line in a file.
-- **Signed commits are not required.** A pull request's commits are discarded by the squash, and
-  GitHub signs the commit it makes from them, so every commit a merge puts on `main` is signed
-  already. Requiring signatures would refuse contributors over a key and protect nothing that
-  lands.
+- **Every commit on `main` is signed, and no rule requires it.** A signature binds a commit to
+  whoever made it, where an author's name is a string anyone may type. The maintainer signs
+  their own commits and tags with their key, and GitHub signs each squash it makes, so every
+  commit a merge puts on `main` is signed already. The rule that would require signatures,
+  `required_signatures`, checks a pull request's commits, which the squash discards, and it
+  cannot be narrowed to the maintainer: it would turn contributors away over a key and protect
+  nothing that lands.
