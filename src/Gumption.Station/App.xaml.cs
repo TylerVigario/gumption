@@ -59,6 +59,10 @@ public partial class App : Application
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
 
+        // Gumption's own updates (D11): Velopack's installation, and the Settings section that offers them.
+        builder.Services.AddSingleton<IProgramInstall, VelopackInstall>();
+        builder.Services.AddSingleton<UpdatesViewModel>();
+
         // The Design screen: a fresh one each time it opens, so nothing unsaved lingers.
         builder.Services.AddTransient<DesignerViewModel>();
         builder.Services.AddTransient<DesignWindow>();
@@ -103,6 +107,12 @@ public partial class App : Application
         MainWindow window = _host.Services.GetRequiredService<MainWindow>();
         _host.Services.GetRequiredService<MainViewModel>().Initialize();
         window.Show();
+
+        // Once the station has loaded its site, which says whether and where to look. The
+        // updater installs a new version once Gumption has closed, so installing one closes it.
+        UpdatesViewModel updates = _host.Services.GetRequiredService<UpdatesViewModel>();
+        updates.RestartRequested += (_, _) => Dispatcher.BeginInvoke(() => Shutdown());
+        await updates.CheckAsync();
     }
 
     /// <summary>The Design screen alone, as at a desk: <c>Gumption.exe --design</c>.</summary>

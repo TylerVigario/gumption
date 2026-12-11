@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Gumption.Station.Tests;
@@ -21,7 +22,7 @@ public sealed class AboutTests
         TestStation station = TestStation.Own(temp.File("station"), Path.Combine(Repo.Root, "config", "gumption.jsonc"));
         station.View.Initialize();
         Assert.False(station.View.HasLoadErrors, string.Join(Environment.NewLine, station.View.LoadErrors));
-        return new SettingsViewModel(station.Session);
+        return new SettingsViewModel(station.Session, new UpdatesViewModel(new StandInInstall { Installed = false }, station.Session, NullLogger<UpdatesViewModel>.Instance));
     }
 
     [Fact]

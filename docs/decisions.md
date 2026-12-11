@@ -454,16 +454,10 @@ Releases are not code-signed, for now.
     on Windows 7, so Windows 10 LTSC 1809, the oldest Windows Gumption is meant for, is
     inside its range. Gumption itself has already run on 1809 (README, "What is not
     proven").
-  - Tried on a development machine on 2026-12-11 with Velopack 1.2.161, as an
-    unelevated account:
-    - Setup installed Gumption in 2.5 seconds, with no admin rights.
-    - Gumption found a newer version in a folder feed and downloaded it, and `Update.exe`
-      swapped it in when Gumption exited. The download was 180 KB, against 72 MB for the
-      whole package, and the new version started and logged its version.
-    - The uninstall removed the program, its shortcuts and its entry in Windows' list of
-      apps, and left `C:\ProgramData\Gumption` as it was.
-    - Two separate builds of one commit gave byte-identical installers, packages and
-      zips.
+  - Tried on a development machine on 2026-12-11, Velopack installed Gumption without
+    admin rights and updated it from inside Gumption. Its uninstall left the site alone,
+    and its packages repeated byte for byte. The README's "What is not proven" has the
+    details.
 - **Ruled out:**
   - **a zip of the program folder, copied by hand**, as the only form: no updates
     without a visit. The portable zip stays, for whoever wants it;
@@ -504,9 +498,13 @@ Releases are not code-signed, for now.
     it.
   - Making a release is still making its tag (D10). The release's packages are built
     from the tag.
-  - Not yet tried: Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809; GitHub
-    Releases as the update source; a station's own account; the MSI installed; the
-    portable zip updating itself.
+  - Velopack's executables come with Gumption too: Setup, `Update.exe`, and the MSI's
+    own code, all of them Rust programs that compile in other people's libraries. The MSI
+    also carries WiX's MS-RL interface images. Before a release ships them,
+    `THIRD-PARTY-NOTICES.txt` has to name what they carry; Velopack publishes no list of
+    it, and the notices test sees only NuGet's packages.
+  - What of this is proven, and what is not yet, is in the README's "What is not
+    proven".
 - **Reopen when:** Velopack stops being maintained, or drops a Windows version that a
   site runs; a site cannot run unsigned software; or updates must be applied with no one
   at the station.

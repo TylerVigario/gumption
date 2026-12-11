@@ -57,6 +57,9 @@ public sealed class LabelConfig
     /// </summary>
     public SiteCopySpec SiteCopy { get; set; } = new();
 
+    /// <summary>Whether and where Gumption looks for a newer version of itself (D11).</summary>
+    public UpdatesSpec Updates { get; set; } = new();
+
     /// <summary>
     /// The directory relative paths in this configuration resolve against. Set by
     /// the loader to the configuration file's own directory; not read from JSON.
@@ -525,6 +528,28 @@ public sealed class SiteCopySpec
     /// days. Default 7, the same guess as the facts' copy; null never holds.
     /// </summary>
     public double? RefuseAfterDays { get; set; } = 7;
+}
+
+/// <summary>
+/// Whether and where Gumption looks for a newer version of itself (D11). A station looks
+/// when it starts, and offers what it finds on its Settings screen, behind the PIN; it
+/// installs one only when asked, and never in the middle of printing. Only a copy that
+/// Gumption's installer installed looks at all.
+/// </summary>
+public sealed class UpdatesSpec
+{
+    /// <summary>
+    /// Whether Gumption looks for a newer version, when it starts or when asked. Default
+    /// true. False never contacts the source.
+    /// </summary>
+    public bool Check { get; set; } = true;
+
+    /// <summary>
+    /// Where it looks: a GitHub repository's address, for that repository's releases; or a
+    /// web address or a folder's full path holding releases as Gumption's packaging writes
+    /// them. Null for Gumption's own releases, at the repository its About names.
+    /// </summary>
+    public string? Source { get; set; }
 }
 
 /// <summary>

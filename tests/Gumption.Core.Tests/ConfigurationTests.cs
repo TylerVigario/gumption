@@ -125,6 +125,27 @@ public sealed class ConfigurationTests
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.expect[label]");
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("https://github.com/someone/gumption", true)]
+    [InlineData("http://updates.example/gumption", true)]
+    [InlineData(@"C:\Releases\Gumption", true)]
+    [InlineData(@"\\server\share\gumption", true)]
+    [InlineData(@"releases\gumption", false)]
+    [InlineData("ftp://server/gumption", false)]
+    [InlineData("", false)]
+    public void AnUpdateSourceIsAWebAddressOrAFoldersFullPath(string? source, bool valid)
+    {
+        LabelConfig config = Fixture.Load();
+        Assert.True(config.Updates.Check);
+        Assert.Null(config.Updates.Source);
+
+        config.Updates.Source = source;
+
+        IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
+        Assert.Equal(!valid, issues.Any(i => i.Severity == IssueSeverity.Error && i.Where == "updates.source"));
+    }
+
     [Fact]
     public void TemplateCodesArePerStation()
     {

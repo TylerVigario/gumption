@@ -11,13 +11,15 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly LabelSession _session;
     private readonly Func<DesignWindow> _designWindow;
+    private readonly UpdatesViewModel _updates;
 
-    public MainWindow(MainViewModel viewModel, LabelSession session, Func<DesignWindow> designWindow)
+    public MainWindow(MainViewModel viewModel, LabelSession session, Func<DesignWindow> designWindow, UpdatesViewModel updates)
     {
         InitializeComponent();
         _vm = viewModel;
         _session = session;
         _designWindow = designWindow;
+        _updates = updates;
         DataContext = viewModel;
 
         // A label of another shape wants a preview of another width.
@@ -198,7 +200,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var settings = new SettingsWindow(new SettingsViewModel(_session), _session) { Owner = this };
+        var settings = new SettingsWindow(new SettingsViewModel(_session, _updates), _session) { Owner = this };
         if (settings.ShowDialog() == true || settings.SharedSiteChanged)
         {
             _vm.ShowSession(); // the session has already reloaded with the new settings

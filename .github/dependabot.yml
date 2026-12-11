@@ -37,6 +37,12 @@ updates:
       prefix: build
       include: scope
     groups:
+      # Velopack's library, inside Gumption, and vpk, its packager in
+      # .config/dotnet-tools.json, which writes Update.exe beside it, are released together
+      # at one version and move together (D11). Before the group below, which would
+      # otherwise take their minor and patch updates and leave a major split in two.
+      velopack:
+        patterns: ["Velopack", "vpk"]
       # Minor and patch updates come as one pull request a month; a major comes on its own.
       nuget-minor-and-patch:
         update-types: [minor, patch]

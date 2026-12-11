@@ -141,8 +141,24 @@ public static class ConfigLoader
         }
 
         ValidateSiteCopy(config.SiteCopy, Error);
+        ValidateUpdates(config.Updates, Error);
         return issues;
     }
+
+    private static void ValidateUpdates(UpdatesSpec updates, Action<string, string> error)
+    {
+        // A relative folder would mean a different place depending on where Gumption was
+        // started from, so the source is a full path or a web address.
+        if (updates.Source is { } source && !IsUpdateSource(source))
+        {
+            error("updates.source", "must be a web address (http or https) or a folder's full path, or null for Gumption's own releases");
+        }
+    }
+
+    /// <summary>A web address, or a folder's full path, including a share's (<c>\\server\share</c>).</summary>
+    public static bool IsUpdateSource(string source) =>
+        Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
+        (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp || (uri.IsFile && Path.IsPathFullyQualified(source)));
 
     private static void ValidateSiteCopy(SiteCopySpec copy, Action<string, string> error)
     {

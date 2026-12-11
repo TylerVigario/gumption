@@ -318,6 +318,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
+    // A print is the only thing that makes the station busy.
+    partial void OnIsBusyChanged(bool value) => _session.Printing = value;
+
     private void ApplyFilter()
     {
         string search = SearchText.Trim();
