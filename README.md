@@ -340,6 +340,14 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   where a label starts from the gap, and such stock has two gaps per label. Until the
   cause is found, print the test pattern before labels on such stock, and check that
   its top ruler lands on the label's top edge.
+- **A render does not repeat exactly on every machine.** On this development machine,
+  two renders of one design are identical to the dot. On GitHub's Windows Server runner,
+  two renders of the same design, with nothing changed between them, differed in one or
+  two dots of a 915 x 1525 label, at a letter's edge (2026-12-10). Why is not known: WPF
+  draws the text, with no setting of Gumption's between. A type size is fitted on the
+  face's measurements, not counted in dots, so the legal floor does not depend on it, but
+  a label and its preview may differ by that much. The test that a save changes nothing
+  allows 16 dots for it.
 - **ZPL, EPL and TSPL have not run on a printer.** Their encoders follow each vendor's
   manual; what the manuals leave open (EPL and TSPL polarity) is a setting, settled by
   the first test pattern on each make. The **Windows-driver route has printed for
