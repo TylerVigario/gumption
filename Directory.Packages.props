@@ -19,6 +19,9 @@
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
 
+    <!-- App: installing and updating Gumption, its updater inside the program. MIT. On trial. -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
+
     <!-- Core: barcode encoders for the symbologies beyond Code 39. Also the tests' independent decoder. -->
     <PackageVersion Include="ZXing.Net" Version="0.16.11" />
 
