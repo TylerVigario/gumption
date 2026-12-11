@@ -695,17 +695,16 @@ file's header says each step and why it comes where it does.
     time;
   - **a reusable workflow for SLSA's Build Level 3:** see why above.
 - **What follows:**
-  - Before the first release, Tyler, once:
-    - creates the App, with Contents read and write and Metadata read, no webhook, and
-      installs it on Gumption alone. A release that edits a workflow would also need the
-      App's Workflows permission; this one edits `Directory.Build.props` and
-      `CHANGELOG.md` only;
-    - makes the `release` environment, deployable from main alone, with no reviewer and
-      no wait timer; its secret `RELEASE_APP_PRIVATE_KEY` holds the App's private key,
-      and its variable `RELEASE_APP_CLIENT_ID` the App's client ID;
-    - turns immutable releases on;
-    - and the rulesets take the App and the release's checks, as
-      `.github/rulesets/README.md` says.
+  - Set up by hand on 2026-12-11, before the first release, as `.github/rulesets/README.md`
+    records under "Set by hand":
+    - Tyler made the App, `gumption-release`, and the `release` environment with its
+      secret and variable.
+    - The environment was then restricted to `main`, with administrators' bypass off,
+      and read back.
+    - Immutable releases were turned on and read back.
+  - The rulesets take the App and the release's checks once the workflow is on main.
+    Before then, a required check that no workflow on main runs would hold every pull
+    request.
   - Each is proven by an attempt once it is in place: the release's write to main is in
     the rule log as a bypass naming the App; a `v` tag created by anyone else is refused;
     adding a file to a published release is refused; a run from another branch that

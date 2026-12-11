@@ -549,10 +549,11 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     - an update of a copy the MSI installed, which asks Windows for an administrator.
   - Setup hangs if it is given arguments for the program after `--` (D11, under "Ruled
     out"). Nothing Gumption documents passes them.
-- Releases (D12): no release has been made. The release workflow has not run, since its
-  App, its environment and immutable releases are not yet set up; so neither publishing,
-  nor recording, nor finishing a half-done release has been tried, nor a rebuild from a
-  release's tag. The pass `gh attestation verify` prints in "Check a release" is in the
+- Releases (D12): no release has been made. The release workflow has run only as a pull
+  request's rehearsal, which decided 0.1.0 and built its files twice the same. Its App,
+  its environment and immutable releases are set up, but the App has never written:
+  neither publishing, nor recording, nor finishing a half-done release has been tried,
+  nor a rebuild from a release's tag. The pass `gh attestation verify` prints in "Check a release" is in the
   form it printed for another project's release, with Gumption's names in it.
 
 ## Decisions and design

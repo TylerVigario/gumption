@@ -2,7 +2,13 @@
   "name": "main-protection",
   "target": "branch",
   "enforcement": "active",
-  "bypass_actors": [],
+  "bypass_actors": [
+    {
+      "actor_id": 6174570,
+      "actor_type": "Integration",
+      "bypass_mode": "always"
+    }
+  ],
   "conditions": {
     "ref_name": {
       "exclude": [],
@@ -46,6 +52,14 @@
           },
           {
             "context": "Title is a Conventional Commit",
+            "integration_id": 15368
+          },
+          {
+            "context": "Decide the version and the changelog",
+            "integration_id": 15368
+          },
+          {
+            "context": "The release's files build, the same each time",
             "integration_id": 15368
           }
         ],
