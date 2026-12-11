@@ -82,7 +82,8 @@ A release comes three ways (D11):
   the Start menu.
 - **`Gumption-win.msi`** installs it for every account on the computer, in Program Files.
   It needs an administrator, by hand or by Group Policy, and so does every update after.
-  No release ships it until a question about WiX's licence is settled (D11).
+  Its dialogs are the WiX Toolset's, under their own licence, which may ship beside
+  Gumption's (D11).
 - **`Gumption-win-Portable.zip`** runs from wherever it is unpacked.
 
 Releases are not code-signed yet, so Windows' SmartScreen warns about a downloaded
@@ -360,7 +361,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |
-| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, and Velopack's notices to its version |
+| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack, and the WiX Toolset's dialogs in the MSI): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from and of WiX's parts of the MSI, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, and Velopack's notices to its version |
 
 The tests use only fonts that ship with Windows. One — the word-order case of the
 font-naming trap — needs Franklin Gothic, which comes with Office, and skips without it.
@@ -478,7 +479,8 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     - The Updates section passed the touch audit at 800 x 552, 1024 x 720, 768 x 976 and
       1920 x 1032, and Axe.Windows found nothing in it.
   - The MSI has been built, and its tables read: for the whole computer, in Program
-    Files. It has not been installed.
+    Files; WiX's dialogs and pictures, and Velopack's own code, with nothing else of
+    WiX's. It has not been installed.
   - Not yet tried:
     - Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809, where Gumption itself
       has run;

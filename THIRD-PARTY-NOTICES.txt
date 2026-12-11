@@ -64,7 +64,9 @@ FluentFTP: shared sites over FTP and FTPS.
 
 Velopack: installing and updating Gumption, by its installer, its Update.exe beside the
 program, and its library inside it. Its installer, Update.exe and the code in an MSI are
-Rust programs, and what is compiled into them is listed in their own notices.
+Rust programs, and what is compiled into them is listed in their own notices. So are the
+dialogs and pictures of Gumption's MSI, which are the WiX Toolset's, under the Microsoft
+Reciprocal License, with where their source is.
   Packages:  Velopack
   From:      https://github.com/velopack/velopack
   Licence:   MIT License, for Velopack
