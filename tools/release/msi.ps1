@@ -18,6 +18,9 @@
        them from the folder it packs, and writes three files of its own at the moment it
        packs.
 
+    Velopack's issue 1219 (github.com/velopack/velopack/issues/1219) asks vpk to do this
+    itself; once it does, this script goes.
+
     Steps 1 and 2 go through Windows Installer's own interface. Steps 3 and 4 change bytes
     in place, in the compound file the MSI is, which leaves its size and everything else
     as they were.

@@ -713,7 +713,9 @@ file's header says each step and why it comes where it does.
   - A release's own commit is titled `release: Gumption <version>`; the changelog leaves
     it out.
   - `tools/release/msi.ps1` changes bytes inside Velopack's MSI, and stops if the MSI is
-    not laid out as vpk 1.2.161 lays it out.
+    not laid out as vpk 1.2.161 lays it out. Velopack's issue 1219
+    (github.com/velopack/velopack/issues/1219) asks it to build the MSI the same each
+    time itself.
   - A rebuild needs Windows, PowerShell 7 and exactly the SDK `global.json` names.
 - **Reopen when:** a second person maintains Gumption (reviewers on the environment come
   with them, and who holds the App's key is reviewed); Velopack builds its MSIs the same
