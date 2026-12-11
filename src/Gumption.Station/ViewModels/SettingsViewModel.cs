@@ -46,9 +46,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string? _pin;
     private readonly bool _ready;
 
-    public SettingsViewModel(LabelSession session)
+    public SettingsViewModel(LabelSession session, UpdatesViewModel updates)
     {
         _session = session;
+        Updates = updates;
         _config = session.Config ?? throw new InvalidOperationException("settings need a loaded configuration");
         _printer = DesignStore.Clone(session.Station?.Printer ?? new PrinterProfile());
         SharedSite = SharedSiteViewModel.Describe(session);
@@ -102,7 +103,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<Choice<PrinterLanguage>> Languages { get; }
 
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Shared site", "PIN", "About"];
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Shared site", "PIN", "Updates", "About"];
+
+    /// <summary>The Updates section: Gumption's own updates, found when it started (D11).</summary>
+    public UpdatesViewModel Updates { get; }
 
     /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>
     public string Build => BuildInfo.Description;

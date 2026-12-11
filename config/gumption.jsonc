@@ -28,6 +28,12 @@
   // its own copy. null turns a limit off.
   // "siteCopy": { "checkMinutes": 10, "warnAfterHours": 24, "refuseAfterDays": 7 },
 
+  // An installed Gumption looks for a newer version of itself when the station starts,
+  // and offers it on the Settings screen (Updates). "check": false never looks. "source"
+  // is a GitHub repository's address, a web address, or a folder's full path such as
+  // \\server\share\gumption; null is Gumption's own releases.
+  // "updates": { "check": true, "source": null },
+
   "stations": [
     {
       "id": "station",

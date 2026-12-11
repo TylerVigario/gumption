@@ -107,6 +107,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     public bool Ready => Config is not null && Station is not null && Renderer is not null && Sink is not null;
 
+    /// <summary>Whether the station is printing now: an update waits for it to finish (D11).</summary>
+    public bool Printing { get; internal set; }
+
     /// <summary>
     /// Where the configuration is (D7, D8), in order:
     /// <list type="number">
