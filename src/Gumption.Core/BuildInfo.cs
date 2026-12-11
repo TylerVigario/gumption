@@ -17,6 +17,15 @@ public static class BuildInfo
     public static string Copyright { get; } =
         typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;
 
+    /// <summary>
+    /// Where Gumption's source code is: <c>RepositoryUrl</c> in Directory.Build.props, which
+    /// the .NET SDK writes into each assembly as its <c>RepositoryUrl</c> metadata. Empty if a
+    /// build left it out.
+    /// </summary>
+    public static string SourceUrl { get; } =
+        typeof(BuildInfo).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value ?? string.Empty;
+
     /// <summary>An informational version, <c>0.1.0+&lt;sha&gt;</c>, as people read it.</summary>
     public static string Describe(string? informational)
     {

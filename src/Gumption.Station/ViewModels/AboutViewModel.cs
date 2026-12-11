@@ -26,6 +26,11 @@ public sealed partial class AboutViewModel(string folder) : ObservableObject
     /// <summary>That Gumption is free software with no warranty.</summary>
     public string Statement => LegalNotices.Statement;
 
+    /// <summary>Where Gumption's source code is, as this build was told (<see cref="BuildInfo.SourceUrl"/>).</summary>
+    public string Source => BuildInfo.SourceUrl.Length > 0
+        ? $"Its source code: {BuildInfo.SourceUrl}"
+        : "This build does not say where its source code is.";
+
     /// <summary>What can be read: the licence, or the notices of the parts Gumption is built on.</summary>
     public IReadOnlyList<Choice<string>> Texts { get; } =
     [

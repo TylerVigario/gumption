@@ -29,6 +29,11 @@
     <Authors>Tyler Vigario</Authors>
     <Copyright>Copyright (C) 2026 Tyler Vigario</Copyright>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+    <!-- Where Gumption's source code is. The SDK writes it into each assembly, and About
+         shows it, so whoever uses Gumption can find the source it was built from; a changed
+         copy that others use points this at its own source. -->
+    <RepositoryUrl>https://github.com/TylerVigario/gumption</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 
 </Project>
