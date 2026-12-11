@@ -37,7 +37,7 @@
          (global.json) and for Visual Studio's Test Explorer. Microsoft.NET.Test.Sdk and
          xunit.runner.visualstudio, for the older VSTest, were dropped on 2026-12-10; a
          runner that knows only VSTest finds no tests here. -->
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
   <ItemGroup>
