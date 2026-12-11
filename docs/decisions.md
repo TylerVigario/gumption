@@ -402,7 +402,9 @@ nothing else may (D12). The build reads its version from the tags through MinVer
 - outside git, such as from a release's source archive, the version the tree records,
   `ReleasedVersion` in `Directory.Build.props`: exact from a release's own archive; from
   an archive of a later commit, the release that commit follows, since without git
-  nothing says how far past it the commit is. Before the first release, `0.0.0-alpha.0`.
+  nothing says how far past it the commit is. Before the first release,
+  `0.1.0-alpha.0`: MinVer's `0.0.0-alpha.0`, raised to the 0.1 minimum. (This said
+  `0.0.0-alpha.0` until 2026-12-11, when a build outside git showed otherwise.)
   `-p:MinVerVersionOverride=<version>` gives one instead.
 
 The .NET SDK adds the commit. Gumption shows both, as `Gumption 1.2.0 (commit abc1234)`,

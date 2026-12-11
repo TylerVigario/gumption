@@ -29,7 +29,8 @@
          for MinVer to read, and takes its version from here: exact from a release's own
          archive; from an archive of a later commit, the release that commit follows, since
          without git nothing says how far past it the commit is. Empty before the first
-         release, when such a build is 0.0.0-alpha.0, as MinVer makes it. -->
+         release, when such a build is 0.1.0-alpha.0: MinVer's 0.0.0-alpha.0, raised to the
+         minimum above. -->
     <ReleasedVersion></ReleasedVersion>
     <MinVerVersionOverride Condition="'$(MinVerVersionOverride)' == '' And '$(ReleasedVersion)' != '' And !Exists('$(MSBuildThisFileDirectory).git')">$(ReleasedVersion)</MinVerVersionOverride>
     <!-- Gumption is free software: AGPL-3.0-or-later (LICENSE). No site's branding lives

@@ -131,9 +131,11 @@ jobs:
         id: state
         run: |
           set -euo pipefail
-          # The newest version tag. Only the release can create one, so it is a release.
+          # The newest version tag. Only the release can create one, so it is a release. A
+          # pull request's rehearsal always builds, whatever it finds: its check must run.
           newest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
-          if [ -n "$newest" ] && ! git merge-base --is-ancestor "$newest" HEAD; then
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -n "$newest" ] \
+              && ! git merge-base --is-ancestor "$newest" HEAD; then
             echo "finish-tag=$newest" >> "$GITHUB_OUTPUT"
             echo "::notice::$newest is published but not recorded in this branch. This run finishes it, and makes no new release; run again for the next."
             echo "$newest was published but not recorded in this branch: this run finishes it, and makes no new release." >> "$GITHUB_STEP_SUMMARY"
@@ -254,6 +256,7 @@ jobs:
         shell: pwsh
         run: |
           pwsh tools/release/build.ps1 -Commit $env:COMMIT -Version $env:VERSION -Out "$env:RUNNER_TEMP/again"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $first = Get-ChildItem "$env:RUNNER_TEMP/build/release" -File | Sort-Object Name
           $second = Get-ChildItem "$env:RUNNER_TEMP/again/release" -File | Sort-Object Name
           $differ = Compare-Object @($first | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }) `
@@ -358,7 +361,7 @@ jobs:
             [ "$(jq -r '.[4]' <<< "$made")" = "$parent" ] || { echo "its parent is not $parent"; return 1; }
             [ "$(jq -r '.[5]' <<< "$made")" = "release: Gumption $version" ] || { echo "its message is not the release's"; return 1; }
             local signed
-            signed=$(api graphql -F oid="$commit" -f owner="${GH_REPO%/*}" -f name="${GH_REPO#*/}" -f query='
+            signed=$(api graphql -f oid="$commit" -f owner="${GH_REPO%/*}" -f name="${GH_REPO#*/}" -f query='
               query($owner: String!, $name: String!, $oid: GitObjectID!) {
                 repository(owner: $owner, name: $name) {
                   object(oid: $oid) { ... on Commit { signature { isValid wasSignedByGitHub } } }
