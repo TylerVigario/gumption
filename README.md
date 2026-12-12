@@ -543,22 +543,21 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   - Not yet tried:
     - Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809, where Gumption itself
       has run;
-    - GitHub Releases as the source, which needs a release;
+    - GitHub Releases as the source, which needs a release after 0.1.0 to update to;
     - a station's own Windows account;
     - the portable zip updating itself;
     - an update of a copy the MSI installed, which asks Windows for an administrator.
   - Setup hangs if it is given arguments for the program after `--` (D11, under "Ruled
     out"). Nothing Gumption documents passes them.
-- Releases (D12): no release has been made. The release workflow has run only as pull
-  requests' rehearsals and a dry run from main, which decided 0.1.0 and built its files.
-  How git-cliff decides a later release's version and writes its entries was run against
-  Gumption's own history, with tags set in a runner only, and the signing job's check of
-  the digests on what a pull request's build reported (#13). Its App, its environment and
-  immutable releases are set up, but the App has never written: neither signing, nor
-  publishing, nor recording, nor finishing a half-done release has been tried, nor a
-  rebuild from a release's tag. The pass `gh attestation verify` prints in "Check a
-  release" is in the form it printed for another project's release, with Gumption's names
-  in it.
+- Releases (D12): 0.1.0 was made by the release workflow on 2026-12-12, signed, published
+  and recorded, and every check in "Check a release" passes on its files, offline too;
+  what each prints there is what it printed for 0.1.0. Its publishing job first failed
+  getting the App's token, before writing anything, because the environment held the key
+  in a form that could not be read; once the secret was set from the key's file, a re-run
+  of that job alone finished it. How git-cliff decides a later release's version and
+  writes its entries was run against Gumption's own history, with tags set in a runner
+  only (#13). Not yet tried: finishing a half-done release, published with main not
+  moved; and a rebuild from a release's tag on a machine other than the workflow's.
 
 ## Decisions and design
 
