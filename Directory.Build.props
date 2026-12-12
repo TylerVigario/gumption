@@ -31,7 +31,7 @@
          without git nothing says how far past it the commit is. Empty before the first
          release, when such a build is 0.1.0-alpha.0: MinVer's 0.0.0-alpha.0, raised to the
          minimum above. -->
-    <ReleasedVersion></ReleasedVersion>
+    <ReleasedVersion>0.1.0</ReleasedVersion>
     <MinVerVersionOverride Condition="'$(MinVerVersionOverride)' == '' And '$(ReleasedVersion)' != '' And !Exists('$(MSBuildThisFileDirectory).git')">$(ReleasedVersion)</MinVerVersionOverride>
     <!-- Gumption is free software: AGPL-3.0-or-later (LICENSE). No site's branding lives
          here; a site's name, logo and colour are configuration. -->
