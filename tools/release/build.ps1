@@ -109,7 +109,10 @@ try {
         -p:EmbedUntrackedSources=false -p:DeterministicSourcePaths=false "-p:PathMap=$source\=/_/" -nologo -v:q
     Get-ChildItem $publish -Recurse | ForEach-Object { $_.LastWriteTimeUtc = $time }
 
+    # --icon is Setup's own icon, and the one Windows lists the installed program by;
+    # Gumption.exe carries the same mark (D13).
     dotnet vpk pack -u $packId -v $Version -p $publish -e Gumption.exe -r win-x86 `
+        --icon (Join-Path $source 'assets' 'mark' 'gumption.ico') `
         --msi --instLocation PerMachine -o $release
     & (Join-Path $source 'tools' 'release' 'msi.ps1') -Msi (Join-Path $release "$packId-win.msi") -PackId $packId -Version $Version -Time $time
     # vpk's list of what it just wrote, for its own upload command, in whatever order its
