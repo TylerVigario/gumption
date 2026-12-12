@@ -585,3 +585,34 @@ jobs:
           api -X PATCH "repos/$GH_REPO/git/refs/heads/main" -f sha="$commit" -F force=false > /dev/null \
             || stop "$tag is published, and main could not be moved to its commit, $commit. The next run finishes it."
           echo "Recorded: main is at $commit." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  temporary-sums:
+    name: "TEMPORARY: the signing job's first step, on what this build reports"
+    needs: [plan, build]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The digests the build reported
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$SUMS" > "$RUNNER_TEMP/subjects"
+          cat "$RUNNER_TEMP/subjects"
+          # Each line a digest and a file's name, each name once, and every package a release
+          # is for among them.
+          if grep -v -x -E '[0-9a-f]{64}  [A-Za-z0-9._-]+' "$RUNNER_TEMP/subjects"; then
+            echo "::error::The build reported a line that is not a digest and a file's name."
+            exit 1
+          fi
+          if [ -n "$(cut -c67- "$RUNNER_TEMP/subjects" | sort | uniq -d)" ]; then
+            echo "::error::The build reported a file twice."
+            exit 1
+          fi
+          for name in "Gumption-$VERSION-full.nupkg" Gumption-win-Setup.exe Gumption-win-Portable.zip \
+              Gumption-win.msi RELEASES releases.win.json LICENSE.txt THIRD-PARTY-NOTICES.txt; do
+            cut -c67- "$RUNNER_TEMP/subjects" | grep -q -x -F "$name" \
+              || { echo "::error::The build did not report $name."; exit 1; }
+          done
