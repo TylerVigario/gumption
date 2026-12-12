@@ -1,32 +1,115 @@
 # How a release decides its version and writes its changelog, with git-cliff, at the version
 # .github/workflows/release.yml names. Read by that workflow only; nothing else runs it.
 
+[changelog]
+# The first release is Gumption arriving, not a list of changes to a program nobody had yet,
+# so it reads as one line (D12). It is the release with no release before it: git-cliff
+# fills `previous` from the tag before the one it writes, and before the first there is
+# none. Every release after it lists what changed since the one before.
+#
+# A change marked breaking (`feat!: ...`) is one a site cannot take without a step of its
+# own first, such as a change to its configuration. Those come first, under their own
+# heading, each linking the pull request that says what to do, and not again among the rest.
+header = "# Changelog\n\n"
+body = """
+{% if version %}\
+## [{{ version | trim_start_matches(pat="v") }}](https://github.com/TylerVigario/gumption/{% if previous.version %}compare/{{ previous.version }}...{{ version }}{% else %}releases/tag/{{ version }}{% endif %}) ({{ timestamp | date(format="%Y-%m-%d") }})
+
+{% else %}\
+## [Unreleased]
+
+{% endif %}\
+{% if version and not previous.version %}\
+Initial release.
+{% else %}\
+{% set breaking = commits | filter(attribute="breaking", value=true) %}\
+{% if breaking %}\
+### Breaking changes
+
+Each needs a step at a site before its stations take this release: its pull request says what.
+
+{% for commit in breaking %}\
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}
+{% endfor %}
+{% endif %}\
+{% for group, commits in commits | filter(attribute="breaking", value=false) | group_by(attribute="group") %}\
+### {{ group | striptags | trim }}
+
+{% for commit in commits %}\
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}
+{% endfor %}
+{% endfor %}\
+{% endif %}\
+"""
+trim = true
+render_always = true
+
 [git]
 # Every commit on main is a squashed pull request whose title was checked as a Conventional
-# Commit (.github/conventional-commit.sh). feat and fix carry meaning, as the specification
-# gives them; any other type is a label. The root commit, which came before the convention,
-# is left out.
+# Commit (.github/conventional-commit.sh). The root commit, which came before the
+# convention, is read as nothing.
 conventional_commits = true
 filter_unconventional = true
-# A breaking change is listed whatever its type.
-protect_breaking_commits = true
 split_commits = false
-commit_parsers = [
-  # A release's own commit, which records it, is not a change.
-  { message = "^release: Gumption [0-9]", skip = true },
-  { message = "^feat", group = "<!-- 0 -->Features" },
-  { message = "^fix", group = "<!-- 1 -->Fixes" },
-  { message = ".*", group = "<!-- 2 -->Other changes" },
-]
+# A commit marked breaking is never dropped, whatever its type: the `!` is its author saying
+# a site will need a step of its own, and the specification makes that a step on any type.
+protect_breaking_commits = true
+filter_commits = true
+topo_order = false
+sort_commits = "oldest"
 # A release's tag is v and its version: v1.2.0. Nothing else that starts with v names one.
 tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
-topo_order = true
-sort_commits = "oldest"
+# The squash's body is blank, so what a change means is in its pull request: the `(#n)`
+# GitHub appends to every squash's title becomes the link to it.
+commit_preprocessors = [
+  { pattern = '\(#(\d+)\)', replace = "([#${1}](https://github.com/TylerVigario/gumption/pull/${1}))" },
+]
+# WHAT A RELEASE IS FOR IS WHAT A STATION GETS. Every release is offered to every station as
+# an update, which the store's staff take from Settings, behind its PIN. A release that
+# changes nothing a station gets interrupts a store for nothing; a change that does, a
+# dependency's security fix among them, must reach the stations without anybody having to
+# remember to name the step.
+#
+# The specification gives `feat` and `fix` their meaning, a feature the minor version and a
+# fix the patch, and leaves every other type's to the project. Here the line is whether a
+# station gets something different:
+#
+# - `revert` undoes a change a station got, so it is listed with the fixes.
+# - `perf`, `refactor` and `build` change the program a station runs, or what ships beside
+#   it: the starter, the licence and the notices, the installer. Dependabot's updates of
+#   .NET's packages and SDK are `build` (.github/dependabot.yml).
+# - `style`, `ci`, `docs`, `test` and `chore` cannot reach a station: they neither raise the
+#   version nor appear. A whitespace change alters the bytes of the debug symbols that ship,
+#   and nothing a station does, so it waits for the next release. Dependabot's updates of
+#   GitHub's actions are `ci`. A type none of these names is read as nothing too.
+#
+# ONE LIST DECIDES BOTH. git-cliff works the version out from these same parsers, so a type
+# cannot appear without raising the version, nor raise it without appearing. A run with
+# nothing since the last release but types that cannot reach a station has nothing to
+# release, whatever step it names: git-cliff gives back the last release's version when
+# every commit since it is left out. So a change to a file that ships is never `docs`; typed
+# so, it reaches the stations only with the next change that counts.
+#
+# The release's own commit, `chore(release): v1.2.0`, is a chore, so the changelog it writes
+# leaves it out. Case-insensitive, since the title check takes `Fix:` as readily as `fix:`.
+commit_parsers = [
+  { message = "(?i)^feat",     group = "<!-- 0 -->Features" },
+  { message = "(?i)^fix",      group = "<!-- 1 -->Bug Fixes" },
+  { message = "(?i)^revert",   group = "<!-- 1 -->Bug Fixes" },
+  { message = "(?i)^perf",     group = "<!-- 2 -->Performance" },
+  { message = "(?i)^refactor", group = "<!-- 3 -->Refactoring" },
+  { message = "(?i)^build",    group = "<!-- 4 -->Build & Packaging" },
+  { message = "(?i)^style",    skip = true },
+  { message = "(?i)^ci",       skip = true },
+  { message = "(?i)^docs",     skip = true },
+  { message = "(?i)^test",     skip = true },
+  { message = "(?i)^chore",    skip = true },
+]
 
 [bump]
 # The step from the last release, when the run leaves it to the commits ("auto"): a breaking
-# change, the major version; feat, the minor; anything else, the patch. The run can name the
-# step instead.
+# change, the major version; a feature, the minor; any other type that counts (above), the
+# patch. The run can name the step instead, when there is something to release.
 #
 # Before 1.0 a breaking change moves only the minor version. That is a choice, not SemVer's
 # rule, which leaves 0.y.z free to change anything, so it is made here rather than left to
@@ -36,35 +119,3 @@ features_always_bump_minor = true
 # The first release, when there is no tag yet, as its tag: git-cliff holds the next version to
 # tag_pattern above. Builds before it are 0.1.0-alpha (D10).
 initial_tag = "v0.1.0"
-
-[changelog]
-header = """
-# Changelog
-
-What changed in each release of Gumption, newest first. The release writes this file from
-the titles of the pull requests it takes in; it is not edited by hand.
-
-"""
-# The first release says "Initial release." rather than listing its commits, which are the
-# program being built rather than changes to one anybody had (D12). It is the release with
-# no release before it: git-cliff fills `previous` from the tag before the one it writes, and
-# before the first release there is none.
-body = """
-{% if version %}\
-## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
-{% else %}\
-## Unreleased
-{% endif %}\
-{% if version and not previous.version %}
-Initial release.
-{% else %}\
-{% for group, commits in commits | group_by(attribute="group") %}
-### {{ group | striptags | trim }}
-{% for commit in commits %}
-- {% if commit.breaking %}**Breaking:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }}\
-{% endfor %}
-{% endfor %}\
-{% endif %}\n
-"""
-footer = ""
-trim = true

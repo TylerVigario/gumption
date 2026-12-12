@@ -586,7 +586,10 @@ Releases are not code-signed, for now.
 
 *Decided 2026-12-11 by Tyler Vigario: a release is "a workflow with an app"; it records
 itself, "MinVer, plus a record" (D10); the MSI is made to rebuild byte for byte, "make it
-reproducible".*
+reproducible". The same day, before the first release, he agreed that a type other than
+`feat` and `fix` counts when it reaches the users ("things change that may need to reach
+downstream users"), and that the changelog and the release take the same form as his
+other projects'.*
 
 A release is made by `.github/workflows/release.yml`, started by hand from Actions on
 main, with two inputs: the step from the last release (auto, patch, minor or major) and a
@@ -604,7 +607,20 @@ file's header says each step and why it comes where it does.
 - **Releases are immutable:** once published, a release's tag and files cannot change.
 - **Each file has build provenance:** a statement, signed through GitHub when it is built,
   that the release workflow, run from main, built a file with exactly those bytes. It is
-  also a file on the release. The README's "Check a release" says how to check both.
+  also a file on the release. The README's "Check a release" says how to check both. The
+  job that signs sees only the digests the build reported, and the job that publishes
+  attaches only files with exactly those digests.
+- **What a station gets decides a release.** `feat` raises the minor version and `fix`
+  the patch, as the specification has them; `revert`, `perf`, `refactor` and `build`
+  raise the patch, since each changes the program or what ships beside it; `style`, `ci`,
+  `docs`, `test` and `chore` neither raise the version nor appear in the changelog. One
+  list in `tools/release/cliff.toml` decides both. A run with nothing since the last
+  release that reaches a station releases nothing, whatever step it names, and says so.
+- **The changelog lists each change by its pull request's title**, linked to the pull
+  request, breaking changes first under their own heading. The first release says
+  "Initial release." The release's commit is `chore(release): v1.2.0`, the release is
+  titled with its tag, and `ReleasedVersion` must be the last release's on every run,
+  pull requests' included, so nobody edits the record by hand.
 - **A release's files build again from its tag, byte for byte**
   (`tools/release/build.ps1`), by exactly the SDK `global.json` names and the vpk the
   tool manifest names. The release itself is built that way, and every pull request
@@ -657,7 +673,10 @@ file's header says each step and why it comes where it does.
     there. Immutability says a file has not changed since it was published; provenance
     says where it came from. Both are needed, and each has its own signature. Building
     and signing are separate jobs, so the job that runs everything the build depends on
-    holds no signing identity. That meets SLSA's Build Level 2. Level 3 asks that the
+    holds no signing identity; and the job that signs checks out nothing and downloads
+    nothing, signing the digests the build reported, so it holds nothing that could
+    change what it signs. Publishing then attaches only files with those digests. That
+    meets SLSA's Build Level 2. Level 3 asks that the
     platform keep the signing material from the build's own steps, and is not claimed
     while one person maintains both the builder and what calls it.
   - A rebuild that matches is the one check of a release that takes nobody's word,
@@ -673,6 +692,33 @@ file's header says each step and why it comes where it does.
     need a commit made only to steer the tool. Before 1.0 a breaking change moves only
     the minor version; that is a choice, so it is written in `tools/release/cliff.toml`
     rather than left to the tool's default.
+  - What a station gets decides a release, because every release is offered to every
+    station as an update, which a store's staff take from Settings behind its PIN. A
+    release that changes nothing a station gets interrupts a store for nothing; a change
+    that does, a dependency's security fix among them, must reach the stations without
+    anybody having to remember to name the step. The specification gives `feat` and
+    `fix` their meaning and leaves every other type's to the project, so the line is
+    drawn here: a type counts when a change of it alters the program a station runs or
+    what ships beside it (the starter, the licence and the notices, the installer).
+    Dependabot's updates already fall on the right side: .NET's packages and SDK are
+    `build`, GitHub's actions `ci` (`.github/dependabot.yml`). A whitespace change alters
+    the bytes of the debug symbols that ship and nothing a station does, so `style`
+    waits for the next release.
+  - One list decides both the changelog and the version, so a type cannot appear
+    without raising the version, nor raise it without appearing. git-cliff gives back
+    the last release's version when every commit since it is left out, whatever step is
+    named (`git-cliff-core/src/changelog.rs` in 2.14.2, lines 176 to 185, drops the
+    pending release that has no commits), so the run reports that there is nothing to
+    release and writes nothing.
+  - The changelog's form: each entry links its pull request, since the squash's body is
+    blank and what a change means is written there; types are matched whatever their
+    case, since the title check takes `Fix:` as readily as `fix:`; a scope is shown;
+    breaking changes come first, since each needs a step at a site before its stations
+    take the release. The release's commit is a `chore`, so the changelog it writes
+    leaves it out; the release is titled with its tag, as its version's ref.
+  - `ReleasedVersion` is checked against the last release on every run: it is the
+    record, and a record edited by hand is one nobody can trust. On a pull request, the
+    check refuses that edit before it merges.
   - No reviewer and no wait timer on the environment while one person maintains
     Gumption: an environment's reviewer may approve their own run, so it would only
     confirm what that person decided by starting it.
@@ -693,7 +739,15 @@ file's header says each step and why it comes where it does.
   - **Velopack's MSI as it builds it:** two random codes and its build time in each, so
     no rebuild matches; and holding the MSI back until Velopack builds it the same each
     time;
-  - **a reusable workflow for SLSA's Build Level 3:** see why above.
+  - **a reusable workflow for SLSA's Build Level 3:** see why above;
+  - **every type raising the version and listed**, git-cliff's default and how this was
+    first set up: a release could change nothing a station gets, and still ask every
+    store to update;
+  - **only `feat` and `fix` raising it**, the specification read alone: a dependency's
+    security fix, typed `build`, would reach no station unless somebody remembered to
+    name the step;
+  - **the signing job signing the files themselves**, downloaded: it would hold the
+    build's output where nothing needs it, when the digests say the same.
 - **What follows:**
   - Set up by hand on 2026-12-11, before the first release, as `.github/rulesets/README.md`
     records under "Set by hand":
@@ -712,8 +766,10 @@ file's header says each step and why it comes where it does.
     - the release's write to main is in the rule log as a bypass naming the App;
     - adding a file to a published release is refused;
     - a run from another branch that declares the environment is refused it.
-  - A release's own commit is titled `release: Gumption <version>`; the changelog leaves
-    it out.
+  - A change to a file that ships is never typed `docs`, nor any type that cannot reach a
+    station (`.github/CONTRIBUTING.md`). Typed so, it reaches the stations only with the
+    next change that counts: naming the step cannot release it, since git-cliff finds
+    nothing to raise.
   - The first release's entry in the changelog, and its notes, say "Initial release."
     rather than listing its commits (decided 2026-12-11, as the maintainer's other
     projects do).
