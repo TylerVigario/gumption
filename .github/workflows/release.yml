@@ -369,8 +369,9 @@ jobs:
             '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
           })
           $lines | Write-Output
+          # LF, not Windows' CR LF, which Add-Content writes and the runner keeps in the value.
           $delimiter = "sums-$([guid]::NewGuid())"
-          @("sums<<$delimiter") + $lines + @($delimiter) | Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8NoBOM
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "sums<<$delimiter`n" + ($lines -join "`n") + "`n$delimiter`n")
       - name: Built again, the same
         if: github.event_name == 'pull_request'
         shell: pwsh
