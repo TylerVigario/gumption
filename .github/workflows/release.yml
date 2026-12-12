@@ -10,7 +10,10 @@ name: Release
 #       decides the step, unless the run names it: a squash merged under the wrong type
 #       cannot be retyped, and leaving 0.x is a choice no commit carries. Without the input
 #       both would need a commit made only to steer the tool, recording a change that never
-#       happened.
+#       happened. When nothing since the last release reaches a station, there is nothing
+#       to release, whatever step is named, and the run stops there having written nothing.
+#       First, Directory.Build.props must record the last release this commit holds, since
+#       only a release writes it.
 #   Gate, then the release's files (the check every pull request must pass)
 #       The solution builds with warnings as errors and its tests pass, then
 #       tools/release/build.ps1 builds the files, by exactly the SDK global.json names. On a
@@ -20,24 +23,26 @@ name: Release
 #       the pull request that makes it rather than on the day of a release.
 #   Sign where the files came from
 #       GitHub signs a statement of the workflow, commit and run that built each file
-#       (build provenance). A job of its own, which runs none of what the build depends on:
-#       the job that runs the build's dependencies holds no signing identity.
+#       (build provenance). A job of its own, which runs none of what the build depends on
+#       and touches none of its files: no checkout and no download, only the digests the
+#       build reported. The job that runs the build's dependencies holds no signing
+#       identity, and the one that signs holds nothing that could change what it signs.
 #   Publish, then record
 #       The one job that writes, and the only one that declares the release environment,
 #       which holds the release App's key and which only main may deploy to. A repository
 #       secret would reach any run of any branch, so anyone able to push one could take the
 #       App's token and write main unreviewed. In order:
-#       1. Stop, with nothing written, if main has moved since the run read it, or the
-#          version exists.
-#       2. Ask GitHub to make the release's commit: the built commit plus the version in
-#          Directory.Build.props and the changelog, with the built commit its parent, so
-#          its tree is the one the files came from. GitHub makes and signs it for the App,
-#          which supplies no author, committer or signature: a release is the one writer
-#          that reaches main without review, so it never pushes a commit of its own making.
-#          The commit is checked as a half-done release's would be (below), so a release
-#          that publishes is always one that can be finished.
-#       3. Draft the release on that commit, with every file, the notices and the
-#          provenance, and check each file's digest as GitHub holds it.
+#       1. Stop, with nothing written, if main has moved since the run read it, the version
+#          exists, or the files are not exactly the ones the provenance signs.
+#       2. Ask GitHub to make the release's commit, `chore(release): v1.2.0`: the built commit
+#          plus the version in Directory.Build.props and the changelog, with the built commit
+#          its parent, so its tree is the one the files came from. GitHub makes and signs it
+#          for the App, which supplies no author, committer or signature: a release is the
+#          one writer that reaches main without review, so it never pushes a commit of its
+#          own making. The commit is checked as a half-done release's would be (below), so a
+#          release that publishes is always one that can be finished.
+#       3. Draft the release on that commit, titled with its tag, with every file, the
+#          notices and the provenance, and check each file's digest as GitHub holds it.
 #       4. Read main again, and publish only if it is still at the built commit. A pull
 #          request merged while the run built would leave the release's commit unable to
 #          land, and one laid on the moved branch instead would name a tree nobody built.
@@ -140,11 +145,32 @@ jobs:
             echo "::notice::$newest is published but not recorded in this branch. This run finishes it, and makes no new release; run again for the next."
             echo "$newest was published but not recorded in this branch: this run finishes it, and makes no new release." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Directory.Build.props records the last release
+        id: recorded
+        run: |
+          set -euo pipefail
+          # Only a release writes ReleasedVersion, so it is the version of the newest release
+          # this commit holds: the newest version tag it descends from, or none before the
+          # first. A release left half-done is not recorded here yet, and is not an ancestor.
+          # On a pull request, this holds the change to the release's record by hand.
+          count=$(grep -c '<ReleasedVersion>[^<]*</ReleasedVersion>' Directory.Build.props || true)
+          if [ "$count" != 1 ]; then
+            echo "::error::Directory.Build.props has $count ReleasedVersion lines, not 1."
+            exit 1
+          fi
+          recorded=$(sed -n -E 's|.*<ReleasedVersion>([^<]*)</ReleasedVersion>.*|\1|p' Directory.Build.props)
+          last=$(git tag --merged HEAD --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ "$recorded" != "${last#v}" ]; then
+            echo "::error::Directory.Build.props records \"$recorded\" as the last release, but the last this commit holds is ${last:-none}. Only a release writes ReleasedVersion."
+            exit 1
+          fi
+          echo "recorded=$recorded" >> "$GITHUB_OUTPUT"
       - name: The version
         id: version
         if: steps.state.outputs.finish-tag == ''
         env:
           BUMP: ${{ inputs.bump || 'auto' }}
+          RECORDED: ${{ steps.recorded.outputs.recorded }}
         run: |
           set -euo pipefail
           next=$(git-cliff --config tools/release/cliff.toml --bumped-version --bump "$BUMP")
@@ -153,20 +179,27 @@ jobs:
             echo "::error::git-cliff decided \"$next\", which is not a version."
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+          # git-cliff gives back the last release's own version when nothing since it reaches
+          # a station, whatever step the run names (tools/release/cliff.toml).
+          if [ "$version" = "$RECORDED" ]; then
             if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
               # A pull request's own commits need not be Conventional Commits; its title,
               # which its squash takes, is. With none that counts, the rehearsal builds a
-              # version no release will have.
+              # version no release will have, since its check must run.
               version="$version-rehearsal"
             else
-              echo "::error::v$version is released already: nothing has changed since it, or the step named is too small."
-              exit 1
+              echo "::notice::main records v$RECORDED, and nothing since it reaches a station. Nothing to release, and nothing was written."
+              echo "main records v$RECORDED, and nothing since it reaches a station: nothing to release, and nothing was written." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
             fi
+          fi
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "::error::v$version exists, but this commit records ${RECORDED:+v}${RECORDED:-no release} as the last. Nothing was written."
+            exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: The changelog and the record
-        if: steps.state.outputs.finish-tag == ''
+        if: steps.version.outputs.version != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -182,16 +215,11 @@ jobs:
           fi
           git-cliff --config tools/release/cliff.toml --unreleased --tag "$tag" --strip all --output record/notes.md
           printf '\n%s\n' "How to check that these files are what this release's source builds, and where they came from: [Check a release](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/README.md#check-a-release)." >> record/notes.md
-          # The version, in the one line of Directory.Build.props that holds it.
-          count=$(grep -c '<ReleasedVersion>[^<]*</ReleasedVersion>' Directory.Build.props || true)
-          if [ "$count" != 1 ]; then
-            echo "::error::Directory.Build.props has $count ReleasedVersion lines, not 1."
-            exit 1
-          fi
+          # The version, in the one line of Directory.Build.props that holds it (checked above).
           sed -E "s|<ReleasedVersion>[^<]*</ReleasedVersion>|<ReleasedVersion>$VERSION</ReleasedVersion>|" \
             Directory.Build.props > record/Directory.Build.props
           {
-            echo "## Gumption $VERSION, from $(git rev-parse --short=12 HEAD)"
+            echo "## v$VERSION, from $(git rev-parse --short=12 HEAD)"
             echo
             cat record/notes.md
             echo
@@ -202,7 +230,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7.0.2
-        if: steps.state.outputs.finish-tag == ''
+        if: steps.version.outputs.version != ''
         with:
           name: record
           path: record/
@@ -212,9 +240,12 @@ jobs:
   build:
     name: The release's files build, the same each time
     needs: plan
-    if: needs.plan.outputs.finish-tag == ''
+    # Not when the run finishes a release left half-done, nor when there is nothing to release.
+    if: needs.plan.outputs.version != ''
     runs-on: windows-latest
     timeout-minutes: 60
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -262,6 +293,19 @@ jobs:
       - name: The release's files
         shell: pwsh
         run: pwsh tools/release/build.ps1 -Commit $env:COMMIT -Version $env:VERSION -Out "$env:RUNNER_TEMP/build"
+      # What the signing job signs, and all it sees of the build: each file's SHA-256 and its
+      # name, as sha256sum writes them.
+      - name: The files' digests
+        id: sums
+        shell: pwsh
+        run: |
+          $lines = @(Get-ChildItem "$env:RUNNER_TEMP/build/release" -File | Sort-Object Name | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
+          })
+          $lines | Write-Output
+          # LF, not Windows' CR LF, which Add-Content writes and the runner keeps in the value.
+          $delimiter = "sums-$([guid]::NewGuid())"
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "sums<<$delimiter`n" + ($lines -join "`n") + "`n$delimiter`n")
       - name: Built again, the same
         if: github.event_name == 'pull_request'
         shell: pwsh
@@ -292,19 +336,41 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && !inputs.dry-run
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The one job that can sign, and it runs nothing of the tree's and touches none of the
+    # build's files: no checkout and no download, only the digests the build reported.
     permissions:
-      contents: read
       id-token: write
       attestations: write
     steps:
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: files
-          path: files
-      - uses: actions/attest-build-provenance@v4.2.2
+      - name: The digests the build reported
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$SUMS" > "$RUNNER_TEMP/subjects"
+          cat "$RUNNER_TEMP/subjects"
+          # Each line a digest and a file's name, each name once, and every package a release
+          # is for among them.
+          if grep -v -x -E '[0-9a-f]{64}  [A-Za-z0-9._-]+' "$RUNNER_TEMP/subjects"; then
+            echo "::error::The build reported a line that is not a digest and a file's name."
+            exit 1
+          fi
+          if [ -n "$(cut -c67- "$RUNNER_TEMP/subjects" | sort | uniq -d)" ]; then
+            echo "::error::The build reported a file twice."
+            exit 1
+          fi
+          for name in "Gumption-$VERSION-full.nupkg" Gumption-win-Setup.exe Gumption-win-Portable.zip \
+              Gumption-win.msi RELEASES releases.win.json LICENSE.txt THIRD-PARTY-NOTICES.txt; do
+            cut -c67- "$RUNNER_TEMP/subjects" | grep -q -x -F "$name" \
+              || { echo "::error::The build did not report $name."; exit 1; }
+          done
+      # SLSA build provenance, the action's default: this workflow, its run, its commit and its
+      # inputs, signed with the run's identity and recorded in the public transparency log.
+      - uses: actions/attest@v4.2.2
         id: attest
         with:
-          subject-path: files/*
+          subject-checksums: ${{ runner.temp }}/subjects
       # The provenance goes on the release beside the files, frozen with them: GitHub's own
       # copy can be deleted, and a bundle on the release verifies with no network.
       - name: The provenance, as a file
@@ -335,6 +401,7 @@ jobs:
       COMMIT: ${{ needs.plan.outputs.commit }}
       VERSION: ${{ needs.plan.outputs.version }}
       FINISH_TAG: ${{ needs.plan.outputs.finish-tag }}
+      SUMS: ${{ needs.build.outputs.sums }}
     steps:
       - uses: actions/create-github-app-token@v3.4.0
         id: app
@@ -370,7 +437,7 @@ jobs:
             [ "$(jq -r '.[2]' <<< "$made")" = "true" ] || { echo "its signature is not verified"; return 1; }
             [ "$(jq -r '.[3]' <<< "$made")" = "1" ] || { echo "it has more than one parent"; return 1; }
             [ "$(jq -r '.[4]' <<< "$made")" = "$parent" ] || { echo "its parent is not $parent"; return 1; }
-            [ "$(jq -r '.[5]' <<< "$made")" = "release: Gumption $version" ] || { echo "its message is not the release's"; return 1; }
+            [ "$(jq -r '.[5]' <<< "$made")" = "chore(release): v$version" ] || { echo "its message is not the release's"; return 1; }
             local signed
             signed=$(api graphql -f oid="$commit" -f owner="${GH_REPO%/*}" -f name="${GH_REPO#*/}" -f query='
               query($owner: String!, $name: String!, $oid: GitObjectID!) {
@@ -407,9 +474,12 @@ jobs:
           fi
 
           tag="v$VERSION"
-          # 1. Nothing is written if main has moved, or the version exists.
+          # 1. Nothing is written if main has moved, the version exists, or the files are not
+          #    exactly the ones the provenance signs: each name and digest the build reported.
           [ "$(main_at)" = "$COMMIT" ] || stop "main has moved past $COMMIT, which this run built. Nothing was written; run the release again."
           ! api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2> /dev/null || stop "$tag exists already. Nothing was written."
+          [ "$(cd in/files && sha256sum -- * | sort -k 2)" = "$(printf '%s\n' "$SUMS" | sort -k 2)" ] \
+            || stop "The files downloaded are not the ones the build reported and the provenance signs. Nothing was written."
           # A draft an earlier run left is not published, so nobody has it; it goes.
           for id in $(api "repos/$GH_REPO/releases" --paginate \
               --jq ".[] | select(.draft and .tag_name == \"$tag\" and .author.login == \"$APP\") | .id"); do
@@ -424,14 +494,14 @@ jobs:
                {path: "CHANGELOG.md", mode: "100644", type: "blob", content: $changelog},
                {path: "Directory.Build.props", mode: "100644", type: "blob", content: $props}]}' > tree.json
           tree=$(api "repos/$GH_REPO/git/trees" --input tree.json --jq .sha)
-          jq -n --arg message "release: Gumption $VERSION" --arg tree "$tree" --arg parent "$COMMIT" \
+          jq -n --arg message "chore(release): $tag" --arg tree "$tree" --arg parent "$COMMIT" \
             '{message: $message, tree: $tree, parents: [$parent]}' > commit.json
           commit=$(api "repos/$GH_REPO/git/commits" --input commit.json --jq .sha)
           why=$(is_release_commit "$commit" "$VERSION" "$COMMIT") \
             || stop "The release's commit, $commit, would not pass as a release's own: $why. Nothing was published."
 
           # 3. The draft, with every file and the provenance, each checked as GitHub holds it.
-          gh release create "$tag" --draft --target "$commit" --title "Gumption $VERSION" \
+          gh release create "$tag" --draft --target "$commit" --title "$tag" \
             --notes-file in/record/notes.md in/files/* in/provenance/*
           id=$(api "repos/$GH_REPO/releases" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id" | head -n 1)
           held=$(api "repos/$GH_REPO/releases/$id/assets" --paginate --jq '.[] | "\(.name) \(.digest)"' | sort)

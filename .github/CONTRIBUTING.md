@@ -86,8 +86,26 @@ publishes its files, and writes the version and the changelog into `main` itself
 takes its version from the release tags (D10). A pull request does not set a version, and
 nobody edits `CHANGELOG.md` or `ReleasedVersion` by hand.
 
-So the title of your pull request decides the step it makes: `feat` a new minor version, `fix`
-a new patch, a `!` a breaking change, and its words become its line in the changelog.
+So the title of your pull request decides the step it makes, and whether it makes one. Every
+release is offered to every station as an update, so what counts is what a station gets:
+
+| Type | The release | The changelog |
+|---|---|---|
+| `feat` | a new minor version | Features |
+| `fix`, `revert` | a new patch | Bug Fixes |
+| `perf`, `refactor`, `build` | a new patch | Performance, Refactoring, Build & Packaging |
+| `style`, `ci`, `docs`, `test`, `chore` | none | not listed |
+
+A `!` after the type marks a breaking change, one a site needs a step of its own for before
+its stations take the release; your pull request says what the step is, and the changelog
+lists it first. Its words become its line in the changelog, linked to your pull request.
+
+Type a change by what reaches a station. A change to a file that ships is never `docs`: the
+starter in `config/`, `LICENSE`, `THIRD-PARTY-NOTICES.txt` and the notices in
+`third_party/velopack` all ship beside `Gumption.exe`, so a change to one is `feat`, `fix` or
+`build`. A type that cannot
+reach a station makes no release, and a maintainer cannot make one for it by naming the step:
+the change waits for the next one that counts.
 
 Each pull request also runs the release's rehearsal, which writes nothing: it decides the
 version the release would, and builds the release's files twice, as the release does,
