@@ -759,13 +759,24 @@ file's header says each step and why it comes where it does.
   - The rulesets took the App and the release's checks once the workflow was on main
     (#12). Before then, a required check that no workflow on main runs would have held
     every pull request.
-  - Each is proven by an attempt once it is in place. Proven on 2026-12-11, after #12
-    merged: `v` tags pushed by the maintainer, one for each of the ruleset's two patterns,
-    were refused by its creation rule alone. Left for the first release, which alone can
-    show them:
-    - the release's write to main is in the rule log as a bypass naming the App;
-    - adding a file to a published release is refused;
-    - a run from another branch that declares the environment is refused it.
+  - Each is proven by an attempt once it is in place:
+    - On 2026-12-11, after #12 merged, `v` tags pushed by the maintainer, one for each of
+      the ruleset's two patterns, were refused by its creation rule alone.
+    - At the first release, 0.1.0 on 2026-12-12, the rule log records the App's tag and
+      its write to main as bypasses naming the App. The tag bypassed only
+      `version-tag-protection`'s creation rule, and passed `tag-protection`'s. The write
+      to main bypassed `main-protection`'s three rules, and passed the history rules as a
+      fast-forward.
+    - A file added to the published release was refused: "Cannot upload assets to an
+      immutable release".
+    - A workflow on a scratch branch, since deleted, that declared the environment was
+      refused it, "not allowed to deploy to release due to environment protection
+      rules", and ran no step.
+  - The first release's publishing job first failed at the App's token, "Invalid
+    keyData", before writing anything: the environment's secret held the key in a form
+    that could not be read. Set from the key's file, as `.github/rulesets/README.md` now
+    says, it was read, and a re-run of the failed job alone published and recorded the
+    release from the first attempt's files, signature and changelog.
   - A change to a file that ships is never typed `docs`, nor any type that cannot reach a
     station (`.github/CONTRIBUTING.md`). Typed so, it reaches the stations only with the
     next change that counts: naming the step cannot release it, since git-cliff finds

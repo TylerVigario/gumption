@@ -114,7 +114,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `C:\ProgramData\Gumption\logs\` | Gumption's own log, `gumption-<yyyymmdd>.log`, a file a day kept 90 days, each run starting with its build; beside the settings file wherever `--settings` puts it. A site's print log is often here too |
 | `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
 | `third_party/velopack/` | the notices of what Velopack's executables are built from, and of the WiX Toolset's parts of the MSI (D11), written by `tools/notices/velopack.ps1` when Velopack's version moves, never by hand |
-| `CHANGELOG.md`, `ReleasedVersion` in `Directory.Build.props` | what each release changed, and the last release's version, written by the release workflow when it records a release (D12), never by hand. Until the first release, there is no changelog and the version is empty |
+| `CHANGELOG.md`, `ReleasedVersion` in `Directory.Build.props` | what each release changed, and the last release's version, written by the release workflow when it records a release (D12), never by hand |
 | `print/` | documents built by press; git-ignored |
 | `CLAUDE.local.md` | a site's working instructions; git-ignored |
 | `local/` | anything site-specific on this machine; git-ignored |
