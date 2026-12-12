@@ -236,72 +236,6 @@ jobs:
           path: record/
           if-no-files-found: error
           retention-days: 7
-      - name: "TEMPORARY: git-cliff on Gumption's own history, with tags set in this runner only"
-        if: github.event_name == 'pull_request'
-        run: |
-          set -euo pipefail
-          cfg="$RUNNER_TEMP/cliff.toml"
-          cp tools/release/cliff.toml "$cfg"
-          git config user.name probe
-          git config user.email probe@example.invalid
-          fails=0
-          check() {
-            if [ "$2" = "$3" ]; then echo "PASS $1: $3"; else echo "FAIL $1: wanted $2, got $3"; fails=$((fails + 1)); fi
-          }
-          bumped() {
-            git checkout -q --detach "$1"
-            git tag "$3" "$2"
-            git-cliff --config "$cfg" --bumped-version --bump "${4:-auto}" 2> /dev/null
-            git tag -d "$3" > /dev/null
-          }
-          {
-            check "ci only (#6), auto" v1.0.0 "$(bumped 8b1d21b bda7ccb v1.0.0)"
-            check "ci only (#6), patch named" v1.0.0 "$(bumped 8b1d21b bda7ccb v1.0.0 patch)"
-            check "docs only, auto" v1.0.0 "$(bumped efc0339 c6f8d61 v1.0.0)"
-            check "test only, auto" v1.0.0 "$(bumped 0886135 d0fc857 v1.0.0)"
-            check "style only, auto" v1.0.0 "$(bumped 5c36ff5 4423807 v1.0.0)"
-            check "build (#7), auto" v1.0.1 "$(bumped 55d1a38 8b1d21b v1.0.0)"
-            check "build (#7), minor named" v1.1.0 "$(bumped 55d1a38 8b1d21b v1.0.0 minor)"
-            check "refactor, auto" v1.0.1 "$(bumped 9b8b526 b8f62ee v1.0.0)"
-            check "fix, auto" v1.0.1 "$(bumped c6f8d61 9a523c9 v1.0.0)"
-            check "feat (#8) on 0.x, auto" v0.2.0 "$(bumped 4dd6906 55d1a38 v0.1.0)"
-            check "feat (#8) on 1.x, auto" v1.1.0 "$(bumped 4dd6906 55d1a38 v1.0.0)"
-
-            # The first release, then the second prepended to it, as two runs would write them.
-            git checkout -q --detach a937f64
-            git-cliff --config "$cfg" --unreleased --tag v0.1.0 --output "$RUNNER_TEMP/CHANGELOG.md" 2> /dev/null
-            git tag v0.1.0 a937f64
-            git checkout -q --detach 113399d
-            check "#5 to #12 after v0.1.0, auto" v0.2.0 "$(git-cliff --config "$cfg" --bumped-version 2> /dev/null)"
-            git-cliff --config "$cfg" --unreleased --tag v0.2.0 --prepend "$RUNNER_TEMP/CHANGELOG.md" 2> /dev/null
-            git tag -d v0.1.0 > /dev/null
-
-            # What the history lacks, as commits made here and never pushed.
-            git tag v1.0.0 113399d
-            git commit -q --allow-empty -m "Feat: a feature typed in capitals (#90)"
-            check "Feat: in capitals, on 1.x, auto" v1.1.0 "$(git-cliff --config "$cfg" --bumped-version 2> /dev/null)"
-            git commit -q --allow-empty -m "fix(design)!: a breaking fix with a scope (#91)"
-            git commit -q --allow-empty -m "perf: a faster thing (#92)"
-            git commit -q --allow-empty -m "chore(release): v1.0.0"
-            git commit -q --allow-empty -m "release: a type no parser names (#93)"
-            check "with a breaking fix, on 1.x, auto" v2.0.0 "$(git-cliff --config "$cfg" --bumped-version 2> /dev/null)"
-            git tag -d v1.0.0 > /dev/null
-            git tag v0.2.0 113399d
-            check "with a breaking fix, on 0.x, auto" v0.3.0 "$(git-cliff --config "$cfg" --bumped-version 2> /dev/null)"
-            git-cliff --config "$cfg" --unreleased --tag v0.3.0 --strip all --output "$RUNNER_TEMP/synthetic.md" 2> /dev/null
-            git tag -d v0.2.0 > /dev/null
-            echo "$fails failed"
-          } | tee "$RUNNER_TEMP/checks.txt"
-          {
-            echo "## TEMPORARY: git-cliff on Gumption's own history"
-            echo '```'; cat "$RUNNER_TEMP/checks.txt"; echo '```'
-            echo "### CHANGELOG.md after the first release and the second"
-            echo '```markdown'; cat "$RUNNER_TEMP/CHANGELOG.md"; echo '```'
-            echo "### A release of the commits made here"
-            echo '```markdown'; cat "$RUNNER_TEMP/synthetic.md"; echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/CHANGELOG.md" "$RUNNER_TEMP/synthetic.md"
-          grep -q '^0 failed$' "$RUNNER_TEMP/checks.txt"
 
   build:
     name: The release's files build, the same each time
@@ -586,34 +520,3 @@ jobs:
           api -X PATCH "repos/$GH_REPO/git/refs/heads/main" -f sha="$commit" -F force=false > /dev/null \
             || stop "$tag is published, and main could not be moved to its commit, $commit. The next run finishes it."
           echo "Recorded: main is at $commit." | tee -a "$GITHUB_STEP_SUMMARY"
-
-  temporary-sums:
-    name: "TEMPORARY: the signing job's first step, on what this build reports"
-    needs: [plan, build]
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: The digests the build reported
-        env:
-          SUMS: ${{ needs.build.outputs.sums }}
-          VERSION: ${{ needs.plan.outputs.version }}
-        run: |
-          set -euo pipefail
-          printf '%s\n' "$SUMS" > "$RUNNER_TEMP/subjects"
-          cat "$RUNNER_TEMP/subjects"
-          # Each line a digest and a file's name, each name once, and every package a release
-          # is for among them.
-          if grep -v -x -E '[0-9a-f]{64}  [A-Za-z0-9._-]+' "$RUNNER_TEMP/subjects"; then
-            echo "::error::The build reported a line that is not a digest and a file's name."
-            exit 1
-          fi
-          if [ -n "$(cut -c67- "$RUNNER_TEMP/subjects" | sort | uniq -d)" ]; then
-            echo "::error::The build reported a file twice."
-            exit 1
-          fi
-          for name in "Gumption-$VERSION-full.nupkg" Gumption-win-Setup.exe Gumption-win-Portable.zip \
-              Gumption-win.msi RELEASES releases.win.json LICENSE.txt THIRD-PARTY-NOTICES.txt; do
-            cut -c67- "$RUNNER_TEMP/subjects" | grep -q -x -F "$name" \
-              || { echo "::error::The build did not report $name."; exit 1; }
-          done
