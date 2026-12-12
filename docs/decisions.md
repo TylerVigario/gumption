@@ -702,15 +702,31 @@ file's header says each step and why it comes where it does.
     - The environment was then restricted to `main`, with administrators' bypass off,
       and read back.
     - Immutable releases were turned on and read back.
-  - The rulesets take the App and the release's checks once the workflow is on main.
-    Before then, a required check that no workflow on main runs would hold every pull
-    request.
-  - Each is proven by an attempt once it is in place: the release's write to main is in
-    the rule log as a bypass naming the App; a `v` tag created by anyone else is refused;
-    adding a file to a published release is refused; a run from another branch that
-    declares the environment is refused it.
+  - The rulesets took the App and the release's checks once the workflow was on main
+    (#12). Before then, a required check that no workflow on main runs would have held
+    every pull request.
+  - Each is proven by an attempt once it is in place. Proven on 2026-12-11, after #12
+    merged: `v` tags pushed by the maintainer, one for each of the ruleset's two patterns,
+    were refused by its creation rule alone. Left for the first release, which alone can
+    show them:
+    - the release's write to main is in the rule log as a bypass naming the App;
+    - adding a file to a published release is refused;
+    - a run from another branch that declares the environment is refused it.
   - A release's own commit is titled `release: Gumption <version>`; the changelog leaves
     it out.
+  - The first release's entry in the changelog, and its notes, say "Initial release."
+    rather than listing its commits (decided 2026-12-11, as the maintainer's other
+    projects do).
+    - Why: what came before the first release is the program being built, not changes to
+      a program anyone had. Its 48 titles would read as a history of changes to something
+      no user ever had.
+    - The template writes the line, so nobody writes the changelog by hand. It knows the
+      first release because git-cliff gives it no release before it: in 2.14.2 it takes
+      the one before from the tag before the one being written (`git-cliff/src/lib.rs`,
+      lines 502 to 536), and before the first release there is none.
+    - Ruled out: listing every commit, which is git-cliff's default; and a first entry
+      written by hand and kept by each release after it, which would be the one part of
+      the file written by hand.
   - `tools/release/msi.ps1` changes bytes inside Velopack's MSI, and stops if the MSI is
     not laid out as vpk 1.2.161 lays it out. Velopack's issue 1219
     (github.com/velopack/velopack/issues/1219) asks it to build the MSI the same each

@@ -45,18 +45,26 @@ What changed in each release of Gumption, newest first. The release writes this 
 the titles of the pull requests it takes in; it is not edited by hand.
 
 """
+# The first release says "Initial release." rather than listing its commits, which are the
+# program being built rather than changes to one anybody had (D12). It is the release with
+# no release before it: git-cliff fills `previous` from the tag before the one it writes, and
+# before the first release there is none.
 body = """
 {% if version %}\
 ## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
 {% else %}\
 ## Unreleased
 {% endif %}\
+{% if version and not previous.version %}
+Initial release.
+{% else %}\
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim }}
 {% for commit in commits %}
 - {% if commit.breaking %}**Breaking:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }}\
 {% endfor %}
-{% endfor %}\n
+{% endfor %}\
+{% endif %}\n
 """
 footer = ""
 trim = true
