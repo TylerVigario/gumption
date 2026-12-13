@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Gumption</title>
+  <!-- gumption.svg for a dark background: a white label and an ink g. -->
+  <path d="M16 6H48A10 10 0 0 1 58 16V42L42 58H16A10 10 0 0 1 6 48V16A10 10 0 0 1 16 6Z" fill="#FFF"/>
+  <path d="M56.5 40.5L40.5 56.5Q39.5 44.5 43 43Q44.5 39.5 56.5 40.5Z" fill="#000" fill-opacity=".18"/>
+  <path d="M58 42L42 58Q41 46 44.5 44.5Q46 41 58 42Z" fill="#F2B441"/>
+  <g fill="none" stroke="#1B1F24" stroke-width="6.5" stroke-linecap="round">
+    <circle cx="27" cy="27" r="9.25"/>
+    <path d="M36.25 18V37A9.25 9.25 0 0 1 27 46.25H22.5"/>
+  </g>
+</svg>

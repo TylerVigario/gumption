@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Gumption</title>
+  <!-- gumption.svg in black alone, for a label printer's single colour: the corner is outlined. -->
+  <path d="M16 6H48A10 10 0 0 1 58 16V42L42 58H16A10 10 0 0 1 6 48V16A10 10 0 0 1 16 6Z" fill="#000"/>
+  <path d="M58 42L42 58Q41 46 44.5 44.5Q46 41 58 42Z" fill="#FFF" stroke="#000" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="none" stroke="#FFF" stroke-width="6.5" stroke-linecap="round">
+    <circle cx="27" cy="27" r="9.25"/>
+    <path d="M36.25 18V37A9.25 9.25 0 0 1 27 46.25H22.5"/>
+  </g>
+</svg>
