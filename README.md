@@ -66,7 +66,8 @@ yours:
    its columns to the fields the designs use.
 3. **Make your designs and label sizes** on the **Design** screen: the station's
    **Design** button, or `Gumption.exe --design` at a desk.
-4. **Set `branding`** to put your business's name and logo on the station.
+4. **Set `branding`** to put your business's name and logo on the station. A logo
+   Gumption cannot read, or an accent that is not a colour, is warned of and left out.
 5. **Run the preflight** and read what it says about every product before printing.
 
 A site can live anywhere; `--config` points Gumption and the preflight at its
@@ -222,9 +223,15 @@ configuration's `designs/` folder:
   Elements are **text** (fixed size or auto-fit, wrap, align, rotate, conditional),
   **regulated text** (fitted from the legal floor up, refused rather than shrunk),
   **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
-  **images**, and **boxes and lines**. Fields come from the product, the station and
-  the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
-  `{station.packedBy}`, and any column of the data.
+  **images** (PNG, JPEG, BMP, GIF or TIFF), and **boxes and lines**. Fields come from
+  the product, the station and the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
+  `{station.packedBy}`, and any column of the data. A number takes a .NET number format,
+  and a whole number also pads: `{plu:D5}`.
+
+A mistake in a design is refused, never thrown: a font with no lowercase "o" to
+measure, an image Gumption cannot read, a format that cannot write the product's value.
+The element says why, and the label does not print, as with any element refused; the
+rest of the screen goes on working, and the checks name what they can as the design loads.
 
 The **Design** screen writes these files; they can also be written by hand. Every length
 carries its unit (`"85diu"`, `"0.885in"`, `"8pt"`, `"2mm"`) and keeps it on save; a

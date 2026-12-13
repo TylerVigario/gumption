@@ -263,18 +263,18 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
                 return error ?? "cannot be built";
             }
 
-            return resolved.Installed
-                ? $"resolves to {resolved.Metrics!.FontFile}{(resolved.UsedFallback ? " (fallback)" : string.Empty)}"
-                : resolved.Note ?? "not installed";
+            return resolved.Metrics is { } metrics
+                ? $"resolves to {metrics.FontFile}{(resolved.UsedFallback ? " (fallback)" : string.Empty)}"
+                : resolved.Unmeasurable ?? resolved.Note ?? "not installed";
         }
     }
 
     /// <summary>Fill the expected file from what the face resolves to now.</summary>
     public void PinFaceFile()
     {
-        if (Zone.Face is { } face && FaceResolver.Resolve(new FaceConfig { Family = face.Family, Weight = face.Weight, Stretch = face.Stretch }, out _) is { Installed: true } r)
+        if (Zone.Face is { } face && FaceResolver.Resolve(new FaceConfig { Family = face.Family, Weight = face.Weight, Stretch = face.Stretch }, out _) is { Metrics: { } metrics })
         {
-            FaceExpectFile = r.Metrics!.FontFile;
+            FaceExpectFile = metrics.FontFile;
         }
     }
 
