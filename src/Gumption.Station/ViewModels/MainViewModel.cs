@@ -54,15 +54,18 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
     private readonly Dictionary<string, ImageSource?> _backgrounds = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Windows.Threading.DispatcherTimer _siteCheck = new();
+    private readonly System.Windows.Threading.DispatcherTimer _factsCheck = new();
     private List<ProductRow> _all = [];
     private int _previewVersion;
     private bool _checkingSite;
+    private bool _checkingFacts;
 
     public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
     {
         _session = session;
         _logger = logger;
         _siteCheck.Tick += async (_, _) => await CheckSiteAsync();
+        _factsCheck.Tick += async (_, _) => await CheckFactsAsync();
     }
 
     /// <summary>Whether this station follows a shared site (D8).</summary>
@@ -210,6 +213,40 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string LoadErrorTitle { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Between prints, read the facts source again (<see cref="OfflineSpec.CheckMinutes"/>).
+    /// Facts unchanged are confirmed current. The station loads again when they changed,
+    /// went away or came back, and once they have gone unconfirmed past the site's limit,
+    /// which holds every label. Like the site check, it never interrupts a print: one that
+    /// finds a print begun leaves the reload to the next.
+    /// </summary>
+    internal async Task CheckFactsAsync()
+    {
+        if (!_session.Ready || _checkingFacts || IsBusy)
+        {
+            return;
+        }
+
+        _checkingFacts = true;
+        try
+        {
+            FactsCheck check = await _session.CheckFactsAsync();
+            if (IsBusy)
+            {
+                return;
+            }
+
+            if (check is FactsCheck.Changed or FactsCheck.Unreachable || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
+            {
+                Load(refresh: false);
+            }
+        }
+        finally
+        {
+            _checkingFacts = false;
+        }
+    }
+
     public void Initialize() => Reload();
 
     // No parameter: one would make ReloadCommand a RelayCommand<bool>, which the buttons,
@@ -250,6 +287,7 @@ public sealed partial class MainViewModel : ObservableObject
         SiteStatus = _session.SiteStatus;
         SiteNeedsAttention = _session.SiteNeedsAttention;
         _siteCheck.Stop();
+        _factsCheck.Stop();
         if (_session.Following is not null)
         {
             // With no copy to print from, look again every minute rather than wait.
@@ -274,12 +312,18 @@ public sealed partial class MainViewModel : ObservableObject
             Templates.Add(t);
         }
 
+        if (_session.FactsConfirmed is not null)
+        {
+            _factsCheck.Interval = TimeSpan.FromMinutes(_session.Station!.Products.Offline.CheckMinutes);
+            _factsCheck.Start();
+        }
+
         ApplyBranding(_session.Config!);
         StationTitle = $"{_session.Config!.Branding?.Name ?? "Gumption"}: {_session.Station!.Name}";
         SinkDescription = _session.Sink!.Description;
         IsTestSink = !_session.Sink.IsLive;
         int warnings = _session.Issues.Count(i => i.Severity == IssueSeverity.Warning) + _session.DataProblems.Count;
-        string facts = _session.FactsCopyConfirmed is { } confirmed
+        string facts = _session.FactsFromCopy && _session.FactsConfirmed is { } confirmed
             ? $"; facts from this station's copy, confirmed {OfflineAge(confirmed)} ago"
             : string.Empty;
         StatusMessage = _session.RouteWarnings.Count > 0
@@ -393,15 +437,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineFactsSource.Age(_session.Clock.GetUtcNow() - confirmed);
 
-    /// <summary>A site's name, logo and accent colour: configuration, never part of the program.</summary>
+    /// <summary>
+    /// A site's name, logo and accent colour: configuration, never part of the program. A
+    /// logo that cannot be read, or an accent that is not a colour, leaves Gumption's own;
+    /// the configuration's warnings say which.
+    /// </summary>
     private void ApplyBranding(LabelConfig config)
     {
-        Logo = config.Branding?.Logo is { } logo && File.Exists(config.ResolvePath(logo))
-            ? Freeze(new BitmapImage(new Uri(config.ResolvePath(logo))))
+        Logo = config.Branding?.Logo is { } logo
+            ? ImageFile.TryLoad(config.ResolvePath(logo), out _)
             : null;
 
-        if (config.Branding?.Accent is { } accent &&
-            ColorConverter.ConvertFromString(accent) is Color colour &&
+        if (BrandingSpec.TryParseAccent(config.Branding?.Accent, out Color colour) &&
             System.Windows.Application.Current is { } app)
         {
             app.Resources["Accent"] = new SolidColorBrush(colour);
@@ -410,12 +457,6 @@ public sealed partial class MainViewModel : ObservableObject
                 (byte)(colour.G + ((255 - colour.G) * 0.85)),
                 (byte)(colour.B + ((255 - colour.B) * 0.85))));
         }
-    }
-
-    private static ImageSource Freeze(BitmapImage image)
-    {
-        image.Freeze();
-        return image;
     }
 
     private ImageSource? Background(TemplateSpec template)
@@ -428,19 +469,9 @@ public sealed partial class MainViewModel : ObservableObject
         string path = _session.Config!.ResolvePath(art);
         if (!_backgrounds.TryGetValue(path, out ImageSource? image))
         {
-            image = null;
-            if (File.Exists(path))
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.DecodePixelWidth = 600; // preview only; the full artwork is 2169 px wide
-                bmp.UriSource = new Uri(path);
-                bmp.EndInit();
-                bmp.Freeze();
-                image = bmp;
-            }
-
+            // Preview only, so decoded small. One that cannot be read shows plain stock; the
+            // configuration's warnings say why.
+            image = ImageFile.TryLoad(path, out _, decodePixelWidth: 600);
             _backgrounds[path] = image;
         }
 
@@ -524,7 +555,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (!r.Printable)
                 {
                     // The preview said printable; data or configuration changed since. Never print it.
-                    return (r, new PrintOutcome(false, "this label no longer fits at a legal size; nothing was printed"));
+                    return (r, new PrintOutcome(false, $"this label can no longer be printed ({r.WhyNotPrintable}); nothing was printed"));
                 }
 
                 return (r, sink.Print(r, quantity));

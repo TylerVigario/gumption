@@ -384,11 +384,15 @@ public sealed partial class SettingsViewModel : ObservableObject
             design = _config.Templates.FirstOrDefault(t => t.Stock == stock) ?? design;
         }
 
+        // The pattern prints the item number and nothing of the facts, so what holds a
+        // product's label, such as an offline copy of the facts gone too old, does not hold
+        // it: aligning the printer is what a technician does while the facts are away.
         TemplateSpec template = pattern ? TestPattern.For(design.Stock, _printer.Dpi) : design;
-        LabelRender render = new LabelRenderer(_config).Render(station, template, product, DateTime.Today);
+        Product printed = pattern ? Product.FromFields(product.Code, product.Fields) : product;
+        LabelRender render = new LabelRenderer(_config).Render(station, template, printed, DateTime.Today);
         if (!render.Printable)
         {
-            Status = $"Not printed: {render.Problems.First().ZoneId}: {render.Problems.First().Detail}";
+            Status = $"Not printed: {render.WhyNotPrintable}";
             return;
         }
 

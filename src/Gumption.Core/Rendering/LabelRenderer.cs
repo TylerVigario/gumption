@@ -75,6 +75,14 @@ public sealed class LabelRender
     public bool Printable => Product.Holds.Count == 0 && Zones.All(z => z.Status is ZoneStatus.Drawn or ZoneStatus.Hidden);
 
     public IEnumerable<ZoneOutcome> Problems => Zones.Where(z => z.Status is ZoneStatus.Refused or ZoneStatus.Missing);
+
+    /// <summary>
+    /// What stops the label printing, said once: what holds the product, else the first
+    /// element that cannot be drawn. Null when it prints.
+    /// </summary>
+    public string? WhyNotPrintable => Printable
+        ? null
+        : Product.Holds.FirstOrDefault() ?? Problems.Select(p => $"{p.ZoneId}: {p.Detail}").FirstOrDefault();
 }
 
 /// <summary>Picks a product's template: its own code if a template claims it, else the station's default.</summary>
@@ -118,7 +126,7 @@ public sealed class LabelRenderer
 
     private readonly LabelConfig _config;
     private readonly Dictionary<FaceConfig, ResolvedFace?> _faces = new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<string, BitmapSource?> _images = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (BitmapSource? Image, string? Problem)> _images = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
 
     public LabelRenderer(LabelConfig config) => _config = config;
@@ -163,42 +171,51 @@ public sealed class LabelRenderer
 
             foreach (ZoneSpec zone in template.Zones)
             {
-                if (!FieldFormatter.IsTruthy(zone.When, context))
+                // A placeholder the design cannot write for this product refuses its zone,
+                // as a text that does not fit does, rather than stopping the whole label.
+                try
                 {
-                    outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "condition is false"));
-                    continue;
+                    if (!FieldFormatter.IsTruthy(zone.When, context))
+                    {
+                        outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "condition is false"));
+                        continue;
+                    }
+
+                    var box = new Rect(
+                        zone.X.ToDiu().Value + offsetX,
+                        zone.Y.ToDiu().Value + offsetY,
+                        zone.Width.ToDiu().Value,
+                        zone.Height.ToDiu().Value);
+
+                    switch (zone.Type)
+                    {
+                        case ZoneType.Text:
+                            outcomes.Add(DrawText(dc, zone, box, context, dpi, warnings));
+                            break;
+                        case ZoneType.Image:
+                            outcomes.Add(DrawImage(dc, zone, box));
+                            break;
+                        case ZoneType.Box:
+                            outcomes.Add(DrawBox(dc, zone, box));
+                            break;
+                        case ZoneType.Barcode:
+                            string data = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
+                            if (data.Length == 0)
+                            {
+                                outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "no data"));
+                            }
+                            else
+                            {
+                                barcodes.Add((zone, data));
+                                outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, Text: data)); // checked below
+                            }
+
+                            break;
+                    }
                 }
-
-                var box = new Rect(
-                    zone.X.ToDiu().Value + offsetX,
-                    zone.Y.ToDiu().Value + offsetY,
-                    zone.Width.ToDiu().Value,
-                    zone.Height.ToDiu().Value);
-
-                switch (zone.Type)
+                catch (FieldFormatException ex)
                 {
-                    case ZoneType.Text:
-                        outcomes.Add(DrawText(dc, zone, box, context, dpi, warnings));
-                        break;
-                    case ZoneType.Image:
-                        outcomes.Add(DrawImage(dc, zone, box));
-                        break;
-                    case ZoneType.Box:
-                        outcomes.Add(DrawBox(dc, zone, box));
-                        break;
-                    case ZoneType.Barcode:
-                        string data = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
-                        if (data.Length == 0)
-                        {
-                            outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "no data"));
-                        }
-                        else
-                        {
-                            barcodes.Add((zone, data));
-                            outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, Text: data)); // checked below
-                        }
-
-                        break;
+                    outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, ex.Message, Regulated: zone.Regulated));
                 }
             }
         }
@@ -241,10 +258,10 @@ public sealed class LabelRenderer
         }
 
         ResolvedFace? face = Face(zone.Face!);
-        if (face is null || (zone.Regulated && (!face.Installed || face.UsedFallback)))
+        if (face is null || (zone.Regulated && (!face.Measurable || face.UsedFallback)))
         {
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing,
-                face?.Note ?? "the face could not be built", text, Regulated: zone.Regulated);
+                face?.Unmeasurable ?? face?.Note ?? "the face could not be built", text, Regulated: zone.Regulated);
         }
 
         if (face.Note is not null)
@@ -414,12 +431,12 @@ public sealed class LabelRenderer
 
     private ZoneOutcome DrawImage(DrawingContext dc, ZoneSpec zone, Rect box)
     {
-        BitmapSource? image = Image(zone.Image!);
+        (BitmapSource? image, string? problem) = Image(zone.Image!);
         if (image is null)
         {
             return zone.ImageRequired
-                ? new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing, $"image \"{_config.ResolvePath(zone.Image!)}\" is missing")
-                : new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "optional image is not on this machine");
+                ? new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing, $"image {problem}")
+                : new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, $"optional image {problem}");
         }
 
         Rect target = box;
@@ -487,27 +504,17 @@ public sealed class LabelRenderer
         return face;
     }
 
-    private BitmapSource? Image(string path)
+    private (BitmapSource? Image, string? Problem) Image(string path)
     {
         string full = _config.ResolvePath(path);
-        if (!_images.TryGetValue(full, out BitmapSource? image))
+        if (!_images.TryGetValue(full, out (BitmapSource? Image, string? Problem) loaded))
         {
-            image = null;
-            if (File.Exists(full))
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.UriSource = new Uri(full);
-                bmp.EndInit();
-                bmp.Freeze();
-                image = bmp;
-            }
-
-            _images[full] = image;
+            BitmapSource? image = ImageFile.TryLoad(full, out string? problem);
+            loaded = (image, problem);
+            _images[full] = loaded;
         }
 
-        return image;
+        return loaded;
     }
 }
 

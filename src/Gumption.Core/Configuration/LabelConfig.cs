@@ -124,6 +124,33 @@ public sealed class BrandingSpec
 
     /// <summary>The accent colour for selections and highlights, as <c>#RRGGBB</c>.</summary>
     public string? Accent { get; set; }
+
+    /// <summary>
+    /// <paramref name="text"/> as a colour: <c>#RRGGBB</c>, or anything else WPF reads as
+    /// one, such as <c>#AARRGGBB</c> or a named colour. False for anything else, and for none.
+    /// </summary>
+    public static bool TryParseAccent(string? text, out System.Windows.Media.Color colour)
+    {
+        colour = default;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (System.Windows.Media.ColorConverter.ConvertFromString(text.Trim()) is System.Windows.Media.Color parsed)
+            {
+                colour = parsed;
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is FormatException or NotSupportedException)
+        {
+        }
+
+        return false;
+    }
 }
 
 /// <summary>A label stock: its size, and what is already printed on it.</summary>
@@ -487,8 +514,11 @@ public sealed class ProductSourceSpec
 /// <summary>
 /// The station's offline copy of its facts. Every read of the facts source is kept;
 /// when the source cannot be read, the station prints from the copy and shows its age,
-/// measured from the last time the source was read. Only the station app keeps a copy;
-/// the preflight tool and the designer read the source itself.
+/// measured from the last time the source was read. The facts a station read live age
+/// the same way, and a running station reads the source again every
+/// <see cref="CheckMinutes"/>, so a station left running is held as one restarted would
+/// be. Only the station app keeps a copy; the preflight tool and the designer read the
+/// source itself.
 /// </summary>
 public sealed class OfflineSpec
 {
@@ -497,6 +527,13 @@ public sealed class OfflineSpec
     /// machine's settings, in <c>facts\&lt;station id&gt;</c>.
     /// </summary>
     public string? Folder { get; set; }
+
+    /// <summary>
+    /// How often a running station reads its facts source again, in minutes. Default 10,
+    /// as for a shared site. A read confirms the facts current, so their age starts again;
+    /// a station loads again when the facts changed, went away or came back.
+    /// </summary>
+    public double CheckMinutes { get; set; } = 10;
 
     /// <summary>Report a copy older than this, in hours. Default 24; null never warns.</summary>
     public double? WarnAfterHours { get; set; } = 24;
