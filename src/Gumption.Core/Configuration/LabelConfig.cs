@@ -785,6 +785,8 @@ public sealed class ZoneSpec
     /// A product field holding this zone's minimum letter height as a length, e.g.
     /// <c>"0.125in"</c>, for a floor that varies by package. Overrides
     /// <see cref="MinLetterHeight"/> when the product has a value; never lowers the 1/16" floor.
+    /// A product with no value, on a zone with no <see cref="MinLetterHeight"/>, is held to
+    /// 1/16" and reported by the preflight (<see cref="Rendering.Preflight.UnsetMinimum"/>).
     /// </summary>
     public string? MinLetterHeightField { get; set; }
 
