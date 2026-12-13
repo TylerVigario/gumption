@@ -146,8 +146,9 @@ installed before any payload named it.
 
 Each is proven by an attempt: a `v` tag pushed by the maintainer is refused; the release's
 write to `main` is in the rule log as a bypass naming the App; adding a file to a published
-release is refused; and a run of the release from another branch is refused the `release`
-environment. The last three wait for the first release.
+release is refused; and a run from another branch is refused the `release` environment. The
+first was proven on 2026-12-11, and the other three at the first release, 0.1.0; D12 in
+`docs/decisions.md` records each.
 
 ## Proving it bites
 
@@ -187,6 +188,10 @@ is set.
   reviewer or wait timer. Its secret `RELEASE_APP_PRIVATE_KEY` holds the App's private key, and
   its variable `RELEASE_APP_CLIENT_ID` the App's client ID. A repository secret would reach any
   run of any branch; this one reaches only a job on `main` that declares the environment.
+  Set the secret from the key's file, as GitHub downloaded it, rather than pasting it:
+  `gh secret set RELEASE_APP_PRIVATE_KEY --env release < <the key>.pem`. A key that lost its
+  line breaks or was cut short is refused only when a release needs the token ("Invalid
+  keyData"), as the first release's was, and a secret cannot be read back to check it.
   Read back with `gh api repos/TylerVigario/gumption/environments/release` and its
   `deployment-branch-policies`.
 - **Immutable releases** on, in Settings, General, Releases: a published release's tag and
