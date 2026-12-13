@@ -4,10 +4,17 @@ using Gumption.Typography;
 namespace Gumption.Configuration;
 
 /// <summary>A configured face, resolved against the fonts actually installed.</summary>
-public sealed record ResolvedFace(FaceSpec Spec, FaceMetrics? Metrics, bool UsedFallback, string? Note)
+/// <param name="Unmeasurable">
+/// Why a face that is installed cannot be measured, as an icon font with no lowercase o
+/// cannot; null for one that can. Text in it can be drawn, but not regulated text.
+/// </param>
+public sealed record ResolvedFace(FaceSpec Spec, FaceMetrics? Metrics, bool UsedFallback, string? Note, string? Unmeasurable = null)
 {
-    /// <summary>True when the face has a glyph typeface on this machine.</summary>
-    public bool Installed => Metrics is not null;
+    /// <summary>True when the face has a glyph typeface on this machine, measurable or not.</summary>
+    public bool Installed => Metrics is not null || Unmeasurable is not null;
+
+    /// <summary>True when the face's letters can be measured, as regulated text needs.</summary>
+    public bool Measurable => Metrics is not null;
 }
 
 /// <summary>Turns <see cref="FaceConfig"/> into a <see cref="FaceSpec"/> and checks it resolves.</summary>
@@ -60,9 +67,14 @@ public static class FaceResolver
             return null;
         }
 
-        if (FaceMetrics.TryRead(spec, out FaceMetrics? metrics))
+        if (FaceMetrics.TryRead(spec, out FaceMetrics? metrics, out string? unmeasurable))
         {
             return new ResolvedFace(spec, metrics, UsedFallback: false, Note: null);
+        }
+
+        if (unmeasurable is not null)
+        {
+            return new ResolvedFace(spec, null, UsedFallback: false, Note: null, Unmeasurable: unmeasurable);
         }
 
         if (config.Fallback is not null)

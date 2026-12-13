@@ -20,7 +20,7 @@ public sealed class FaceMetrics
         XHeight = gt.XHeight;
         CapsHeight = gt.CapsHeight;
 
-        ushort o = gt.CharacterToGlyphMap['o'];
+        ushort o = gt.CharacterToGlyphMap[MeasuredLetter];
         OAdvanceWidth = gt.AdvanceWidths[o];
         OInkWidth = gt.AdvanceWidths[o] - gt.LeftSideBearings[o] - gt.RightSideBearings[o];
         OInkHeight = gt.AdvanceHeights[o] - gt.TopSideBearings[o] - gt.BottomSideBearings[o];
@@ -48,6 +48,12 @@ public sealed class FaceMetrics
     /// </summary>
     public double HeightToWidthRatio => OInkHeight / OInkWidth;
 
+    /// <summary>
+    /// The letter every measurement here is of. 21 CFR 101.2(c) sets type size by the
+    /// lowercase "o", so a face without one, such as an icon font, cannot be measured.
+    /// </summary>
+    public const char MeasuredLetter = 'o';
+
     public static FaceMetrics Read(FaceSpec face)
     {
         if (!face.Typeface.TryGetGlyphTypeface(out GlyphTypeface? gt) || gt is null)
@@ -57,18 +63,40 @@ public sealed class FaceMetrics
                 "Measuring it would require the font file, not a fallback.");
         }
 
+        if (!gt.CharacterToGlyphMap.ContainsKey(MeasuredLetter))
+        {
+            throw new InvalidOperationException(Unmeasurable(face));
+        }
+
         return new FaceMetrics(face, gt);
     }
 
-    public static bool TryRead(FaceSpec face, out FaceMetrics? metrics)
+    public static bool TryRead(FaceSpec face, out FaceMetrics? metrics) => TryRead(face, out metrics, out _);
+
+    /// <summary>
+    /// Measure <paramref name="face"/>. False when it is not installed, and false with
+    /// <paramref name="unmeasurable"/> saying why when it is installed but has no
+    /// <see cref="MeasuredLetter"/>.
+    /// </summary>
+    public static bool TryRead(FaceSpec face, out FaceMetrics? metrics, out string? unmeasurable)
     {
-        if (face.Typeface.TryGetGlyphTypeface(out GlyphTypeface? gt) && gt is not null)
+        metrics = null;
+        unmeasurable = null;
+        if (!face.Typeface.TryGetGlyphTypeface(out GlyphTypeface? gt) || gt is null)
         {
-            metrics = new FaceMetrics(face, gt);
-            return true;
+            return false;
         }
 
-        metrics = null;
-        return false;
+        if (!gt.CharacterToGlyphMap.ContainsKey(MeasuredLetter))
+        {
+            unmeasurable = Unmeasurable(face);
+            return false;
+        }
+
+        metrics = new FaceMetrics(face, gt);
+        return true;
     }
+
+    private static string Unmeasurable(FaceSpec face) =>
+        $"'{face.Label}' has no lowercase {MeasuredLetter}, the letter type size is measured by, so text in it cannot be measured";
 }

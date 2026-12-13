@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gumption.Rendering;
 using Gumption.Typography;
 
 namespace Gumption.Configuration;
@@ -97,6 +98,17 @@ public static class ConfigLoader
             Error("stations", "no stations are defined");
         }
 
+        // A site's look: never a reason not to print, so a wrong value costs only itself.
+        if (config.Branding?.Logo is { } logo && ImageFile.Problem(config.ResolvePath(logo)) is { } logoProblem)
+        {
+            Warn("branding.logo", $"{logoProblem}; the station shows no logo");
+        }
+
+        if (config.Branding?.Accent is { } accent && !BrandingSpec.TryParseAccent(accent, out _))
+        {
+            Warn("branding.accent", $"\"{accent}\" is not a colour (#RRGGBB); the station keeps its own accent");
+        }
+
         foreach (var dup in config.Templates.GroupBy(t => t.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
             Error($"templates[{dup.Key}]", "template id is defined more than once");
@@ -114,9 +126,9 @@ public static class ConfigLoader
                 Error($"stocks[{stock.Id}]", "width and height must both be positive");
             }
 
-            if (stock.PreviewBackground is { } art && !File.Exists(config.ResolvePath(art)))
+            if (stock.PreviewBackground is { } art && ImageFile.Problem(config.ResolvePath(art)) is { } artProblem)
             {
-                Warn($"stocks[{stock.Id}].previewBackground", $"\"{config.ResolvePath(art)}\" does not exist; previews will show plain stock");
+                Warn($"stocks[{stock.Id}].previewBackground", $"{artProblem}; previews will show plain stock");
             }
         }
 
@@ -388,9 +400,9 @@ public static class ConfigLoader
             return;
         }
 
-        if (template.PreviewBackground is { } bg && !File.Exists(config.ResolvePath(bg)))
+        if (template.PreviewBackground is { } bg && ImageFile.Problem(config.ResolvePath(bg)) is { } bgProblem)
         {
-            warn($"{at}.previewBackground", $"\"{config.ResolvePath(bg)}\" does not exist; the preview will show plain stock");
+            warn($"{at}.previewBackground", $"{bgProblem}; the preview will show plain stock");
         }
 
         foreach (var dup in template.Zones.GroupBy(z => z.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
@@ -418,11 +430,40 @@ public static class ConfigLoader
             }
         }
 
+        // A weight format that holds {weight} would write itself without end, and a number
+        // format that writes no number refuses its zone wherever the field holds a number.
+        foreach ((string uom, string format) in template.WeightFormats)
+        {
+            if (Fields.FieldFormatter.Placeholders(format).Any(p => p.Name.Equals("weight", StringComparison.OrdinalIgnoreCase)))
+            {
+                error($"{at}.weightFormats[{uom}]", "a weight format cannot hold {weight}: it would write itself without end");
+            }
+        }
+
+        foreach ((string where, string? text) in texts.Concat(template.Zones.Select(z => ($"{at}.zones[{z.Id}].when", z.When))))
+        {
+            foreach ((string name, string? format) in Fields.FieldFormatter.Placeholders(text ?? string.Empty))
+            {
+                if (format is not null && IsNumberPlaceholder(name) && Fields.FieldFormatter.FormatProblem(format) is { } problem)
+                {
+                    warn(where, $"{{{name}:{format}}}: {problem}; a label whose {name} is a number is refused");
+                }
+            }
+        }
+
         foreach (ZoneSpec zone in template.Zones)
         {
             ValidateZone(config, template, zone, $"{at}.zones[{zone.Id}]", error, warn);
         }
     }
+
+    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a station value or the weight.</summary>
+    private static bool IsNumberPlaceholder(string name) =>
+        !name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals("packDate", StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals("bestBy", StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals("weight", StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals(Fields.NetQuantity.Field, StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateZone(
         LabelConfig config,
@@ -458,9 +499,8 @@ public static class ConfigLoader
                 {
                     error($"{at}.image", "an image zone needs an image path");
                 }
-                else if (!File.Exists(config.ResolvePath(zone.Image)))
+                else if (ImageFile.Problem(config.ResolvePath(zone.Image)) is { } message)
                 {
-                    string message = $"\"{config.ResolvePath(zone.Image)}\" does not exist";
                     if (zone.ImageRequired)
                     {
                         error($"{at}.image", message);
@@ -597,9 +637,9 @@ public static class ConfigLoader
                 "is caught here instead of on the label");
         }
 
-        if (face.UsedFallback || !face.Installed)
+        if (face.UsedFallback || !face.Measurable)
         {
-            error($"{at}.face", $"{face.Note ?? "face is not installed"} -- regulated text cannot be measured, so it cannot be printed");
+            error($"{at}.face", $"{face.Unmeasurable ?? face.Note ?? "face is not installed"} -- regulated text cannot be measured, so it cannot be printed");
             return;
         }
 

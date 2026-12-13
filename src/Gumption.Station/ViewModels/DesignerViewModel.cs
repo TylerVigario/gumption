@@ -1136,7 +1136,9 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         if (!render.Printable)
         {
-            Status = $"Not printed: {render.Problems.Count()} element(s) do not fit at a legal size for {product.Name} -- see the element list.";
+            Status = render.Product.Holds.Count > 0
+                ? $"Not printed: {render.Product.Holds[0]}"
+                : $"Not printed: {render.Problems.Count()} element(s) do not fit at a legal size for {product.Name} -- see the element list.";
             return;
         }
 
@@ -1359,19 +1361,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         string full = Config.ResolvePath(path);
         if (!_art.TryGetValue(full, out ImageSource? image))
         {
-            image = null;
-            if (File.Exists(full))
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.DecodePixelWidth = 1000;
-                bmp.UriSource = new Uri(full);
-                bmp.EndInit();
-                bmp.Freeze();
-                image = bmp;
-            }
-
+            // One that cannot be read shows plain stock; the checks below the preview say why.
+            image = ImageFile.TryLoad(full, out _, decodePixelWidth: 1000);
             _art[full] = image;
         }
 
