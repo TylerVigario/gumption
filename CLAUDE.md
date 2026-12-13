@@ -104,6 +104,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `.github/rulesets/` | what protects `main` and the tags, as the payloads applied with `gh api`; its README says how to apply, compare and prove them, and which settings are set by hand |
 | `config/gumption.jsonc` | the starter configuration: stations, printers, data sources -- hand-edited, comments kept |
 | `config/designs/` | the starter's stocks and designs, one JSON file each, written by the Design screen |
+| `assets/mark/` | Gumption's own mark (D13), and its icon, `gumption.ico`, made from the SVGs by `tools/mark/icon.ps1`, never by hand; a site's `branding` does not replace it |
 | `starter\` beside `Gumption.exe` | the starter as shipped; nothing edits it there (D7) |
 | `%LocalAppData%\Gumption\` | Gumption installed for one account (D11): the program in `current\`, which an update replaces whole, Velopack's `Update.exe`, and the packages it downloaded. Installed by the MSI for the whole computer, the same under Program Files |
 | `C:\ProgramData\Gumption\gumption.jsonc`, `designs\` | a machine's site, copied from the starter on first run; what the station and Design screen use without `--config` |

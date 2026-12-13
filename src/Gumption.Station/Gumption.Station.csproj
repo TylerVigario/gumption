@@ -13,6 +13,9 @@
     <RootNamespace>Gumption.Station</RootNamespace>
     <AssemblyName>Gumption</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Gumption's mark (D13), on Gumption.exe and so on every window and shortcut: a window
+         with no icon of its own shows its program's. tools/mark/icon.ps1 makes the file. -->
+    <ApplicationIcon>..\..\assets\mark\gumption.ico</ApplicationIcon>
     <!-- Run on whatever bitness the station is; nothing here is native. -->
     <PlatformTarget>AnyCPU</PlatformTarget>
   </PropertyGroup>

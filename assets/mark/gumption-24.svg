@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Gumption</title>
+  <!-- gumption.svg drawn again for 24 px: whole-pixel edges and strokes, and no shadow. -->
+  <path d="M6 2H18A4 4 0 0 1 22 6V16L16 22H6A4 4 0 0 1 2 18V6A4 4 0 0 1 6 2Z" fill="#1B1F24"/>
+  <path d="M6 2.5H18A3.5 3.5 0 0 1 21.5 6V15.79L15.79 21.5H6A3.5 3.5 0 0 1 2.5 18V6A3.5 3.5 0 0 1 6 2.5Z" fill="none" stroke="#4A5562" stroke-width="1"/>
+  <path d="M22 16L16 22Q15.6 17.4 16.8 16.8Q17.4 15.6 22 16Z" fill="#F2B441"/>
+  <g fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round">
+    <circle cx="10" cy="10" r="4"/>
+    <path d="M14 7V14A4 4 0 0 1 10 18H8.5"/>
+  </g>
+</svg>

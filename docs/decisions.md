@@ -803,3 +803,63 @@ file's header says each step and why it comes where it does.
   with them, and who holds the App's key is reviewed); Velopack builds its MSIs the same
   each time, and `msi.ps1` can go; GitHub stops signing the commits it makes for an App;
   or a release must edit a workflow.
+
+## D13. Gumption's mark is a label lifting at its corner
+
+*Decided 2026-12-12 by Tyler Vigario, "peel", from three directions drawn for him.*
+
+Gumption's mark is a die-cut label in the station's ink, its bottom-right corner lifting
+to show the gum side in amber, with a white g on it. It is the program's own, like its
+name: a site's `branding` puts the site's name and logo on its station, and replaces
+neither. `assets/mark/` holds it, and its README says what each file is:
+
+- the mark in SVG, drawn again for 32, 24 and 16 px; a version for dark backgrounds, and
+  one in black alone, as a label printer prints;
+- `gumption.ico`, every size Windows asks for, which `tools/mark/icon.ps1` makes from the
+  SVGs. `Gumption.exe` carries it (`ApplicationIcon`), and so every window, which shows
+  its program's icon when it has none of its own; so does Setup (`vpk pack --icon`);
+- the README opens with it.
+
+- **Why**, as argued when the three were shown:
+  - The README already says what the name means: label gum, and the good sense to refuse
+    a label below the legal type size. A label lifting at its corner is the gum, and what
+    Gumption makes.
+  - The label's outline is the icon's shape. At 16 px in a taskbar, a rounded square with
+    a letter on it could be any program.
+  - It has to hold on a dark taskbar or the station's dark header, where an ink label
+    vanishes and leaves a loose g: hence the lighter edge inside the label. And it has to
+    print in black alone.
+  - The mark scaled down to 16 or 24 px blurs every edge. Drawn again on each size's own
+    grid, the label's edges and the g's stem fall on whole pixels; both were rendered and
+    compared, magnified.
+- **Ruled out:**
+  - **a lowercase o standing on a ruler**, the name's other half, since US labels
+    measure type on the o: at small sizes, an o over a line, which says little. Its first
+    drawing, an o beside a measuring bar, read as "oI", or a text cursor;
+  - **a roll of labels whose web unwinds into a g**: it reads as a roll only when large.
+    Its first drawing, with a dot at the roll's core, read as an eye;
+  - **the corner folded at the top right**, as first drawn: that is a dog-eared page, the
+    sign of a document;
+  - **the 256 px image alone, scaled by Windows**: blurred at every small size;
+  - **icon images stored as bitmaps**: a PNG is smaller, and the icon readers tried read
+    the PNGs (below).
+- **What follows:**
+  - Checked when it was made: WPF's icon reader takes all eight sizes from the icon, and
+    Windows' (`System.Drawing.Icon`) every size but 256, for which it gave the 64; the
+    Design screen's title bar shows the mark, set on no window; the published
+    `Gumption.exe` and Setup carry all eight of the icon's images, and the MSI holds them
+    as its icon. `MarkTests` fails a build whose `Gumption.exe` carries any other icon,
+    and an icon missing a size.
+  - Not yet seen: the mark on an installed Gumption's shortcuts and in Add/Remove
+    Programs. The MSI's shortcuts name no icon of their own, and it sets no
+    `ARPPRODUCTICON`; neither installer has been installed with the mark.
+  - **There is no wordmark**, the name drawn in a typeface beside the mark. The faces it
+    was shown with were for feel only. One would be the glyphs drawn as shapes, and its
+    font's licence read before it ships.
+  - The station's own screens do not show the mark: the station is the site's, and shows
+    the site's name and logo.
+  - Another version of Edge may draw the icon's edges a little differently, so the icon
+    is made only when the mark changes, and committed. Nothing in the build makes it.
+- **Reopen when:** Gumption needs a wordmark; the mark has to stand beside another
+  program's at the same size and cannot be told apart; or the label printer's single
+  colour has to print it smaller than its black version holds.
