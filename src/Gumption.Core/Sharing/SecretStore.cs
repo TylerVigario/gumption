@@ -38,7 +38,7 @@ public static class SecretStore
 
         if (!stored.StartsWith(Prefix, StringComparison.Ordinal))
         {
-            throw new InvalidDataException("the password in this computer's settings is not protected; enter it again on the Shared site screen");
+            throw new InvalidDataException("the password in this computer's settings is not protected; enter it again on the Shared setup screen");
         }
 
         try
@@ -47,7 +47,7 @@ public static class SecretStore
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
-            throw new InvalidDataException("the password in this computer's settings cannot be read here, as when the file was copied from another computer; enter it again on the Shared site screen", ex);
+            throw new InvalidDataException("the password in this computer's settings cannot be read here, as when the file was copied from another computer; enter it again on the Shared setup screen", ex);
         }
     }
 }

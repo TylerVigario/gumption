@@ -170,8 +170,9 @@ which prints each file's SHA-256, to compare with the ones `gh release verify` l
 
 Stations that should print the same designs **follow a shared site** (D8). One place
 holds it, and each station prints from its own checked copy, so it keeps printing when
-the network does not work. Set it on **Settings → Shared site**. A station that cannot
-load anything offers the same screen beside its errors.
+the network does not work. Set it on **Settings → Sharing**; the screens call a site a
+*setup* (D8). A station that cannot load anything offers the same screen beside its
+errors.
 
 | Location | Example | Notes |
 |---|---|---|
@@ -412,7 +413,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared site screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11). Generic Host + MVVM Toolkit |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared setup screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11). Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
 | `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |
@@ -465,7 +466,7 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
 - **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
   measured the station screen, with and without its keyboard, at eleven sizes from
   800 x 552 to 2560 x 1392 DIPs, two of them portrait. It measured the Design, Settings,
-  Shared site and PIN screens at the smallest, portrait and desk sizes among them. The
+  Shared setup and PIN screens at the smallest, portrait and desk sizes among them. The
   Design screen's Properties panel was hidden from UI automation by its tabs' template
   until 2026-12-10, so on 2026-12-09 it was only looked at in screenshots. On 2026-12-10
   each of its four tabs was measured at 800 x 552, 1024 x 720, 768 x 976 and

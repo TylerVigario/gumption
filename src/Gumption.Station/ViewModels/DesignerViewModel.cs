@@ -283,7 +283,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                 {
                     { HasChanges: true, Behind: true } => $"This computer has changes not yet published, made before the latest publish to {follower.Location}. Save offers to publish them over it.",
                     { HasChanges: true } => $"This computer has changes not yet published to {follower.Location}. Save publishes them.",
-                    _ => $"Editing the shared site at {follower.Location}. Save publishes to every station that follows it.",
+                    _ => $"Editing the shared setup at {follower.Location}. Save publishes to every station that follows it.",
                 };
             }
 
@@ -994,7 +994,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                 // It is published, whatever happens on this computer next: say so first.
                 _shared = shared with { Status = new WorkStatus(shared.Work.Folder, result.Pointer!.Snapshot, HasChanges: false, Behind: false) };
                 SavedAny = true;
-                SiteNote = $"Editing the shared site at {shared.Follower.Location}. Save publishes to every station that follows it.";
+                SiteNote = $"Editing the shared setup at {shared.Follower.Location}. Save publishes to every station that follows it.";
                 FollowResult installed;
                 try
                 {

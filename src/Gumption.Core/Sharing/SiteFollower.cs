@@ -237,7 +237,7 @@ public sealed class SiteFollower
                 ConfigIssue first = loaded.Issues.First(i => i.Severity == IssueSeverity.Error);
                 int count = loaded.Issues.Count(i => i.Severity == IssueSeverity.Error);
                 throw new InvalidDataException(
-                    $"the site {pointer.By} published at {pointer.Published.ToLocalTime():yyyy-MM-dd HH:mm} has {count} error(s) on this computer, the first: {first.Where.Replace(partial, pointer.Name, StringComparison.OrdinalIgnoreCase)}: {first.Message.Replace(partial, pointer.Name, StringComparison.OrdinalIgnoreCase)}");
+                    $"the setup {pointer.By} published at {pointer.Published.ToLocalTime():yyyy-MM-dd HH:mm} has {count} error(s) on this computer, the first: {first.Where.Replace(partial, pointer.Name, StringComparison.OrdinalIgnoreCase)}: {first.Message.Replace(partial, pointer.Name, StringComparison.OrdinalIgnoreCase)}");
             }
 
             if (Directory.Exists(final))

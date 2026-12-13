@@ -47,21 +47,21 @@ public static class SitePublisher
     {
         if (!target.CanWrite)
         {
-            return Refused($"{target.Display} can be read but not published to; set where to publish on the Shared site screen");
+            return Refused($"{target.Display} can be read but not published to; set where to publish on the Shared setup screen");
         }
 
         LoadResult loaded = ConfigLoader.Load(Path.Combine(folder, SiteFolder.ConfigFileName), runtimeDirectory);
         if (!loaded.Ok)
         {
             ConfigIssue first = loaded.Issues.First(i => i.Severity == IssueSeverity.Error);
-            return Refused($"the site has {loaded.Issues.Count(i => i.Severity == IssueSeverity.Error)} error(s), the first: {first.Where}: {first.Message}");
+            return Refused($"the setup has {loaded.Issues.Count(i => i.Severity == IssueSeverity.Error)} error(s), the first: {first.Where}: {first.Message}");
         }
 
         if (OutsideTheSite(loaded.Config!, folder).FirstOrDefault() is { } outside)
         {
             return Refused(Path.IsPathRooted(outside)
-                ? $"the site names \"{outside}\" by its full path, which a station following it would look for on its own disk rather than in the site; name it from the site's folder instead"
-                : $"the site names \"{outside}\", outside its own folder, where a station following it would not find it; move it into the site's folder");
+                ? $"the setup names \"{outside}\" by its full path, which a station following it would look for on its own disk rather than in the setup; name it from the setup's folder instead"
+                : $"the setup names \"{outside}\", outside its own folder, where a station following it would not find it; move it into the setup's folder");
         }
 
         IReadOnlyList<SnapshotFile> files = SiteSnapshot.Scan(folder, loaded.Config);

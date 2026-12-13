@@ -65,7 +65,7 @@ dotnet run --project tools\Gumption.Accessibility -- --process $app.Id `
 ```
 
 `--window` is the start of the window's title: `Gumption:` for the station, `Gumption
-Designer`, `Settings`, `Shared site`, `About Gumption`. A window's scan takes in the windows it opened, such
+Designer`, `Settings`, `Shared setup`, `About Gumption`. A window's scan takes in the windows it opened, such
 as the Design screen opened from the station, because UI Automation holds them under it;
 scan the one on top. Each finding is printed with its rule, the element
 and what holds it, and the exit code is 1 when there is one. `--out <folder>` keeps
@@ -76,7 +76,7 @@ interface the program running it fills, and this one does not.
 
 On 2026-12-10 every screen scanned with no findings: the station, with and without its
 keyboard; the Design screen on each tab, and with a text, a barcode and a box selected;
-each Settings section, About added later that day; Shared site; and the About window the
+each Settings section, About added later that day; Shared setup; and the About window the
 Design screen opens. Before that day's fixes, the same views but About had 131
 findings between them, many of them one control seen from several views, under two rules:
 

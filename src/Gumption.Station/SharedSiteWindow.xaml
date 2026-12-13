@@ -7,10 +7,10 @@
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SharedSiteViewModel}"
-        Title="Shared site" Width="1024" Height="768" WindowState="Maximized"
+        Title="Shared setup" Width="1024" Height="768" WindowState="Maximized"
         Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
 
-  <!-- Where this computer gets its designs (D8), laid out for a finger on a 1024x768 touchscreen. -->
+  <!-- Where this computer's setup comes from (D8), laid out for a finger on a 1024x768 touchscreen. -->
   <Window.Resources>
     <Style TargetType="TextBox" x:Key="Field">
       <Setter Property="MinHeight" Value="48" />
@@ -104,7 +104,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Shared site" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="Shared setup" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="Save" Width="150" MinHeight="48" FontSize="20" Margin="8,0,0,0"
                 Click="OnSave" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48" FontSize="18" Click="OnCancel" />
@@ -138,14 +138,14 @@
           <TextBlock Text="{Binding Current}" FontSize="16" TextWrapping="Wrap" />
         </Border>
 
-        <TextBlock x:Name="ModeLabel" Style="{StaticResource SettingLabel}" Text="Where this computer gets its designs" />
+        <TextBlock x:Name="ModeLabel" Style="{StaticResource SettingLabel}" Text="Where this computer's setup comes from" />
         <TextBlock Style="{StaticResource SettingHelp}"
-                   Text="Following a shared site, every station prints the same designs: one place holds them, and each station keeps its own copy, so it prints when the network does not work." />
+                   Text="Following a shared setup, every station prints the same designs: one place holds them, and each station keeps its own copy, so it prints when the network does not work." />
         <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Modes}" AutomationProperties.LabeledBy="{Binding ElementName=ModeLabel}"
                  DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Follow}" />
 
         <StackPanel Visibility="{Binding Follow, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Where the shared site is" />
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Where the shared setup is" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="A folder, such as \\server\share\gumption or one a sync client keeps; or an address: https:// for a web server or CDN (read only), davs:// for WebDAV, s3://bucket/folder, sftp://, ftp:// or ftps://." />
           <ContentControl Content="{Binding Read}" ContentTemplate="{StaticResource RemoteEditor}" Focusable="False" />
@@ -154,14 +154,14 @@
             <Button Style="{StaticResource Wide}" Content="Try it" Command="{Binding TryCommand}" />
             <Button Style="{StaticResource Wide}" Content="Trust the key it showed" Command="{Binding TrustKeyCommand}"
                     Visibility="{Binding HasPresentedKey, Converter={StaticResource BoolToVisibility}}" />
-            <Button Style="{StaticResource Wide}" Content="Publish this computer's designs there" Command="{Binding PublishOwnCommand}" />
+            <Button Style="{StaticResource Wide}" Content="Publish this computer's setup there" Command="{Binding PublishOwnCommand}" />
           </WrapPanel>
           <TextBlock Style="{StaticResource SettingHelp}"
-                     Text="To start a shared site, publish one computer's designs to it, then set every station to follow it. Later changes are published from any station's Design screen." />
+                     Text="To start a shared setup, publish one computer's setup to it, then set every station to follow it. Later changes are published from any station's Design screen." />
 
           <TextBlock x:Name="PublishLabel" Style="{StaticResource SettingLabel}" Text="Publish" />
           <TextBlock Style="{StaticResource SettingHelp}"
-                     Text="Somewhere else when the site is read from a web address or CDN, and published to the folder, server or bucket behind it." />
+                     Text="Somewhere else when the setup is read from a web address or CDN, and published to the folder, server or bucket behind it." />
           <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding PublishChoices}" AutomationProperties.LabeledBy="{Binding ElementName=PublishLabel}"
                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding PublishElsewhere}" />
           <StackPanel Visibility="{Binding PublishElsewhere, Converter={StaticResource BoolToVisibility}}">

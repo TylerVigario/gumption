@@ -66,8 +66,8 @@ public sealed partial class UpdatesViewModel : ObservableObject
     /// <summary>Why Gumption does not look, or null if it may.</summary>
     private string? WhyNot() =>
         !_install.Installed ? "This copy of Gumption was not installed by its installer, so it does not update itself."
-        : !Spec.Check ? "This site's configuration turns looking for updates off (updates.check)."
-        : Source() is not { Length: > 0 } ? "This site's configuration names nowhere to look for updates (updates.source)."
+        : !Spec.Check ? "This setup turns looking for updates off (updates.check)."
+        : Source() is not { Length: > 0 } ? "This setup names nowhere to look for updates (updates.source)."
         : null;
 
     private string Describe() => WhyNot() ?? "Gumption looks for a newer version each time it starts.";
