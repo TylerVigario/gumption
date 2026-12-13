@@ -31,7 +31,8 @@
   // An installed Gumption looks for a newer version of itself when the station starts,
   // and offers it on the Settings screen (Updates). "check": false never looks. "source"
   // is a GitHub repository's address, a web address, or a folder's full path such as
-  // \\server\share\gumption; null is Gumption's own releases.
+  // \\server\share\gumption; null is Gumption's own releases. An http:// address is
+  // refused unless "allowUnencrypted": true, since releases are not signed.
   // "updates": { "check": true, "source": null },
 
   "stations": [

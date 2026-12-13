@@ -126,21 +126,25 @@ public sealed class ConfigurationTests
     }
 
     [Theory]
-    [InlineData(null, true)]
-    [InlineData("https://github.com/someone/gumption", true)]
-    [InlineData("http://updates.example/gumption", true)]
-    [InlineData(@"C:\Releases\Gumption", true)]
-    [InlineData(@"\\server\share\gumption", true)]
-    [InlineData(@"releases\gumption", false)]
-    [InlineData("ftp://server/gumption", false)]
-    [InlineData("", false)]
-    public void AnUpdateSourceIsAWebAddressOrAFoldersFullPath(string? source, bool valid)
+    [InlineData(null, false, true)]
+    [InlineData("https://github.com/someone/gumption", false, true)]
+    [InlineData("http://updates.example/gumption", false, false)]
+    [InlineData("HTTP://updates.example/gumption", false, false)]
+    [InlineData("http://updates.example/gumption", true, true)]
+    [InlineData(@"C:\Releases\Gumption", false, true)]
+    [InlineData(@"\\server\share\gumption", false, true)]
+    [InlineData(@"releases\gumption", false, false)]
+    [InlineData("ftp://server/gumption", true, false)]
+    [InlineData("", false, false)]
+    public void AnUpdateSourceIsAWebAddressOrAFoldersFullPath(string? source, bool allowUnencrypted, bool valid)
     {
         LabelConfig config = Fixture.Load();
         Assert.True(config.Updates.Check);
         Assert.Null(config.Updates.Source);
+        Assert.False(config.Updates.AllowUnencrypted);
 
         config.Updates.Source = source;
+        config.Updates.AllowUnencrypted = allowUnencrypted;
 
         IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
         Assert.Equal(!valid, issues.Any(i => i.Severity == IssueSeverity.Error && i.Where == "updates.source"));

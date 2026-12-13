@@ -111,7 +111,9 @@ The site's `gumption.jsonc` says whether and where, under `updates`:
     marked as prereleases;
   - a web address, or a folder's full path such as `\\server\share\gumption`, reads
     releases as `vpk pack` writes them, for a site that tries a version before its
-    stations take it.
+    stations take it;
+- `allowUnencrypted` (false): an `http://` source is refused without it. Releases are
+  not code-signed, so the connection is all that vouches for what installs.
 
 Looking sends the source the computer's architecture, its Windows, Gumption's package
 name and the installed version.

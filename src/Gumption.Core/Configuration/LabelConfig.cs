@@ -550,6 +550,13 @@ public sealed class UpdatesSpec
     /// them. Null for Gumption's own releases, at the repository its About names.
     /// </summary>
     public string? Source { get; set; }
+
+    /// <summary>
+    /// Allow an <c>http://</c> source. Off by default: releases are not code-signed, so
+    /// the connection is all that vouches for what is installed, and anyone on the network
+    /// between could hand a station a program of their own as an update.
+    /// </summary>
+    public bool AllowUnencrypted { get; set; }
 }
 
 /// <summary>
