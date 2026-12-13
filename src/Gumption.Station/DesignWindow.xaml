@@ -473,94 +473,102 @@
 
       <!-- Left: designs, their elements, and the product in the preview -->
       <Border x:Name="DesignsPanel" Grid.Column="0" Width="290" Style="{StaticResource SlidingPanel}" BorderThickness="0,0,1,0">
-        <DockPanel Margin="8">
-          <StackPanel DockPanel.Dock="Bottom">
-            <TextBlock x:Name="PreviewStationLabel" Style="{StaticResource FieldLabel}" Text="Preview for station" />
-            <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
-            <!-- Shown only while the preview is for another station than this machine's. -->
-            <TextBlock Text="{Binding TestPrintNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding TestPrintNote}" Value="{x:Null}">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-            <TextBlock x:Name="PreviewProductLabel" Style="{StaticResource FieldLabel}" Text="with product" />
-            <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" IsTextSearchEnabled="True" AutomationProperties.LabeledBy="{Binding ElementName=PreviewProductLabel}"
-                      TextSearch.TextPath="Name">
-              <ComboBox.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Code, Mode=OneWay}" Foreground="{StaticResource Muted}" />  <Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="2*" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="3*" />
-            </Grid.RowDefinitions>
-            <TextBlock x:Name="DesignsLabel" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" Text="Designs" />
-            <ListBox Grid.Row="1" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" AutomationProperties.LabeledBy="{Binding ElementName=DesignsLabel}"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
-              <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                  <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                </Style>
-              </ListBox.ItemContainerStyle>
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <StackPanel Margin="0,2">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Id, Mode=OneWay}" /> · <Run Text="{Binding Stock.Display, Mode=OneWay}" /></TextBlock>
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <UniformGrid Grid.Row="2" Rows="1" Margin="-3,4,-3,0">
-              <Button Content="New" Padding="4,0" Command="{Binding NewTemplateCommand}" ToolTip="A new, empty design on the selected stock" />
-              <Button Content="Copy" Padding="4,0" Command="{Binding DuplicateTemplateCommand}" ToolTip="A copy of this design, to change" />
-              <Button Content="Delete" Padding="4,0" Command="{Binding DeleteTemplateCommand}" ToolTip="Delete this design; its file goes when you save" />
-              <Button Content="Reload" Padding="4,0" Command="{Binding ReloadCommand}" ToolTip="Read the designs from disk again" />
-            </UniformGrid>
-            <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <TextBlock x:Name="ElementsLabel" Grid.Row="4" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
-            <ListBox Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.LabeledBy="{Binding ElementName=ElementsLabel}"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
-              <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                  <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
-                </Style>
-              </ListBox.ItemContainerStyle>
-              <ListBox.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:ZoneViewModel}">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Label}" />
-                    <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Danger}" FontSize="12" TextWrapping="Wrap" MaxWidth="240">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
-                              <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </Grid>
-        </DockPanel>
+        <!-- The panel fills its height, and its two lists share what the rest leaves. Where
+             that is less than their least, as at 800 x 552, FitDesignsPanel lays it out
+             taller, and it scrolls. -->
+        <ScrollViewer x:Name="DesignsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      PanningMode="VerticalOnly" SizeChanged="OnDesignsPanelChanged" IsVisibleChanged="OnDesignsPanelShown">
+          <DockPanel x:Name="DesignsContent" Margin="8">
+            <StackPanel x:Name="PreviewPickers" DockPanel.Dock="Bottom">
+              <TextBlock x:Name="PreviewStationLabel" Style="{StaticResource FieldLabel}" Text="Preview for station" />
+              <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
+              <!-- Shown only while the preview is for another station than this machine's. -->
+              <TextBlock Text="{Binding TestPrintNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding TestPrintNote}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+              <TextBlock x:Name="PreviewProductLabel" Style="{StaticResource FieldLabel}" Text="with product" />
+              <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" IsTextSearchEnabled="True" AutomationProperties.LabeledBy="{Binding ElementName=PreviewProductLabel}"
+                        TextSearch.TextPath="Name">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Code, Mode=OneWay}" Foreground="{StaticResource Muted}" />  <Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <Grid x:Name="DesignsLists" SizeChanged="OnDesignsPanelChanged">
+              <!-- Each list keeps at least two of its rows in view. Not three: at the 1024 x 720
+                   a 1024x768 screen leaves, three elements would have the panel scroll. -->
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition x:Name="DesignsRow" Height="2*" MinHeight="104" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition x:Name="ElementsRow" Height="3*" MinHeight="100" />
+              </Grid.RowDefinitions>
+              <TextBlock x:Name="DesignsLabel" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" Text="Designs" />
+              <ListBox Grid.Row="1" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" AutomationProperties.LabeledBy="{Binding ElementName=DesignsLabel}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                  </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="0,2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Id, Mode=OneWay}" /> · <Run Text="{Binding Stock.Display, Mode=OneWay}" /></TextBlock>
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <UniformGrid Grid.Row="2" Rows="1" Margin="-3,4,-3,0">
+                <Button Content="New" Padding="4,0" Command="{Binding NewTemplateCommand}" ToolTip="A new, empty design on the selected stock" />
+                <Button Content="Copy" Padding="4,0" Command="{Binding DuplicateTemplateCommand}" ToolTip="A copy of this design, to change" />
+                <Button Content="Delete" Padding="4,0" Command="{Binding DeleteTemplateCommand}" ToolTip="Delete this design; its file goes when you save" />
+                <Button Content="Reload" Padding="4,0" Command="{Binding ReloadCommand}" ToolTip="Read the designs from disk again" />
+              </UniformGrid>
+              <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+              <TextBlock x:Name="ElementsLabel" Grid.Row="4" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
+              <ListBox Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.LabeledBy="{Binding ElementName=ElementsLabel}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                  </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:ZoneViewModel}">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Danger}" FontSize="12" TextWrapping="Wrap" MaxWidth="240">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </DockPanel>
+        </ScrollViewer>
       </Border>
 
       <!-- Right: properties -->
