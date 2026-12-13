@@ -166,6 +166,11 @@ pwsh tools/release/build.ps1 -Version 0.1.0 -Out out/rebuild
 
 which prints each file's SHA-256, to compare with the ones `gh release verify` lists.
 
+A release up to 0.1.0 stops building once an advisory has been published against a package
+it holds, because its builds treated a known vulnerability as an error; later ones only warn
+(`tools/audit/README.md` says why). To rebuild one of those, set `NuGetAudit=false` in the
+environment first. The digests it prints say whether its files still match.
+
 ## Several stations, one site
 
 Stations that should print the same designs **follow a shared site** (D8). One place
@@ -422,6 +427,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
 | `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |
+| `tools/audit` | the vulnerability audit, CI's and the release's: every known vulnerability in the packages Gumption restores fails it until the package is updated or `set-aside.jsonc` sets the advisory aside with a reason and a date; its README says why and what to do |
 | `tools/Gumption.Accessibility` | Microsoft's Axe.Windows rules, the automated checks of Accessibility Insights for Windows, run against a running Gumption's window; `tools/ui`'s README says how. A development tool: nothing of it ships |
 | `assets/mark`, `tools/mark` | Gumption's mark (D13): the SVGs, and the icon `Gumption.exe` and Setup carry, which `tools/mark/icon.ps1` makes from them; its README says what each file is |
 | `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs and what it counts as unsaved, Gumption's own log, its updates (when it looks, where, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
