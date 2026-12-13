@@ -437,15 +437,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineFactsSource.Age(_session.Clock.GetUtcNow() - confirmed);
 
-    /// <summary>A site's name, logo and accent colour: configuration, never part of the program.</summary>
+    /// <summary>
+    /// A site's name, logo and accent colour: configuration, never part of the program. A
+    /// logo that cannot be read, or an accent that is not a colour, leaves Gumption's own;
+    /// the configuration's warnings say which.
+    /// </summary>
     private void ApplyBranding(LabelConfig config)
     {
-        Logo = config.Branding?.Logo is { } logo && File.Exists(config.ResolvePath(logo))
-            ? Freeze(new BitmapImage(new Uri(config.ResolvePath(logo))))
+        Logo = config.Branding?.Logo is { } logo
+            ? ImageFile.TryLoad(config.ResolvePath(logo), out _)
             : null;
 
-        if (config.Branding?.Accent is { } accent &&
-            ColorConverter.ConvertFromString(accent) is Color colour &&
+        if (BrandingSpec.TryParseAccent(config.Branding?.Accent, out Color colour) &&
             System.Windows.Application.Current is { } app)
         {
             app.Resources["Accent"] = new SolidColorBrush(colour);
@@ -454,12 +457,6 @@ public sealed partial class MainViewModel : ObservableObject
                 (byte)(colour.G + ((255 - colour.G) * 0.85)),
                 (byte)(colour.B + ((255 - colour.B) * 0.85))));
         }
-    }
-
-    private static ImageSource Freeze(BitmapImage image)
-    {
-        image.Freeze();
-        return image;
     }
 
     private ImageSource? Background(TemplateSpec template)
@@ -472,19 +469,9 @@ public sealed partial class MainViewModel : ObservableObject
         string path = _session.Config!.ResolvePath(art);
         if (!_backgrounds.TryGetValue(path, out ImageSource? image))
         {
-            image = null;
-            if (File.Exists(path))
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.DecodePixelWidth = 600; // preview only; the full artwork is 2169 px wide
-                bmp.UriSource = new Uri(path);
-                bmp.EndInit();
-                bmp.Freeze();
-                image = bmp;
-            }
-
+            // Preview only, so decoded small. One that cannot be read shows plain stock; the
+            // configuration's warnings say why.
+            image = ImageFile.TryLoad(path, out _, decodePixelWidth: 600);
             _backgrounds[path] = image;
         }
 
@@ -568,7 +555,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (!r.Printable)
                 {
                     // The preview said printable; data or configuration changed since. Never print it.
-                    return (r, new PrintOutcome(false, "this label no longer fits at a legal size; nothing was printed"));
+                    return (r, new PrintOutcome(false, $"this label can no longer be printed ({r.WhyNotPrintable}); nothing was printed"));
                 }
 
                 return (r, sink.Print(r, quantity));

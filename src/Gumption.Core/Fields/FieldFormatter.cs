@@ -9,6 +9,13 @@ namespace Gumption.Fields;
 public sealed record FieldContext(Product Product, StationProfile Station, TemplateSpec Template, DateTime PackDate);
 
 /// <summary>
+/// A placeholder that cannot be written for this product as the design says, e.g. a
+/// format for whole numbers given a price. The renderer refuses the zone and says why;
+/// the loader catches what it can before then (<see cref="FieldFormatter.FormatProblem"/>).
+/// </summary>
+public sealed class FieldFormatException(string message) : Exception(message);
+
+/// <summary>
 /// Expands <c>{field}</c> and <c>{field:format}</c> in configured text.
 /// </summary>
 /// <remarks>
@@ -25,8 +32,12 @@ public sealed record FieldContext(Product Product, StationProfile Station, Templ
 /// <item>anything else -- a product field.</item>
 /// </list>
 /// <para>
-/// Formats: numbers take .NET numeric formats (<c>0.00</c>, <c>N2</c>); dates take
+/// Formats: numbers take .NET numeric formats (<c>0.00</c>, <c>N2</c>), and a whole number
+/// also the formats for whole numbers (<c>D5</c> pads to five digits); dates take
 /// <c>yyyy yy MM dd jjj</c>, where <c>jjj</c> is the three-digit day of the year.
+/// </para>
+/// <para>
+/// A placeholder that cannot be written as configured throws <see cref="FieldFormatException"/>.
 /// </para>
 /// <para>
 /// A line whose placeholders all came out empty is dropped, so an absent allergen
@@ -65,7 +76,7 @@ public static class FieldFormatter
     {
         if (depth > MaxDepth)
         {
-            throw new InvalidOperationException($"field expansion nested more than {MaxDepth} deep -- a weight format refers to itself?");
+            throw new FieldFormatException($"a weight format refers to {{weight}}, so it never ends; write the weight itself");
         }
 
         string[] lines = template.Replace("\r\n", "\n").Split('\n');
@@ -155,9 +166,17 @@ public static class FieldFormatter
         if (name.Equals("bestBy", StringComparison.OrdinalIgnoreCase))
         {
             string days = context.Product.Get("shelfLifeDays");
-            return double.TryParse(days, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) && d > 0
-                ? FormatDate(context.PackDate.AddDays(d), format ?? "yyyy-MM-dd")
-                : string.Empty;
+            if (!double.TryParse(days, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) || !(d > 0))
+            {
+                return string.Empty;
+            }
+
+            if (d > (DateTime.MaxValue - context.PackDate).TotalDays)
+            {
+                throw new FieldFormatException($"shelfLifeDays {days} runs past the last date a calendar holds");
+            }
+
+            return FormatDate(context.PackDate.AddDays(d), format ?? "yyyy-MM-dd");
         }
 
         if (name.Equals(NetQuantity.Field, StringComparison.OrdinalIgnoreCase))
@@ -185,8 +204,98 @@ public static class FieldFormatter
         }
 
         return decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal number)
-            ? number.ToString(format, CultureInfo.InvariantCulture)
+            ? FormatNumber(number, format, name)
             : raw;
+    }
+
+    /// <summary>
+    /// A number in a .NET numeric format. A whole number also takes the formats for whole
+    /// numbers, such as <c>D5</c>, which a decimal refuses.
+    /// </summary>
+    private static string FormatNumber(decimal number, string format, string name)
+    {
+        try
+        {
+            return number.ToString(format, CultureInfo.InvariantCulture);
+        }
+        catch (FormatException)
+        {
+        }
+
+        if (number == decimal.Truncate(number) && number >= long.MinValue && number <= long.MaxValue)
+        {
+            try
+            {
+                return ((long)number).ToString(format, CultureInfo.InvariantCulture);
+            }
+            catch (FormatException)
+            {
+            }
+        }
+
+        throw new FieldFormatException(FormatProblem(format) is { } problem
+            ? $"{{{name}:{format}}}: {problem}"
+            : $"{{{name}:{format}}}: {number.ToString(CultureInfo.InvariantCulture)} is not a whole number, which \"{format}\" writes only");
+    }
+
+    /// <summary>
+    /// Why <paramref name="format"/> writes no number at all, or null when it writes some.
+    /// For the loader, which knows the format but not the numbers it will be given.
+    /// </summary>
+    public static string? FormatProblem(string format)
+    {
+        foreach (Func<string> attempt in new Func<string>[]
+                 {
+                     () => 1.5m.ToString(format, CultureInfo.InvariantCulture),
+                     () => 1L.ToString(format, CultureInfo.InvariantCulture),
+                 })
+        {
+            try
+            {
+                _ = attempt();
+                return null;
+            }
+            catch (FormatException)
+            {
+            }
+        }
+
+        return $"\"{format}\" is not a .NET number format (0.00, N2, D5, ...)";
+    }
+
+    /// <summary>
+    /// Every placeholder in <paramref name="template"/>, as
+    /// <see cref="Expand(string, FieldContext)"/> reads them: its name, and its format if it has one.
+    /// </summary>
+    public static IEnumerable<(string Name, string? Format)> Placeholders(string template)
+    {
+        foreach (string line in template.Replace("\r\n", "\n").Split('\n'))
+        {
+            for (int i = 0; i < line.Length; i++)
+            {
+                if ((line[i] == '{' || line[i] == '}') && i + 1 < line.Length && line[i + 1] == line[i])
+                {
+                    i++;
+                    continue;
+                }
+
+                if (line[i] != '{')
+                {
+                    continue;
+                }
+
+                int close = line.IndexOf('}', i + 1);
+                if (close < 0)
+                {
+                    break;
+                }
+
+                string token = line[(i + 1)..close];
+                int colon = token.IndexOf(':');
+                yield return colon < 0 ? (token.Trim(), null) : (token[..colon].Trim(), token[(colon + 1)..]);
+                i = close;
+            }
+        }
     }
 
     /// <summary>Date formatting with a Julian-day token, which .NET does not have.</summary>

@@ -124,6 +124,33 @@ public sealed class BrandingSpec
 
     /// <summary>The accent colour for selections and highlights, as <c>#RRGGBB</c>.</summary>
     public string? Accent { get; set; }
+
+    /// <summary>
+    /// <paramref name="text"/> as a colour: <c>#RRGGBB</c>, or anything else WPF reads as
+    /// one, such as <c>#AARRGGBB</c> or a named colour. False for anything else, and for none.
+    /// </summary>
+    public static bool TryParseAccent(string? text, out System.Windows.Media.Color colour)
+    {
+        colour = default;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (System.Windows.Media.ColorConverter.ConvertFromString(text.Trim()) is System.Windows.Media.Color parsed)
+            {
+                colour = parsed;
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is FormatException or NotSupportedException)
+        {
+        }
+
+        return false;
+    }
 }
 
 /// <summary>A label stock: its size, and what is already printed on it.</summary>
