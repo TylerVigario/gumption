@@ -4,9 +4,10 @@ namespace Gumption.Data;
 
 /// <summary>A parsed CSV file: a header row and records, RFC 4180.</summary>
 /// <remarks>
-/// Handles what real exports contain: a UTF-8 byte-order mark, CRLF line
-/// ends, quoted fields with embedded commas, doubled quotes and line breaks -- supplier
-/// ingredient statements carry all of those.
+/// Handles what real exports contain: a byte-order mark, CRLF line ends, quoted fields
+/// with embedded commas, doubled quotes and line breaks -- supplier ingredient
+/// statements carry all of those. A file is read in its source's <c>encoding</c>, and a
+/// byte that is not text in it is reported, never guessed at (<see cref="TextEncodings.Decode"/>).
 /// </remarks>
 public sealed class CsvTable
 {
@@ -39,22 +40,24 @@ public sealed class CsvTable
     public string Get(string[] row, string column) =>
         _index.TryGetValue(column, out int i) && i < row.Length ? row[i] : string.Empty;
 
-    public static CsvTable Load(string path)
+    /// <summary>The file at <paramref name="path"/>, read in <paramref name="encoding"/> (UTF-8 when null) unless a byte-order mark names another.</summary>
+    public static CsvTable Load(string path, Encoding? encoding = null)
     {
-        // detectEncodingFromByteOrderMarks strips a BOM, which Excel and many exports write, so it
-        // does not end up glued to the first header name.
-        using var reader = new StreamReader(path, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return Parse(reader.ReadToEnd(), path);
+        // The mark, which Excel and many exports write, is taken off rather than left
+        // glued to the first header name.
+        string text = TextEncodings.Decode(File.ReadAllBytes(path), encoding ?? Encoding.UTF8, path, out string? problem);
+        return Parse(text, path, problem is null ? [] : [problem]);
     }
 
-    public static CsvTable Parse(string text, string source = "csv")
+    public static CsvTable Parse(string text, string source = "csv") => Parse(text, source, []);
+
+    private static CsvTable Parse(string text, string source, List<string> problems)
     {
-        if (text.Length > 0 && text[0] == '﻿')
+        if (text.Length > 0 && text[0] == '\uFEFF')
         {
             text = text[1..];
         }
 
-        var problems = new List<string>();
         List<string[]> records = ParseRecords(text, source, problems);
 
         if (records.Count == 0)
