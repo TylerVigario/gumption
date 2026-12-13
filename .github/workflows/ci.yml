@@ -17,15 +17,29 @@ name: CI
 #                                commit it runs at. A workflow the lockfile leaves out does not
 #                                start, and its run says nothing of why; this says what is
 #                                missing.
+#   Every known vulnerability is fixed or set aside
+#                                tools/audit/audit.ps1. Every advisory against a package any
+#                                project restores, indirect ones included, at any severity,
+#                                fails until the package is updated or an entry in
+#                                tools/audit/set-aside.jsonc sets it aside with a reason and a
+#                                date, and an entry whose date has passed fails too.
+#                                tools/audit/README.md says why.
 #
 # Gumption is a WPF program, so it builds and its tests run on Windows. The pre-push hook
 # (.github/hooks/pre-push) runs the first two jobs' commands before a push; change a job's
 # commands and the hook in one commit.
+#
+# Once a week the whole of it runs on main as well. What it checks can change without a
+# commit: an advisory is published against a package, an entry's date passes, or a tag an
+# action is locked to moves. A scheduled run that fails tells the maintainer between pull
+# requests.
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -92,6 +106,18 @@ jobs:
       - *sdk-check
       - run: dotnet build Gumption.slnx
       - run: dotnet test --solution Gumption.slnx --no-build
+
+  audit:
+    name: Every known vulnerability is fixed or set aside
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env: *dotnet-env
+    steps:
+      - *checkout
+      - *sdk-version
+      - *setup-dotnet
+      - *sdk-check
+      - run: pwsh tools/audit/audit.ps1
 
   lockfile:
     name: Every workflow and each action it runs are in actions.lock

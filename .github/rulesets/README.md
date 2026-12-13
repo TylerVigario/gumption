@@ -72,6 +72,7 @@ have run against the `main` it lands on: two pull requests can each pass against
 | `Builds, warnings as errors` | `ci.yml` |
 | `Tests pass` | `ci.yml` |
 | `Every workflow and each action it runs are in actions.lock` | `ci.yml` |
+| `Every known vulnerability is fixed or set aside` | `ci.yml` |
 | `Title is a Conventional Commit` | `commit-convention.yml` |
 | `Decide the version and the changelog` | `release.yml`, the release's rehearsal |
 | `The release's files build, the same each time` | `release.yml`, the release's rehearsal |

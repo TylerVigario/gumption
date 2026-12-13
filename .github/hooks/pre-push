@@ -4,9 +4,11 @@
 # minute at the keyboard rather than a CI run and a round trip.
 #
 # CI's "Builds, warnings as errors" and "Tests pass" jobs run these same commands (ci.yml);
-# change them together, in one commit. What needs GitHub stays in CI: the check that every
-# workflow is in actions.lock, and CodeQL. And CI builds with exactly the SDK global.json
-# names, where this machine may build with a newer one.
+# change them together, in one commit. What needs a service beyond this machine stays in CI:
+# the check that every workflow is in actions.lock, and CodeQL, which need GitHub, and the
+# vulnerability audit, which asks nuget.org for the advisories and whose answer turns on the
+# date. And CI builds with exactly the SDK global.json names, where this machine may build
+# with a newer one.
 #
 # Not a gate: --no-verify skips it, and a push from anywhere else never runs it. CI's required
 # checks are the whole of what is enforced. The build switches the hooks on

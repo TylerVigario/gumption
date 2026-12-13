@@ -15,12 +15,14 @@ name: Release
 #       First, Directory.Build.props must record the last release this commit holds, since
 #       only a release writes it.
 #   Gate, then the release's files (the check every pull request must pass)
-#       The solution builds with warnings as errors and its tests pass, then
-#       tools/release/build.ps1 builds the files, by exactly the SDK global.json names. On a
-#       pull request it builds them twice, and fails if any file differs: anyone can rebuild
-#       a release from its tag and get its files byte for byte, the one check of a release
-#       that takes nobody's word, and a change that breaks that, or the packaging, fails on
-#       the pull request that makes it rather than on the day of a release.
+#       The solution builds with warnings as errors, its tests pass, and every known
+#       vulnerability is fixed or set aside (tools/audit), since an advisory can be published
+#       after the last pull request passed. Then tools/release/build.ps1 builds the files, by
+#       exactly the SDK global.json names. On a pull request it builds them twice, and fails
+#       if any file differs: anyone can rebuild a release from its tag and get its files byte
+#       for byte, the one check of a release that takes nobody's word, and a change that
+#       breaks that, or the packaging, fails on the pull request that makes it rather than on
+#       the day of a release.
 #   Sign where the files came from
 #       GitHub signs a statement of the workflow, commit and run that built each file
 #       (build provenance). A job of its own, which runs none of what the build depends on
@@ -289,6 +291,8 @@ jobs:
           dotnet build Gumption.slnx
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet test --solution Gumption.slnx --no-build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          pwsh tools/audit/audit.ps1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: The release's files
         shell: pwsh

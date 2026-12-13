@@ -1,0 +1,26 @@
+// Known vulnerabilities set aside, each with its reason and a date. tools/audit/audit.ps1
+// reads this file, as CI's "Every known vulnerability is fixed or set aside" and the release's
+// gate; README.md beside it says why.
+//
+// Every advisory against a package Gumption restores fails that check, whatever its severity,
+// until it is answered. Update the package to a version the advisory does not name, which is
+// the answer when there is one. Otherwise set the advisory aside here:
+//
+//   {
+//     "advisory": "https://github.com/advisories/GHSA-xxxx-xxxx-xxxx",
+//     "reason": "Why the code it affects is not reached in Gumption: what calls it, or why
+//                nothing does, and why no input an attacker controls reaches it.",
+//     "until": "yyyy-MM-dd"
+//   }
+//
+// - "advisory" is the address the check prints, as NuGet reports it.
+// - "reason" says why it does not touch Gumption. That a fix is not out yet is no reason.
+// - "until" is at most three months from the day it is written. The day after it the check
+//   fails on the entry again, naming the advisory, until it is read again and the entry
+//   renewed, or the package updated and the entry removed.
+//
+// Where GitHub has raised a Dependabot alert for the advisory, dismiss it with the same
+// reason, so the alerts left open are the ones nobody has read.
+{
+  "setAside": []
+}

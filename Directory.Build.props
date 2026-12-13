@@ -46,4 +46,23 @@
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 
+  <!--
+    NuGet's audit, at every restore: every package each project restores, indirect ones
+    included, against the advisories nuget.org publishes, at any severity. These are the .NET
+    10 SDK's defaults, written so a change of default cannot narrow them.
+
+    A known vulnerability is a warning in a build, not an error. CI's "Every known
+    vulnerability is fixed or set aside" (tools/audit) is where one fails, against the entries
+    that set one aside with a reason and a date. A build that failed on one would fail on the
+    day an advisory is published rather than on anything in the code, and from then on a
+    release could not be rebuilt from its tag. The warning stays, in Visual Studio and in every
+    build's output.
+  -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
 </Project>
