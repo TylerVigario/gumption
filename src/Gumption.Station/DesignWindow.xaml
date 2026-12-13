@@ -267,7 +267,7 @@
 
         <StackPanel x:Name="RightTools" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
           <Button Content="Test print" Command="{Binding TestPrintCommand}"
-                  ToolTip="One label of this design as it stands, saved or not, on this machine's printer" />
+                  ToolTip="One label of this design as it stands, saved or not, as this machine's station prints it" />
           <Button Command="{Binding SaveCommand}" ToolTip="Ctrl+S">
             <Button.Style>
               <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -475,8 +475,20 @@
       <Border x:Name="DesignsPanel" Grid.Column="0" Width="290" Style="{StaticResource SlidingPanel}" BorderThickness="0,0,1,0">
         <DockPanel Margin="8">
           <StackPanel DockPanel.Dock="Bottom">
-            <TextBlock x:Name="PreviewStationLabel" Style="{StaticResource FieldLabel}" Text="Preview as station" />
+            <TextBlock x:Name="PreviewStationLabel" Style="{StaticResource FieldLabel}" Text="Preview for station" />
             <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
+            <!-- Shown only while the preview is for another station than this machine's. -->
+            <TextBlock Text="{Binding TestPrintNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding TestPrintNote}" Value="{x:Null}">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
             <TextBlock x:Name="PreviewProductLabel" Style="{StaticResource FieldLabel}" Text="with product" />
             <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" IsTextSearchEnabled="True" AutomationProperties.LabeledBy="{Binding ElementName=PreviewProductLabel}"
                       TextSearch.TextPath="Name">

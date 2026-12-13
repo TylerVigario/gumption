@@ -42,8 +42,8 @@ internal sealed class TestStation
     public static TestStation Following(string machine, RemoteSpec read, RemoteSpec? publish = null) =>
         new(machine, new LocalSettings { Shared = new SharedSiteSettings { Read = read, Publish = publish } }, null);
 
-    /// <summary>A computer with a site of its own, named as <c>--config</c> names it.</summary>
-    public static TestStation Own(string machine, string config) => new(machine, new LocalSettings(), config);
+    /// <summary>A computer with a site of its own, named as <c>--config</c> names it, and settings of its own if given.</summary>
+    public static TestStation Own(string machine, string config, LocalSettings? settings = null) => new(machine, settings ?? new LocalSettings(), config);
 
     /// <summary>The Design screen's view model on this computer, as the station opens it.</summary>
     public DesignerViewModel Design() => new(Options, NullLogger<DesignerViewModel>.Instance);

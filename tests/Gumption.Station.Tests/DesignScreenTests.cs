@@ -8,8 +8,8 @@ using Xunit;
 namespace Gumption.Station.Tests;
 
 /// <summary>
-/// The Design screen: what counts as unsaved; and on a computer that follows a shared
-/// site, Save publishes, and a conflict asks.
+/// The Design screen: what counts as unsaved; the station its preview is for; and on a
+/// computer that follows a shared site, Save publishes, and a conflict asks.
 /// </summary>
 public sealed class DesignScreenTests
 {
@@ -90,6 +90,39 @@ public sealed class DesignScreenTests
                 property.SetValue(view, property.GetValue(view));
             }
         }
+    }
+
+    /// <summary>
+    /// The preview is for the station chosen, as it prints. This machine's station takes
+    /// its own settings, here a printer at another dpi and an items file of its own, as at
+    /// the counter; another station's settings are on that computer, so it is as the
+    /// configuration has it. Test print is this machine's station whichever the preview is
+    /// for, and the screen says so while they differ.
+    /// </summary>
+    [Fact]
+    public void ThePreviewIsForTheStationAsItPrints()
+    {
+        using var temp = new TempFolder();
+        string items = temp.File("own-items.csv");
+        File.WriteAllText(items, "code,name,price,uom,net_wt,template\n200001,Trail Mix,6.49,FW,9,A\n");
+        var own = new LocalSettings { Station = "north", Printer = new PrinterProfile { Output = PrinterOutput.Png, Dpi = 203 }, ItemsPath = items };
+        string config = Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores", "gumption.jsonc");
+        DesignerViewModel design = TestStation.Own(temp.File("station"), config, own).Design();
+        design.Start(null);
+
+        Assert.Equal("north", design.SelectedStation?.Id);
+        Assert.Equal(["200001"], design.Products.Select(p => p.Code));
+        Assert.Contains("at 203 dpi", design.RenderSummary, StringComparison.Ordinal);
+        Assert.EndsWith("at 203 dpi", design.StockDots, StringComparison.Ordinal);
+        Assert.Null(design.TestPrintNote);
+
+        design.SelectedStation = design.Stations.Single(s => s.Id == "south");
+        design.Start(null); // drawn now, rather than on the screen's timer; a reload keeps the station
+        Assert.Equal("south", design.SelectedStation?.Id);
+        Assert.DoesNotContain(design.Products, p => p.Code == "200001");
+        Assert.Contains("at 305 dpi", design.RenderSummary, StringComparison.Ordinal);
+        Assert.EndsWith("at 305 dpi", design.StockDots, StringComparison.Ordinal);
+        Assert.Equal("Test print uses North Store, this machine's station.", design.TestPrintNote);
     }
 
     [Fact]

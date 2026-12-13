@@ -361,9 +361,14 @@ release a later commit follows otherwise. Build from a clone, or give the versio
 **Design screen.** Designs are changed where they are printed (D6). The station's
 **Design** button, behind the same PIN as Settings, opens it on the design and product
 on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
-if that machine has one. **Test print** sends one label of the design as it stands,
-saved or not, to this machine's printer with its alignment, and refuses one that does
-not fit at a legal size; the print log marks it a design test print. The screen says
+if that machine has one. **Preview for station** draws the label for any station in the
+configuration: its products, its values such as the packer line, and its printer's dpi.
+This machine's station is drawn as it prints, with its own Settings' printer and items
+file; another station's Settings are on that computer, so its preview takes the
+configuration's. **Test print** sends one label of the design as it stands, saved or
+not, as this machine's station: its printer and alignment, its values, and the product
+chosen for the preview, whichever station that is for. It refuses one that does not fit
+at a legal size, and the print log marks it a design test print. The screen says
 where Save goes: this computer's designs, or a publish to every station that follows a
 shared site. Its title is marked, and Save highlighted, only while saving would change
 a design's file: tapping an element or a field, or a change undone by hand, leaves
@@ -413,7 +418,7 @@ with the principal display panel's area (21 CFR 101.7(i)).
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview with any station's products, rendered as that station prints; validation as you go; a check of every product against the design; a test print. The Shared setup screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11). Generic Host + MVVM Toolkit |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print. The Shared setup screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11). Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
 | `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |

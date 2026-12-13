@@ -147,7 +147,9 @@ public sealed partial class DesignerViewModel : ObservableObject
     [ObservableProperty]
     public partial ZoneViewModel? SelectedZone { get; set; }
 
+    /// <summary>The station the preview is for: its products, its values and its printer's dpi.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TestPrintNote))]
     public partial StationProfile? SelectedStation { get; set; }
 
     [ObservableProperty]
@@ -228,6 +230,29 @@ public sealed partial class DesignerViewModel : ObservableObject
                 : $"{printedBy} Save changes the designs in {Config.DesignFolderPath}; a station using another copy is not changed.";
         }
     }
+
+    /// <summary>
+    /// Said under the preview's station while it is another one: Test print is always this
+    /// machine's station, with its printer and its values, whichever station the preview is
+    /// for. Only the product comes from the preview.
+    /// </summary>
+    public string? TestPrintNote =>
+        SelectedStation is { } previewed && ThisStation() is { } own && !own.Id.Equals(previewed.Id, StringComparison.OrdinalIgnoreCase)
+            ? $"Test print uses {own.Name}, this machine's station."
+            : null;
+
+    /// <summary>
+    /// This machine's station as it prints: the configuration's, with this machine's own
+    /// settings applied, which may name another printer, dpi or items file.
+    /// </summary>
+    private StationProfile? ThisStation() => Config is null ? null : _local.Apply(Config, _options.Station);
+
+    /// <summary>
+    /// A station as it prints. This machine's takes its own settings; another station's
+    /// are on that computer, so it is as the configuration has it.
+    /// </summary>
+    private StationProfile AsPrinted(StationProfile station) =>
+        ThisStation() is { } own && own.Id.Equals(station.Id, StringComparison.OrdinalIgnoreCase) ? own : station;
 
     private string[] StationsUsing(string templateId) =>
     [
@@ -394,7 +419,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             try
             {
-                list = ProductLoader.Load(Config, station).Products;
+                list = ProductLoader.Load(Config, AsPrinted(station)).Products;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -564,7 +589,9 @@ public sealed partial class DesignerViewModel : ObservableObject
     public string StockDots =>
         SelectedStock is null || SelectedStation is null
             ? string.Empty
-            : $"{SelectedStock.Width.ToDots(SelectedStation.Printer.Dpi)} x {SelectedStock.Height.ToDots(SelectedStation.Printer.Dpi)} dots at {SelectedStation.Printer.Dpi} dpi";
+            : Dots(SelectedStock, AsPrinted(SelectedStation).Printer.Dpi);
+
+    private static string Dots(StockSpec stock, int dpi) => $"{stock.Width.ToDots(dpi)} x {stock.Height.ToDots(dpi)} dots at {dpi} dpi";
 
     private void RenameStock(StockSpec stock, string id)
     {
@@ -1088,7 +1115,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        if (_local.Apply(Config, _options.Station) is not { } station)
+        if (ThisStation() is not { } station)
         {
             Status = "Not printed: this machine's station is not in the configuration.";
             return;
@@ -1118,13 +1145,13 @@ public sealed partial class DesignerViewModel : ObservableObject
             ? new PrintLog(Config.ResolveRuntimePath(path), _shared is { } s ? $"unpublished, from {Path.GetFileNameWithoutExtension(s.Status.BasedOn)}" : null)
             : null;
         IsPrinting = true;
-        Status = $"Test print: {product.Name}, {route.Sink.Description}";
+        Status = $"Test print: {product.Name} as {station.Name}, {route.Sink.Description}";
         try
         {
             PrintOutcome outcome = await Task.Run(() => route.Sink.Print(render, 1));
             log?.Append(station, render, 1, outcome with { Message = $"design test print: {outcome.Message}" });
             Status = outcome.Ok
-                ? $"Test print of \"{t.Name}\" with {product.Name}: {outcome.Message}"
+                ? $"Test print of \"{t.Name}\" with {product.Name} as {station.Name}: {outcome.Message}"
                 : $"NOT PRINTED: {outcome.Message}";
             _logger.LogInformation("Test print {Template} {Code}: {Ok} {Message}", t.Id, product.Code, outcome.Ok, outcome.Message);
         }
@@ -1248,7 +1275,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private StationProfile PreviewStation()
     {
-        StationProfile? source = SelectedStation;
+        StationProfile? source = SelectedStation is { } s ? AsPrinted(s) : null;
         return new StationProfile
         {
             Id = source?.Id ?? "preview",
