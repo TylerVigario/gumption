@@ -428,7 +428,11 @@ fallback face, and must name the font file the face resolves to — because WPF 
 trailing words of a family name as styles (`"Arial Bold"` is the bold file whatever
 weight is set), and a different file is a different floor. A zone's minimum can be
 *raised*, per zone or per product, for the net-quantity statement, whose minimum grows
-with the principal display panel's area (21 CFR 101.7(i)).
+with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
+product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product
+without the field is held to 1/16" and listed by the preflight, since 1/16" is a net
+quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
+`netQuantityMinHeight`, which its sample list does not have: it is for a site to fill in.
 
 ## What is built
 

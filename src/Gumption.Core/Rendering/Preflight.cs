@@ -46,6 +46,22 @@ public static class Preflight
     public const string DesignPrintsNoWeight =
         "this design prints no net quantity for a product with a weight; the principal display panel must declare one (21 CFR 101.7(a))";
 
+    /// <summary>
+    /// The finding for a regulated element whose minimum letter height comes from a
+    /// product field this product leaves empty, on an element with no minimum of its own.
+    /// Its letters were held only to the general 1/16" floor, which is a net quantity's
+    /// only on a principal display panel of 5 square inches or less (21 CFR 101.7(i)).
+    /// Null when the element has its minimum, or did not print.
+    /// </summary>
+    public static string? UnsetMinimum(ZoneSpec zone, Product product, LabelRender render) =>
+        zone is { Regulated: true, MinLetterHeight: null, MinLetterHeightField: { Length: > 0 } field }
+        && product.Get(field).Length == 0
+        && render.Zones.FirstOrDefault(z => z.ZoneId == zone.Id) is { Status: ZoneStatus.Drawn }
+            ? $"{zone.Id}: no {field} for this product, so its letters are held only to the 1/16\" floor, " +
+              $"which a net quantity may use only on a principal display panel of 5 sq in or less (21 CFR 101.7(i)); " +
+              $"give the product its {field}, or the element a minLetterHeight"
+            : null;
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -84,6 +100,16 @@ public static class Preflight
             else if (!NetQuantity.DesignPrintsWeight(template, product))
             {
                 findings.Add(DesignPrintsNoWeight);
+            }
+
+            // A per-product minimum that is not there leaves only the general floor: said,
+            // not assumed, since the panel's area is the product's, not the design's.
+            foreach (ZoneSpec zone in template.Zones)
+            {
+                if (UnsetMinimum(zone, product, render) is { } unset)
+                {
+                    findings.Add(unset);
+                }
             }
 
             // Only where a facts table is configured is the item list the second-best source;

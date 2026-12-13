@@ -127,8 +127,9 @@ One label stock may go on many package types.
 | `netQuantityPlacement` | `bottom 30%`, `elsewhere` or unknown | 101.7(f) requires the net quantity within the bottom 30% of the principal display panel, in lines parallel to its base, unless the panel is 5 sq in or less [read]. That is where the label goes on the package, which the label alone cannot show, so it is recorded per package |
 
 Today the net quantity's minimum height is a per-product field someone has to work
-out (`minLetterHeightField`). With the panel area on the package, the rule pack works
-it out.
+out (`minLetterHeightField`). A product without it, on a zone with no minimum of its
+own, is listed by the preflight rather than held to 1/16" in silence. With the panel
+area on the package, the rule pack works it out.
 
 ### Site
 
