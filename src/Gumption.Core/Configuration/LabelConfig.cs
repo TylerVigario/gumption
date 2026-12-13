@@ -492,6 +492,14 @@ public sealed class ProductSourceSpec
     public required string Path { get; set; }
 
     /// <summary>
+    /// The encoding the item list is saved in: "utf-8" (the default), or another such as
+    /// "windows-1252", which many registers export. A byte-order mark in the file
+    /// overrides it. A byte that is not text in it is reported, with its line, and a
+    /// label holding it is refused; it is never guessed at.
+    /// </summary>
+    public string Encoding { get; set; } = Gumption.Data.TextEncodings.Default;
+
+    /// <summary>
     /// Field name to source column(s). Every item column is also available under its
     /// own header. Templates and the UI rely on <c>itemNumber</c>, <c>name</c> and
     /// <c>price</c>; the weight line on <c>uom</c> and <c>fixedWeight</c> (ounces).
@@ -638,6 +646,12 @@ public sealed class FactsSpec
 
     /// <summary>This station's site in the keys file.</summary>
     public string? Site { get; set; }
+
+    /// <summary>
+    /// The encoding the facts table and the keys file are saved in, as
+    /// <see cref="ProductSourceSpec.Encoding"/> is the item list's. Default "utf-8".
+    /// </summary>
+    public string Encoding { get; set; } = Gumption.Data.TextEncodings.Default;
 
     /// <summary>
     /// A site whose keys are used for codes this site does not list -- for stores that

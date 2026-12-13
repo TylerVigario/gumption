@@ -8,22 +8,26 @@ public static class ProductSources
 {
     public static IItemSource Items(LabelConfig config, ProductSourceSpec spec) => spec.Kind switch
     {
-        ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path)),
+        ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding")),
         _ => throw new NotSupportedException($"item source {spec.Kind}"),
     };
 
     public static IFactsSource? Facts(LabelConfig config, ProductSourceSpec spec) =>
         spec.Facts is { } facts
-            ? new CsvFactsSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null)
+            ? new CsvFactsSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"))
             : null;
+
+    // The configuration's checks refuse an unknown name; this is for a source made without them.
+    private static System.Text.Encoding Encoding(string? name, string at) =>
+        TextEncodings.Find(name) ?? throw new InvalidDataException($"{at}: \"{name}\" is not an encoding this computer knows");
 }
 
-/// <summary>An item list in a CSV file.</summary>
-public sealed class CsvItemSource(string path) : IItemSource
+/// <summary>An item list in a CSV file, in <paramref name="encoding"/> unless a byte-order mark says otherwise.</summary>
+public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = null) : IItemSource
 {
     public ItemList Load()
     {
-        CsvTable table = CsvTable.Load(path);
+        CsvTable table = CsvTable.Load(path, encoding);
         return new ItemList(table.Source, table.Header, table.Rows, table.Problems);
     }
 }
@@ -33,7 +37,7 @@ public sealed class CsvItemSource(string path) : IItemSource
 /// site's item codes through a keys file (<c>site,code,product</c>) or a product column
 /// in the item list. See <see cref="FactsSpec"/>.
 /// </summary>
-public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? keysPath) : IFactsSource
+public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? keysPath, System.Text.Encoding? encoding = null) : IFactsSource
 {
     public FactsLoad Load() => FactsLoad.Read(Read());
 
@@ -41,13 +45,13 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
     public FactsCopy Read()
     {
         var problems = new List<string>();
-        CsvTable table = CsvTable.Load(tablePath);
+        CsvTable table = CsvTable.Load(tablePath, encoding);
         problems.AddRange(table.Problems);
 
         var keys = new Dictionary<(string Site, string Code), string>(SiteCodeComparer.Instance);
         if (keysPath is not null)
         {
-            CsvTable keysTable = CsvTable.Load(keysPath);
+            CsvTable keysTable = CsvTable.Load(keysPath, encoding);
             problems.AddRange(keysTable.Problems);
             foreach (string[] row in keysTable.Rows)
             {

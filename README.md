@@ -252,6 +252,13 @@ both are CSV. A register's database and **Larder**, the facts server, are the ne
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
 filter (column → regular expression) leaves out rows the counter should never see.
+
+A CSV is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
+for the item list, `products.facts.encoding` for the facts table and keys file. Many
+registers export `"windows-1252"`. A byte-order mark in the file overrides the setting.
+Bytes that are not text in the encoding are never guessed at. The data's problems name
+their lines, and an element that would print one is refused.
+
 `fixedWeightGrams` is computed from `fixedWeight` in ounces, rounded down so the label
 never overstates the contents; FDA allows a metric statement but does not require one
 (21 CFR 101.7(p)).
