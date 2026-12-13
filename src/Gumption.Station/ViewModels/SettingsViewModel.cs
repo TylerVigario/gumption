@@ -103,7 +103,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<Choice<PrinterLanguage>> Languages { get; }
 
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Shared site", "PIN", "Updates", "About"];
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Sharing", "PIN", "Updates", "About"];
 
     /// <summary>The Updates section: Gumption's own updates, found when it started (D11).</summary>
     public UpdatesViewModel Updates { get; }
@@ -114,7 +114,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The About section: Gumption's copyright, licence and notices.</summary>
     public AboutViewModel About { get; } = new();
 
-    /// <summary>Where this computer gets its designs, changed on the Shared site screen (D8).</summary>
+    /// <summary>Where this computer gets its designs, changed on the Shared setup screen (D8).</summary>
     [ObservableProperty]
     public partial string SharedSite { get; set; } = string.Empty;
 

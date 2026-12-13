@@ -129,7 +129,7 @@ public sealed record RemoteLocation(RemoteKind Kind, string Display, string? Fol
 
         string display = uri.GetLeftPart(UriPartial.Path);
         bool plain = spec.AllowUnencrypted;
-        string unencrypted = $"{uri.Scheme}:// is not encrypted, so the password and the site would cross the network readable; use the encrypted form, or allow unencrypted connections for this location";
+        string unencrypted = $"{uri.Scheme}:// is not encrypted, so the password and the setup would cross the network readable; use the encrypted form, or allow unencrypted connections for this location";
         return uri.Scheme.ToLowerInvariant() switch
         {
             "https" => new RemoteLocation(RemoteKind.Https, display, null, WithSlash(uri), null),

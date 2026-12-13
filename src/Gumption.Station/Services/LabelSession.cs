@@ -146,7 +146,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
                 ? new ConfigLocation(installed, null, follower)
                 : new ConfigLocation(
                     follower.SharedFolder,
-                    $"this computer follows the shared site at {follower.Location} and has no copy of it yet: {follower.State.Problem ?? "it has not been read"}",
+                    $"this computer follows the shared setup at {follower.Location} and has no copy of it yet: {follower.State.Problem ?? "it has not been read"}",
                     follower);
         }
 
@@ -218,7 +218,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         FollowerState state = follower.State;
         if (state.Installed is not { } p)
         {
-            return ($"No copy yet of the shared site at {follower.Location}", true, null);
+            return ($"No copy yet of the shared setup at {follower.Location}", true, null);
         }
 
         string published = $"Designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}";
@@ -231,7 +231,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         bool old = policy.WarnAfterHours is { } warn && age > TimeSpan.FromHours(warn);
         // What the station does first, then why: the why holds a location, which can be long.
         string? hold = policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse)
-            ? $"this computer's copy of the shared site was last confirmed current {OfflineFactsSource.Age(age)} ago, more than the {refuse} days this site allows; reconnect {follower.Location} before printing"
+            ? $"this computer's copy of the shared setup was last confirmed current {OfflineFactsSource.Age(age)} ago, more than the {refuse} days this setup allows; reconnect {follower.Location} before printing"
             : null;
         bool refusal = state.Refused is not null && string.Equals(state.Problem, state.Refusal, StringComparison.Ordinal);
         string copy = $"confirmed current {OfflineFactsSource.Age(age)} ago, of the designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}: {state.Problem}";

@@ -334,6 +334,18 @@ asks: publish mine, or keep theirs.
     Gumption cannot tell the two apart, so its message names both. The keys need
     `s3:ListBucket` on the bucket as well as `s3:GetObject`, and `s3:PutObject` to
     publish.
+  - The screens call a site a **setup**, and Settings' tab for it is **Sharing**
+    (decided 2026-12-12 by Tyler Vigario). "Site" is this project's word: whoever runs
+    a store reads it as a place on the web or a store, and a facts file's `site`
+    column means a store. "Setup" says in plain words what is shared: the designs and
+    label sizes, the stations, and where their products come from. The configuration
+    and its keys (`siteCopy`), the files' formats, the log and these documents keep
+    "site", so the two name one thing: the screens are for the people at a store, the
+    files for whoever sets Gumption up.
+    - Ruled out: "Shared site" as the tab, which named one of its two answers, in the
+      files' word; "Sync", which says changes flow both ways by themselves, where a
+      station follows what was published and a change leaves only when Save publishes
+      it; "Designs", beside the station's Design button, and less than what is shared.
 - **Reopen when:**
   - a site needs a publish approved before it reaches the stations;
   - stations need to differ by more than their own settings;
@@ -359,7 +371,7 @@ screen still fits, with the quantity keys under a finger's size.
 - **The Design screen.** Its panels sit beside the label from 1200 wide and slide over it
   below that (D6). The toolbar takes a second row when one is too narrow, and the tools
   over the label wrap beside an open panel.
-- **Settings and Shared site** scroll, and their rows of buttons wrap.
+- **Settings and Shared setup** scroll, and their rows of buttons wrap.
 
 - **Why:** Tyler, 2026-12-09: "not every person who runs gumption will have the same
   resolution". The station screen had been built for one size, the store's 1024x768:

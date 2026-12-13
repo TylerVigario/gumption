@@ -109,7 +109,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `%LocalAppData%\Gumption\` | Gumption installed for one account (D11): the program in `current\`, which an update replaces whole, Velopack's `Update.exe`, and the packages it downloaded. Installed by the MSI for the whole computer, the same under Program Files |
 | `C:\ProgramData\Gumption\gumption.jsonc`, `designs\` | a machine's site, copied from the starter on first run; what the station and Design screen use without `--config` |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
-| `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN, the shared site it follows with its password encrypted for the machine), written by its Settings and Shared site screens |
+| `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN, the shared site it follows with its password encrypted for the machine), written by its Settings and Shared setup screens |
 | `C:\ProgramData\Gumption\shared\` | a station following a shared site (D8): `sites\` its installed copy and the one before, never edited; `state.json` what it has and when it last checked; `work\` and `work.json` the Design screen's working copy, published on Save |
 | `C:\ProgramData\Gumption\facts\<station>\` | a station's offline copies of its facts, one file per content, and `current.json` |
 | `C:\ProgramData\Gumption\logs\` | Gumption's own log, `gumption-<yyyymmdd>.log`, a file a day kept 90 days, each run starting with its build; beside the settings file wherever `--settings` puts it. A site's print log is often here too |

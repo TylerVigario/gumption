@@ -6,7 +6,7 @@ using Gumption.Station.ViewModels;
 
 namespace Gumption.Station;
 
-/// <summary>Where this computer gets its designs, and where it publishes them (D8).</summary>
+/// <summary>Where this computer's setup comes from, and where it publishes it (D8).</summary>
 public partial class SharedSiteWindow : Window
 {
     private readonly SharedSiteViewModel _vm;

@@ -94,7 +94,7 @@ public sealed partial class RemoteFields : ObservableObject
 }
 
 /// <summary>
-/// Where this computer gets its designs (D8): its own site, or a shared site it follows,
+/// Where this computer's setup comes from (D8): its own site, or a shared site it follows,
 /// and where it publishes. Behind the settings PIN; opens even when nothing has loaded,
 /// since a shared site that cannot be reached is what it is there to fix.
 /// </summary>
@@ -115,7 +115,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
         Status = error ?? string.Empty;
     }
 
-    public IReadOnlyList<Choice<bool>> Modes { get; } = [new(false, "This computer's own designs"), new(true, "Follow a shared site")];
+    public IReadOnlyList<Choice<bool>> Modes { get; } = [new(false, "This computer's own setup"), new(true, "Follow a shared setup")];
 
     public IReadOnlyList<Choice<bool>> PublishChoices { get; } = [new(false, "Where it is read"), new(true, "Somewhere else")];
 
@@ -160,7 +160,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
             : string.Empty;
         if (local.Shared is null)
         {
-            return $"This computer uses its own designs, in {Path.GetDirectoryName(session.OwnSite().Path)}.{named}";
+            return $"This computer uses its own setup, in {Path.GetDirectoryName(session.OwnSite().Path)}.{named}";
         }
 
         var follower = new SiteFollower(session.MachineFolder, local.Shared.Read);
@@ -170,7 +170,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
             : "It has no copy of them yet";
         string checkedAt = state.Checked is { } c ? $", last checked {c.ToLocalTime():d MMM HH:mm}" : string.Empty;
         string problem = state.Problem is { } why ? $" The last check: {why}." : string.Empty;
-        return $"This computer follows the shared site at {follower.Location}. {copy}{checkedAt}.{problem}{named}";
+        return $"This computer follows the shared setup at {follower.Location}. {copy}{checkedAt}.{problem}{named}";
     }
 
     private bool CanAct() => !IsBusy;
@@ -197,7 +197,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
     {
         if (fields.Location.Trim().Length == 0)
         {
-            return "Set where the site is first.";
+            return "Set where the setup is first.";
         }
 
         if (fields.Problem is { } problem)
@@ -249,7 +249,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
         RemoteFields target = PublishElsewhere ? Publish : Read;
         if (target.Location.Trim().Length == 0 || target.Problem is not null)
         {
-            Status = target.Problem ?? "Set where the site is first.";
+            Status = target.Problem ?? "Set where the setup is first.";
             return;
         }
 
@@ -262,13 +262,13 @@ public sealed partial class SharedSiteViewModel : ObservableObject
 
         string folder = Path.GetDirectoryName(own.Path)!;
         IsBusy = true;
-        Status = $"Publishing the designs in {folder}...";
+        Status = $"Publishing the setup in {folder}...";
         try
         {
             using SiteRemote remote = SiteRemotes.Open(target.Spec(null), target.PlainSecret());
             PublishResult result = await SitePublisher.PublishAsync(remote, folder, null, null, false, Environment.MachineName, DateTimeOffset.UtcNow);
             if (result.Outcome == PublishOutcome.Conflict && result.Theirs is { } theirs
-                && Choose($"{theirs.By} already published designs there, at {theirs.Published.ToLocalTime():d MMM yyyy HH:mm}. Replace them, at every station that follows it, with the designs in {folder}?", "Replace them", "Keep them"))
+                && Choose($"{theirs.By} already published a setup there, at {theirs.Published.ToLocalTime():d MMM yyyy HH:mm}. Replace it, at every station that follows it, with the setup in {folder}?", "Replace it", "Keep it"))
             {
                 result = await SitePublisher.PublishAsync(remote, folder, null, null, true, Environment.MachineName, DateTimeOffset.UtcNow);
             }
@@ -301,7 +301,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
             {
                 if (fields.Location.Trim().Length == 0 || fields.Problem is not null)
                 {
-                    Status = $"Not saved: {fields.Problem ?? "set where the site is"}.";
+                    Status = $"Not saved: {fields.Problem ?? "set where the setup is"}.";
                     return;
                 }
             }

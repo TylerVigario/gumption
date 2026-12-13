@@ -294,8 +294,8 @@
                      Margin="0,6,0,12" TextWrapping="Wrap" />
           <WrapPanel DockPanel.Dock="Bottom">
             <Button Style="{StaticResource KeyButton}" Content="Reload" Padding="24,0" Command="{Binding ReloadCommand}" />
-            <Button Style="{StaticResource KeyButton}" Content="Shared site..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
-                    ToolTip="Where this computer gets its designs, behind the settings PIN" />
+            <Button Style="{StaticResource KeyButton}" Content="Shared setup..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
+                    ToolTip="Where this computer's setup comes from, behind the settings PIN" />
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
             <ItemsControl ItemsSource="{Binding LoadErrors}">

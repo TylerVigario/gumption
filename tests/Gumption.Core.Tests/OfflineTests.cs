@@ -104,12 +104,12 @@ public sealed class OfflineCopyTests
 
         clock.Now = T0.AddHours(25);
         ProductLoadResult warned = ProductLoader.Load(station.Products, items, offline);
-        Assert.Contains(warned.Problems, p => p.Contains("older than this site's 24 h warning", StringComparison.Ordinal));
+        Assert.Contains(warned.Problems, p => p.Contains("older than this setup's 24 h warning", StringComparison.Ordinal));
         Assert.All(warned.Products, p => Assert.Empty(p.Holds));
 
         clock.Now = T0.AddDays(8);
         ProductLoadResult held = ProductLoader.Load(station.Products, items, offline);
-        Assert.All(held.Products, p => Assert.Contains("more than the 7 days this site allows", Assert.Single(p.Holds), StringComparison.Ordinal));
+        Assert.All(held.Products, p => Assert.Contains("more than the 7 days this setup allows", Assert.Single(p.Holds), StringComparison.Ordinal));
 
         // Held means not printable, whatever the design, and the preflight says why.
         Product almonds = held.Products.Single(p => p.Code == "100001");

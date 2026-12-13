@@ -157,7 +157,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Where this computer gets its designs (D8), behind the settings PIN. It opens when
+    /// Where this computer's setup comes from (D8), behind the settings PIN. It opens when
     /// nothing has loaded too, since a shared site that cannot be reached is what it fixes;
     /// then the PIN is the one in the last copy this machine installed, or in its own site.
     /// </summary>

@@ -186,7 +186,7 @@ internal sealed class HttpRemote : SiteRemote
     {
         if (!_dav)
         {
-            throw new SiteRemoteException($"{_display} can be read but not published to; set where to publish on the Shared site screen");
+            throw new SiteRemoteException($"{_display} can be read but not published to; set where to publish on the Shared setup screen");
         }
     }
 }

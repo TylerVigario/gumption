@@ -204,7 +204,7 @@ public static class SiteSnapshot
         long total = files.Sum(f => f.Size);
         if (total > MaxSize)
         {
-            throw new IOException($"the site holds {total / (1024 * 1024)} MB, more than the {MaxSize / (1024 * 1024)} MB a snapshot may; take out what the labels do not use");
+            throw new IOException($"the setup holds {total / (1024 * 1024)} MB, more than the {MaxSize / (1024 * 1024)} MB a snapshot may; take out what the labels do not use");
         }
 
         var manifest = new SnapshotManifest(ManifestFormat, ContentId(files), published.ToUniversalTime(), by, basedOn, files);
@@ -216,7 +216,7 @@ public static class SiteSnapshot
                 byte[] bytes = File.ReadAllBytes(Path.Combine(folder, file.Path.Replace('/', Path.DirectorySeparatorChar)));
                 if (!string.Equals(Hash(bytes), file.Sha256, StringComparison.Ordinal))
                 {
-                    throw new IOException($"{file.Path} changed while the site was being published; publish again");
+                    throw new IOException($"{file.Path} changed while the setup was being published; publish again");
                 }
 
                 Add(zip, file.Path, bytes);
@@ -341,7 +341,7 @@ public static class SiteSnapshot
                 string path = Path.GetFullPath(Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar)));
                 if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidDataException($"the snapshot lists \"{file.Path}\", outside the site");
+                    throw new InvalidDataException($"the snapshot lists \"{file.Path}\", outside the setup");
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);

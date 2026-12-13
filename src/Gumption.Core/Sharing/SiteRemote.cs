@@ -17,7 +17,7 @@ public class SiteRemoteException(string message, Exception? inner = null) : IOEx
 
 /// <summary>A server presented a key or certificate this machine has not been told to trust.</summary>
 public sealed class UntrustedKeyException(string location, string presented)
-    : SiteRemoteException($"{location} presented the key {presented}, which this computer has not been told to trust. Check it with whoever runs the server, then trust it on the Shared site screen.")
+    : SiteRemoteException($"{location} presented the key {presented}, which this computer has not been told to trust. Check it with whoever runs the server, then trust it on the Shared setup screen.")
 {
     public string Presented => presented;
 }
