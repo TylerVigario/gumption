@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gumption.Data;
 using Gumption.Rendering;
 using Gumption.Typography;
 
@@ -177,6 +178,14 @@ public static class ConfigLoader
         Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
         (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp || (uri.IsFile && Path.IsPathFullyQualified(source)));
 
+    private static void ValidateEncoding(string? name, string at, Action<string, string> error)
+    {
+        if (TextEncodings.Find(name) is null)
+        {
+            error(at, $"\"{name}\" is not an encoding this computer knows; use \"utf-8\", or the one the file was saved in, e.g. \"windows-1252\"");
+        }
+    }
+
     private static void ValidateSiteCopy(SiteCopySpec copy, Action<string, string> error)
     {
         if (copy.CheckMinutes is < 1 or > 1440 || double.IsNaN(copy.CheckMinutes))
@@ -259,9 +268,11 @@ public static class ConfigLoader
         }
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
+        ValidateEncoding(station.Products.Encoding, $"{at}.products.encoding", error);
 
         if (station.Products.Facts is { } facts)
         {
+            ValidateEncoding(facts.Encoding, $"{at}.products.facts.encoding", error);
             ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
             ValidatePatterns(facts.Expect, $"{at}.products.facts.expect", error);
 

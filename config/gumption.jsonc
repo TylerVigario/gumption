@@ -49,6 +49,8 @@
       },
       "products": {
         "path": "sample/products.csv",
+        // The encoding your list is saved in: "utf-8", or e.g. "windows-1252".
+        "encoding": "utf-8",
         "columns": {
           "itemNumber": "code",
           "name": "name",

@@ -124,6 +124,11 @@ public sealed class LabelRenderer
 {
     private static readonly CultureInfo TextCulture = CultureInfo.InvariantCulture;
 
+    /// <summary>Why an element whose text holds a character its data could not read is refused.</summary>
+    private const string Unreadable =
+        "holds \uFFFD, where its data had bytes that are not text in the file's encoding; " +
+        "set the source's \"encoding\" to the one the file was saved in (its data problems name the line)";
+
     private readonly LabelConfig _config;
     private readonly Dictionary<FaceConfig, ResolvedFace?> _faces = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, (BitmapSource? Image, string? Problem)> _images = new(StringComparer.OrdinalIgnoreCase);
@@ -238,7 +243,9 @@ public sealed class LabelRenderer
             int index = outcomes.FindIndex(o => o.ZoneId == zone.Id);
             int zoneX = (zone.X + calX).ToDots(dpi);
             int zoneY = (zone.Y + calY).ToDots(dpi);
-            outcomes[index] = Barcodes.Draw(bitmap, zone, data, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
+            outcomes[index] = data.Contains(TextEncodings.Unreadable)
+                ? new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, Unreadable, data)
+                : Barcodes.Draw(bitmap, zone, data, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
         }
 
         return new LabelRender(station, template, product, bitmap, outcomes, warnings);
@@ -252,6 +259,11 @@ public sealed class LabelRenderer
         }
 
         string text = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
+        if (text.Contains(TextEncodings.Unreadable))
+        {
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, Unreadable, text, Regulated: zone.Regulated);
+        }
+
         if (text.Length == 0)
         {
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "text is empty", Regulated: zone.Regulated);
