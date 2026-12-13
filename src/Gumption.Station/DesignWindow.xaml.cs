@@ -24,6 +24,17 @@ public sealed class ScreenPixels : System.Windows.Data.IValueConverter
 }
 
 /// <summary>
+/// Text drawn for the eye alone, which UI Automation does not see: the tag over each
+/// element on the label, whose name the element already gives a screen reader. Drawn at
+/// the label's scale, it is a few pixels tall on a label zoomed out to fit a small screen,
+/// and Axe.Windows fails a text that small.
+/// </summary>
+public sealed class DrawnText : TextBlock
+{
+    protected override System.Windows.Automation.Peers.AutomationPeer? OnCreateAutomationPeer() => null;
+}
+
+/// <summary>
 /// The Design screen (D6). Code here is only what WPF needs a view for: drags on the
 /// canvas, nudges by key and by finger, laying the panels out for the screen's width,
 /// the on-screen keyboard, file pickers and the close prompt. Everything else is in

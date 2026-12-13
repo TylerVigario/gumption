@@ -85,6 +85,15 @@ findings between them, many of them one control seen from several views, under t
 | `NameNotNull` | A field or list a screen reader would call only "edit" or "list". Each is now labelled by the text beside it with `AutomationProperties.LabeledBy`, or named where nothing is beside it, and a test in `Gumption.Station.Tests` holds every field to it. Also a check box drawn inside "Regulated text" as its box, which took the focus, and rows of keys that were stops for the Tab key. |
 | `BoundingRectangleNotNull` | Something of no size reported as on screen: a picture not there yet, such as a site's logo before one is set, and an empty list. Both are now collapsed until there is something to show. |
 
+Those scans were at the size each screen opens at. **Scan at 800 x 552 as well:** what is
+drawn to fit the window shrinks with it. On 2026-12-13, at 800 x 552 and 1024 x 720, the
+Design screen had four findings that its opening size did not show:
+
+| Rule | What it found, and the fix |
+|---|---|
+| `BoundingRectangleSizeReasonable` | The tag over each element on the label, its id, a few pixels tall on a label zoomed out to fit. The element's own name already says it to a screen reader, so the tag is now drawn for the eye alone (`DrawnText`). |
+| `BoundingRectangleNotNull` | The Designs panel's two lists, with no height left at 800 x 552. Each now keeps two rows, and the panel scrolls (D9). |
+
 What a rule cannot check is listed under Limits.
 
 ## Limits
