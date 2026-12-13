@@ -747,7 +747,15 @@ file's header says each step and why it comes where it does.
     security fix, typed `build`, would reach no station unless somebody remembered to
     name the step;
   - **the signing job signing the files themselves**, downloaded: it would hold the
-    build's output where nothing needs it, when the digests say the same.
+    build's output where nothing needs it, when the digests say the same;
+  - **a delta package beside the whole one**, the change from the release before, which
+    a station downloads instead when it can. `vpk pack` makes one only from the earlier
+    version's whole package in its output folder: an update trial packed with the version
+    before in its folder downloaded 180 KB (D11), and a release's build, which starts
+    with none, makes the whole package alone. Each release's files would then depend on
+    the release before it, which the build would have to download and check, and a
+    rebuild from a tag would need that package too. Without one, a station downloads
+    the whole package, about 72 MB, once per update.
 - **What follows:**
   - Set up by hand on 2026-12-11, before the first release, as `.github/rulesets/README.md`
     records under "Set by hand":
@@ -791,7 +799,8 @@ file's header says each step and why it comes where it does.
 - **Reopen when:** a second person maintains Gumption (reviewers on the environment come
   with them, and who holds the App's key is reviewed); Velopack builds its MSIs the same
   each time, and `msi.ps1` can go; GitHub stops signing the commits it makes for an App;
-  or a release must edit a workflow.
+  a release must edit a workflow; or a station's connection makes downloading the whole
+  package for each update too slow or too costly.
 
 ## D13. Gumption's mark is a label lifting at its corner
 
