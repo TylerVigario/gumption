@@ -165,6 +165,11 @@ public static class ConfigLoader
         {
             error("updates.source", "must be a web address (http or https) or a folder's full path, or null for Gumption's own releases");
         }
+        else if (updates.Source is { } plain && !updates.AllowUnencrypted
+            && Uri.TryCreate(plain, UriKind.Absolute, out Uri? uri) && uri.Scheme == Uri.UriSchemeHttp)
+        {
+            error("updates.source", "http:// is not encrypted, and releases are not signed, so anyone on the network between could hand this station a program of their own as an update; use https:// or a folder, or set updates.allowUnencrypted to true for a network you trust");
+        }
     }
 
     /// <summary>A web address, or a folder's full path, including a share's (<c>\\server\share</c>).</summary>

@@ -91,8 +91,8 @@ public sealed partial record SitePointer(string Format, string Snapshot, string 
 /// <remarks>
 /// <para>
 /// A site is the folder of its <c>gumption.jsonc</c> (D7). Left out: what belongs to the
-/// machine rather than the site (<c>settings.json</c>, and the <c>facts</c> and
-/// <c>shared</c> folders beside it in ProgramData), what a station writes (each station's
+/// machine rather than the site (<c>settings.json</c>, and the <c>facts</c>, <c>shared</c>
+/// and <c>logs</c> folders beside it in ProgramData), what a station writes (each station's
 /// picture folder, print log and offline copies, where the configuration puts them inside
 /// the site), hidden folders such as <c>.git</c>, and half-written <c>.tmp</c> files.
 /// </para>
@@ -110,8 +110,13 @@ public static class SiteSnapshot
     /// <summary>The most a site may hold, unpacked: far more than designs and pictures need.</summary>
     public const long MaxSize = 256L * 1024 * 1024;
 
-    /// <summary>Names at a site's top level that belong to the machine, not the site.</summary>
-    public static readonly IReadOnlySet<string> MachineNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "settings.json", "facts", "shared" };
+    /// <summary>
+    /// Names at a site's top level that belong to the machine, not the site: what Gumption
+    /// writes beside its settings, which is the site's own folder when the site is the
+    /// machine's. Gumption's log names the computer, its accounts and its folders, and is
+    /// no business of another station's.
+    /// </summary>
+    public static readonly IReadOnlySet<string> MachineNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "settings.json", "facts", "shared", "logs" };
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -352,13 +357,33 @@ public static class SiteSnapshot
         }
     }
 
-    /// <summary>A path relative to the site, with <c>/</c>, that stays inside it.</summary>
-    private static bool IsSafe(string path) =>
+    /// <summary>A path relative to the site, with <c>/</c>, that stays inside it and names one file there.</summary>
+    internal static bool IsSafe(string path) =>
         path.Length is > 0 and < 400
         && !path.Contains('\\', StringComparison.Ordinal)
         && !path.Contains(':', StringComparison.Ordinal)
-        && path.Split('/').All(part => part.Length > 0 && part is not ("." or "..") && part.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
+        && path.Split('/').All(IsSafeName)
         && !string.Equals(path, ManifestName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A file or folder name Windows keeps as written. It drops a trailing dot or space, so
+    /// <c>a.json.</c> would be written over <c>a.json</c>; and it opens <c>CON</c>,
+    /// <c>NUL</c>, <c>COM1</c> and the like as devices in any folder, with any extension.
+    /// </summary>
+    private static bool IsSafeName(string name) =>
+        name.Length > 0
+        && name is not ("." or "..")
+        && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+        && !name.EndsWith('.')
+        && !name.EndsWith(' ')
+        && !IsDeviceName(name);
+
+    private static bool IsDeviceName(string name)
+    {
+        string stem = name.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
+        return stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$"
+            || (stem.Length == 4 && stem[..3] is "COM" or "LPT" && "123456789\u00B9\u00B2\u00B3".Contains(stem[3], StringComparison.Ordinal));
+    }
 
     /// <summary>An entry's bytes, reading no more than one past what it should hold, so a lying entry cannot fill the disk.</summary>
     private static byte[] ReadEntry(ZipArchiveEntry entry, long limit)

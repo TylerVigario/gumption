@@ -113,12 +113,38 @@ public sealed class SnapshotTests
     }
 
     [Theory]
+    [InlineData("designs/templates/a.json", true)]
+    [InlineData("sample/products.csv", true)]
+    [InlineData("designs/console.json", true)]
+    [InlineData("designs/com10.json", true)]
+    [InlineData("designs/a.json.", false)]
+    [InlineData("designs/a.json ", false)]
+    [InlineData("designs./a.json", false)]
+    [InlineData("designs/CON", false)]
+    [InlineData("designs/con.json", false)]
+    [InlineData("nul.txt", false)]
+    [InlineData("designs/aux .json", false)]
+    [InlineData("COM1", false)]
+    [InlineData("lpt9.csv", false)]
+    [InlineData("designs/COM\u00B9.json", false)]
+    [InlineData("CONIN$", false)]
+    [InlineData("../outside.txt", false)]
+    [InlineData("designs\\a.json", false)]
+    [InlineData("C:/a.json", false)]
+    [InlineData("designs//a.json", false)]
+    [InlineData(SiteSnapshot.ManifestName, false)]
+    public void ASnapshotNamesOnlyFilesWindowsKeepsAsWritten(string path, bool safe) =>
+        Assert.Equal(safe, SiteSnapshot.IsSafe(path));
+
+    [Theory]
     [InlineData("tampered")]
     [InlineData("extra")]
     [InlineData("escape")]
     [InlineData("relisted")]
     [InlineData("unlisted")]
     [InlineData("oversized")]
+    [InlineData("trailing-dot")]
+    [InlineData("device")]
     public void UnpackingTrustsNothingInTheFile(string attack)
     {
         using var temp = Fixture.Temp();
@@ -154,6 +180,13 @@ public sealed class SnapshotTests
                         archive.GetEntry(SiteSnapshot.ManifestName)!.Delete();
                         Write(archive, SiteSnapshot.ManifestName, $"{{ \"format\": \"{SiteSnapshot.ManifestFormat}\", \"contentId\": \"x\" }}");
                         break;
+                    case "trailing-dot":
+                        // Written as "gumption.jsonc", over the one the manifest lists.
+                        Relist(archive, "gumption.jsonc.", "{ }");
+                        break;
+                    case "device":
+                        Relist(archive, "designs/nul.json", "{ }");
+                        break;
                     case "oversized":
                         // Sizes whose sum would overflow, rather than be found too large.
                         var huge = new List<SnapshotFile> { new("a.txt", SiteSnapshot.Hash([0x78]), long.MaxValue), new("b.txt", SiteSnapshot.Hash([0x78]), long.MaxValue) };
@@ -171,6 +204,24 @@ public sealed class SnapshotTests
         Assert.Throws<InvalidDataException>(() => SiteSnapshot.Unpack(zip, target));
         Assert.False(Directory.Exists(target), "a refused snapshot left files behind");
         Assert.False(File.Exists(Path.Combine(temp.Path, "outside.txt")));
+    }
+
+    /// <summary>A file added to the snapshot and to its manifest, with a manifest that is otherwise true.</summary>
+    private static void Relist(ZipArchive archive, string name, string text)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+        var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        ZipArchiveEntry entry = archive.GetEntry(SiteSnapshot.ManifestName)!;
+        SnapshotManifest manifest;
+        using (Stream s = entry.Open())
+        {
+            manifest = System.Text.Json.JsonSerializer.Deserialize<SnapshotManifest>(s, options)!;
+        }
+
+        List<SnapshotFile> files = [.. manifest.Files, new(name, SiteSnapshot.Hash(bytes), bytes.Length)];
+        entry.Delete();
+        Write(archive, SiteSnapshot.ManifestName, System.Text.Json.JsonSerializer.Serialize(manifest with { Files = files, ContentId = SiteSnapshot.ContentId(files) }, options));
+        Write(archive, name, text);
     }
 
     private static void Write(ZipArchive archive, string name, string text)
