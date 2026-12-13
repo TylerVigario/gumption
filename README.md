@@ -306,10 +306,14 @@ preflight report, not a silent blank.
 **Offline.** The station keeps a copy of every read of the facts. When the facts
 source cannot be read, for example because a share or a service is down, it prints
 from the copy and shows the copy's age on its status line. The age counts from the
-last time the source was read. **`offline`** in a station's `products` sets when to
-warn (`warnAfterHours`, default 24) and when to hold every label (`refuseAfterDays`,
-default 7, or `null` never to hold). Where the copy is kept is `folder`, beside the
-machine's settings by default. The details, and what is not done yet, are in
+last time the source was read, whether the station prints from the copy or from what it
+read. A running station reads the source again every few minutes, and loads again when
+the facts changed, went away or came back, so a station left running is held as one
+restarted would be. **`offline`** in a station's `products` sets how often to read
+(`checkMinutes`, default 10), when to warn (`warnAfterHours`, default 24) and when to
+hold every label (`refuseAfterDays`, default 7, or `null` never to hold). Where the copy
+is kept is `folder`, beside the machine's settings by default. The details, and what is
+not done yet, are in
 [`docs/data-model.md`](docs/data-model.md#sources-and-snapshots).
 
 ## Any printer, set up on the station

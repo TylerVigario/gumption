@@ -176,12 +176,15 @@ public sealed class OfflineCopyTests
     }
 
     [Theory]
-    [InlineData(0.0, 7.0, "warnAfterHours")]
-    [InlineData(24.0, 0.0, "refuseAfterDays")]
-    public void OfflineThresholdsMustBePositive(double warn, double refuse, string where)
+    [InlineData(10.0, 0.0, 7.0, "warnAfterHours")]
+    [InlineData(10.0, 24.0, 0.0, "refuseAfterDays")]
+    [InlineData(0.0, 24.0, 7.0, "checkMinutes")]
+    [InlineData(1441.0, 24.0, 7.0, "checkMinutes")]
+    [InlineData(double.NaN, 24.0, 7.0, "checkMinutes")]
+    public void OfflineThresholdsMustBePositive(double check, double warn, double refuse, string where)
     {
         LabelConfig config = Fixture.Load();
-        config.FindStation("north")!.Products.Offline = new OfflineSpec { WarnAfterHours = warn, RefuseAfterDays = refuse };
+        config.FindStation("north")!.Products.Offline = new OfflineSpec { CheckMinutes = check, WarnAfterHours = warn, RefuseAfterDays = refuse };
 
         IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
 

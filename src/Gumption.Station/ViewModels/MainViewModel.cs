@@ -54,15 +54,18 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
     private readonly Dictionary<string, ImageSource?> _backgrounds = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Windows.Threading.DispatcherTimer _siteCheck = new();
+    private readonly System.Windows.Threading.DispatcherTimer _factsCheck = new();
     private List<ProductRow> _all = [];
     private int _previewVersion;
     private bool _checkingSite;
+    private bool _checkingFacts;
 
     public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
     {
         _session = session;
         _logger = logger;
         _siteCheck.Tick += async (_, _) => await CheckSiteAsync();
+        _factsCheck.Tick += async (_, _) => await CheckFactsAsync();
     }
 
     /// <summary>Whether this station follows a shared site (D8).</summary>
@@ -210,6 +213,40 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string LoadErrorTitle { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Between prints, read the facts source again (<see cref="OfflineSpec.CheckMinutes"/>).
+    /// Facts unchanged are confirmed current. The station loads again when they changed,
+    /// went away or came back, and once they have gone unconfirmed past the site's limit,
+    /// which holds every label. Like the site check, it never interrupts a print: one that
+    /// finds a print begun leaves the reload to the next.
+    /// </summary>
+    internal async Task CheckFactsAsync()
+    {
+        if (!_session.Ready || _checkingFacts || IsBusy)
+        {
+            return;
+        }
+
+        _checkingFacts = true;
+        try
+        {
+            FactsCheck check = await _session.CheckFactsAsync();
+            if (IsBusy)
+            {
+                return;
+            }
+
+            if (check is FactsCheck.Changed or FactsCheck.Unreachable || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
+            {
+                Load(refresh: false);
+            }
+        }
+        finally
+        {
+            _checkingFacts = false;
+        }
+    }
+
     public void Initialize() => Reload();
 
     // No parameter: one would make ReloadCommand a RelayCommand<bool>, which the buttons,
@@ -250,6 +287,7 @@ public sealed partial class MainViewModel : ObservableObject
         SiteStatus = _session.SiteStatus;
         SiteNeedsAttention = _session.SiteNeedsAttention;
         _siteCheck.Stop();
+        _factsCheck.Stop();
         if (_session.Following is not null)
         {
             // With no copy to print from, look again every minute rather than wait.
@@ -274,12 +312,18 @@ public sealed partial class MainViewModel : ObservableObject
             Templates.Add(t);
         }
 
+        if (_session.FactsConfirmed is not null)
+        {
+            _factsCheck.Interval = TimeSpan.FromMinutes(_session.Station!.Products.Offline.CheckMinutes);
+            _factsCheck.Start();
+        }
+
         ApplyBranding(_session.Config!);
         StationTitle = $"{_session.Config!.Branding?.Name ?? "Gumption"}: {_session.Station!.Name}";
         SinkDescription = _session.Sink!.Description;
         IsTestSink = !_session.Sink.IsLive;
         int warnings = _session.Issues.Count(i => i.Severity == IssueSeverity.Warning) + _session.DataProblems.Count;
-        string facts = _session.FactsCopyConfirmed is { } confirmed
+        string facts = _session.FactsFromCopy && _session.FactsConfirmed is { } confirmed
             ? $"; facts from this station's copy, confirmed {OfflineAge(confirmed)} ago"
             : string.Empty;
         StatusMessage = _session.RouteWarnings.Count > 0
