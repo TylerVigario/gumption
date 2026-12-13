@@ -58,8 +58,12 @@ public sealed class Product
 
 /// <param name="Products">The station's products.</param>
 /// <param name="Problems">What went wrong while loading, for the preflight report.</param>
-/// <param name="FactsCopyConfirmed">When the facts came from the offline copy: when it was last confirmed current. Null when the facts source was read, or there is none.</param>
-public sealed record ProductLoadResult(IReadOnlyList<Product> Products, IReadOnlyList<string> Problems, DateTimeOffset? FactsCopyConfirmed = null);
+/// <param name="Facts">The facts as read, from their source or from the offline copy. Null when there is no facts source.</param>
+public sealed record ProductLoadResult(IReadOnlyList<Product> Products, IReadOnlyList<string> Problems, FactsLoad? Facts = null)
+{
+    /// <summary>When the facts came from the offline copy: when it was last confirmed current. Null when the facts source was read, or there is none.</summary>
+    public DateTimeOffset? FactsCopyConfirmed => Facts?.CopyConfirmed;
+}
 
 /// <summary>
 /// Builds a station's products from an item source and, optionally, a facts source.
@@ -182,7 +186,7 @@ public static class ProductLoader
             problems.Add($"{items.Source}: {excluded} row(s) left out by the include filter");
         }
 
-        return new ProductLoadResult(products, problems, load?.CopyConfirmed);
+        return new ProductLoadResult(products, problems, load);
     }
 
     /// <summary>

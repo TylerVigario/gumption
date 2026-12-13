@@ -58,11 +58,19 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     public IReadOnlyList<string> DataProblems { get; private set; } = [];
 
     /// <summary>
-    /// When the facts came from this station's offline copy, because the facts source
-    /// could not be read: when that copy was last confirmed current. Null when the
-    /// source was read.
+    /// When the facts this station prints from were last confirmed current: when it read
+    /// them from their source, or, printing from its offline copy, when that copy was.
+    /// Null when there is no facts source. The site's limit on their age counts from this.
     /// </summary>
-    public DateTimeOffset? FactsCopyConfirmed { get; private set; }
+    public DateTimeOffset? FactsConfirmed { get; private set; }
+
+    /// <summary>Whether the facts came from this station's offline copy, because their source could not be read.</summary>
+    public bool FactsFromCopy { get; private set; }
+
+    // Whether the load already held every label for the facts' age, and the hash of the
+    // facts it loaded, which a check compares with what the source holds now.
+    private bool _factsHeld;
+    private string? _factsHash;
 
     public LabelRenderer? Renderer { get; private set; }
 
@@ -206,7 +214,55 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             return site;
         }
 
-        return FactsCopyConfirmed is { } confirmed ? OfflineFactsSource.Hold(station.Products.Offline, now - confirmed) : null;
+        return FactsConfirmed is { } confirmed && !_factsHeld ? OfflineFactsSource.Hold(station.Products.Offline, now - confirmed) : null;
+    }
+
+    /// <summary>
+    /// Read the facts source again, as a running station does every
+    /// <see cref="OfflineSpec.CheckMinutes"/>. What is read is kept as the offline copy, as
+    /// at a load. Facts unchanged are confirmed current, so their age starts again; for
+    /// anything else, the station loads again to print what is current.
+    /// </summary>
+    public async Task<FactsCheck> CheckFactsAsync()
+    {
+        if (Config is not { } config || Station is not { } station || _factsHash is not { } loaded || OfflineFacts(config, station) is not { } facts)
+        {
+            return FactsCheck.NotChecked;
+        }
+
+        bool fromCopy = FactsFromCopy;
+        FactsLoad read;
+        try
+        {
+            read = await Task.Run(facts.Load);
+        }
+        catch (Exception ex)
+        {
+            // No reason to stop printing what was read: its age grows, and the site's
+            // limit holds every label in time, as it would at a load.
+            logger.LogWarning(ex, "The facts could not be checked");
+            return FactsCheck.Failed;
+        }
+
+        if (!ReferenceEquals(Config, config))
+        {
+            return FactsCheck.NotChecked; // loaded again meanwhile, and that load read them
+        }
+
+        if (read.CopyConfirmed is not null)
+        {
+            logger.LogWarning("Facts check: {Problem}", read.Problems.FirstOrDefault());
+            return fromCopy ? FactsCheck.StillUnreachable : FactsCheck.Unreachable;
+        }
+
+        if (fromCopy || !string.Equals(FactsCopy.Hash(read.Copy.ToJson()), loaded, StringComparison.Ordinal))
+        {
+            logger.LogInformation(fromCopy ? "Facts check: the source can be read again" : "Facts check: the facts changed at their source");
+            return FactsCheck.Changed;
+        }
+
+        FactsConfirmed = clock.GetUtcNow();
+        return FactsCheck.Confirmed;
     }
 
     /// <summary>
@@ -256,7 +312,10 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Log = null;
         Products = [];
         DataProblems = [];
-        FactsCopyConfirmed = null;
+        FactsConfirmed = null;
+        FactsFromCopy = false;
+        _factsHeld = false;
+        _factsHash = null;
         Following = null;
         SiteStatus = string.Empty;
         SiteNeedsAttention = false;
@@ -339,10 +398,16 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Station = station;
         Products = products.Products;
         DataProblems = products.Problems;
-        FactsCopyConfirmed = products.FactsCopyConfirmed;
-        if (FactsCopyConfirmed is { } confirmed)
+        if (products.Facts is { } facts)
         {
-            logger.LogWarning("Printing from the offline copy of the facts, last confirmed current at {Confirmed}", confirmed);
+            FactsFromCopy = facts.CopyConfirmed is not null;
+            FactsConfirmed = facts.CopyConfirmed ?? clock.GetUtcNow();
+            _factsHeld = facts.Hold is not null;
+            _factsHash = FactsCopy.Hash(facts.Copy.ToJson());
+            if (FactsFromCopy)
+            {
+                logger.LogWarning("Printing from the offline copy of the facts, last confirmed current at {Confirmed}", FactsConfirmed);
+            }
         }
         Renderer = new LabelRenderer(config);
         PrintRoute route = LabelSinks.Resolve(config, station);
@@ -362,19 +427,22 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// The station's products, with its facts source behind an offline copy: kept on
     /// every read, printed from when the source cannot be read.
     /// </summary>
-    private ProductLoadResult LoadProducts(LabelConfig config, StationProfile station)
+    private ProductLoadResult LoadProducts(LabelConfig config, StationProfile station) =>
+        ProductLoader.Load(station.Products, ProductSources.Items(config, station.Products), OfflineFacts(config, station));
+
+    /// <summary>The station's facts source behind its offline copy; null when it has none.</summary>
+    private OfflineFactsSource? OfflineFacts(LabelConfig config, StationProfile station)
     {
         ProductSourceSpec spec = station.Products;
-        IFactsSource? facts = ProductSources.Facts(config, spec);
-        if (facts is not null)
+        if (ProductSources.Facts(config, spec) is not { } facts)
         {
-            string folder = spec.Offline.Folder is { Length: > 0 } f
-                ? config.ResolveRuntimePath(f)
-                : Path.Combine(MachineFolder, "facts", station.Id);
-            facts = new OfflineFactsSource(facts, new FactsCopyStore(folder), spec.Offline, clock);
+            return null;
         }
 
-        return ProductLoader.Load(spec, ProductSources.Items(config, spec), facts);
+        string folder = spec.Offline.Folder is { Length: > 0 } f
+            ? config.ResolveRuntimePath(f)
+            : Path.Combine(MachineFolder, "facts", station.Id);
+        return new OfflineFactsSource(facts, new FactsCopyStore(folder), spec.Offline, clock);
     }
 
     /// <summary>Save this machine's settings and load everything again with them.</summary>
@@ -384,4 +452,26 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         logger.LogInformation("Saved this machine's settings to {Path}", LocalSettingsPath);
         Load();
     }
+}
+
+/// <summary>What a station found when it read its facts source again.</summary>
+public enum FactsCheck
+{
+    /// <summary>Not checked: the station has no facts source, or loaded again meanwhile.</summary>
+    NotChecked,
+
+    /// <summary>Read, and the same as the station prints: confirmed current, so their age starts again.</summary>
+    Confirmed,
+
+    /// <summary>Read, and not what the station prints, or readable again after it printed from its copy: load again.</summary>
+    Changed,
+
+    /// <summary>Not readable, while the station printed what it had read: load again, from the copy, to say so.</summary>
+    Unreachable,
+
+    /// <summary>Still not readable; the station goes on printing from its copy while the site's limit allows.</summary>
+    StillUnreachable,
+
+    /// <summary>Failed other than by being unreachable; the station goes on printing what it read, which ages.</summary>
+    Failed,
 }

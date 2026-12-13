@@ -487,8 +487,11 @@ public sealed class ProductSourceSpec
 /// <summary>
 /// The station's offline copy of its facts. Every read of the facts source is kept;
 /// when the source cannot be read, the station prints from the copy and shows its age,
-/// measured from the last time the source was read. Only the station app keeps a copy;
-/// the preflight tool and the designer read the source itself.
+/// measured from the last time the source was read. The facts a station read live age
+/// the same way, and a running station reads the source again every
+/// <see cref="CheckMinutes"/>, so a station left running is held as one restarted would
+/// be. Only the station app keeps a copy; the preflight tool and the designer read the
+/// source itself.
 /// </summary>
 public sealed class OfflineSpec
 {
@@ -497,6 +500,13 @@ public sealed class OfflineSpec
     /// machine's settings, in <c>facts\&lt;station id&gt;</c>.
     /// </summary>
     public string? Folder { get; set; }
+
+    /// <summary>
+    /// How often a running station reads its facts source again, in minutes. Default 10,
+    /// as for a shared site. A read confirms the facts current, so their age starts again;
+    /// a station loads again when the facts changed, went away or came back.
+    /// </summary>
+    public double CheckMinutes { get; set; } = 10;
 
     /// <summary>Report a copy older than this, in hours. Default 24; null never warns.</summary>
     public double? WarnAfterHours { get; set; } = 24;

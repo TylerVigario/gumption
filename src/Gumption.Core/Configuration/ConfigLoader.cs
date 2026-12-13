@@ -265,6 +265,11 @@ public static class ConfigLoader
         }
 
         OfflineSpec offline = station.Products.Offline;
+        if (offline.CheckMinutes is < 1 or > 1440 || double.IsNaN(offline.CheckMinutes))
+        {
+            error($"{at}.products.offline.checkMinutes", "must be from 1 to 1440 minutes");
+        }
+
         if (offline.WarnAfterHours is <= 0)
         {
             error($"{at}.products.offline.warnAfterHours", "must be more than 0, or null to never warn");

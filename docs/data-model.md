@@ -304,13 +304,24 @@ a cost per unit, and the adapter leaves that out.
   (default 7). The defaults are a guess; NiceLabel's cloud allows 5 days offline.
   Past the refusal, every label is held: the preflight shows the products as unable to
   print, and Print is disabled. A site may turn the refusal off.
+- **Facts read from the source age too, and a running station reads it again.** Every
+  `products.offline.checkMinutes` (default 10, from 1 to 1440, as for a shared site),
+  between prints, the station reads the source. The same content confirms the facts
+  current. Changed content, a source that went away, or one that came back, and the
+  station loads again. Past the refusal it loads again to hold every label, as a start
+  would. Without the check, facts read at a start would never age, and a station left
+  running would print them past the limit. A check that can neither read the source nor
+  use the copy leaves the station printing what it read, which ages until the limit
+  holds it.
 - **A facts table that cannot be read is a warning when the configuration loads,** not
   an error, since the copy covers it.
 
 *Not yet:*
 - **Checks before a read replaces the copy.** Any read that succeeds becomes current, so
-  a half-edited table still reaches the counter. The rule to come: the station prints
-  from the newest copy that passed its checks.
+  a half-edited table still reaches the counter, listed among the data's problems; now
+  that a running station reads again, within `checkMinutes` of being saved rather than
+  at its next start. The rule to come: the station prints from the newest copy that
+  passed its checks.
 - **Comparing a new copy with the previous one** and listing what changed.
 - **The items.** The register is on the station's own network, and it is not copied.
 - **A facts service is to be addressed by a name the site controls**, never by a
