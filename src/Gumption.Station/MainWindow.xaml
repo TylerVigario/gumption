@@ -34,7 +34,8 @@
       in the order that keeps its room on a narrow screen: the buttons, the badge, the logo,
       the title, and then where prints go, which Settings also shows in full. Where prints
       go takes all the room left, so it wraps only when the screen is too narrow for one
-      line, and is cut after two.
+      line, and is cut after two. The buttons are 6 apart, and 12 from what is written
+      beside them, so where prints go never reads as the first button's caption.
     -->
     <Border Grid.Row="0" Background="{StaticResource Header}">
       <DockPanel Margin="14,0">
@@ -42,9 +43,9 @@
                 Click="OnSettings" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="✎  Design" Margin="6,3,0,3"
                 Click="OnDesign" ToolTip="Change the designs and label sizes, behind the settings PIN" />
-        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Reload"
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Reload" Margin="12,3,0,3"
                 Command="{Binding ReloadCommand}" />
-        <Border DockPanel.Dock="Right" Margin="12,0" Padding="10,4" CornerRadius="4" VerticalAlignment="Center"
+        <Border DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,4" CornerRadius="4" VerticalAlignment="Center"
                 Background="{StaticResource Caution}"
                 Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
           <TextBlock Text="NOT PRINTING" Foreground="White" FontWeight="Bold" FontSize="14" />

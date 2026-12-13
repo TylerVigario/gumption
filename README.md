@@ -533,7 +533,10 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
       Gumption found it, and its Settings showed it under Updates. Pressing Install closed
       Gumption, and 2.6 seconds later the new version was running on the same site and
       settings, and found nothing newer. The download was 180 KB, the change from the
-      version before, against 72 MB for the whole package.
+      version before, against 72 MB for the whole package. Velopack packed that change
+      only because the trial's folder still held the version before. A release's build
+      starts with none, so a release has the whole package alone, and a station updating
+      from GitHub downloads all of it (D12).
     - The uninstall removed the program, its shortcuts and its entry in Windows' list of
       apps, and left `C:\ProgramData\Gumption` as it was.
     - Two separate builds of one commit gave byte-identical installers, packages and
