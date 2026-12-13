@@ -137,6 +137,51 @@ public partial class DesignWindow : Window
 
     private static DropShadowEffect PanelShadow() => new() { BlurRadius = 16, ShadowDepth = 0, Opacity = 0.3 };
 
+    /// <summary>
+    /// The Designs panel fills its height, and its two lists share what the rest of it
+    /// leaves: the headings, the buttons, where Save goes and the preview's pickers. Where
+    /// that would leave a list less than its row's least, as at 800 x 552, the panel is laid
+    /// out at the height that gives the lists that, and scrolls (D9). Done when the panel's
+    /// room changes, when the rest grows or shrinks, since either moves the lists, and when
+    /// the panel is shown again.
+    /// </summary>
+    private void FitDesignsPanel()
+    {
+        if (!DesignsScroll.IsVisible || DesignsScroll.ActualHeight <= 0)
+        {
+            return;
+        }
+
+        double rest = PreviewPickers.ActualHeight + DesignsLists.RowDefinitions
+            .Where(row => row != DesignsRow && row != ElementsRow)
+            .Sum(row => row.ActualHeight);
+
+        // Its own height, not ViewportHeight, which the scroll viewer updates only after
+        // layout, so here it can still be the height before. Nothing scrolls sideways, so
+        // the two are the same once it has.
+        double room = DesignsScroll.ActualHeight - DesignsContent.Margin.Top - DesignsContent.Margin.Bottom;
+        double height = Math.Max(room, rest + DesignsRow.MinHeight + ElementsRow.MinHeight);
+        if (double.IsNaN(DesignsContent.Height) || Math.Abs(DesignsContent.Height - height) > 0.5)
+        {
+            DesignsContent.Height = height;
+        }
+    }
+
+    private void OnDesignsPanelChanged(object sender, SizeChangedEventArgs e) => FitDesignsPanel();
+
+    /// <summary>
+    /// Shown again, once layout has caught up. Its room can change while it is hidden, as
+    /// when the window crosses <see cref="CompactBelow"/> and the panel slides away, and then
+    /// nothing in it changes size to say so.
+    /// </summary>
+    private void OnDesignsPanelShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (DesignsScroll.IsVisible)
+        {
+            Dispatcher.BeginInvoke(FitDesignsPanel, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+    }
+
     // ---- the on-screen keyboard ----
 
     private void OnToggleKeyboard(object sender, RoutedEventArgs e) => ShowKeyboard(Keys.Visibility != Visibility.Visible);

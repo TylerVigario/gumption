@@ -370,7 +370,9 @@ screen still fits, with the quantity keys under a finger's size.
   height before Print leaves the screen.
 - **The Design screen.** Its panels sit beside the label from 1200 wide and slide over it
   below that (D6). The toolbar takes a second row when one is too narrow, and the tools
-  over the label wrap beside an open panel.
+  over the label wrap beside an open panel. The Designs panel's two lists share the
+  height the rest of it leaves, each keeping at least two of its rows in view; where the
+  panel is too short for that, as at 800 x 552, it scrolls as a whole.
 - **Settings and Shared setup** scroll, and their rows of buttons wrap.
 
 - **Why:** Tyler, 2026-12-09: "not every person who runs gumption will have the same
@@ -389,6 +391,11 @@ screen still fits, with the quantity keys under a finger's size.
     48 px keypad, the search and the preview at once. The setups that land there are
     scaling a person has chosen, not Windows' defaults: 1920x1080 at 200% is 960 x 492,
     and 1366x768 at 150% is 911 x 464.
+  - **Lists that only shrink with their panel.** The Designs panel's did, and at
+    800 x 552 neither showed a row, nor could be picked from (found 2026-12-13). Nor a
+    panel that always scrolls, its lists as long as what they hold: on a large monitor a
+    long list would stretch the panel rather than scroll in its place. Nor a least of
+    three elements: at 1024 x 720 the panel would then scroll too.
 - **What follows:**
   - New UI is checked with UI automation and screenshots at several sizes before it is
     called done: at least 800 x 552, 1024 x 720, a portrait size, and a large monitor.
