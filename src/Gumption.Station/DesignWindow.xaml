@@ -408,8 +408,9 @@
                             </Style>
                           </Border.Style>
                         </Border>
-                        <TextBlock Text="{Binding Id}" FontSize="5" Foreground="#C01F6FEB" IsHitTestVisible="False"
-                                   VerticalAlignment="Top" HorizontalAlignment="Left" Margin="1,-6.5,0,0" />
+                        <!-- Its id, for the eye: the element's own name already says it to a screen reader. -->
+                        <local:DrawnText Text="{Binding Id}" FontSize="5" Foreground="#C01F6FEB" IsHitTestVisible="False"
+                                         VerticalAlignment="Top" HorizontalAlignment="Left" Margin="1,-6.5,0,0" />
                         <!-- The resize handle: 40 screen pixels at any zoom (its size is divided
                              by the zoom), mostly outside the corner so a small element can still
                              be dragged. A canvas of no size, so the handle is never clipped. -->
