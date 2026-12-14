@@ -108,11 +108,12 @@ public partial class App : Application
         _host.Services.GetRequiredService<MainViewModel>().Initialize();
         window.Show();
 
-        // Once the station has loaded its site, which says whether and where to look. The
-        // updater installs a new version once Gumption has closed, so installing one closes it.
+        // Once the station has loaded its site, which says whether, where and how often to
+        // look. The updater installs a new version once Gumption has closed, so installing
+        // one closes it.
         UpdatesViewModel updates = _host.Services.GetRequiredService<UpdatesViewModel>();
         updates.RestartRequested += (_, _) => Dispatcher.BeginInvoke(() => Shutdown());
-        await updates.CheckAsync();
+        await updates.StartAsync();
     }
 
     /// <summary>The Design screen alone, as at a desk: <c>Gumption.exe --design</c>.</summary>

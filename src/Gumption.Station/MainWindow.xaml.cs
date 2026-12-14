@@ -21,6 +21,7 @@ public partial class MainWindow : Window
         _designWindow = designWindow;
         _updates = updates;
         DataContext = viewModel;
+        UpdateNotice.DataContext = updates;
 
         // A label of another shape wants a preview of another width.
         viewModel.PropertyChanged += (_, e) =>
@@ -185,7 +186,13 @@ public partial class MainWindow : Window
     }
 
     /// <summary>This machine's settings, behind the PIN if the configuration sets one.</summary>
-    private void OnSettings(object sender, RoutedEventArgs e)
+    private void OnSettings(object sender, RoutedEventArgs e) => OpenSettings(null);
+
+    /// <summary>The notice of a newer Gumption: Settings, opened at its Updates section.</summary>
+    private void OnUpdateNotice(object sender, RoutedEventArgs e) => OpenSettings(SettingsViewModel.UpdatesSection);
+
+    /// <summary>Settings, behind the PIN, opened at <paramref name="section"/> or its first.</summary>
+    private void OpenSettings(string? section)
     {
         if (_session.Config is null)
         {
@@ -200,7 +207,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        var settings = new SettingsWindow(new SettingsViewModel(_session, _updates), _session) { Owner = this };
+        var model = new SettingsViewModel(_session, _updates);
+        if (section is not null)
+        {
+            model.Section = section;
+        }
+
+        var settings = new SettingsWindow(model, _session) { Owner = this };
         if (settings.ShowDialog() == true || settings.SharedSiteChanged)
         {
             _vm.ShowSession(); // the session has already reloaded with the new settings

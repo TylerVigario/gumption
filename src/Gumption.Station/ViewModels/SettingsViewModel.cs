@@ -103,9 +103,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<Choice<PrinterLanguage>> Languages { get; }
 
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Sharing", "PIN", "Updates", "About"];
+    /// <summary>The section the station screen's notice of a newer Gumption opens.</summary>
+    public const string UpdatesSection = "Updates";
 
-    /// <summary>The Updates section: Gumption's own updates, found when it started (D11).</summary>
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Sharing", "PIN", UpdatesSection, "About"];
+
+    /// <summary>The Updates section: Gumption's own updates, found when it started or since (D11).</summary>
     public UpdatesViewModel Updates { get; }
 
     /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>

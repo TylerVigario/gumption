@@ -171,6 +171,11 @@ public static class ConfigLoader
         {
             error("updates.source", "http:// is not encrypted, and releases are not signed, so anyone on the network between could hand this station a program of their own as an update; use https:// or a folder, or set updates.allowUnencrypted to true for a network you trust");
         }
+
+        if (updates.CheckHours is < 1 or > 168 || double.IsNaN(updates.CheckHours))
+        {
+            error("updates.checkHours", "must be from 1 to 168 hours (a week); to never look, set updates.check to false");
+        }
     }
 
     /// <summary>A web address, or a folder's full path, including a share's (<c>\\server\share</c>).</summary>

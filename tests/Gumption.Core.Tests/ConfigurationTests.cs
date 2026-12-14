@@ -150,6 +150,31 @@ public sealed class ConfigurationTests
         Assert.Equal(!valid, issues.Any(i => i.Severity == IssueSeverity.Error && i.Where == "updates.source"));
     }
 
+    [Theory]
+    [InlineData(24, true)]
+    [InlineData(1, true)]
+    [InlineData(1.5, true)]
+    [InlineData(168, true)]
+    [InlineData(0.5, false)]
+    [InlineData(0, false)]
+    [InlineData(-24, false)]
+    [InlineData(169, false)]
+    [InlineData(double.NaN, false)]
+    public void ARunningStationLooksForUpdatesFromHourlyToWeekly(double hours, bool valid)
+    {
+        LabelConfig config = Fixture.Load();
+        Assert.Equal(24, config.Updates.CheckHours);
+
+        config.Updates.CheckHours = hours;
+
+        ConfigIssue? issue = ConfigLoader.Validate(config).SingleOrDefault(i => i.Severity == IssueSeverity.Error && i.Where == "updates.checkHours");
+        Assert.Equal(valid, issue is null);
+        if (issue is not null)
+        {
+            Assert.Equal("must be from 1 to 168 hours (a week); to never look, set updates.check to false", issue.Message);
+        }
+    }
+
     [Fact]
     public void TemplateCodesArePerStation()
     {

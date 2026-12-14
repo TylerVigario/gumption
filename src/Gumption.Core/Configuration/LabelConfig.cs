@@ -590,6 +590,16 @@ public sealed class UpdatesSpec
     public bool Check { get; set; } = true;
 
     /// <summary>
+    /// How often a running station looks again, in hours, from 1 to 168. Default 24: a
+    /// station may run for weeks without a restart, and looking only at a start would
+    /// leave it never seeing a release. A look that fails is tried again in an hour,
+    /// whatever this says, so a station started before its network was up does not wait a
+    /// whole period. Past a week is in practice not looking; <see cref="Check"/> false
+    /// says that plainly.
+    /// </summary>
+    public double CheckHours { get; set; } = 24;
+
+    /// <summary>
     /// Where it looks: a GitHub repository's address, for that repository's releases; or a
     /// web address or a folder's full path holding releases as Gumption's packaging writes
     /// them. Null for Gumption's own releases, at the repository its About names.

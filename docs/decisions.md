@@ -463,7 +463,8 @@ on the Settings screen and at the start of each run's log.
 the way its going to be done vs an installer with an updater"; installs for one account
 and for the whole computer, "both"; updates offered at the station, "yes"; "unsigned for
 now is fine". The MSI shipped with the WiX Toolset's dialogs under their own licence,
-"yes", after the research below.*
+"yes", after the research below. Amended 2026-12-14: a running station looks again, and
+its screen says when a newer version waits, "yes", after 0.2.0 went unseen at a station.*
 
 A release is packaged with [Velopack](https://github.com/velopack/velopack), from the
 self-contained build, as:
@@ -477,10 +478,12 @@ self-contained build, as:
   change from the one before.
 
 Gumption updates itself, using Velopack's library inside it and Velopack's `Update.exe`
-beside it. It checks for a newer version when it starts, and offers it at the station
-behind the PIN. It applies an update only when the person there agrees, and never in the
-middle of printing; Gumption then restarts as the new version. Where it looks, and
-whether it looks at all, are site settings, each with a documented default.
+beside it. It checks for a newer version when it starts and again while it runs, and
+offers it at the station behind the PIN. While one waits, the station screen's status
+bar says so, and asks nothing; tapping that opens the offer. It applies an update only
+when the person there agrees, and never in the middle of printing; Gumption then
+restarts as the new version. Where it looks, how often, and whether it looks at all, are
+site settings, each with a documented default.
 
 Releases are not code-signed, for now.
 
@@ -492,6 +495,11 @@ Releases are not code-signed, for now.
     on Windows 7, so Windows 10 LTSC 1809, the oldest Windows Gumption is meant for, is
     inside its range. Gumption itself has already run on 1809 (README, "What is not
     proven").
+  - An offer no one sees updates nothing. When 0.2.0 came out on 2026-12-14, the first
+    release after 0.1.0, nothing at a station running 0.1.0 said so: a newer version was
+    shown only on Settings, which no one opens without a reason, and a station looked
+    only when it started, though one may run for weeks. Hence the second look and the
+    notice in the status bar (amended 2026-12-14).
   - Tried on a development machine on 2026-12-11, Velopack installed Gumption without
     admin rights and updated it from inside Gumption. Its uninstall left the site alone,
     and its packages repeated byte for byte. The README's "What is not proven" has the
@@ -549,7 +557,19 @@ Releases are not code-signed, for now.
     remove what may ship anyway;
   - **Velopack's 1.3 prerelease**: it fixes Setup hanging when it is given arguments for
     the program (Velopack issue 1039), but it is a prerelease, and Gumption's install
-    passes none.
+    passes none;
+  - **a question at the counter when a newer version is found** (2026-12-14): the person
+    there is seldom the one with the PIN, and a question in a busy hour gets dismissed,
+    or answered by the wrong person. The notice tells whoever looks after the station,
+    and is no one's to dismiss;
+  - **the notice anywhere but the status bar** (2026-12-14, two places tried): a row of
+    its own across the foot of the screen pushed the quantity keys under a finger's
+    48 px at 800 x 552, and under the product list it sat among what the counter taps
+    all day. In the status bar it is a short notice at the end, the bar 15 px taller
+    only while a version waits, and the keys keep a finger's 48 px;
+  - **a setting for the notice alone** (2026-12-14): `updates.check` false turns looking
+    off, and the notice with it. A site whose updates come another way, such as a new MSI
+    from whoever manages its computers, sets that.
 - **What follows:**
   - An update replaces the program's folder whole. The site, the settings and the
     facts stay in `C:\ProgramData\Gumption` (D7), shared by every account and every copy
@@ -560,6 +580,11 @@ Releases are not code-signed, for now.
     asks Windows to run it as one, to write to Program Files. At a station whose account
     has no admin rights, an update waits for someone who has them, or comes as a new MSI
     from whoever manages the computers.
+  - A running station looks again every `updates.checkHours`, 24 by default, from 1 to
+    168. A look that fails is tried again in an hour, so a station started before its
+    network was up does not wait a day. GitHub's API, which reads Gumption's own
+    releases, takes 60 requests an hour without a token from one address, and the
+    stations behind one address share them.
   - Checking for an update sends Gumption's update source the computer's architecture,
     its Windows, Gumption's package name and the installed version. Velopack also keeps
     an identifier for each install, which it sends only to Velopack's own paid hosting,
@@ -595,11 +620,12 @@ Releases are not code-signed, for now.
   - What of this is proven, and what is not yet, is in the README's "What is not
     proven".
 - **Reopen when:** Velopack stops being maintained, or drops a Windows version that a
-  site runs; a site cannot run unsigned software; or updates must be applied with no one
-  at the station. The MSI's part reopens when WiX's copyright holder or the Free Software
-  Foundation says an installer carrying WiX's dialogs makes one work with what it
-  installs; when Velopack puts WiX's own code in the MSI; or when WiX's fee reaches
-  builds made from its source.
+  site runs; a site cannot run unsigned software; updates must be applied with no one
+  at the station; or the notice in the status bar proves easy to miss, or is pressed by
+  people it was not meant for. The MSI's part reopens when WiX's copyright holder or the
+  Free Software Foundation says an installer carrying WiX's dialogs makes one work with
+  what it installs; when Velopack puts WiX's own code in the MSI; or when WiX's fee
+  reaches builds made from its source.
 
 ## D12. A release is made by a workflow, with an App
 
