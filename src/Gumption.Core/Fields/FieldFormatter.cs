@@ -263,6 +263,14 @@ public static class FieldFormatter
         return $"\"{format}\" is not a .NET number format (0.00, N2, D5, ...)";
     }
 
+    /// <summary>The station values <paramref name="template"/> names as <c>{station.&lt;key&gt;}</c>: their keys.</summary>
+    public static IEnumerable<string> StationValues(string template) =>
+        Placeholders(template)
+            .Select(p => p.Name)
+            .Where(n => n.StartsWith("station.", StringComparison.OrdinalIgnoreCase))
+            .Select(n => n["station.".Length..])
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Every placeholder in <paramref name="template"/>, as
     /// <see cref="Expand(string, FieldContext)"/> reads them: its name, and its format if it has one.

@@ -122,6 +122,9 @@ public static class TemplateSelection
 /// </remarks>
 public sealed class LabelRenderer
 {
+    /// <summary>Why a text element did not print: everything it names is empty, so it hides itself.</summary>
+    public const string EmptyText = "text is empty";
+
     private static readonly CultureInfo TextCulture = CultureInfo.InvariantCulture;
 
     /// <summary>Why an element whose text holds a character its data could not read is refused.</summary>
@@ -266,7 +269,7 @@ public sealed class LabelRenderer
 
         if (text.Length == 0)
         {
-            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "text is empty", Regulated: zone.Regulated);
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, EmptyText, Regulated: zone.Regulated);
         }
 
         ResolvedFace? face = Face(zone.Face!);
