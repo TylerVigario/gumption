@@ -10,7 +10,8 @@
 //   - Make or change designs and label sizes on the Design screen (the station's Design
 //     button, or Gumption.exe --design at a desk); they are the files
 //     under designs/.
-//   - Point "products" at your own product list, and map its columns below.
+//   - Name the station, point it at your own product list and map that list's columns
+//     in stations/station.json; Gumption's README says what a station's file holds.
 //   - Set "branding" to put your business's name and logo on the station.
 //   - For several stations, publish this site to a shared folder or server and have
 //     every station follow it (Settings, Sharing).
@@ -35,39 +36,5 @@
   // folder's full path such as \\server\share\gumption; null is Gumption's own
   // releases. An http:// address is refused unless "allowUnencrypted": true, since
   // releases are not signed.
-  // "updates": { "check": true, "checkHours": 24, "source": null },
-
-  "stations": [
-    {
-      "id": "station",
-      "name": "Label station",
-      "template": "product-4x6",
-      "printer": {
-        // Until a printer is picked on the Settings screen, labels are saved as pictures.
-        "output": "auto",
-        "language": "auto",
-        "dpi": 203,
-        "outputFolder": "output"
-      },
-      "products": {
-        "path": "sample/products.csv",
-        // The encoding your list is saved in: "utf-8", or e.g. "windows-1252".
-        "encoding": "utf-8",
-        "columns": {
-          "itemNumber": "code",
-          "name": "name",
-          "price": "price",
-          "uom": "uom",
-          "fixedWeight": "net_wt_oz",
-          "ingredients": "ingredients",
-          "allergens": "allergens"
-        }
-      },
-      "values": {
-        // The packer line food labels carry (21 CFR 101.5): who packed it, and where.
-        "packedBy": "Packed by Your Business, Your City, ST 00000"
-      },
-      "printLog": "logs/prints.csv"
-    }
-  ]
+  // "updates": { "check": true, "checkHours": 24, "source": null }
 }

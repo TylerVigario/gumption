@@ -54,7 +54,7 @@ a printer is picked.
 Installed, Gumption ships the starter beside `Gumption.exe` as `starter\` and never
 edits it there. Its licence ships beside it too, as `LICENSE.txt`, with
 `THIRD-PARTY-NOTICES.txt` and a `notices\` folder for the parts it is built on. The first run copies it to **`C:\ProgramData\Gumption\`**, the machine's
-**site**: its configuration, designs, product lists and pictures. The Design screen
+**site**: its configuration, stations, designs, product lists and pictures. The Design screen
 saves there, so updating Gumption, which replaces its program folder whole, loses
 nothing (D7, D11). Every Windows account on the computer may change what is
 there, so whichever account runs Gumption first does not lock the others out. To make it
@@ -62,8 +62,9 @@ yours:
 
 1. **Pick the printer** on the station's **Settings** screen — it is saved for that
    computer, not in the configuration.
-2. **Point `products` at your product list** in the site's `gumption.jsonc`, and map
-   its columns to the fields the designs use.
+2. **Point the station at your product list** in its file, the site's
+   `stations/station.json`, and map the list's columns to the fields the designs use
+   ([Stations](#stations)).
 3. **Make your designs and label sizes** on the **Design** screen: the station's
    **Design** button, or `Gumption.exe --design` at a desk.
 4. **Set `branding`** to put your business's name and logo on the station. A logo
@@ -240,11 +241,44 @@ rest of the screen goes on working, and the checks name what they can as the des
 
 The **Design** screen writes these files; they can also be written by hand. Every length
 carries its unit (`"85diu"`, `"0.885in"`, `"8pt"`, `"2mm"`) and keeps it on save; a
-bare number is refused, because 8 pt and 8 DIU differ by a third. The configuration
-file (`gumption.jsonc`) holds what is not a design — stations, printers, data sources,
-and **calibration per station and per stock**, since different stocks sit differently
-in one printer. Resolution and print width are per printer. The one thing no file can
+bare number is refused, because 8 pt and 8 DIU differ by a third. What is not a design
+is a station's ([Stations](#stations)), including its printer's **calibration per
+stock**, since different stocks sit differently in one printer, or the site's, in
+`gumption.jsonc`. Resolution and print width are per printer. The one thing no file can
 do is set regulated text below the 1/16" floor.
+
+## Stations
+
+Each station is a file of its own in the site, `stations/<id>.json` (D14); the
+starter's is `stations/station.json`. For now it is written by hand. The Design
+screen's Station tab, D14's next step, will write it as Gumption writes a design: plain
+JSON holding only what differs from the defaults, so a comment added by hand would be
+lost on its first save. Paths in it are relative to the site, not to the `stations`
+folder. It holds:
+
+- `id`: fixed once the station is made. Each computer's settings name the station by
+  it, its offline copy of the facts is kept under it, and the print log records it.
+- `name`: the station screen's title, after the business's name, and what Settings →
+  Station and the Design screen call it.
+- `template`: the design a product uses when it does not name one. `templateCodes` maps
+  a product's `template` column to a design, per station, because the same code can
+  mean different designs at two stores.
+- `printer`: how the station prints until a computer's **Settings** saves a printer for
+  it; from then that computer uses its own, every printer setting of it
+  ([Any printer](#any-printer-set-up-on-the-station)). Until a printer is picked, labels
+  are saved as pictures in `outputFolder`.
+- `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
+  e.g. `"windows-1252"`), its `columns`, `include` filter, `facts` join and `offline`
+  copy ([Product data](#product-data)).
+- `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
+  packer line food labels carry (21 CFR 101.5): who packed it, and where.
+- `printLog`: the CSV every print is added to; leave it out for none.
+
+`gumption.jsonc` keeps what the whole site shares, set once: its branding, the
+Settings PIN, the default station, how a station treats its copy of a shared site,
+updates, and where the designs are. A station written in its `stations`, as every
+station was before D14, still loads; an id in both places is an error, naming both.
+A station's problems name its file, as `stations/station.json $.printer.dpi`.
 
 ## Product data
 
@@ -459,7 +493,7 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 | `assets/mark`, `tools/mark` | Gumption's mark (D13): the SVGs, and the icon `Gumption.exe` and Setup carry, which `tools/mark/icon.ps1` makes from them; its README says what each file is |
 | `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs and what it counts as unsaved, Gumption's own log, its updates (when it looks, again while it runs, where, what the station screen says of a newer version, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
-| `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
+| `config/` | the starter: a site's configuration, its station, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |
 | `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack, and the WiX Toolset's dialogs in the MSI): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from and of WiX's parts of the MSI, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, and Velopack's notices to its version |
 

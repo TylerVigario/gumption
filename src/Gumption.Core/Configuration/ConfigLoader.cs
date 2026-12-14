@@ -77,6 +77,7 @@ public static class ConfigLoader
 
         var issues = new List<ConfigIssue>();
         DesignStore.LoadInto(config, issues);
+        StationStore.LoadInto(config, issues);
         config.ResolveStocks();
         issues.AddRange(Validate(config));
         return new LoadResult(config, issues);
@@ -135,7 +136,9 @@ public static class ConfigLoader
 
         foreach (var dup in config.Stations.GroupBy(s => s.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
-            Error($"stations[{dup.Key}]", "station id is defined more than once");
+            // Name every place, so whoever fixes it can see which to keep (D14).
+            string places = string.Join(", ", dup.Select(s => s.SourceFile is { } file ? StationStore.Shown(config, file) : SiteFolder.ConfigFileName));
+            Error($"stations[{dup.Key}]", $"station id is defined more than once: in {places}");
         }
 
         if (config.DefaultStation is not null && config.FindStation(config.DefaultStation) is null)
@@ -215,7 +218,7 @@ public static class ConfigLoader
         Action<string, string> error,
         Action<string, string> warn)
     {
-        string at = $"stations[{station.Id}]";
+        string at = StationStore.Where(config, station);
 
         if (config.FindTemplate(station.Template) is null)
         {

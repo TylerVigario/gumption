@@ -142,12 +142,13 @@ public static class DesignStore
         return path;
     }
 
-    private static IEnumerable<string> Files(string dir) =>
+    internal static IEnumerable<string> Files(string dir) =>
         Directory.Exists(dir)
             ? Directory.EnumerateFiles(dir, "*.json").Concat(Directory.EnumerateFiles(dir, "*.jsonc")).Order(StringComparer.OrdinalIgnoreCase)
             : [];
 
-    private static T? Read<T>(string file, List<ConfigIssue> issues)
+    /// <param name="shown">How a problem names the file; its full path if null.</param>
+    internal static T? Read<T>(string file, List<ConfigIssue> issues, string? shown = null)
         where T : class
     {
         try
@@ -156,7 +157,7 @@ public static class DesignStore
         }
         catch (JsonException ex)
         {
-            issues.Add(new ConfigIssue(IssueSeverity.Error, $"{file} {ex.Path}".Trim(), ex.InnerException?.Message ?? ex.Message));
+            issues.Add(new ConfigIssue(IssueSeverity.Error, $"{shown ?? file} {ex.Path}".Trim(), ex.InnerException?.Message ?? ex.Message));
             return null;
         }
     }
