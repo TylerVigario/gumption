@@ -9,9 +9,10 @@ using Xunit;
 namespace Gumption.Station.Tests;
 
 /// <summary>
-/// Gumption's own updates (D11): it looks when it starts, if the site lets it and its
-/// installer installed it; it offers what it finds on Settings; and it installs only when
-/// asked, never in the middle of a print. The installation is a stand-in, so nothing here
+/// Gumption's own updates (D11): it looks when it starts and again while it runs, if the
+/// site lets it and its installer installed it; it offers what it finds on Settings, and
+/// says on the station screen that it found it; and it installs only when asked, never in
+/// the middle of a print. The installation is a stand-in, so nothing here
 /// touches Velopack or the network.
 /// </summary>
 public sealed class UpdatesTests
@@ -69,6 +70,11 @@ public sealed class UpdatesTests
         Assert.Empty(install.LookedIn);
         Assert.False(updates.CheckCommand.CanExecute(null));
         Assert.Contains("updates.check", updates.Status, StringComparison.Ordinal);
+
+        // Nor while it runs, however long.
+        station.Clock.Now += TimeSpan.FromDays(30);
+        await updates.LookIfDueAsync();
+        Assert.Empty(install.LookedIn);
     }
 
     [Fact]
@@ -86,7 +92,7 @@ public sealed class UpdatesTests
         UpdatesViewModel updates = Updates(Station(other, @"{ ""source"": ""\\\\server\\releases\\gumption"" }"), install);
         await updates.CheckAsync();
         Assert.Equal([@"\\server\releases\gumption"], install.LookedIn);
-        Assert.Equal(@"Looks in \\server\releases\gumption", updates.Where);
+        Assert.Equal(@"Looks in \\server\releases\gumption when Gumption starts, and every 24 hours while it runs.", updates.Where);
     }
 
     [Fact]
@@ -118,6 +124,112 @@ public sealed class UpdatesTests
         Assert.Equal("Install 0.2.0 and restart", updates.InstallText);
         Assert.True(updates.InstallCommand.CanExecute(null));
         Assert.Equal($"Gumption 0.2.0 is ready to install. It was found at {Time(station)}.", updates.Status);
+    }
+
+    [Fact]
+    public async Task TheStationScreenSaysANewerVersionWaits()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        var install = new StandInInstall();
+        UpdatesViewModel updates = Updates(station, install);
+
+        await updates.CheckAsync();
+        Assert.False(updates.HasNewer);
+        Assert.Equal(string.Empty, updates.Notice);
+
+        install.Newer = "0.2.0";
+        await updates.CheckAsync();
+        Assert.True(updates.HasNewer);
+        Assert.Equal("Gumption 0.2.0 is available", updates.Notice);
+    }
+
+    [Fact]
+    public async Task ARunningStationLooksAgainOnceTheSitesHoursHavePassed()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp, "{ \"checkHours\": 6 }");
+        var install = new StandInInstall();
+        UpdatesViewModel updates = Updates(station, install);
+        Assert.Equal($"Looks in {BuildInfo.SourceUrl} when Gumption starts, and every 6 hours while it runs.", updates.Where);
+
+        await updates.CheckAsync();
+        Assert.Single(install.LookedIn);
+
+        station.Clock.Now += TimeSpan.FromHours(6) - TimeSpan.FromMinutes(1);
+        await updates.LookIfDueAsync();
+        Assert.Single(install.LookedIn);
+
+        // A release published since is found, and the station screen says so.
+        install.Newer = "0.2.0";
+        station.Clock.Now += TimeSpan.FromMinutes(1);
+        await updates.LookIfDueAsync();
+        Assert.Equal(2, install.LookedIn.Count);
+        Assert.Equal("0.2.0", updates.Newer);
+        Assert.True(updates.HasNewer);
+
+        // Looking now, on Settings, starts the hours again.
+        station.Clock.Now += TimeSpan.FromHours(3);
+        await updates.CheckAsync();
+        station.Clock.Now += TimeSpan.FromHours(5);
+        await updates.LookIfDueAsync();
+        Assert.Equal(3, install.LookedIn.Count);
+    }
+
+    [Fact]
+    public async Task ByDefaultARunningStationLooksAgainADayLater()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        var install = new StandInInstall();
+        UpdatesViewModel updates = Updates(station, install);
+
+        await updates.StartAsync();
+        Assert.Single(install.LookedIn);
+
+        station.Clock.Now += TimeSpan.FromHours(23);
+        await updates.LookIfDueAsync();
+        Assert.Single(install.LookedIn);
+
+        station.Clock.Now += TimeSpan.FromHours(1);
+        await updates.LookIfDueAsync();
+        Assert.Equal(2, install.LookedIn.Count);
+    }
+
+    [Fact]
+    public async Task ALookThatFailedIsTriedAgainInAnHourAndWhatWasFoundStaysOffered()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        var install = new StandInInstall { Fails = new System.Net.Http.HttpRequestException("No such host is known.") };
+        UpdatesViewModel updates = Updates(station, install);
+
+        // Started before the network was up.
+        await updates.CheckAsync();
+        station.Clock.Now += TimeSpan.FromMinutes(59);
+        await updates.LookIfDueAsync();
+        Assert.Single(install.LookedIn);
+
+        install.Fails = null;
+        install.Newer = "0.2.0";
+        station.Clock.Now += TimeSpan.FromMinutes(1);
+        await updates.LookIfDueAsync();
+        Assert.Equal(2, install.LookedIn.Count);
+        Assert.Equal("0.2.0", updates.Newer);
+
+        // Found, so the next look is the site's hours away, not an hour.
+        station.Clock.Now += TimeSpan.FromHours(1);
+        await updates.LookIfDueAsync();
+        Assert.Equal(2, install.LookedIn.Count);
+
+        // A source down for a while has not taken the newer version back.
+        install.Fails = new System.Net.Http.HttpRequestException("No such host is known.");
+        station.Clock.Now += TimeSpan.FromHours(23);
+        await updates.LookIfDueAsync();
+        Assert.Equal(3, install.LookedIn.Count);
+        Assert.Equal("0.2.0", updates.Newer);
+        Assert.True(updates.HasNewer);
+        Assert.True(updates.InstallCommand.CanExecute(null));
     }
 
     [Fact]
@@ -229,6 +341,24 @@ public sealed class UpdatesTests
         Assert.Contains(window.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Command") == "{Binding CheckCommand}");
     }
 
+    [Fact]
+    public void TheStationScreensNoticeShowsOnlyWhileANewerVersionWaitsAndOpensUpdates()
+    {
+        XDocument window = XDocument.Load(Screen("MainWindow.xaml"));
+        XElement notice = Assert.Single(window.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "UpdateNotice");
+
+        Assert.Equal("{Binding Notice}", (string?)notice.Attribute("Content"));
+        Assert.Equal("{Binding Notice}", (string?)notice.Attribute("AutomationProperties.Name"));
+        Assert.Equal("{Binding HasNewer, Converter={StaticResource BoolToVisibility}}", (string?)notice.Attribute("Visibility"));
+        Assert.Equal("OnUpdateNotice", (string?)notice.Attribute("Click"));
+        Assert.True(double.Parse((string)notice.Attribute("MinHeight")!, CultureInfo.InvariantCulture) >= 48, "a finger's target");
+
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        var settings = new SettingsViewModel(station.Session, Updates(station, new StandInInstall())) { Section = SettingsViewModel.UpdatesSection };
+        Assert.Contains(SettingsViewModel.UpdatesSection, settings.Sections);
+    }
+
     [Theory]
     [InlineData("https://github.com/someone/gumption", true)]
     [InlineData("https://github.com/someone/gumption/", true)]
@@ -247,9 +377,9 @@ internal sealed class StandInInstall : IProgramInstall
     public bool Installed { get; init; } = true;
 
     /// <summary>The version a source has that is newer than this copy, or null for none.</summary>
-    public string? Newer { get; init; }
+    public string? Newer { get; set; }
 
-    public Exception? Fails { get; init; }
+    public Exception? Fails { get; set; }
 
     public Exception? DownloadFails { get; init; }
 

@@ -9,17 +9,27 @@ namespace Gumption.Station.ViewModels;
 
 /// <summary>
 /// Gumption's updates (D11), on the station's Settings screen, behind the PIN. The station
-/// looks for a newer version when it starts, if the site lets it, and keeps what it found
-/// for Settings to offer. Installing downloads it, waits for no print, and closes Gumption
-/// for the updater, which opens it again as the new version.
+/// looks for a newer version when it starts and every <see cref="UpdatesSpec.CheckHours"/>
+/// while it runs, if the site lets it, and keeps what it found for Settings to offer; the
+/// station screen says one was found. Installing downloads it, waits for no print, and
+/// closes Gumption for the updater, which opens it again as the new version.
 /// </summary>
 public sealed partial class UpdatesViewModel : ObservableObject
 {
+    /// <summary>How soon a look that failed is tried again, whatever the site's <see cref="UpdatesSpec.CheckHours"/>.</summary>
+    internal static readonly TimeSpan RetryAfterFailure = TimeSpan.FromHours(1);
+
     private readonly IProgramInstall _install;
     private readonly LabelSession _session;
     private readonly ILogger<UpdatesViewModel> _logger;
+
+    // Ticks often and asks the clock whether a look is due, so a computer that slept
+    // through the hour looks when it wakes rather than a period later.
+    private readonly System.Windows.Threading.DispatcherTimer _again = new() { Interval = TimeSpan.FromMinutes(1) };
     private ProgramRelease? _found;
     private bool _downloading;
+    private DateTimeOffset? _looked;
+    private bool _lookFailed;
 
     public UpdatesViewModel(IProgramInstall install, LabelSession session, ILogger<UpdatesViewModel> logger)
     {
@@ -27,6 +37,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
         _session = session;
         _logger = logger;
         Status = Describe();
+        _again.Tick += async (_, _) => await LookIfDueAsync();
     }
 
     /// <summary>Asks the application to close, so the updater can install what was downloaded.</summary>
@@ -38,7 +49,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
 
     /// <summary>The newer version found, if any.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(InstallText), nameof(HasNewer))]
+    [NotifyPropertyChangedFor(nameof(InstallText), nameof(HasNewer), nameof(Notice))]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
     public partial string? Newer { get; set; }
 
@@ -50,11 +61,23 @@ public sealed partial class UpdatesViewModel : ObservableObject
 
     public string InstallText => Newer is null ? "Install and restart" : $"Install {Newer} and restart";
 
+    /// <summary>
+    /// What the station screen's status bar says while a newer version waits. It is said
+    /// there, not asked, because the person at the counter is seldom the one with the PIN.
+    /// Short, to share the bar with the station's own news at 800 DIPs wide.
+    /// </summary>
+    public string Notice => Newer is null ? string.Empty : $"Gumption {Newer} is available";
+
     /// <summary>This copy of Gumption.</summary>
     public string Build => BuildInfo.Description;
 
-    /// <summary>Where Gumption looks, as the site's configuration says.</summary>
-    public string Where => Source() is { Length: > 0 } source ? $"Looks in {source}" : string.Empty;
+    /// <summary>Where Gumption looks, and how often, as the site's configuration says.</summary>
+    public string Where => Source() is { Length: > 0 } source
+        ? $"Looks in {source} when Gumption starts, and every {Hours(Spec.CheckHours)} while it runs."
+        : string.Empty;
+
+    private static string Hours(double hours) =>
+        hours == 1 ? "hour" : string.Format(CultureInfo.CurrentCulture, "{0:0.##} hours", hours);
 
     private UpdatesSpec Spec => _session.Config?.Updates ?? new UpdatesSpec();
 
@@ -70,13 +93,44 @@ public sealed partial class UpdatesViewModel : ObservableObject
         : Source() is not { Length: > 0 } ? "This setup names nowhere to look for updates (updates.source)."
         : null;
 
-    private string Describe() => WhyNot() ?? "Gumption looks for a newer version each time it starts.";
+    private string Describe() => WhyNot() ?? "Gumption looks for a newer version when it starts, and again while it runs.";
 
     private bool CanCheck() => !Working && WhyNot() is null;
 
     private bool CanInstall() => !Working && Newer is not null && _install.Installed;
 
     private string Now() => _session.Clock.GetLocalNow().ToString("t", CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// Look now, as the station starts, and then whenever a look is due while it runs. The
+    /// site is read afresh each time, so a site changed since says whether and where.
+    /// </summary>
+    public async Task StartAsync()
+    {
+        _again.Start();
+        await CheckAsync();
+    }
+
+    /// <summary>
+    /// Look again if <see cref="UpdatesSpec.CheckHours"/> have passed since the last look,
+    /// or an hour since one that failed. Not while installing, and not where the site does
+    /// not let Gumption look.
+    /// </summary>
+    internal async Task LookIfDueAsync()
+    {
+        if (Working || WhyNot() is not null)
+        {
+            return;
+        }
+
+        TimeSpan wait = _lookFailed ? RetryAfterFailure : TimeSpan.FromHours(Spec.CheckHours);
+        if (_looked is { } last && _session.Clock.GetUtcNow() - last < wait)
+        {
+            return;
+        }
+
+        await CheckAsync();
+    }
 
     /// <summary>Look for a newer version, if the site lets Gumption look. Never throws: a station that cannot look keeps printing.</summary>
     [RelayCommand(CanExecute = nameof(CanCheck))]
@@ -91,11 +145,13 @@ public sealed partial class UpdatesViewModel : ObservableObject
         string source = Source();
         Working = true;
         Status = "Looking for a newer version...";
+        _looked = _session.Clock.GetUtcNow();
         try
         {
             ProgramRelease? found = await _install.FindNewerAsync(source);
             _found = found;
             Newer = found?.Version;
+            _lookFailed = false;
             Status = found is null
                 ? $"This is the newest version, as of {Now()}."
                 : $"Gumption {found.Version} is ready to install. It was found at {Now()}.";
@@ -103,6 +159,9 @@ public sealed partial class UpdatesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            // What was found before stays offered: a source down for an hour has not
+            // taken the newer version back.
+            _lookFailed = true;
             Status = $"Could not look for updates at {Now()}: {ex.Message}";
             _logger.LogWarning(ex, "Could not look for updates at {Source}", source);
         }

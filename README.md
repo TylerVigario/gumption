@@ -97,16 +97,19 @@ A release comes three ways (D11):
 Releases are not code-signed yet, so Windows' SmartScreen warns about a downloaded
 installer until someone chooses to run it anyway.
 
-An installed Gumption looks for a newer version each time the station starts. What it
-finds is on the station's **Settings** screen under **Updates**, behind the PIN:
-**Install ... and restart** downloads it, closes Gumption, and opens the new version on
-the same site and settings. Nothing installs until someone asks, and never in the
-middle of a print. **Look now** looks again. The Design screen alone, at a desk, does not
-look.
+An installed Gumption looks for a newer version when the station starts, and again each
+day while it runs. When it finds one, the station screen's status bar says so, and
+labels print as usual. Tapping that opens the station's **Settings** screen at
+**Updates**, behind the PIN, where **Install ... and restart** downloads it, closes
+Gumption, and opens the new version on the same site and settings. Nothing installs
+until someone asks, and never in the middle of a print. **Look now** looks again. The
+Design screen alone, at a desk, does not look.
 
 The site's `gumption.jsonc` says whether and where, under `updates`:
 
 - `check` (true): false never looks, and contacts nothing;
+- `checkHours` (24): how often a running station looks again, from 1 to 168. A look
+  that fails is tried again in an hour;
 - `source` (null): Gumption's own releases, at the repository About names. Instead:
   - a GitHub repository's address reads that repository's releases, leaving out those
     marked as prereleases;
@@ -447,14 +450,14 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print. The Shared setup screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11). Generic Host + MVVM Toolkit |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, settings. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print. The Shared setup screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
 | `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |
 | `tools/audit` | the vulnerability audit, CI's and the release's: every known vulnerability in the packages Gumption restores fails it until the package is updated or `set-aside.jsonc` sets the advisory aside with a reason and a date; its README says why and what to do |
 | `tools/Gumption.Accessibility` | Microsoft's Axe.Windows rules, the automated checks of Accessibility Insights for Windows, run against a running Gumption's window; `tools/ui`'s README says how. A development tool: nothing of it ships |
 | `assets/mark`, `tools/mark` | Gumption's mark (D13): the SVGs, and the icon `Gumption.exe` and Setup carry, which `tools/mark/icon.ps1` makes from them; its README says what each file is |
-| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs and what it counts as unsaved, Gumption's own log, its updates (when it looks, where, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
+| `tests/` | the compliance guards; configuration validation; the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the Design screen's Keep theirs and what it counts as unsaved, Gumption's own log, its updates (when it looks, again while it runs, where, what the station screen says of a newer version, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, designs and made-up products. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |
@@ -584,6 +587,13 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
       `expand` unpacks all 450 files of its cabinet. It has not been installed.
     - The Updates section passed the touch audit at 800 x 552, 1024 x 720, 768 x 976 and
       1920 x 1032, and Axe.Windows found nothing in it.
+  - Proven on 2026-12-14, on the same machine: a development build, packed as a portable
+    copy and pointed at a folder whose feed listed a newer version, found it as it
+    started. Its status bar said so, and tapping that opened Settings at Updates,
+    offering to install it. With the notice showing, the station passed the touch audit
+    at those four sizes, and Axe.Windows found nothing in it at 800 x 552 and 1024 x 720,
+    nor in Settings. Nothing was installed. A second look while Gumption runs has been
+    tried only by the tests, which set the clock.
   - The MSI has been built, and its tables read: for the whole computer, in Program
     Files; WiX's dialogs and pictures, and Velopack's own code, with nothing else of
     WiX's. It has not been installed.
