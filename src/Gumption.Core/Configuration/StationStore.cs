@@ -74,12 +74,18 @@ public static class StationStore
     /// <summary>
     /// Writes <paramref name="station"/> to its file: the one it was read from, or
     /// <c>stations/&lt;id&gt;.json</c> for a new station. A station's id never changes once it
-    /// is made (D14), so a save never renames or deletes a file.
+    /// is made (D14), so a save never renames or deletes a file, and a new station is never
+    /// written over a file already there, whatever that file holds.
     /// </summary>
     /// <returns>The file written.</returns>
     public static string Save(LabelConfig config, StationProfile station)
     {
         string path = station.SourceFile ?? PathFor(config, station.Id);
+        if (station.SourceFile is null && File.Exists(path))
+        {
+            throw new InvalidOperationException($"{Shown(config, path)} already exists, so the new station \"{station.Id}\" is not saved over it");
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         // Write beside, then replace: a failed write never leaves a half-written station.
@@ -90,6 +96,106 @@ public static class StationStore
         station.SourceFile = path;
         return path;
     }
+
+    /// <summary>
+    /// Moves a station written in <c>gumption.jsonc</c> to its own file (D14): the file is
+    /// written, then the station's entry, with the comments inside it and directly above
+    /// it, leaves <c>gumption.jsonc</c>. Both are made ready before either is written; if
+    /// <c>gumption.jsonc</c> still cannot be replaced, the new file is taken away again, so
+    /// the station is never defined twice.
+    /// </summary>
+    /// <param name="station">The station as it is to be saved, which may differ from its entry in <c>gumption.jsonc</c>.</param>
+    /// <returns>The station's file.</returns>
+    public static string MoveOut(LabelConfig config, StationProfile station)
+    {
+        string configFile = config.SourceFile
+            ?? throw new InvalidOperationException("the configuration was not read from a file, so its stations cannot be moved out of it");
+        string path = PathFor(config, station.Id);
+        if (File.Exists(path))
+        {
+            throw new InvalidOperationException($"{Shown(config, path)} already exists, so station \"{station.Id}\" cannot be moved there from {SiteFolder.ConfigFileName}");
+        }
+
+        byte[] without = ConfigFileEdit.RemoveStation(File.ReadAllBytes(configFile), station.Id);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string stationTemp = path + ".tmp", configTemp = configFile + ".tmp";
+        File.WriteAllText(stationTemp, Serialize(station));
+        File.WriteAllBytes(configTemp, without);
+        File.Move(stationTemp, path);
+        try
+        {
+            File.Move(configTemp, configFile, overwrite: true);
+        }
+        catch
+        {
+            File.Delete(path);
+            File.Delete(configTemp);
+            throw;
+        }
+
+        station.SourceFile = path;
+        return path;
+    }
+
+    /// <summary>
+    /// Deletes a station: its file, or its entry in <c>gumption.jsonc</c> with the comments
+    /// inside it and directly above it.
+    /// </summary>
+    public static void Remove(LabelConfig config, StationProfile station)
+    {
+        if (station.SourceFile is { } file)
+        {
+            DesignStore.Delete(file);
+            return;
+        }
+
+        ConfigFileEdit.RemoveStation(
+            config.SourceFile ?? throw new InvalidOperationException("the configuration was not read from a file, so a station cannot be taken out of it"),
+            station.Id);
+    }
+
+    /// <summary>
+    /// An id for a new station, from its name: lower case, words joined by hyphens, and
+    /// made unique among <paramref name="taken"/>. It never changes after (D14).
+    /// </summary>
+    public static string IdFrom(string name, IEnumerable<string> taken)
+    {
+        var id = new System.Text.StringBuilder();
+        foreach (char c in name.Trim().ToLowerInvariant())
+        {
+            if (char.IsAsciiLetterOrDigit(c))
+            {
+                id.Append(c);
+            }
+            else if (id.Length > 0 && id[^1] != '-')
+            {
+                id.Append('-');
+            }
+        }
+
+        string stem = id.ToString().Trim('-') is { Length: > 0 } s ? s : "station";
+        if (!Sharing.SiteSnapshot.IsSafe($"{Folder}/{stem}.json"))
+        {
+            stem += "-station"; // "con", "nul" and the like name devices, not files, on Windows
+        }
+
+        var used = new HashSet<string>(taken, StringComparer.OrdinalIgnoreCase);
+        string candidate = stem;
+        for (int n = 2; used.Contains(candidate); n++)
+        {
+            candidate = $"{stem}-{n}";
+        }
+
+        return candidate;
+    }
+
+    /// <summary>
+    /// The names of the files in the site's <c>stations</c> folder: ids a new station must
+    /// not take, whatever station each file holds, since its file is named for its id.
+    /// </summary>
+    public static IEnumerable<string> FileIds(LabelConfig config) =>
+        DesignStore.Files(FolderPath(config)).Select(f => Path.GetFileNameWithoutExtension(f) ?? string.Empty);
 
     /// <summary>Where a new station with <paramref name="id"/> is written.</summary>
     public static string PathFor(LabelConfig config, string id)

@@ -10,8 +10,9 @@
 //   - Make or change designs and label sizes on the Design screen (the station's Design
 //     button, or Gumption.exe --design at a desk); they are the files
 //     under designs/.
-//   - Name the station, point it at your own product list and map that list's columns
-//     in stations/station.json; Gumption's README says what a station's file holds.
+//   - Name the station, point it at your own product list and say which of its columns
+//     holds what, on the Design screen's Station tab; it saves the station as
+//     stations/station.json.
 //   - Set "branding" to put your business's name and logo on the station.
 //   - For several stations, publish this site to a shared folder or server and have
 //     every station follow it (Settings, Sharing).

@@ -103,7 +103,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `.github/` | how to contribute and report a vulnerability, the issue and pull request templates, CI and its `actions.lock`, Dependabot, and the git hooks the build switches on |
 | `.github/rulesets/` | what protects `main` and the tags, as the payloads applied with `gh api`; its README says how to apply, compare and prove them, and which settings are set by hand |
 | `config/gumption.jsonc` | the starter configuration: what the whole site shares, set once (branding, the PIN, the default station, sharing, updates) -- hand-edited, comments kept |
-| `config/stations/` | the starter's station: its printer, product list and values, one JSON file per station, hand-written until the Design screen's Station tab writes them (D14) |
+| `config/stations/` | the starter's station: its printer, product list and values, one JSON file per station, written by the Design screen's Station tab (D14) |
 | `config/designs/` | the starter's stocks and designs, one JSON file each, written by the Design screen |
 | `assets/mark/` | Gumption's own mark (D13), and its icon, `gumption.ico`, made from the SVGs by `tools/mark/icon.ps1`, never by hand; a site's `branding` does not replace it |
 | `starter\` beside `Gumption.exe` | the starter as shipped; nothing edits it there (D7) |

@@ -163,6 +163,141 @@ public sealed class StationFileTests
         Assert.Throws<InvalidOperationException>(() => StationStore.PathFor(config, string.Empty));
     }
 
+    [Fact]
+    public void AStationMovedOutOfTheConfigurationTakesItsEntryAndCommentsAndLeavesTheRest()
+    {
+        using var temp = new TempFolder();
+        string site = CopyFixture(temp.File("site"));
+        string configFile = Path.Combine(site, "gumption.jsonc");
+        string before = File.ReadAllText(configFile);
+        LabelConfig config = Load(site);
+        StationProfile north = config.FindStation("north")!;
+        north.Name = "North Market";
+
+        string file = StationStore.MoveOut(config, north);
+
+        Assert.Equal(Path.Combine(site, "stations", "north.json"), file);
+        Assert.Equal(file, north.SourceFile);
+        string after = File.ReadAllText(configFile);
+        Assert.DoesNotContain("North Store", after, StringComparison.Ordinal);
+        Assert.DoesNotContain("The same code means different designs", after, StringComparison.Ordinal);
+        Assert.Equal(before[..before.IndexOf("    {", StringComparison.Ordinal)], after[..after.IndexOf("    {", StringComparison.Ordinal)]);
+        int south = before.LastIndexOf('{', before.IndexOf("\"id\": \"south\"", StringComparison.Ordinal));
+        Assert.EndsWith(before[(before.LastIndexOf('\n', south) + 1)..], after, StringComparison.Ordinal);
+
+        LabelConfig again = Load(site);
+        Assert.Equal("North Market", again.FindStation("north")!.Name);
+        Assert.Equal(file, again.FindStation("north")!.SourceFile);
+        Assert.Null(again.FindStation("south")!.SourceFile);
+        Assert.Equal(StationStore.Serialize(north), File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void AMoveThatCannotChangeTheConfigurationLeavesTheStationWhereItWas()
+    {
+        using var temp = new TempFolder();
+        string site = CopyFixture(temp.File("site"));
+        string configFile = Path.Combine(site, "gumption.jsonc");
+        string before = File.ReadAllText(configFile);
+        LabelConfig config = Load(site);
+        File.SetAttributes(configFile, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.ThrowsAny<UnauthorizedAccessException>(() => StationStore.MoveOut(config, config.FindStation("north")!));
+        }
+        finally
+        {
+            File.SetAttributes(configFile, FileAttributes.Normal);
+        }
+
+        Assert.Equal(before, File.ReadAllText(configFile));
+        Assert.Empty(Directory.GetFiles(Path.Combine(site, "stations")));
+        Assert.Equal(["gumption.jsonc"], Directory.GetFiles(site).Select(Path.GetFileName));
+        Assert.Null(config.FindStation("north")!.SourceFile);
+        Load(site);
+    }
+
+    [Fact]
+    public void AStationIsNotMovedOverAFileAlreadyThere()
+    {
+        using var temp = new TempFolder();
+        string site = CopyFixture(temp.File("site"));
+        LabelConfig config = Load(site);
+        Directory.CreateDirectory(Path.Combine(site, "stations"));
+        File.WriteAllText(Path.Combine(site, "stations", "north.json"), "{}");
+
+        InvalidOperationException refused = Assert.Throws<InvalidOperationException>(() => StationStore.MoveOut(config, config.FindStation("north")!));
+
+        Assert.Equal("stations/north.json already exists, so station \"north\" cannot be moved there from gumption.jsonc", refused.Message);
+        Assert.Equal("{}", File.ReadAllText(Path.Combine(site, "stations", "north.json")));
+    }
+
+    [Fact]
+    public void ANewStationIsNotSavedOverAFileAlreadyThere()
+    {
+        using var temp = new TempFolder();
+        string site = CopyFixture(temp.File("site"));
+        Directory.CreateDirectory(Path.Combine(site, "stations"));
+        string east = Path.Combine(site, "stations", "east.json");
+        File.WriteAllText(east, """{ "id": "far-east", "name": "Far East", "template": "standard", "printer": {}, "products": { "path": "items/north.csv" } }""");
+        LabelConfig config = Load(site);
+        Assert.Equal(["east"], StationStore.FileIds(config));
+
+        var station = new StationProfile { Id = "east", Name = "East", Template = "standard", Printer = new PrinterProfile(), Products = new ProductSourceSpec { Path = "items/north.csv" } };
+        InvalidOperationException refused = Assert.Throws<InvalidOperationException>(() => StationStore.Save(config, station));
+
+        Assert.Equal("stations/east.json already exists, so the new station \"east\" is not saved over it", refused.Message);
+        Assert.Contains("far-east", File.ReadAllText(east), StringComparison.Ordinal);
+        Assert.Null(station.SourceFile);
+    }
+
+    [Fact]
+    public void ADeletedStationLeavesItsFileOrItsEntry()
+    {
+        using var temp = new TempFolder();
+        string site = CopyFixture(temp.File("site"));
+        LabelConfig config = Load(site);
+        StationStore.MoveOut(config, config.FindStation("north")!);
+
+        StationStore.Remove(config, config.FindStation("north")!);
+        StationStore.Remove(config, config.FindStation("south")!);
+
+        Assert.Empty(Directory.GetFiles(Path.Combine(site, "stations")));
+        LoadResult left = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc"));
+        Assert.Empty(left.Config!.Stations);
+        Assert.Contains(left.Issues, i => i.Where == "stations" && i.Message == "no stations are defined");
+    }
+
+    [Theory]
+    [InlineData("North Store", "north-store")]
+    [InlineData("  North   Store!  ", "north-store")]
+    [InlineData("Store #2 (back)", "store-2-back")]
+    [InlineData("north", "north-2")]
+    [InlineData("Con", "con-station")]
+    [InlineData("NUL", "nul-station")]
+    [InlineData("!!!", "station")]
+    public void ANewStationsIdComesFromItsNameMadeUnique(string name, string id)
+    {
+        Assert.Equal(id, StationStore.IdFrom(name, ["north", "south"]));
+    }
+
+    [Fact]
+    public void TheTabOffersTheFieldsAndValuesTheDesignsRead()
+    {
+        LabelConfig config = ConfigLoader.Load(Fixture.ConfigPath).Config!;
+        StationProfile north = config.FindStation("north")!;
+
+        IReadOnlyList<string> fields = DesignFields.ProductFields(config, north);
+
+        Assert.Equal(["itemNumber", "name", "price", "template"], fields.Take(4));
+        Assert.Contains("ingredients", fields);
+        Assert.Contains("uom", fields); // {weight}
+        Assert.Contains("fixedWeight", fields); // {netQuantity}
+        Assert.DoesNotContain(fields, f => f.StartsWith("station.", StringComparison.Ordinal) || f.Equals("packDate", StringComparison.OrdinalIgnoreCase) || f.Equals("netQuantity", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(fields.Count, fields.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(["packedBy", "facility"], DesignFields.StationValues(config, north));
+    }
+
     private static LabelConfig Load(string site)
     {
         LoadResult loaded = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc"));
