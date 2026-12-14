@@ -113,6 +113,7 @@ public sealed class LocalSettings
         }
 
         StationProfile station = DesignStore.Clone(shared);
+        station.SourceFile = shared.SourceFile; // so a problem names the station's file
         if (Printer is not null)
         {
             station.Printer = DesignStore.Clone(Printer);

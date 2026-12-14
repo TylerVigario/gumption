@@ -273,6 +273,13 @@ public sealed class StationProfile
     /// Null turns the log off.
     /// </summary>
     public string? PrintLog { get; set; }
+
+    /// <summary>
+    /// The station's own file, <c>stations/&lt;id&gt;.json</c>, that it was loaded from or
+    /// will be saved to (D14); null for a station still written in <c>gumption.jsonc</c>.
+    /// </summary>
+    [JsonIgnore]
+    public string? SourceFile { get; set; }
 }
 
 /// <summary>How a print job reaches the printer.</summary>

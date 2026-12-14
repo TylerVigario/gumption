@@ -389,7 +389,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, $"stations[{station.Id}].products", ex.Message)];
+            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", ex.Message)];
             logger.LogError(ex, "Products could not be loaded");
             return;
         }

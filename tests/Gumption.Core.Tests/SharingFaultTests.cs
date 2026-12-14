@@ -154,7 +154,7 @@ public sealed class SharingFaultTests
         string share = Directory.CreateDirectory(temp.File("share")).FullName;
         string site = Sites.CopyStarter(temp.File("desk"));
         string full = Path.Combine(site, "sample", "products.csv").Replace('\\', '/');
-        Sites.Edit(Path.Combine(site, "gumption.jsonc"), "\"path\": \"sample/products.csv\"", $"\"path\": \"{full}\"");
+        Sites.Edit(Path.Combine(site, "stations", "station.json"), "\"path\": \"sample/products.csv\"", $"\"path\": \"{full}\"");
 
         PublishResult result = await Sites.Publish(share, site, null);
         Assert.Equal(PublishOutcome.Refused, result.Outcome);

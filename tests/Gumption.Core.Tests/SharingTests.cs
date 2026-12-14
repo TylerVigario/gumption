@@ -479,7 +479,7 @@ public sealed class SharedSiteTests
         string share = Directory.CreateDirectory(temp.File("share")).FullName;
         string site = Sites.CopyStarter(temp.File("desk"));
         File.Copy(Path.Combine(site, "sample", "products.csv"), temp.File("products.csv"));
-        Sites.Edit(Path.Combine(site, "gumption.jsonc"), "\"path\": \"sample/products.csv\"", "\"path\": \"../products.csv\"");
+        Sites.Edit(Path.Combine(site, "stations", "station.json"), "\"path\": \"sample/products.csv\"", "\"path\": \"../products.csv\"");
 
         PublishResult result = await Sites.Publish(share, site, null);
         Assert.Equal(PublishOutcome.Refused, result.Outcome);
