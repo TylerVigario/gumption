@@ -923,7 +923,8 @@ neither. `assets/mark/` holds it, and its README says what each file is:
 *Decided 2026-12-14 by Tyler Vigario: "Stations as files the program writes: a Station
 screen edits them", after asking where a station's name is changed, and whether
 research showed a hand-edited file was the best shape. Where that screen goes is argued
-below.*
+below. Amended 2026-12-14 by D15: a station is first set up by a guided setup, and the
+tab is where it is changed after.*
 
 Each station is a file of its own in the site, `stations/<id>.json`, which Gumption
 writes, as the Design screen writes each design. The Design screen gets a **Station**
@@ -985,7 +986,8 @@ PIN, the default station, the shared-setup limits, updates, and where the design
   - **a screen of its own for stations, or stations in Settings.** A second screen
     writing the site would need its own working copy, Save, publish and Keep theirs. It
     could also hold unsaved changes to files the Design screen has open. Settings saves
-    this computer's settings, not the site;
+    this computer's settings, not the site. D15's guided setup is a screen too, but it
+    saves through the Design screen's save: a second way in, not a second writer;
   - **one file for every station**: a design is a file of its own, and so is a station,
     so one station's change is one file's;
   - **configuration only the program reads and writes**, as Home Assistant keeps its
@@ -1018,3 +1020,168 @@ PIN, the default station, the shared-setup limits, updates, and where the design
 - **Reopen when:** a station needs to differ per computer beyond what Settings sets
   (printer, alignment, product file); people who edit stations by hand want comments
   back; or what a station holds outgrows a tab.
+
+## D15. A station is set up by a guided setup before it prints
+
+*Decided 2026-12-14 by Tyler Vigario: "there should be a guided setup", and a menu to
+reach it again ("file menu?"), after asking why a station, set up once before it prints,
+is set up on the Design screen. The shape below is argued from the research.*
+
+Until a station is ready to print its own labels, Gumption shows a guided setup in place
+of the station screen, one step a page:
+
+1. **Where this computer's setup comes from**: its own, or a shared setup another
+   computer publishes (D8), which is what the Shared setup screen asks today.
+2. **Which station it is**: one of the site's, or a new one, named here. Its id comes
+   from the name and never changes (D14).
+3. **Its products**: the product list and its encoding, then which column holds what,
+   with the first products shown as they are read. Gumption's made-up sample products
+   are offered too, named as such, to try it with.
+4. **What its labels say of the business**: the values the designs name, such as the
+   packer line. None has a default: the law requires the name and place of business of
+   the manufacturer, packer or distributor (21 CFR 101.5), and only the business knows
+   it.
+5. **Its printer**: this computer's, as Settings → Printer sets it; or no printer,
+   writing pictures of the labels, chosen as such.
+6. **A test label**: the first product, printed, with the alignment to adjust, as
+   Settings → Alignment does. It can be left for later.
+7. **A settings PIN**, or none, chosen as such. It can be left for later.
+
+Then the station screen. A computer that follows a shared setup answers 1, 2, 5, 6 and
+7. Its station's products and statements are the shared setup's, changed where it is
+published; if one is missing, the setup says what and where, as a load error does.
+
+**Ready** is read from the files, never recorded. A station is ready when:
+
+- this computer has a station the site has: the one its Settings chose, or the site's
+  default station;
+- the station has a product list, and a column for the item number;
+- every value a design prints in a regulated line is set;
+- this computer has a printer, or chose to write pictures.
+
+So:
+
+- the setup opens at its first step with every answer already given filled in, so a
+  setup left half done keeps what was answered, and Next moves past it;
+- a site set up by hand, or before D15, is ready and never sees it;
+- something set that stops working later, such as a list that cannot be read or a shared
+  setup that cannot be reached, is a load error as now, not a reason to set up again.
+
+Each step saves as it is left. The station's steps save through the Design screen's save
+(D14): one working copy, one publish. The computer's steps save through Settings'. Back
+keeps what was answered.
+
+**The menu.** The station screen's header gets a **☰ Menu** button at its left. It
+opens a full-height panel of 48 px items, not a Windows menu bar:
+
+- **Set up this station…**: the same steps, with the answers as they are, behind the
+  PIN;
+- **Shared setup…**, **Settings**, **Design**, **Reload**, **About** and **Close
+  Gumption**.
+
+The header's Reload, Design and Settings buttons move into it.
+
+- **Why:**
+  - A station is set up once, before it prints, and rarely after. D14 put that on a tab
+    of the Design screen, behind "✎ Design", whose tooltip says "Change the designs and
+    label sizes". Below 1200 px wide, as at a 1024 x 768 station, the tab sits in a panel
+    that stays hidden until it is opened.
+  - Nothing asks for it. The first run copies the starter, and the station prints at
+    once: four made-up products, "Packed by Your Business, Your City, ST 00000", and
+    pictures rather than labels until a printer is chosen.
+  - A station with no packer line prints its labels without one, and nothing says so.
+    The empty line hides itself, and the preflight, which says when a net quantity or an
+    ingredients statement is missing, says nothing about it (found 2026-12-14 by
+    rendering the starter without its packer line; a fix of its own makes the preflight
+    say so).
+  - Microsoft's guidance on wizards:
+    - "one wizard, one task", and "a whole program should never be a wizard";
+    - wizards are "a relatively heavy form of user interface", but right where something
+      "known and stable" meets something "unknown and variable", such as a printer;
+    - "Preserve user selections through navigation", and let a wizard be restarted.
+
+    ([Windows UX guidelines, wizards](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-wizards).)
+    Its guidance on first experiences adds two more points. Settings with legal
+    implications "can't have default selections". And a first experience takes the whole
+    screen only when users "can't productively perform other tasks"
+    ([first experience](https://learn.microsoft.com/en-us/windows/win32/uxguide/exper-first-exper)).
+    A station's one task is printing its own labels, which it cannot do before these
+    answers.
+  - [Nielsen Norman Group](https://www.nngroup.com/articles/wizards/), 2017: "Use wizards
+    for novice users or infrequent processes (e.g., configuration or setup)"; let people
+    leave midway and resume later; take the steps in order. Here each step needs the
+    ones before: the columns need the list, the statements need the designs' fields, and
+    the test label needs all of it.
+  - Home Assistant's [onboarding](https://www.home-assistant.io/getting-started/onboarding/):
+    - it is a short sequence that "continues at the step where you left off";
+    - what it asks is changed later in Settings;
+    - its integrations can be reconfigured without being removed, since removing one
+      "loses all customization" (its
+      [reconfiguration rule](https://contributors.home-assistant.io/core/quality-scale/reconfiguration-flow/)).
+  - Label programs run a wizard the first time data is connected, and an editable
+    dialog after:
+    - BarTender's toolbar starts "the Database Setup wizard" when nothing is connected,
+      and the Database Setup dialog once something is
+      ([BarTender help](https://help.seagullscientific.com/2022/en/Content/read-dbases.htm));
+    - Loftware's wizard for a text file ends by previewing the data it read
+      ([Loftware help](https://help.loftware.com/cloud/Designer/Dynamic-Data-Sources/Databases/Database-Wizard/Text-Files.html));
+    - Loftware's getting-started guide ends with a test print of a shipped sample label
+      ([test printing](https://help.loftware.com/cloud/GetStartedCloudDesigner/08_Test-printing-in-Control-Center.html)).
+  - Point-of-sale programs:
+    - a second device is joined to a store chosen as it joins: Square's
+      [device codes](https://squareup.com/help/us/en/article/8339-set-up-device-codes)
+      ("Select the location where this device is used"), Shopify POS's
+      [login](https://help.shopify.com/manual/sell-in-person/shopify-pos/login) ("Select
+      the correct store and location to complete login");
+    - both put settings in a menu: Square under
+      [≡ More > Settings](https://squareup.com/help/us/en/article/8246-connect-printer-to-square);
+      Shopify POS's [More menu](https://changelog.shopify.com/posts/new-navigation-menu-bar),
+      which puts Settings "one tap away";
+    - Shopify's [launch checklist](https://help.shopify.com/en/manual/intro-to-shopify/shopify-pos-launch-checklist)
+      includes a test sale of $1.00, refunded.
+  - Office's [File tab](https://support.microsoft.com/en-us/office/start-backstage-with-the-file-tab-04610088-406c-43d0-98a0-c1999ab4ef53)
+    opens a page of its own (Backstage), not a drop-down. Microsoft's WinUI guidance puts
+    settings among the last items of a command bar's overflow menu
+    ([app settings](https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings)).
+    Its guidance on
+    [touch targets](https://learn.microsoft.com/en-us/windows/apps/design/input/guidelines-for-targeting)
+    is 7.5 mm, 40 x 40 px at 135 PPI; Gumption's floor is 48 px.
+- **Ruled out:**
+  - **a setup checklist beside a working station screen**, as Shopify's
+    [setup guide](https://shopify.dev/docs/api/app-home/patterns/compositions/setup-guide):
+    a sale made before setup harms no one, but a label printed before it carries a
+    made-up packer line, or none. And these steps depend on each other, so they are
+    taken in order, not ticked off in any order;
+  - **a wizard for each design, as label programs have**: their user designs a label at
+    a desk and connects its data; a station's user is at a counter and never sees a
+    design. Gumption keeps their other half: after setup the answers are changed in
+    place, on the Station tab and in Settings, or by running the setup again;
+  - **printing the starter's labels out of the box**: the first label anyone printed
+    with Gumption would name a business that does not exist;
+  - **a record that setup was done**: it could disagree with the files. Read from them, a
+    half-done setup keeps its answers, and a site set up by hand skips it;
+  - **a test label as a condition of being ready**: the point-of-sale guides recommend a
+    test sale and require none, and a misaligned label shows itself at once, where a
+    missing statement does not;
+  - **a Windows menu bar, or a press-and-hold menu**: a menu bar's items are sized for a
+    mouse pointer, and a context menu cannot be seen on a touchscreen;
+  - **calling the menu "File"**: the File menus of Office and label programs are about
+    the open document, and the station screen opens none. The point-of-sale programs
+    shop staff know use ≡ for these commands;
+  - **a second writer of the site** (D14): the setup saves through the Design screen's
+    save.
+- **What follows:**
+  - The starter's station ships with no product list and no packer line. Its made-up
+    products stay in `sample/` for the setup to offer. "Works out of the box" becomes: it
+    loads clean, opens into the setup, and once that is answered, with the sample
+    products or the site's own, every design prints every product. Its test changes to
+    match.
+  - The setup's pages fit any display from 800 x 552, either way up (D9), and type with
+    Gumption's own keyboards (touch first).
+  - Gumption opened with `--design`, at a desk, has no setup: the Design screen opens as
+    now.
+  - Settings → Station's note points at the menu's Set up this station.
+  - The Station tab stays, for changing a station later beside the label it changes.
+- **Reopen when:** a business needs a step the setup does not have; setups are left half
+  done at counters; labels are misprinted after a skipped test label (make it a
+  condition); or the menu outgrows one panel.
