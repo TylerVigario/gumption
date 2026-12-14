@@ -629,7 +629,8 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   [press](third_party/press/README.md), vendored at a release. One program at a desk
   and at the station; a site kept outside the program; a shared site published whole;
   a version from its release tag; installed with Velopack, and updating itself; a release
-  made by a workflow with an App, published, signed for, and built again byte for byte.
+  made by a workflow with an App, published, signed for, and built again byte for byte;
+  and stations kept as files Gumption writes, edited on its Design screen.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
   items and packages, imported snapshots, and the law as versioned rule packs. It
   comes before the Nutrition Facts panel, which needs it.

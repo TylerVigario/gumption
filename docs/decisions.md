@@ -917,3 +917,104 @@ neither. `assets/mark/` holds it, and its README says what each file is:
 - **Reopen when:** Gumption needs a wordmark; the mark has to stand beside another
   program's at the same size and cannot be told apart; or the label printer's single
   colour has to print it smaller than its black version holds.
+
+## D14. A station is a file Gumption writes, edited on the Design screen
+
+*Decided 2026-12-14 by Tyler Vigario: "Stations as files the program writes: a Station
+screen edits them", after asking where a station's name is changed, and whether
+research showed a hand-edited file was the best shape. Where that screen goes is argued
+below.*
+
+Each station is a file of its own in the site, `stations/<id>.json`, which Gumption
+writes, as the Design screen writes each design. The Design screen gets a **Station**
+tab, beside Element, Design, Stock and Checks, which edits the station it previews:
+
+- its name;
+- its default design;
+- its product list: the file, its encoding, and which column holds what;
+- its fixed values, such as the packer line.
+
+Save writes the station's file with the designs, and in a shared setup publishes it with
+them (D8). Settings → Station, where a computer picks which station it is, says where
+stations are changed.
+
+A station's file may still be written by hand, as a design's may. What the tab does not
+edit yet is written there:
+
+- the item codes that pick a design;
+- the printer a computer uses until its Settings picks one;
+- the product filters, the facts join and the offline copy's limits;
+- the print log.
+
+`gumption.jsonc` keeps what whoever sets Gumption up writes once: branding, the shared
+PIN, the default station, the shared-setup limits, updates, and where the designs are.
+
+- **Why:**
+  - Nothing in Gumption changed a station's name. Settings → Station listed it, and the
+    only way to change it, or to point a station at its own product list, was the
+    site's `gumption.jsonc` in a text editor, under `C:\ProgramData\Gumption`, at a
+    touchscreen.
+  - Label programs do this on screens, and write the files themselves. BarTender sets up
+    a database connection with a wizard, and keeps named connections and its printer
+    settings as XML files it writes; NiceLabel manages printers, users and files from its
+    Control Center.
+  - `gumption.jsonc`'s comments are its documentation, and writing a hand-commented file
+    back is a problem the biggest editors have not solved:
+    - VS Code's settings screen deletes the comments above a setting it changes. The
+      report was closed "as-designed" in 2019 (microsoft/vscode#75599).
+    - Resetting a setting there can still delete them; that report has been open since
+      2025-11 (microsoft/vscode#275792).
+    - Windows Terminal's settings screen rewrites its file "in a hard to read way"; that
+      report has been open since 2021 (microsoft/terminal#8991).
+  - Home Assistant configured everything in hand-written YAML. In 2020 it decided that
+    what ordinary users set up goes through screens into configuration the program keeps,
+    and left YAML for what is static and set up once (its ADR 0010): "Config flows
+    empower users of all knowledge levels".
+  - Gumption already has that split everywhere else. Designs and label sizes are files
+    the Design screen writes, which may also be written by hand, and each computer's
+    settings are written by Settings. `gumption.jsonc` was the exception.
+  - On the Design screen, a change to the column mapping or the packer line shows on the
+    label as it is made. And that screen already writes the site (D8): a working copy,
+    Save, publishing to a shared setup, and Keep theirs when someone published since.
+- **Ruled out:**
+  - **editing `gumption.jsonc` in place**, value by value, keeping its comments: what VS
+    Code and Windows Terminal show, above;
+  - **stations written by hand only**, with the README saying where: a store's own
+    person could not name their station, or point it at their product list, without a
+    text editor;
+  - **a screen of its own for stations, or stations in Settings.** A second screen
+    writing the site would need its own working copy, Save, publish and Keep theirs. It
+    could also hold unsaved changes to files the Design screen has open. Settings saves
+    this computer's settings, not the site;
+  - **one file for every station**: a design is a file of its own, and so is a station,
+    so one station's change is one file's;
+  - **configuration only the program reads and writes**, as Home Assistant keeps its
+    config entries: Gumption's design files are for people to read and write too, and so
+    are its stations';
+  - **moving stations out of `gumption.jsonc` when a site loads**: loading writes
+    nothing, and a station's copy of a shared site is never edited (D8);
+  - **a station in both places, the file winning**: two definitions, and whoever edits
+    by hand trusts the stale one.
+- **What follows:**
+  - A station's id is fixed when it is made, from its name, made unique. Each computer's
+    settings name it, its offline facts are kept under it (`facts\<id>\`), and the print
+    log records it. The tab changes a station's name, never its id.
+  - Paths in a station's file are relative to the site, as in `gumption.jsonc` today,
+    not to the file's own folder.
+  - Stations written in `gumption.jsonc` still load: existing sites, and the tests'
+    made-up stores. A station defined in both places is an error.
+  - The first Save that changes such a station moves it. Its file is written, and its
+    entry leaves `gumption.jsonc` with the comments inside it and directly above it. That
+    removal is the one change Gumption ever makes to `gumption.jsonc`; the rest stays as
+    written, comments included.
+  - Deleting a station stops every computer that chose it until its Settings picks
+    another, as when a computer asks for a station the configuration does not have. The
+    tab says so before it deletes.
+  - The starter's station moves to `stations/station.json`. What its comments said goes
+    into the README, beside the rest of what the site's files hold.
+  - The checks are unchanged, and name the station's file.
+  - Branding is next under the same rule. It stays in `gumption.jsonc` until it has a
+    screen.
+- **Reopen when:** a station needs to differ per computer beyond what Settings sets
+  (printer, alignment, product file); people who edit stations by hand want comments
+  back; or what a station holds outgrows a tab.
