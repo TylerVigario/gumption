@@ -459,7 +459,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             ItemsPath = string.IsNullOrWhiteSpace(ItemsPath) ? null : ItemsPath,
             SettingsPin = _pin,
 
-            // Set on the Shared site screen, not here: kept as it is on disk.
+            // Set on the Shared setup screen, not here: kept as it is on disk.
             Shared = LocalSettings.Load(SettingsPath, out _).Shared,
         };
 

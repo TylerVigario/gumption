@@ -16,7 +16,7 @@ namespace Gumption.Sharing;
 /// </para>
 /// <para>
 /// A password typed into the file by hand is refused rather than used, so a readable one
-/// is never left in it: the Shared site screen is where one is entered.
+/// is never left in it: the Shared setup screen is where one is entered.
 /// </para>
 /// </remarks>
 public static class SecretStore

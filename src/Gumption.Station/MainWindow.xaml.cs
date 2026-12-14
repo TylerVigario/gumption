@@ -170,7 +170,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The Shared site screen over <paramref name="owner"/>, after the PIN; true when it saved.</summary>
+    /// <summary>The Shared setup screen over <paramref name="owner"/>, after the PIN; true when it saved.</summary>
     internal static bool OpenSharedSite(Window owner, LabelSession session)
     {
         LabelConfig config = session.Config

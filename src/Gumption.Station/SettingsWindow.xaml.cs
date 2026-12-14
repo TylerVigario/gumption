@@ -21,10 +21,10 @@ public partial class SettingsWindow : Window
         DataContext = viewModel;
     }
 
-    /// <summary>Whether the Shared site screen saved, which reloads the station whether or not these settings are saved.</summary>
+    /// <summary>Whether the Shared setup screen saved, which reloads the station whether or not these settings are saved.</summary>
     public bool SharedSiteChanged { get; private set; }
 
-    /// <summary>The Shared site screen. The PIN was asked to open Settings, so it is not asked again.</summary>
+    /// <summary>The Shared setup screen. The PIN was asked to open Settings, so it is not asked again.</summary>
     private void OnSharedSite(object sender, RoutedEventArgs e)
     {
         if (new SharedSiteWindow(new SharedSiteViewModel(_session)) { Owner = this }.ShowDialog() == true)
