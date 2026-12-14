@@ -7,7 +7,7 @@ namespace Gumption.Sharing;
 /// A shared site on an SFTP server: <c>sftp://host/path</c>, signed in with a password or
 /// a private key file. The server's host key must be one this machine was told to trust;
 /// until it is, the connection is refused and the key it presented is shown, to be checked
-/// and trusted on the Shared site screen.
+/// and trusted on the Shared setup screen.
 /// </summary>
 /// <remarks>
 /// The pointer is replaced under a lock file created only if absent, which SFTP asks the

@@ -13,7 +13,7 @@
 //   - Point "products" at your own product list, and map its columns below.
 //   - Set "branding" to put your business's name and logo on the station.
 //   - For several stations, publish this site to a shared folder or server and have
-//     every station follow it (Settings, Shared site).
+//     every station follow it (Settings, Sharing).
 //
 // Every length carries its unit: "in", "diu" (1/96 in), "pt" or "mm". A bare number is
 // refused, because 8 pt and 8 diu differ by a third.

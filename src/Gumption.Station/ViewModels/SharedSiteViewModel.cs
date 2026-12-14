@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Gumption.Station.ViewModels;
 
-/// <summary>One location as the Shared site screen edits it: where, and how to sign in.</summary>
+/// <summary>One location as the Shared setup screen edits it: where, and how to sign in.</summary>
 public sealed partial class RemoteFields : ObservableObject
 {
     private readonly string? _savedSecret;
