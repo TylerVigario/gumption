@@ -592,17 +592,22 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     started. Its status bar said so, and tapping that opened Settings at Updates,
     offering to install it. With the notice showing, the station passed the touch audit
     at those four sizes, and Axe.Windows found nothing in it at 800 x 552 and 1024 x 720,
-    nor in Settings. Nothing was installed. A second look while Gumption runs has been
-    tried only by the tests, which set the clock.
+    nor in Settings. A second look while Gumption runs has been tried only by the tests,
+    which set the clock.
+  - The portable zip updated itself, the same day: a copy unpacked from a 0.2.1
+    package's zip, its site's `updates.source` a folder holding 0.2.2, installed it from
+    Settings. Gumption closed within a second of Install being pressed; Velopack applied
+    the package, ran Gumption's after-update hook, and started it again 1.9 seconds after
+    it closed, on the same `--config` and `--settings`. It ran as 0.2.2 and found nothing
+    newer. Both packages held one development build, so only their versions differed.
   - The MSI has been built, and its tables read: for the whole computer, in Program
     Files; WiX's dialogs and pictures, and Velopack's own code, with nothing else of
     WiX's. It has not been installed.
   - Not yet tried:
     - Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809, where Gumption itself
       has run;
-    - GitHub Releases as the source, which needs a release after 0.1.0 to update to;
+    - GitHub Releases as the source, now that 0.2.0 is there for 0.1.0 to update to;
     - a station's own Windows account;
-    - the portable zip updating itself;
     - an update of a copy the MSI installed, which asks Windows for an administrator.
   - Setup hangs if it is given arguments for the program after `--` (D11, under "Ruled
     out"). Nothing Gumption documents passes them.
