@@ -319,6 +319,8 @@ public sealed partial class DesignerViewModel : ObservableObject
             _dirty.Clear();
             _saved.Clear();
             _pendingDeletes.Clear();
+            _inConfigFile.Clear();
+            _deletedStations.Clear();
             _products.Clear();
             _art.Clear();
 
@@ -372,6 +374,11 @@ public sealed partial class DesignerViewModel : ObservableObject
             foreach (StationProfile s in Config.Stations)
             {
                 Stations.Add(s);
+                _saved[s] = Written(s);
+                if (s.SourceFile is null)
+                {
+                    _inConfigFile.Add(s);
+                }
             }
 
             // The preview starts as this machine's station, so it shows what this machine prints.
@@ -399,13 +406,23 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     partial void OnSelectedStationChanged(StationProfile? value)
     {
+        if (_reselecting)
+        {
+            return;
+        }
+
+        ShowProducts(value);
+        SelectedProduct = Products.FirstOrDefault();
+        ShowStation();
+    }
+
+    private void ShowProducts(StationProfile? station)
+    {
         Products.Clear();
-        foreach (Product p in ProductsFor(value))
+        foreach (Product p in ProductsFor(station))
         {
             Products.Add(p);
         }
-
-        SelectedProduct = Products.FirstOrDefault();
     }
 
     private IReadOnlyList<Product> ProductsFor(StationProfile? station)
@@ -421,7 +438,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             {
                 list = ProductLoader.Load(Config, AsPrinted(station)).Products;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
             {
                 _logger.LogWarning(ex, "Products for {Station} could not be read", station.Id);
                 list = [];
@@ -508,7 +525,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             string id = value.Trim();
             if (Config!.Stations.Any(s => s.Template.Equals(t.Id, StringComparison.OrdinalIgnoreCase) || s.TemplateCodes.ContainsValue(t.Id)))
             {
-                Status = $"Stations refer to \"{t.Id}\" -- update their configuration to \"{id}\" too, or validation will fail.";
+                Status = $"Stations refer to \"{t.Id}\" -- change their design to \"{id}\" on the Station tab too, or validation will fail.";
             }
 
             t.Id = id;
@@ -932,9 +949,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         // D7: never into Gumption's own folder, which an update replaces.
-        if (SiteFolder.IsInside(Config.DesignFolderPath!, SiteFolder.ProgramFolder))
+        if (SiteFolder.IsInside(Config.DesignFolderPath!, SiteFolder.ProgramFolder) || SiteFolder.IsInside(StationStore.FolderPath(Config), SiteFolder.ProgramFolder))
         {
-            Status = $"Not saved: these designs are inside Gumption's own folder, which an update replaces. Keep them elsewhere, such as {SiteFolder.DefaultRoot}.";
+            Status = $"Not saved: this site is inside Gumption's own folder, which an update replaces. Keep it elsewhere, such as {SiteFolder.DefaultRoot}.";
             return;
         }
 
@@ -960,7 +977,10 @@ public sealed partial class DesignerViewModel : ObservableObject
                 DesignStore.Delete(path);
             }
 
-            Status = $"Saved {files} file(s){(_pendingDeletes.Count > 0 ? $", removed {_pendingDeletes.Count}" : string.Empty)} in {Config.DesignFolderPath}";
+            int removed = _pendingDeletes.Count + _deletedStations.Count;
+            files += SaveStations();
+            Status = $"Saved {files} file(s){(removed > 0 ? $", removed {removed}" : string.Empty)} in {Config.BaseDirectory}";
+            OnStationPropertiesChanged();
             _dirty.Clear();
             _pendingDeletes.Clear();
             IsDirty = false;
@@ -1194,13 +1214,14 @@ public sealed partial class DesignerViewModel : ObservableObject
         ScheduleRefresh();
     }
 
-    private void UpdateDirty() => IsDirty = _dirty.Count > 0 || _pendingDeletes.Count > 0;
+    private void UpdateDirty() => IsDirty = _dirty.Count > 0 || _pendingDeletes.Count > 0 || _deletedStations.Count > 0;
 
     /// <summary>The design as its file would be written.</summary>
     private static string Written(object design) => design switch
     {
         TemplateSpec t => DesignStore.Serialize(t),
         StockSpec s => DesignStore.Serialize(s),
+        StationProfile s => StationStore.Serialize(s),
         _ => throw new ArgumentException($"not a design: {design.GetType().Name}", nameof(design)),
     };
 

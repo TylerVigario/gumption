@@ -276,7 +276,7 @@
         </ScrollViewer.Visibility>
         <StackPanel>
           <TextBlock x:Name="StationLabel" Style="{StaticResource SettingLabel}" Text="This computer is the label station at" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="Decides the prices, the products and the &quot;Packaged at&quot; line printed here." />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Decides the products and prices printed here, and the station's own lines on its labels, such as who packed it." />
           <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" FontSize="22" AutomationProperties.LabeledBy="{Binding ElementName=StationLabel}">
             <ListBox.ItemTemplate>
               <DataTemplate>
@@ -284,6 +284,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0" Text="Stations are named and set up on the Design screen's Station tab, and saved with the designs." />
         </StackPanel>
       </ScrollViewer>
 

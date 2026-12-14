@@ -871,6 +871,79 @@
               </ScrollViewer>
             </TabItem>
 
+            <!-- D14: the station the preview is for, saved as a file of its own with the designs. -->
+            <TabItem Header="Station">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                <StackPanel Margin="4,4,8,4">
+                  <TextBlock Text="The station the preview is for: pick another under Preview for station." Style="{StaticResource FieldLabel}" Margin="0,4,0,3" />
+                  <UniformGrid Rows="1" Margin="-3,0,-3,0">
+                    <Button Content="New" Command="{Binding NewStationCommand}" AutomationProperties.Name="New station" />
+                    <Button Content="Copy" Command="{Binding CopyStationCommand}" AutomationProperties.Name="Copy station" />
+                    <Button Content="Delete" Command="{Binding DeleteStationCommand}" AutomationProperties.Name="Delete station" />
+                  </UniformGrid>
+                  <TextBlock Text="{Binding StationError}" Style="{StaticResource Refusal}" />
+                  <TextBlock x:Name="StationNameLabel" Style="{StaticResource FieldLabel}" Text="Name" />
+                  <TextBox Text="{Binding StationName}" AutomationProperties.LabeledBy="{Binding ElementName=StationNameLabel}" />
+                  <TextBlock Text="{Binding StationIdNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+
+                  <TextBlock x:Name="StationDesignLabel" Style="{StaticResource FieldLabel}" Text="Design for a product that names none" />
+                  <ListBox ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}" Height="150"
+                           AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}" ScrollViewer.PanningMode="VerticalOnly" />
+
+                  <TextBlock x:Name="ProductsPathLabel" Style="{StaticResource FieldLabel}" Text="Product list: a CSV file, relative to the site" />
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseProducts" Margin="4,0,0,0" />
+                    <TextBox Text="{Binding ProductsPath}" AutomationProperties.LabeledBy="{Binding ElementName=ProductsPathLabel}" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding ItemsNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding ItemsNote}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <TextBlock x:Name="ProductsEncodingLabel" Style="{StaticResource FieldLabel}" Text="Saved as (a byte-order mark in the file overrides this)" />
+                  <ListBox Style="{StaticResource Choices}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}" AutomationProperties.LabeledBy="{Binding ElementName=ProductsEncodingLabel}" />
+
+                  <TextBlock Style="{StaticResource SectionHeader}" Text="Which column holds what" />
+                  <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
+                             Text="Each field the designs read. Pick the list's column, or type several as a|b for the first that is not empty; facts.x is column x of the facts table. Left empty, a column of the field's own name is used." />
+                  <ItemsControl ItemsSource="{Binding StationColumns}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel>
+                          <TextBlock x:Name="FieldName" Style="{StaticResource FieldLabel}" Text="{Binding Field}" />
+                          <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}"
+                                    ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    AutomationProperties.LabeledBy="{Binding ElementName=FieldName}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Style="{StaticResource SectionHeader}" Text="Values the designs name" />
+                  <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
+                             Text="What {station.x} prints on this station's labels, such as the packer line: who packed it, and where." />
+                  <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel>
+                          <TextBlock x:Name="ValueKey" Style="{StaticResource FieldLabel}" Text="{Binding Key}" />
+                          <TextBox Text="{Binding Value}" TextWrapping="Wrap" AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Text="{Binding StationSaveNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,14,0,6" />
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
             <TabItem Header="Checks">
               <DockPanel Margin="4">
                 <StackPanel DockPanel.Dock="Top">

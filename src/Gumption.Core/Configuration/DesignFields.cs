@@ -1,0 +1,104 @@
+using System.Text.RegularExpressions;
+
+namespace Gumption.Configuration;
+
+/// <summary>
+/// What a site's designs read from a station (D14): the product fields its list has to
+/// supply, and the station values they name. The Station tab offers these, so a station
+/// is set up for the designs it prints, whatever they are.
+/// </summary>
+public static partial class DesignFields
+{
+    /// <summary>
+    /// The product fields a station maps to its list's columns: the item number, name and
+    /// price every station shows; <c>template</c> when the station maps template codes;
+    /// each field the designs name; and any the station maps already.
+    /// </summary>
+    /// <remarks>
+    /// A design's <c>{bestBy}</c> reads <c>shelfLifeDays</c>, <c>{netQuantity}</c> and
+    /// <c>{fixedWeightGrams}</c> read <c>fixedWeight</c>, and <c>{weight}</c> reads
+    /// <c>uom</c> and what its formats name. <c>{packDate}</c>, <c>{station.…}</c> and a
+    /// facts column named directly, <c>{facts.…}</c>, are not the list's.
+    /// </remarks>
+    public static IReadOnlyList<string> ProductFields(LabelConfig config, StationProfile station)
+    {
+        var fields = new List<string> { "itemNumber", "name", "price" };
+        if (station.TemplateCodes.Count > 0)
+        {
+            fields.Add("template");
+        }
+
+        foreach (string name in Names(config))
+        {
+            if (name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) || name.StartsWith("facts.", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            switch (name.ToLowerInvariant())
+            {
+                case "packdate":
+                    break;
+                case "bestby":
+                    fields.Add("shelfLifeDays");
+                    break;
+                case "netquantity" or "fixedweightgrams":
+                    fields.Add("fixedWeight");
+                    break;
+                case "weight":
+                    fields.Add("uom");
+                    break;
+                default:
+                    fields.Add(name);
+                    break;
+            }
+        }
+
+        fields.AddRange(station.Products.Columns.Keys);
+        return [.. fields.Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>The station values the designs name as <c>{station.&lt;key&gt;}</c>, and any the station has already.</summary>
+    public static IReadOnlyList<string> StationValues(LabelConfig config, StationProfile station) =>
+    [
+        .. Names(config)
+            .Where(n => n.StartsWith("station.", StringComparison.OrdinalIgnoreCase))
+            .Select(n => n["station.".Length..])
+            .Concat(station.Values.Keys)
+            .Distinct(StringComparer.OrdinalIgnoreCase),
+    ];
+
+    /// <summary>Every name in a placeholder of every design, in the order the designs give them.</summary>
+    private static IEnumerable<string> Names(LabelConfig config)
+    {
+        foreach (TemplateSpec template in config.Templates)
+        {
+            foreach (ZoneSpec zone in template.Zones)
+            {
+                foreach (string name in In(zone.Text).Concat(In(zone.When)))
+                {
+                    yield return name;
+                }
+
+                if (zone.MinLetterHeightField is { Length: > 0 } field)
+                {
+                    yield return field;
+                }
+            }
+
+            foreach (string format in template.WeightFormats.Values)
+            {
+                foreach (string name in In(format))
+                {
+                    yield return name;
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<string> In(string? text) =>
+        text is null ? [] : Placeholder().Matches(text).Select(m => m.Groups[1].Value.Trim());
+
+    [GeneratedRegex(@"\{([^{}:]+)(?::[^{}]*)?\}")]
+    private static partial Regex Placeholder();
+}

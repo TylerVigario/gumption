@@ -389,6 +389,19 @@ public partial class DesignWindow : Window
         }
     }
 
+    private void OnBrowseProducts(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Product lists (*.csv;*.txt)|*.csv;*.txt|All files|*.*",
+            InitialDirectory = _vm.Config?.BaseDirectory,
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            _vm.ProductsPath = _vm.RelativeToConfig(dialog.FileName);
+        }
+    }
+
     private void OnBrowseStockBackground(object sender, RoutedEventArgs e)
     {
         if (PickImage() is { } path)
