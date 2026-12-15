@@ -5,11 +5,11 @@
 // runs, and uses and edits that copy, so an update never replaces it.
 //
 // Make it yours:
-//   - Pick your printer, its resolution and alignment on the station's Settings screen
-//     (they are saved for that computer, not here).
-//   - Make or change designs and label sizes on the Design screen (the station's Design
-//     button, or Gumption.exe --design at a desk); they are the files
-//     under designs/.
+//   - Pick your printer, its resolution and alignment on the station's Settings screen,
+//     in its Menu (they are saved for that computer, not here).
+//   - Make or change designs and label sizes on the Design screen (Design in the
+//     station's Menu, or Gumption.exe --design at a desk); they are the files under
+//     designs/.
 //   - Name the station, point it at your own product list and say which of its columns
 //     holds what, on the Design screen's Station tab; it saves the station as
 //     stations/station.json.

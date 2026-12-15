@@ -36,6 +36,47 @@ public partial class MainWindow : Window
             }
         };
         HideUnderErrors();
+
+        // The menu's Close Gumption: closing the main window ends the program.
+        viewModel.CloseRequested += (_, _) => Close();
+    }
+
+    // ---- the menu (D15) ----
+
+    /// <summary>Esc closes the menu, as tapping beside it does.</summary>
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        if (_vm.IsMenuOpen && e.Key == System.Windows.Input.Key.Escape)
+        {
+            _vm.IsMenuOpen = false;
+            e.Handled = true;
+            return;
+        }
+
+        base.OnPreviewKeyDown(e);
+    }
+
+    private void OnBesideMenu(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        e.Handled = true;
+    }
+
+    private void OnReload(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        _vm.ReloadCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// Gumption's version, licence and notices, as Settings' About section shows them, and
+    /// not behind the PIN: the AGPL's section 0 asks a program with a screen for "a
+    /// convenient and prominently visible feature" that shows them.
+    /// </summary>
+    private void OnAbout(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        new AboutWindow(this).ShowDialog();
     }
 
     /// <summary>
@@ -64,7 +105,7 @@ public partial class MainWindow : Window
     private const double CaptionBelow = 480;
 
     /// <summary>Narrower than this, where prints go leaves the header; Settings shows it in full.</summary>
-    private const double SinkInHeaderFrom = 1000;
+    private const double SinkInHeaderFrom = 800;
 
     private void OnWorkSizeChanged(object sender, SizeChangedEventArgs e) => Arrange();
 
@@ -135,6 +176,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnDesign(object sender, RoutedEventArgs e)
     {
+        _vm.IsMenuOpen = false;
         LabelConfig? config = _session.Config ?? ConfigLoader.Load(_session.ConfigPath).Config;
         if (config is not null &&
             !PinWindow.Allows(this, LocalSettings.Load(_session.LocalSettingsPath, out _), config, "Enter the settings PIN to change designs"))
@@ -164,6 +206,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnSharedSite(object sender, RoutedEventArgs e)
     {
+        _vm.IsMenuOpen = false;
         if (OpenSharedSite(this, _session))
         {
             _vm.ShowSession(); // the session has already reloaded with the new settings
@@ -194,6 +237,7 @@ public partial class MainWindow : Window
     /// <summary>Settings, behind the PIN, opened at <paramref name="section"/> or its first.</summary>
     private void OpenSettings(string? section)
     {
+        _vm.IsMenuOpen = false;
         if (_session.Config is null)
         {
             MessageBox.Show(this, "The configuration has to load before this machine's settings can be changed.", "Settings");
