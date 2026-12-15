@@ -201,6 +201,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HasLoadErrors { get; set; }
 
+    /// <summary>Whether the station needs its guided setup before it prints (D15): shown in place of the products, the preview and Print.</summary>
+    [ObservableProperty]
+    public partial bool NeedsSetup { get; set; }
+
+    /// <summary>What the setup has yet to answer, one line each.</summary>
+    public ObservableCollection<string> SetupGaps { get; } = [];
+
     [ObservableProperty]
     public partial bool ShowKeyboard { get; set; }
 
@@ -290,7 +297,16 @@ public sealed partial class MainViewModel : ObservableObject
         LoadErrorTitle = _session.Held is not null
             ? "Labels are held: this computer cannot confirm its designs are current."
             : "The configuration has errors. Nothing can print until they are fixed.";
-        HasLoadErrors = !_session.Ready;
+        HasLoadErrors = !_session.Ready && !_session.NeedsSetup;
+
+        // Not a fault, so not among the errors: what the guided setup has yet to answer (D15).
+        SetupGaps.Clear();
+        foreach (SetupGap gap in _session.SetupGaps)
+        {
+            SetupGaps.Add(gap.Message);
+        }
+
+        NeedsSetup = _session.NeedsSetup;
         _all = [.. _session.Products.Select(p => new ProductRow(p))];
         Templates.Clear();
 
@@ -308,12 +324,16 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!_session.Ready)
         {
-            StationTitle = _session.Held is not null ? "Gumption: labels held" : "Gumption: configuration needs attention";
+            StationTitle = _session.Held is not null ? "Gumption: labels held"
+                : _session.NeedsSetup ? "Gumption: not set up yet"
+                : "Gumption: configuration needs attention";
             SinkDescription = _session.Held is not null && _session.Following is { } following
                 ? $"Designs from {following.Location}"
                 : _session.ConfigPath;
             VisibleProducts.Clear();
-            StatusMessage = _session.Held is not null ? "Nothing prints: see above" : "Nothing loaded: see above";
+            StatusMessage = _session.Held is not null ? "Nothing prints: see above"
+                : _session.NeedsSetup ? "Nothing prints until the station is set up"
+                : "Nothing loaded: see above";
             PreflightSummary = string.Empty;
             return;
         }

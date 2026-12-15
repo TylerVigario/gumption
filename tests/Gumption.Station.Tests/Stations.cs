@@ -45,6 +45,13 @@ internal sealed class TestStation
     /// <summary>A computer with a site of its own, named as <c>--config</c> names it, and settings of its own if given.</summary>
     public static TestStation Own(string machine, string config, LocalSettings? settings = null) => new(machine, settings ?? new LocalSettings(), config);
 
+    /// <summary>
+    /// A computer with the starter's site, copied to <paramref name="site"/>, set up as the
+    /// guided setup leaves it with no printer: writing pictures of the labels, chosen as such (D15).
+    /// </summary>
+    public static TestStation Starter(string machine, string site) =>
+        Own(machine, Path.Combine(Sites.CopyStarter(site), "gumption.jsonc"), new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png } });
+
     /// <summary>The Design screen's view model on this computer, as the station opens it.</summary>
     public DesignerViewModel Design() => new(Options, NullLogger<DesignerViewModel>.Instance);
 }

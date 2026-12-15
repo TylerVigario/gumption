@@ -1,0 +1,335 @@
+using Gumption.Configuration;
+using Gumption.Sharing;
+using Gumption.Station.ViewModels;
+using Gumption.Tests;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace Gumption.Station.Tests;
+
+/// <summary>
+/// The guided setup (D15): a station not ready to print its own labels says so, and the
+/// setup asks its questions one step at a time, saving each as it is left and checking it
+/// against the files.
+/// </summary>
+public sealed class SetupTests
+{
+    private const string NoPrinter = "This computer has no printer, and has not chosen to write pictures of the labels instead.";
+
+    private const string NoPacker = "\"Label station\" has no packedBy, which the design \"Product label 4 x 6\" prints in its regulated line \"packer\".";
+
+    private const string PackerLine = "\"packedBy\": \"Packed by Your Business, Your City, ST 00000\"";
+
+    private static string TwoStores => Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores");
+
+    [Fact]
+    public void TheStarterJustCopiedIsNotSetUpAndPrintsNothing()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp);
+
+        MainViewModel view = station.View;
+        view.Initialize();
+
+        Assert.True(view.NeedsSetup);
+        Assert.False(view.HasLoadErrors);
+        Assert.Equal([NoPrinter], view.SetupGaps);
+        Assert.Equal("Gumption: not set up yet", view.StationTitle);
+        Assert.Equal("Nothing prints until the station is set up", view.StatusMessage);
+        Assert.Empty(view.VisibleProducts);
+        Assert.False(view.PrintCommand.CanExecute(null));
+        Assert.False(station.Session.Ready);
+    }
+
+    [Fact]
+    public async Task EveryStepIsAskedInTurnAndTheStationIsReadyAfter()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp);
+        station.View.Initialize();
+        SetupViewModel setup = Setup(station);
+        int finished = 0;
+        setup.Finished += (_, _) => finished++;
+
+        Assert.Equal(
+            ["1. Where the setup comes from", "2. Which station this is", "3. Its products", "4. What its labels say", "5. Its printer", "6. A test label", "7. A settings PIN"],
+            setup.Steps.Select(s => s.ToString()));
+        Assert.Equal(SetupStep.Source, setup.Step);
+        Assert.Equal("Step 1 of 7: Where the setup comes from", setup.StepHeading);
+        Assert.True(setup.IsFirst);
+        Assert.False(setup.CanGoBack);
+        Assert.Equal("Next", setup.NextText);
+        Assert.Single(setup.Steps, s => s.IsCurrent);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Station, setup.Step);
+        Assert.Equal("station", setup.Designer.SelectedStation?.Id);
+        Assert.True(setup.Steps[1].IsCurrent);
+        Assert.False(setup.Steps[0].IsCurrent);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.Equal(4, setup.ListProducts.Count);
+        Assert.Equal("4 product(s) read; the first 4 are below.", setup.ListSummary);
+        Assert.False(setup.ListUnread);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+        StationValue packer = Assert.Single(setup.Designer.StationValues);
+        Assert.Equal("packedBy", packer.Key);
+        Assert.True(packer.Regulated);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Printer, setup.Step);
+        Assert.NotNull(setup.Settings);
+
+        // No printer chosen: Next stays, and says why.
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Printer, setup.Step);
+        Assert.Equal(NoPrinter, setup.Problem);
+
+        setup.Settings.Output = PrinterOutput.Png;
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.TestLabel, setup.Step);
+        Assert.Null(setup.Problem);
+        Assert.Equal(PrinterOutput.Png, LocalSettings.Load(station.SettingsPath, out _).Printer?.Output);
+        Assert.Equal(string.Empty, setup.Settings!.Status);
+        setup.Settings.PrintTestLabelCommand.Execute(null);
+        Assert.StartsWith("Test label: ", setup.Settings.Status, StringComparison.Ordinal);
+
+        // The test label can be left for later.
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Pin, setup.Step);
+        Assert.True(setup.IsLast);
+        Assert.Equal("Finish", setup.NextText);
+
+        Assert.Equal(0, finished);
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(1, finished);
+        Assert.True(setup.IsFinished);
+        Assert.True(station.Session.Ready, string.Join(" ", station.Session.SetupGaps));
+
+        station.View.ReloadCommand.Execute(null);
+        Assert.False(station.View.NeedsSetup);
+        Assert.Empty(station.View.SetupGaps);
+        Assert.Equal(4, station.View.VisibleProducts.Count);
+    }
+
+    [Fact]
+    public async Task NextStaysOnAStepItsFilesDoNotAnswerAndSavesWhatIsTyped()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp, printer: true);
+        string stationFile = Path.Combine(temp.File("site"), "stations", "station.json");
+        Sites.Edit(stationFile, PackerLine, string.Empty);
+        station.View.Initialize();
+        Assert.Equal([NoPacker], station.View.SetupGaps);
+
+        SetupViewModel setup = Setup(station);
+        await Through(setup, SetupStep.Values);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+        Assert.Equal(NoPacker, setup.Problem);
+
+        // Spaces alone print a blank line: still no statement.
+        setup.Designer.StationValues.Single().Value = "   ";
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+        Assert.Equal(NoPacker, setup.Problem);
+
+        setup.Designer.StationValues.Single().Value = "Packed by the Test Kitchen, Testville, ST 00000";
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Printer, setup.Step);
+        Assert.Null(setup.Problem);
+        Assert.Contains("Packed by the Test Kitchen", File.ReadAllText(stationFile), StringComparison.Ordinal);
+        Assert.Empty(station.Session.SetupGaps);
+    }
+
+    [Fact]
+    public async Task BackAndLeavingKeepWhatWasTypedWithoutAskingForTheRest()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp);
+        string stationFile = Path.Combine(temp.File("site"), "stations", "station.json");
+        station.View.Initialize();
+        SetupViewModel setup = Setup(station);
+        await Through(setup, SetupStep.Values);
+
+        setup.Designer.StationValues.Single().Value = string.Empty;
+        await setup.BackCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.Null(setup.Problem);
+        Assert.DoesNotContain("packedBy", File.ReadAllText(stationFile), StringComparison.Ordinal);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        setup.Designer.StationValues.Single().Value = "Packed half way";
+        Assert.True(await setup.LeaveAsync());
+        Assert.Contains("Packed half way", File.ReadAllText(stationFile), StringComparison.Ordinal);
+
+        // Opened again, the setup has the answers as they are.
+        SetupViewModel again = Setup(station);
+        await Through(again, SetupStep.Values);
+        Assert.Equal("Packed half way", again.Designer.StationValues.Single().Value);
+    }
+
+    [Fact]
+    public async Task TheProductListIsReadAsItIsChosen()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp, printer: true);
+        string site = temp.File("site");
+        station.View.Initialize();
+        SetupViewModel setup = Setup(station);
+        await Through(setup, SetupStep.Products);
+
+        setup.Designer.ProductsPath = string.Empty;
+        Assert.Empty(setup.ListProducts);
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.Equal("\"Label station\" has no product list.", setup.Problem);
+
+        string empty = Path.Combine(site, "sample", "empty.csv");
+        File.WriteAllText(empty, "code,name\n");
+        setup.ChooseList(empty);
+        Assert.Equal("sample/empty.csv", setup.Designer.ProductsPath);
+        Assert.True(setup.ListUnread);
+        Assert.StartsWith("No products were read from it.", setup.ListSummary, StringComparison.Ordinal);
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.StartsWith("No products could be read from the list.", setup.Problem, StringComparison.Ordinal);
+
+        string other = Path.Combine(site, "sample", "other.csv");
+        File.WriteAllText(other, "code,name,price,uom,net_wt_oz\n200001,Plain Oats,3.49,FW,16\n200002,Rolled Oats,3.99,FW,32\n");
+        setup.ChooseList(other);
+        Assert.False(setup.ListUnread);
+        Assert.Equal(["Plain Oats", "Rolled Oats"], setup.ListProducts.Select(p => p.Name));
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+    }
+
+    [Fact]
+    public async Task ANewStationIsNamedFirstAndThisComputerBecomesIt()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp, printer: true);
+        station.View.Initialize();
+        SetupViewModel setup = Setup(station);
+        await Through(setup, SetupStep.Station);
+        Assert.True(setup.CanAddStation);
+
+        setup.AddStationCommand.Execute(null);
+        Assert.Equal("Type the new station's name first: its id is made from it, and never changes.", setup.Problem);
+        Assert.Single(setup.Designer.Stations);
+
+        setup.NewStationName = "  Back Counter ";
+        setup.AddStationCommand.Execute(null);
+        Assert.Null(setup.Problem);
+        Assert.Equal(string.Empty, setup.NewStationName);
+        Assert.Equal("back-counter", setup.Designer.SelectedStation?.Id);
+        Assert.Equal("Back Counter", setup.Designer.SelectedStation?.Name);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.Equal("back-counter", LocalSettings.Load(station.SettingsPath, out _).Station);
+        Assert.Equal("back-counter", station.Session.Station?.Id);
+        Assert.True(File.Exists(Path.Combine(temp.File("site"), "stations", "back-counter.json")));
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal("\"Back Counter\" has no product list.", setup.Problem);
+    }
+
+    [Fact]
+    public async Task OfSeveralStationsAComputerThatDidNotChooseIsAskedWhich()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string config = Path.Combine(site, "gumption.jsonc");
+        Sites.Edit(config, "\"defaultStation\": \"north\",", string.Empty);
+        var station = TestStation.Own(temp.File("station"), config);
+        station.View.Initialize();
+        Assert.Equal(["This computer has not chosen which of the site's 2 stations it is."], station.View.SetupGaps);
+        Assert.Null(station.Session.Station);
+
+        SetupViewModel setup = Setup(station);
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Station, setup.Step);
+        setup.Designer.SelectedStation = setup.Designer.Stations.Single(s => s.Id == "south");
+
+        await setup.NextCommand.ExecuteAsync(null);
+
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.Equal("south", LocalSettings.Load(station.SettingsPath, out _).Station);
+        Assert.True(station.Session.Ready, string.Join(" ", station.Session.SetupGaps));
+    }
+
+    [Fact]
+    public async Task AComputerFollowingASharedSetupIsNotAskedForWhatThatSetupHolds()
+    {
+        using var temp = new TempFolder();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        string desk = Sites.CopyStarter(temp.File("desk"));
+        Sites.Edit(Path.Combine(desk, "stations", "station.json"), PackerLine, string.Empty);
+        PublishResult published = await Sites.Publish(share, desk, null, by: "the desk");
+        Assert.True(published.Outcome == PublishOutcome.Published, published.Message);
+
+        TestStation station = TestStation.Following(temp.File("station"), Sites.Folder(share));
+        station.View.Initialize();
+        Assert.Equal([NoPacker, NoPrinter], station.View.SetupGaps);
+        SetupViewModel setup = Setup(station);
+
+        Assert.True(setup.IsFollowing);
+        Assert.False(setup.CanAddStation);
+        Assert.Equal(
+            ["1. Where the setup comes from", "2. Which station this is", "3. Its printer", "4. A test label", "5. A settings PIN"],
+            setup.Steps.Select(s => s.ToString()));
+        Assert.Contains(share, setup.SourceText, StringComparison.Ordinal);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Station, setup.Step);
+        Assert.Equal([$"{NoPacker} It is set where the shared setup is published, on a Design screen that publishes it."], setup.SharedGaps);
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Printer, setup.Step);
+        Assert.Equal("Step 3 of 5: Its printer", setup.StepHeading);
+        setup.Settings!.Output = PrinterOutput.Png;
+        await setup.NextCommand.ExecuteAsync(null);
+        await setup.NextCommand.ExecuteAsync(null);
+        await setup.NextCommand.ExecuteAsync(null);
+
+        Assert.True(setup.IsFinished);
+        Assert.Equal([NoPacker], station.Session.SetupGaps.Select(g => g.Message));
+    }
+
+    /// <summary>A computer that has just copied the starter, with pictures chosen for its printer when <paramref name="printer"/>.</summary>
+    private static TestStation Starter(TempFolder temp, bool printer = false) =>
+        printer
+            ? TestStation.Starter(temp.File("station"), temp.File("site"))
+            : TestStation.Own(temp.File("station"), Path.Combine(Sites.CopyStarter(temp.File("site")), "gumption.jsonc"));
+
+    private static SetupViewModel Setup(TestStation station) =>
+        new(station.Session, station.Design(), new UpdatesViewModel(new StandInInstall(), station.Session, NullLogger<UpdatesViewModel>.Instance));
+
+    /// <summary>Next from the start until <paramref name="step"/>, each step answered as the files have it.</summary>
+    private static async Task Through(SetupViewModel setup, SetupStep step)
+    {
+        while (setup.Step != step)
+        {
+            SetupStep was = setup.Step;
+            await setup.NextCommand.ExecuteAsync(null);
+            Assert.True(setup.Step != was, $"stayed on {was}: {setup.Problem}");
+        }
+    }
+
+    private static string Copy(string from, string to)
+    {
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        return to;
+    }
+}

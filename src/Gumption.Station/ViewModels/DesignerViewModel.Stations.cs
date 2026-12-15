@@ -23,9 +23,16 @@ public sealed partial class StationColumn(string field, string column, Action<St
 }
 
 /// <summary>A value a design names as <c>{station.&lt;key&gt;}</c>, such as the packer line.</summary>
-public sealed partial class StationValue(string key, string value, Action<StationValue> changed) : ObservableObject
+public sealed partial class StationValue(string key, string value, Action<StationValue> changed, bool regulated = false) : ObservableObject
 {
     public string Key { get; } = key;
+
+    /// <summary>
+    /// Whether a design the station prints names it in a regulated line, so a label without
+    /// it lacks a statement the law requires: it has no default, and the guided setup asks
+    /// for it (D15).
+    /// </summary>
+    public bool Regulated { get; } = regulated;
 
     [ObservableProperty]
     public partial string Value { get; set; } = value;
@@ -187,9 +194,10 @@ public sealed partial class DesignerViewModel
                 StationColumns.Add(new StationColumn(field, s.Products.Columns.GetValueOrDefault(field) ?? string.Empty, OnColumnEdited));
             }
 
+            var regulated = new HashSet<string>(StationSetup.RegulatedValues(Config, s), StringComparer.OrdinalIgnoreCase);
             foreach (string key in DesignFields.StationValues(Config, s))
             {
-                StationValues.Add(new StationValue(key, s.Values.GetValueOrDefault(key) ?? string.Empty, OnValueEdited));
+                StationValues.Add(new StationValue(key, s.Values.GetValueOrDefault(key) ?? string.Empty, OnValueEdited, regulated.Contains(key)));
             }
 
             foreach (string encoding in CommonEncodings.Append(s.Products.Encoding).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -307,17 +315,24 @@ public sealed partial class DesignerViewModel
     // ---- commands: stations ----
 
     [RelayCommand]
-    private void NewStation()
+    private void NewStation() => AddNewStation("New station");
+
+    /// <summary>
+    /// A new station named <paramref name="name"/>, saved on Save. Its id is made from the
+    /// name now and never changes after (D14), so the guided setup asks for the name first.
+    /// </summary>
+    public void AddNewStation(string name)
     {
-        if (Config is null)
+        if (Config is null || string.IsNullOrWhiteSpace(name))
         {
             return;
         }
 
+        name = name.Trim();
         var station = new StationProfile
         {
-            Id = StationStore.IdFrom("New station", TakenIds()),
-            Name = "New station",
+            Id = StationStore.IdFrom(name, TakenIds()),
+            Name = name,
             Template = SelectedTemplate?.Id ?? Templates.FirstOrDefault()?.Id ?? string.Empty,
             Printer = new PrinterProfile(),
             Products = new ProductSourceSpec { Path = string.Empty },

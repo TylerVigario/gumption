@@ -280,6 +280,33 @@
         </Grid>
       </DockPanel>
 
+      <!--
+        Not set up yet (D15): what the guided setup has yet to answer, in place of the
+        products, the preview and Print. The setup opens by itself when Gumption starts;
+        this is what is left when it was finished later.
+      -->
+      <Border Grid.ColumnSpan="5" Grid.RowSpan="4" Background="{StaticResource Panel}" BorderBrush="{StaticResource Accent}"
+              BorderThickness="2" CornerRadius="6" Padding="20"
+              Visibility="{Binding NeedsSetup, Converter={StaticResource BoolToVisibility}}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="This station is not set up yet." FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock DockPanel.Dock="Top" Text="Nothing prints until it is. The setup asks for what it still needs:"
+                     Foreground="{StaticResource Muted}" Margin="0,6,0,12" TextWrapping="Wrap" />
+          <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button Style="{StaticResource PrintButton}" Content="Set up this station" Padding="28,0" FontSize="22" Click="OnSetUp" />
+          </WrapPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+            <ItemsControl ItemsSource="{Binding SetupGaps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="16" Margin="0,0,0,8" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
       <!-- Configuration errors, or labels held, replace the whole working area: nothing prints until they are cleared. -->
       <Border Grid.ColumnSpan="5" Grid.RowSpan="4" Background="{StaticResource Panel}" BorderBrush="{StaticResource Danger}"
               BorderThickness="2" CornerRadius="6" Padding="20"
@@ -358,8 +385,19 @@
             </ControlTemplate>
           </Button.Template>
         </Button>
+        <!-- Gone while there is no summary, as when nothing is loaded: an empty line on screen has no size, which UI Automation counts a fault. -->
         <TextBlock DockPanel.Dock="Right" Text="{Binding PreflightSummary}" Foreground="{StaticResource Muted}"
-                   VerticalAlignment="Center" FontSize="14" Margin="16,0,0,0" />
+                   VerticalAlignment="Center" FontSize="14" Margin="16,0,0,0">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding PreflightSummary}" Value="">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
         <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
@@ -382,6 +420,8 @@
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
           <StackPanel Margin="0,8">
+            <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" AutomationProperties.Name="Set up this station..."
+                    AutomationProperties.HelpText="Step by step: products, printer and PIN" />
             <Button Style="{StaticResource MenuEntry}" Content="⇄" Click="OnSharedSite" AutomationProperties.Name="Shared setup..."
                     AutomationProperties.HelpText="Where this computer's setup comes from" />
             <Button Style="{StaticResource MenuEntry}" Content="⚙" Click="OnSettings" AutomationProperties.Name="Settings"

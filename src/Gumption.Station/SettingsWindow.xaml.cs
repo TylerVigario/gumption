@@ -56,28 +56,15 @@ public partial class SettingsWindow : Window
     }
 
     private void OnClearItems(object sender, RoutedEventArgs e) => _vm.ItemsPath = string.Empty;
-
-    private void OnSetPin(object sender, RoutedEventArgs e)
-    {
-        string? pin = PinWindow.ChooseNew(this, out string? problem);
-        if (pin is not null)
-        {
-            _vm.SetPin(pin);
-        }
-        else if (problem is not null)
-        {
-            _vm.Status = problem;
-        }
-    }
 }
 
-/// <summary>Shows a settings page when the selected section is its name.</summary>
+/// <summary>Shows a page when the selected section, or the guided setup's step, is its name.</summary>
 public sealed class SectionVisibility : IValueConverter
 {
     public static SectionVisibility Instance { get; } = new();
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        string.Equals(value as string, parameter as string, StringComparison.Ordinal) ? Visibility.Visible : Visibility.Collapsed;
+        string.Equals(value?.ToString(), parameter as string, StringComparison.Ordinal) ? Visibility.Visible : Visibility.Collapsed;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();

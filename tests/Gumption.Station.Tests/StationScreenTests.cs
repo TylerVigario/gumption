@@ -118,12 +118,11 @@ public sealed class StationScreenTests
     public async Task APrintIsNotCalledFailedWhenOnlyItsLogCouldNotBeWritten()
     {
         using var temp = new TempFolder();
-        string site = Sites.CopyStarter(temp.File("site"));
-        TestStation station = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"));
+        TestStation station = TestStation.Starter(temp.File("station"), temp.File("site"));
         MainViewModel view = station.View;
         view.Initialize();
         Assert.False(view.HasLoadErrors, string.Join(Environment.NewLine, view.LoadErrors));
-        Assert.True(view.IsTestSink, "with no printer picked, the starter saves pictures; this would print on a real printer");
+        Assert.True(view.IsTestSink, "this saves pictures; it would print on a real printer");
         view.SelectedProduct = view.VisibleProducts[0];
         Assert.NotNull(view.SelectedTemplate);
 

@@ -192,18 +192,43 @@
       <Setter Property="BorderBrush" Value="#4A5562" />
     </Style>
 
+    <!-- Pages of settings, shared by Settings and the guided setup (D15): a page that scrolls by finger, and its buttons. -->
+    <Style TargetType="ScrollViewer" x:Key="Page">
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+      <Setter Property="PanningMode" Value="VerticalOnly" />
+      <Setter Property="Padding" Value="20,8,20,20" />
+    </Style>
+
+    <Style TargetType="Button" x:Key="Stepper" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="Width" Value="64" />
+      <Setter Property="MinHeight" Value="56" />
+      <Setter Property="FontSize" Value="24" />
+    </Style>
+
+    <Style TargetType="Button" x:Key="Arrow" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="Width" Value="88" />
+      <Setter Property="Height" Value="88" />
+      <Setter Property="FontSize" Value="34" />
+    </Style>
+
+    <Style TargetType="Button" x:Key="Wide" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="MinHeight" Value="60" />
+      <Setter Property="Padding" Value="22,0" />
+      <Setter Property="FontSize" Value="18" />
+    </Style>
+
     <!--
       An entry in the station's menu (D15): its sign (the content), its name and a line on
       what it does, which are what UI Automation, and so a screen reader, reads of it.
     -->
     <Style TargetType="Button" x:Key="MenuEntry">
-      <Setter Property="MinHeight" Value="64" />
+      <Setter Property="MinHeight" Value="56" />
       <Setter Property="Focusable" Value="False" />
       <Setter Property="Foreground" Value="{StaticResource Ink}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Face" Background="Transparent" Padding="16,8,20,8">
+            <Border x:Name="Face" Background="Transparent" Padding="16,6,20,6">
               <DockPanel>
                 <TextBlock DockPanel.Dock="Left" Width="40" FontSize="22" VerticalAlignment="Center" TextAlignment="Center"
                            Margin="0,0,12,0" Foreground="{StaticResource Muted}"

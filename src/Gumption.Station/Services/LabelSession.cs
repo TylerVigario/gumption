@@ -115,6 +115,18 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     public bool Ready => Config is not null && Station is not null && Renderer is not null && Sink is not null;
 
+    /// <summary>
+    /// What stops this computer's station printing its own labels (D15), read from the files
+    /// at each load: empty when it is ready, and when the configuration could not be loaded,
+    /// which is an error rather than a setup to finish. While there are gaps,
+    /// <see cref="Config"/> and <see cref="Station"/> are loaded for the setup, and nothing
+    /// else is: no products, no printer.
+    /// </summary>
+    public IReadOnlyList<SetupGap> SetupGaps { get; private set; } = [];
+
+    /// <summary>Whether the station needs its guided setup before it prints (D15).</summary>
+    public bool NeedsSetup => SetupGaps.Count > 0;
+
     /// <summary>Whether the station is printing now: an update waits for it to finish (D11).</summary>
     public bool Printing { get; internal set; }
 
@@ -320,6 +332,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         SiteStatus = string.Empty;
         SiteNeedsAttention = false;
         Held = null;
+        SetupGaps = [];
 
         // This machine's settings first: they say whether the site is a shared one.
         Local = LocalSettings.Load(LocalSettingsPath, out string? localError);
@@ -375,10 +388,23 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         // This machine's settings, applied to a copy of its station: which station it is,
         // its printer, where its product file lands.
         StationProfile? station = Local.Apply(config, options.Value.Station);
-        if (station is null)
+        string? asked = options.Value.Station ?? Local.Station ?? config.DefaultStation;
+        if (station is null && asked is not null)
         {
-            string? asked = options.Value.Station ?? Local.Station ?? config.DefaultStation;
             Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "station", $"no station \"{asked}\" in the configuration")];
+            return;
+        }
+
+        // Not ready to print its own labels: the guided setup, before anything is read
+        // that the setup has yet to name, such as the product list (D15).
+        station = StationSetup.Chosen(config, station, asked);
+        IReadOnlyList<SetupGap> gaps = StationSetup.Gaps(config, station);
+        if (station is null || gaps.Count > 0)
+        {
+            Config = config;
+            Station = station;
+            SetupGaps = gaps;
+            logger.LogInformation("Not set up yet: {Gaps}", string.Join(" ", gaps.Select(g => g.Message)));
             return;
         }
 
