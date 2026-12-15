@@ -94,9 +94,19 @@ public sealed class FactsCopyStore(string folder)
 /// read, the station prints from the copy and says how old it is.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The copy's age is measured from the last time the source was read, not from when its
 /// content first appeared: facts that have not changed are old but current. Past
 /// <see cref="OfflineSpec.RefuseAfterDays"/>, every label is held.
+/// </para>
+/// <para>
+/// A read that is not a whole table (<see cref="FactsCopy.Faults"/>) does not replace a
+/// copy that is: a table caught half-written, or saved half-edited, would otherwise reach
+/// the counter. The station prints from the whole copy and says why, and the copy ages,
+/// since the source no longer confirms it, until the table is whole again or the limit
+/// holds every label. With no whole copy to fall back on, the newest read is taken, faults
+/// and all, as it would be with no copy at all.
+/// </para>
 /// </remarks>
 public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store, OfflineSpec policy, TimeProvider clock) : IFactsSource
 {
@@ -110,6 +120,11 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
         catch (Exception ex) when (IsUnreachable(ex))
         {
             return FromCopy(ex);
+        }
+
+        if (read.Copy.Faults is { Count: > 0 } faults && WholeCopy() is { } whole)
+        {
+            return Load(whole.Copy, whole.State, $"{read.Copy.Source} was read but not taken, since it is not a whole table", faults) with { NotTaken = faults };
         }
 
         try
@@ -140,11 +155,32 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
             throw new IOException($"{unreachable.Message}; and no offline copy could be used: {ex.Message}", unreachable);
         }
 
+        return Load(copy, state, $"{copy.Source} could not be read ({unreachable.Message})", []);
+    }
+
+    /// <summary>The current copy when it is known to be whole; null when there is none, it cannot be used, or it is not.</summary>
+    private (FactsCopy Copy, FactsCopyStore.State State)? WholeCopy()
+    {
+        try
+        {
+            (FactsCopy copy, FactsCopyStore.State state) = store.LoadCurrent();
+            return copy.Faults is { Count: 0 } ? (copy, state) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        {
+            return null; // nothing to fall back on: the read is all there is
+        }
+    }
+
+    /// <summary>The facts from the copy, saying first why, then anything else to know about it, then its own problems.</summary>
+    private FactsLoad Load(FactsCopy copy, FactsCopyStore.State state, string why, IReadOnlyList<string> details)
+    {
         TimeSpan age = clock.GetUtcNow() - state.Confirmed;
         var problems = new List<string>
         {
-            $"facts: {copy.Source} could not be read ({unreachable.Message}); printing from this station's copy, last confirmed current {Age(age)} ago",
+            $"facts: {why}; printing from this station's copy, last confirmed current {Age(age)} ago",
         };
+        problems.AddRange(details);
 
         if (age < TimeSpan.Zero)
         {

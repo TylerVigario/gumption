@@ -53,6 +53,15 @@ public sealed class FactsCopy
     /// <summary>What went wrong while reading the source: ragged rows, duplicate keys and the like.</summary>
     public List<string> Problems { get; init; } = [];
 
+    /// <summary>
+    /// Why the content read is not a whole table: empty, cut short, a record of the wrong
+    /// length, a column it needs missing. Each is among <see cref="Problems"/> too. Empty
+    /// when the read is whole; null when the source does not check, and in a copy made
+    /// before Gumption checked, which is not known to be whole. A read with faults does not
+    /// replace a whole copy (<see cref="OfflineFactsSource"/>).
+    /// </summary>
+    public List<string>? Faults { get; init; }
+
     /// <summary>The facts for one item.</summary>
     /// <param name="code">The item's code.</param>
     /// <param name="keyed">The product id the item list carries in <see cref="ItemKeyColumn"/>, or null when it has no such column.</param>
@@ -112,6 +121,7 @@ public sealed class FactsCopy
                 StringComparer.OrdinalIgnoreCase),
             Map = new(copy.Map, StringComparer.OrdinalIgnoreCase),
             Problems = copy.Problems,
+            Faults = copy.Faults,
         };
     }
 }

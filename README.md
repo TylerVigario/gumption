@@ -382,7 +382,11 @@ preflight report, not a silent blank.
 
 **Offline.** The station keeps a copy of every read of the facts. When the facts
 source cannot be read, for example because a share or a service is down, it prints
-from the copy and shows the copy's age on its status line. The age counts from the
+from the copy and shows the copy's age on its status line. It does the same when the
+table it reads is not whole: empty, cut short inside a quoted field, a record with the
+wrong number of fields, a doubled column, or a column the read needs missing, as when
+a table is caught half-written. That read does not replace a whole copy, and the data's
+problems say what is wrong with it. The age counts from the
 last time the source was read, whether the station prints from the copy or from what it
 read. A running station reads the source again every few minutes, and loads again when
 the facts changed, went away or came back, so a station left running is held as one

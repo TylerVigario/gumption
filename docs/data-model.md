@@ -317,12 +317,49 @@ a cost per unit, and the adapter leaves that out.
 - **A facts table that cannot be read is a warning when the configuration loads,** not
   an error, since the copy covers it.
 
+*Built, 2026-12-14:* **a read that is not a whole table does not replace a copy that
+is.** Before, any read that succeeded became current, so a table caught half-written
+reached the counter within `checkMinutes`, listed among the data's problems.
+- **Not whole** means the file could not be read as the table the station is set up
+  for: it is empty, it ends inside a quoted field, a record has a different number of
+  fields from the header, a column appears twice, the key column or the status column
+  or a column the include filter names is missing (the keys file's `site`, `code` and
+  `product` too), or its bytes are not text in its encoding. A file written in place,
+  rather than written beside and moved over, is empty or cut short while it is written,
+  and a reader that opens it then sees that.
+- **The station prints from the whole copy and says why:** the source was read but not
+  taken, then each fault. The copy ages, since the source no longer confirms it, until
+  the table is whole again or `refuseAfterDays` holds every label. A running station
+  loads again when the reason changes: from not readable to not whole, or back.
+- **With no whole copy, the newest read is taken,** faults and all, as before: with
+  nothing better to print from, the station prints what it has, and says what is wrong.
+  The copy records its faults (`faults`, an empty list when it is whole), so a later
+  read knows whether there is a whole copy to keep. A copy kept before this has no
+  `faults`, is not known to be whole, and holds nothing back; the first read after it
+  is checked.
+- **Where peers stand.** Programs that reload what they read from files while running
+  keep the last good version when a new one is malformed. Prometheus's configuration
+  documentation: "If the new configuration is not well-formed, the changes will not be
+  applied", and of the files it watches for targets, "Only changes resulting in
+  well-formed target groups are applied." Envoy's xDS protocol documentation, of
+  configuration read from files: "The last valid configuration for an xDS API will
+  continue to apply if an configuration update rejection occurs." Data pipelines call
+  the same idea write-audit-publish: a load is checked where no reader sees it, and
+  published only if it passes.
+- *Ruled out:*
+  - **Holding back a read for a product's problems** (several current rows, an
+    expected value that does not match, a code mapped twice): each is reported against
+    its product, and keeping the whole table back would keep every other product's
+    correction from the counter with it.
+  - **A count check**, such as holding back a read with far fewer products than the
+    copy: what drop is suspicious is a guess for each site. Truncation at a record's
+    end is the case it would catch that the faults do not.
+  - **Refusing the first read when it is not whole:** with no copy, refusing it would
+    leave the station printing nothing at all.
+  - **Keeping the reads not taken:** the source still holds the table, and the faults
+    say what was wrong with it.
+
 *Not yet:*
-- **Checks before a read replaces the copy.** Any read that succeeds becomes current, so
-  a half-edited table still reaches the counter, listed among the data's problems; now
-  that a running station reads again, within `checkMinutes` of being saved rather than
-  at its next start. The rule to come: the station prints from the newest copy that
-  passed its checks.
 - **Comparing a new copy with the previous one** and listing what changed.
 - **The items.** The register is on the station's own network, and it is not copied.
 - **A facts service is to be addressed by a name the site controls**, never by a
@@ -457,7 +494,8 @@ Code changes, in this order:
 1. **done, 2026-11-09:** the item source and facts source interfaces, with the CSV
    adapters behind them;
 2. **done, 2026-11-09, for the facts:** the station's offline copy, written by every
-   facts source; its checks before a read replaces it are still to come;
+   facts source; and on 2026-12-14, a read that is not a whole table does not replace a
+   whole copy;
 3. **done, 2026-11-09, for fixed weights:** Gumption's `us-fda` pack as data, holding
    today's printing rules, and `{netQuantity}` composing the statement from it;
 4. the Larder facts source, which is Gumption's, against Larder's published API;
