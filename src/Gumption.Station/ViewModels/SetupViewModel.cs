@@ -51,7 +51,6 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         _session = session;
         Designer = designer;
-        Designer.PropertyChanged += OnDesignerChanged;
 
         // Opened on this computer's station, when it has one, and naming it as who published.
         Designer.Start(session.Station is { } station ? new DesignContext(station.Id, [], null, null) : null);
@@ -120,7 +119,6 @@ public sealed partial class SetupViewModel : ObservableObject
         OnPropertyChanged(nameof(SourceText));
         OnPropertyChanged(nameof(IsFollowing));
         OnPropertyChanged(nameof(CanAddStation));
-        OnPropertyChanged(nameof(CanUseSample));
         Problem = LoadProblem();
     }
 
@@ -152,92 +150,8 @@ public sealed partial class SetupViewModel : ObservableObject
 
     // ---- step 3: products ----
 
-    /// <summary>The first products the list gives, as they are read.</summary>
-    public ObservableCollection<Product> ListProducts { get; } = [];
-
-    /// <summary>How many products the list gave, or why none were read.</summary>
-    [ObservableProperty]
-    public partial string ListSummary { get; set; } = string.Empty;
-
-    /// <summary>Whether no product could be read from the list: Next stays until one can.</summary>
-    [ObservableProperty]
-    public partial bool ListUnread { get; set; }
-
-    /// <summary>
-    /// Said while this computer's Settings name a product file of its own (Product list), which
-    /// takes the place of the station's list on this computer: without it, a list chosen
-    /// here would be read and shown, and this computer would print from the other.
-    /// </summary>
-    public string? LocalListNote => _session.Local.ItemsPath is { } own && !string.IsNullOrWhiteSpace(own)
-        ? $"This computer prints from a product file of its own, {own}, as its Settings say under Product list. The list here, and the products read from it below, are for the station's other computers."
-        : null;
-
-    /// <summary>Picks a file for the product list, kept relative to the site when it is inside it.</summary>
-    public void ChooseList(string path) => Designer.ProductsPath = Designer.RelativeToConfig(path);
-
-    /// <summary>Whether the site has Gumption's made-up sample products to offer, as one copied from the starter does.</summary>
-    public bool CanUseSample => Designer.Config is { } config && SampleProducts.In(config);
-
-    /// <summary>
-    /// Gumption's made-up sample products for this station's list, to try it with. Their
-    /// columns are named for the fields, so whatever columns the station named for another
-    /// list are let go.
-    /// </summary>
-    [RelayCommand]
-    private void UseSample()
-    {
-        foreach (StationColumn column in Designer.StationColumns.ToList())
-        {
-            column.Column = string.Empty;
-        }
-
-        Designer.ProductsEncoding = TextEncodings.Default;
-        Designer.ProductsPath = SampleProducts.ListPath;
-    }
-
-    private void ReadList()
-    {
-        ListProducts.Clear();
-        ListUnread = false;
-        ListSummary = string.Empty;
-        if (Designer.Config is not { } config || Designer.SelectedStation is not { } station || !station.Products.HasList)
-        {
-            return;
-        }
-
-        try
-        {
-            ProductLoadResult read = ProductLoader.Load(config, station);
-            foreach (Product p in read.Products.Take(5))
-            {
-                ListProducts.Add(p);
-            }
-
-            ListUnread = read.Products.Count == 0;
-            string problems = read.Problems.Count switch
-            {
-                0 => string.Empty,
-                1 => $" One problem: {read.Problems[0]}",
-                int n => $" {n} problems, the first: {read.Problems[0]}",
-            };
-            ListSummary = read.Products.Count == 0
-                ? $"No products were read from it.{problems}"
-                : $"{read.Products.Count} product(s) read; the first {ListProducts.Count} are below.{problems}";
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
-        {
-            ListUnread = true;
-            ListSummary = $"It cannot be read: {ex.Message}";
-        }
-    }
-
-    private void OnDesignerChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (Step == SetupStep.Products && e.PropertyName is nameof(DesignerViewModel.ProductsPath))
-        {
-            ReadList();
-        }
-    }
+    // The products step is the Design screen's product list panel (ProductListPanel), on
+    // Designer: the same panel as its Station tab, so the two never ask differently.
 
     // ---- moving between steps ----
 
@@ -326,9 +240,6 @@ public sealed partial class SetupViewModel : ObservableObject
             case SetupStep.Station:
                 ListSharedGaps();
                 break;
-            case SetupStep.Products:
-                ReadList();
-                break;
             case SetupStep.Printer or SetupStep.TestLabel or SetupStep.Pin:
                 // Made from what is saved, after a step before may have changed the station.
                 Settings = _session.Config is null ? null : new SettingsViewModel(_session);
@@ -386,14 +297,21 @@ public sealed partial class SetupViewModel : ObservableObject
                     return false;
                 }
 
-                // Which station this computer is belongs to the computer: its settings.
+                // Which station this computer is belongs to the computer: its settings, which the
+                // products step's panel then reads for this computer's own file and password.
                 if (Designer.SelectedStation is { } chosen)
                 {
                     LocalSettings local = LocalSettings.Load(_session.LocalSettingsPath, out _);
                     if (!string.Equals(local.Station, chosen.Id, StringComparison.OrdinalIgnoreCase))
                     {
                         local.Station = chosen.Id;
-                        return Saved(() => _session.SaveLocal(local));
+                        if (!Saved(() => _session.SaveLocal(local)))
+                        {
+                            return false;
+                        }
+
+                        Designer.LocalSettingsChanged();
+                        return true;
                     }
                 }
 
@@ -467,9 +385,9 @@ public sealed partial class SetupViewModel : ObservableObject
             ListSharedGaps();
         }
 
-        if (Step == SetupStep.Products && ListUnread)
+        if (Step == SetupStep.Products && Designer.ListUnread)
         {
-            return $"No products could be read from the list. {ListSummary}";
+            return $"No products could be read from the list. {Designer.ListSummary}";
         }
 
         string[] gaps = [.. _session.SetupGaps.Where(g => g.Step == Step).Select(g => g.Message)];

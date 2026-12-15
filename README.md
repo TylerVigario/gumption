@@ -286,9 +286,14 @@ shared site with them. A change shows on the label as it is made. The tab sets:
 
 - the station's **name**;
 - the **design** a product prints with when it names none;
-- its **product list**, the encoding it is saved in, and **which column holds what**:
-  one row for each field the site's designs read, offering the list's columns;
+- its **product list**: a file and the encoding it is saved in, or a database; **which
+  column holds what**, one row for each field the site's designs read, offering the
+  list's columns; **Test**, which reads it; and the first products as it reads;
 - the **values** the designs name as `{station.…}`, such as the packer line.
+
+The product list is set in one panel, the same on the tab and in the guided setup's
+products step, so whichever a station is set up with, it asks the same questions and
+says the same of what it read.
 
 It makes a **new** station, **copies** one, and **deletes** one. A deletion warns that
 every computer that chose the station stops until its Settings picks another. A site

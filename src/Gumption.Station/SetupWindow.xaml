@@ -132,83 +132,8 @@
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Products}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
-          <TextBlock x:Name="ProductsPathLabel" Style="{StaticResource SettingLabel}" Text="Product list" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV file of the products, such as one a register or a spreadsheet saves: in this setup's folder, or anywhere this computer can read." />
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseList" />
-            <TextBox Text="{Binding Designer.ProductsPath}" FontSize="17" MinHeight="52" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,6,3"
-                     AutomationProperties.LabeledBy="{Binding ElementName=ProductsPathLabel}" />
-          </DockPanel>
-          <TextBlock Text="{Binding LocalListNote}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding LocalListNote}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-          <StackPanel Visibility="{Binding CanUseSample, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
-            <TextBlock Style="{StaticResource SettingHelp}"
-                       Text="No list to hand? Gumption's four made-up products try the designs out. They are nobody's products: choose your own list before printing labels for sale." />
-            <WrapPanel>
-              <Button Style="{StaticResource Wide}" Content="Use the made-up sample products" Command="{Binding UseSampleCommand}" />
-            </WrapPanel>
-          </StackPanel>
-
-          <TextBlock x:Name="EncodingLabel" Style="{StaticResource SettingLabel}" Text="Saved as" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="Most lists are utf-8; many registers save windows-1252. A byte-order mark in the file overrides this. Wrong, accented letters read wrong below." />
-          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Designer.Encodings}" SelectedItem="{Binding Designer.ProductsEncoding}"
-                   AutomationProperties.LabeledBy="{Binding ElementName=EncodingLabel}" />
-
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Which column holds what" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="Each field the designs read, and the list's column it comes from. Type several as a|b for the first that is not empty. Left empty, a column of the field's own name is used. The item number is needed." />
-          <ItemsControl ItemsSource="{Binding Designer.StationColumns}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="{x:Type vm:StationColumn}">
-                <DockPanel Margin="0,2">
-                  <TextBlock x:Name="FieldName" DockPanel.Dock="Left" Text="{Binding Field}" Width="150" FontSize="16" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
-                            ItemsSource="{Binding DataContext.Designer.ListColumns, RelativeSource={RelativeSource AncestorType=Window}}"
-                            AutomationProperties.LabeledBy="{Binding ElementName=FieldName}">
-                    <ComboBox.ItemContainerStyle>
-                      <Style TargetType="ComboBoxItem">
-                        <Setter Property="MinHeight" Value="48" />
-                        <Setter Property="VerticalContentAlignment" Value="Center" />
-                      </Style>
-                    </ComboBox.ItemContainerStyle>
-                  </ComboBox>
-                </DockPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-          <TextBlock Style="{StaticResource SettingLabel}" Text="As it reads" />
-          <TextBlock Text="{Binding ListSummary}" FontSize="15" TextWrapping="Wrap">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ListUnread}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource Danger}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-          <ItemsControl ItemsSource="{Binding ListProducts}" Margin="0,6,0,0">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border BorderBrush="#ECEEF1" BorderThickness="0,0,0,1" Padding="0,6">
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{StaticResource Muted}" />
-                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                  </DockPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <!-- The same panel as the Design screen's Station tab: one place that sets where a station's products come from. -->
+          <local:ProductListPanel DataContext="{Binding Designer}" />
         </StackPanel>
       </ScrollViewer>
 

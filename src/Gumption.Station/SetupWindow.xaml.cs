@@ -114,19 +114,6 @@ public partial class SetupWindow : Window
         }
     }
 
-    private void OnChooseList(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog
-        {
-            Filter = "Product lists (*.csv;*.txt)|*.csv;*.txt|All files|*.*",
-            InitialDirectory = _vm.Designer.Config?.BaseDirectory,
-        };
-        if (dialog.ShowDialog(this) == true)
-        {
-            _vm.ChooseList(dialog.FileName);
-        }
-    }
-
     private void OnToggleKeyboard(object sender, RoutedEventArgs e)
     {
         Keys.Visibility = Keys.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
