@@ -438,7 +438,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             _factsHash = FactsCopy.Hash(facts.Copy.ToJson());
             if (FactsFromCopy)
             {
-                logger.LogWarning("Printing from the offline copy of the facts, last confirmed current at {Confirmed}", FactsConfirmed);
+                logger.LogWarning("Printing from the offline copy of the facts, last confirmed current at {Confirmed}. {Why}", FactsConfirmed, facts.Problems.FirstOrDefault());
             }
         }
         Renderer = new LabelRenderer(config);
