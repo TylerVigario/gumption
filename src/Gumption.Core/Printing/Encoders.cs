@@ -26,6 +26,9 @@ public interface ILabelEncoder
     /// <summary>Where the vendor reference for this encoder is, and what is unverified.</summary>
     string Provenance { get; }
 
+    /// <summary>The widest graphic the language can carry, in dots, or null if only the printer limits it.</summary>
+    int? MaxWidthDots => null;
+
     byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots);
 
     /// <summary>The job with control bytes made visible and graphic data elided, for logs and tests.</summary>
@@ -40,6 +43,7 @@ public static class LabelEncoders
         [PrinterLanguage.Zpl] = new ZplEncoder(),
         [PrinterLanguage.Epl] = new EplEncoder(),
         [PrinterLanguage.Tspl] = new TsplEncoder(),
+        [PrinterLanguage.Ezpl] = new EzplEncoder(),
     };
 
     public static IReadOnlyCollection<PrinterLanguage> Supported => All.Keys;
@@ -330,6 +334,133 @@ internal sealed class TsplEncoder : ILabelEncoder
     }
 
     public string Describe(byte[] job) => Binary.Describe(job, "BITMAP ", 5);
+}
+
+/// <summary>
+/// GoDEX EZPL -- GoDEX's own printers.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Source: GoDEX, <i>EZPL Programmer's Manual</i>, Rev. J, 2018-02-26, P/N 920-013412-01.
+/// <c>~G</c> sets "image-receiving mode. The image data is sent directly from host to the
+/// printing buffer" (p.27). Each row is then <c>G</c>, one byte giving the row's length in
+/// bytes ("if the image file is 50 bytes, the command is G2xxx. (2: ASCII is 50 decimal)"),
+/// and that many bytes of raw binary (p.48). The rows stack down the label, one dot each
+/// ("Total 14 lines, so the graphics height is 1.75mm (14 dots)", p.80), and <c>E</c>
+/// prints (pp.46-47). The manual's jobs in graphic mode have no <c>^L</c> (pp.48, 80).
+/// A row is at most 255 bytes, so a label at most 2040 dots wide.
+/// </para>
+/// <para>
+/// <b>Polarity is shown, not stated:</b> on p.80, rows of "A" (0x41, 01000001) print as
+/// thin black lines on white. So a 1 bit is black, as in ZPL and unlike EPL and TSPL; the
+/// leftmost dot is taken to be the highest bit, as the pattern figure on p.81 draws it.
+/// <see cref="PrinterProfile.InvertGraphic"/> flips it.
+/// </para>
+/// <para>
+/// A CR ends every command (p.1), and the manual's jobs are text files copied to the
+/// printer (p.75), so each line ends CR LF, each graphic row too, as p.80 sets them out.
+/// Whether the printer needs the CR LF after a row's counted bytes is not stated.
+/// </para>
+/// <para>
+/// <c>^C</c>, copies of each label, is "Permanent", and multiplies <c>^P</c> ("^C2 ^P3,
+/// the printer will print 6 pieces", p.2), so every job sends <c>^C1</c>, its default:
+/// otherwise a count other software left would multiply every quantity. <c>^P</c> is the
+/// quantity, 1 to 32767 (p.9); that it applies in graphic mode is taken from the order on
+/// p.75, setup commands before the label, since no example shows <c>^P</c> with
+/// <c>~G</c>. <c>^W</c> is the width in whole millimetres (p.12), rounded up so nothing
+/// is cut off. <c>^Q</c>, the length, also needs the gap (p.10), which is the stock's, so
+/// like EPL's <c>Q</c> it is left to the printer. Darkness <c>^H</c> (0 to 19, p.5) and
+/// speed <c>^S</c> (1 to 7 by model, p.11) go only when configured: the printer keeps
+/// them among its settings (<c>^XGET,CONFIG</c>, p.12). Rotation (<c>~R</c>, p.32;
+/// <c>^XSET,ROTATION</c>, p.18) is left alone, and applied to the image instead.
+/// </para>
+/// </remarks>
+internal sealed class EzplEncoder : ILabelEncoder
+{
+    /// <summary>The longest row one <c>G</c> takes: its length is one byte.</summary>
+    public const int MaxRowBytes = 255;
+
+    public PrinterLanguage Language => PrinterLanguage.Ezpl;
+
+    public string FileExtension => ".ezpl";
+
+    public (int Min, int Max)? DarknessRange => (0, 19);
+
+    public (int Min, int Max)? SpeedRange => (1, 7);
+
+    public int? MaxWidthDots => MaxRowBytes * 8;
+
+    public string Provenance => "GoDEX EZPL Programmer's Manual Rev. J, 2018-02-26 (~G p.27, G p.48, graphic job p.80, E pp.46-47, ^C p.2, ^P p.9, ^W p.12, ^H p.5, ^S p.11). Polarity read from the example on p.80; speed's top is by model. Not yet run on a printer.";
+
+    public byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(quantity, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, 32_767);
+        if (image.Stride > MaxRowBytes)
+        {
+            throw new ArgumentException(
+                $"EZPL carries a label at most {MaxRowBytes * 8} dots wide, and this one is {image.Width}. Print through the printer's Windows driver instead (output \"driver\").",
+                nameof(image));
+        }
+
+        byte[] data = printer.InvertGraphic ? ZplEncoder.Invert(image.Data) : image.Data;
+        var job = new MemoryStream(data.Length + (image.Height * 4) + 64);
+        void Line(string s) => job.Write(Encoding.ASCII.GetBytes(s + "\r\n"));
+
+        Line("^C1");
+        Line(string.Create(CultureInfo.InvariantCulture, $"^P{quantity}"));
+        if (printer.SendMediaSize)
+        {
+            int mm = (int)Math.Ceiling(stockWidthDots * 25.4 / printer.Dpi);
+            Line(string.Create(CultureInfo.InvariantCulture, $"^W{mm}"));
+        }
+
+        if (printer.Darkness is { } d)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"^H{d}"));
+        }
+
+        if (printer.Speed is { } s)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"^S{s}"));
+        }
+
+        Line("~G");
+        for (int row = 0; row < image.Height; row++)
+        {
+            job.WriteByte((byte)'G');
+            job.WriteByte((byte)image.Stride);
+            job.Write(data, row * image.Stride, image.Stride);
+            job.Write("\r\n"u8);
+        }
+
+        Line("E");
+        return job.ToArray();
+    }
+
+    /// <summary>The job as text, its graphic rows counted rather than shown.</summary>
+    public string Describe(byte[] job)
+    {
+        int start = job.AsSpan().IndexOf("~G\r\n"u8);
+        if (start < 0)
+        {
+            return Encoding.Latin1.GetString(job);
+        }
+
+        int at = start + 4;
+        int rows = 0;
+        int width = 0;
+        while (at + 1 < job.Length && job[at] == (byte)'G')
+        {
+            width = job[at + 1];
+            at += 2 + width + 2;
+            rows++;
+        }
+
+        return Encoding.Latin1.GetString(job, 0, start + 4)
+            + string.Create(CultureInfo.InvariantCulture, $"[{rows} rows of {width} bytes]\r\n")
+            + Encoding.Latin1.GetString(job, at, job.Length - at);
+    }
 }
 
 /// <summary>Describing jobs whose graphic is raw binary: everything else is text.</summary>

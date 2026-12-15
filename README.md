@@ -17,12 +17,12 @@ rather than shrink it.
 
 **Status, 2026-12-08:** Gumption runs end to end, as one program (D6). At the station:
 product pick → preview → quantity → print, a preflight of every product, a print log, a
-touch settings screen, and any printer — its own language (SBPL, ZPL, EPL, TSPL) or its
+touch settings screen, and any printer — its own language (SBPL, ZPL, EPL, TSPL, EZPL) or its
 Windows driver. Its **Design** screen, behind the settings PIN at the station or alone
 at a desk, makes label sizes and designs with a live preview rendered as a station
 prints, and test-prints a design before it is saved. **A SATO label printer has printed
-through Gumption's own SBPL, and an office printer through its Windows driver; ZPL, EPL
-and TSPL are unrun** — see *What is not proven*.
+through Gumption's own SBPL, and an office printer through its Windows driver; ZPL, EPL,
+TSPL and EZPL are unrun** — see *What is not proven*.
 
 Open `Gumption.slnx` in Visual Studio 2026, or:
 
@@ -399,9 +399,11 @@ not done yet, are in
 a bitmap — so the legal-size check is of exactly what prints. Two settings decide how:
 
 - **Language** — SATO **SBPL**, Zebra **ZPL** (and its many emulators), Zebra/Eltron
-  **EPL2**, TSC **TSPL**; or *detect*, read from the queue's driver name. Datamax/
-  Honeywell **DPL** and Godex **EZPL** are recognised but not yet encoded — their
-  printers print through their Windows driver until they are. Each encoder names the
+  **EPL2**, TSC **TSPL**, GoDEX **EZPL**; or *detect*, read from the queue's driver
+  name. Datamax/Honeywell **DPL** is recognised but not yet encoded — its printers print
+  through their Windows driver until it is. EZPL carries a label at most 2040 dots wide
+  (a row's length is one byte): 10" at 203 dpi, but 3.4" at 600 dpi, so a wider stock is
+  warned of as the station loads and prints through the driver. Each encoder names the
   vendor manual it was built from, and what is unconfirmed.
 - **How to print** — *automatic* (print where the printer is installed, write
   pictures where it is not, so one configuration serves the station and a desk), the
@@ -582,9 +584,13 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   face's measurements, not counted in dots, so the legal floor does not depend on it, but
   a label and its preview may differ by that much. The test that a save changes nothing
   allows 16 dots for it.
-- **ZPL, EPL and TSPL have not run on a printer.** Their encoders follow each vendor's
-  manual; what the manuals leave open (EPL and TSPL polarity) is a setting, settled by
-  the first test pattern on each make. The **Windows-driver route has printed for
+- **ZPL, EPL, TSPL and EZPL have not run on a printer.** Their encoders follow each
+  vendor's manual; what the manuals leave open (EPL, TSPL and EZPL polarity) is a
+  setting, settled by the first test pattern on each make. EZPL leaves two more open,
+  each shown by the first print of a quantity: whether a printer needs the line end
+  after a graphic row's counted bytes, and whether its quantity, `^P`, applies in graphic
+  mode, where none of the manual's examples uses it. Every starter label encoded as EZPL
+  was rebuilt from the job's bytes and matched its picture to the dot. The **Windows-driver route has printed for
   real**: the test pattern and a label on an office laser printer, 2026-11-09,
   confirmed by the Windows print log.
 - **The Design screen has not been used by a designer, or by a finger.** UI automation

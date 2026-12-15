@@ -135,10 +135,84 @@ public sealed class PrintingTests
         Assert.Equal(0x7F, job[data]);
     }
 
+    /// <summary>
+    /// EZPL's graphic mode: <c>~G</c>, then a row of <c>G</c>, its length in one byte and
+    /// its bytes, for each dot row, then <c>E</c>. A 1 bit is black (GoDEX's manual, p.80).
+    /// </summary>
+    [Fact]
+    public void EzplSendsEachRowWithItsLengthAndOneAsBlack()
+    {
+        var bmp = new MonoBitmap(16, 2);
+        bmp[0, 0] = true;
+        ILabelEncoder ezpl = LabelEncoders.For(PrinterLanguage.Ezpl);
+        byte[] job = ezpl.Encode(bmp, 3, new PrinterProfile { Dpi = 203 }, 609, 203);
+
+        // 609 dots at 203 dpi is 76.2 mm, rounded up so nothing is cut off.
+        Assert.Equal("^C1\r\n^P3\r\n^W77\r\n~G\r\n[2 rows of 2 bytes]\r\nE\r\n", ezpl.Describe(job));
+        int rows = Encoding.ASCII.GetString(job).IndexOf("~G\r\n", StringComparison.Ordinal) + 4;
+        Assert.Equal(new byte[] { (byte)'G', 2, 0x80, 0x00, 13, 10, (byte)'G', 2, 0x00, 0x00, 13, 10 }, job[rows..(rows + 12)]);
+    }
+
+    /// <summary>Darkness and speed go only when set, since the printer keeps them.</summary>
+    [Fact]
+    public void EzplSendsDarknessAndSpeedOnlyWhenSet()
+    {
+        var bmp = new MonoBitmap(8, 1);
+        ILabelEncoder ezpl = LabelEncoders.For(PrinterLanguage.Ezpl);
+        string plain = ezpl.Describe(ezpl.Encode(bmp, 1, new PrinterProfile(), 8, 1));
+        string set = ezpl.Describe(ezpl.Encode(bmp, 1, new PrinterProfile { Darkness = 12, Speed = 4 }, 8, 1));
+
+        Assert.DoesNotContain("^H", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("^S", plain, StringComparison.Ordinal);
+        Assert.Contains("^H12\r\n^S4\r\n~G", set, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A row's length is one byte, so EZPL carries at most 255 bytes, 2040 dots, a row:
+    /// a wider label is refused, never sent with its length wrong.
+    /// </summary>
+    [Fact]
+    public void EzplRefusesALabelWiderThanARowCanSay()
+    {
+        ILabelEncoder ezpl = LabelEncoders.For(PrinterLanguage.Ezpl);
+        byte[] widest = ezpl.Encode(new MonoBitmap(2040, 1), 1, new PrinterProfile(), 2040, 1);
+        int row = Encoding.ASCII.GetString(widest).IndexOf("~G\r\n", StringComparison.Ordinal) + 4;
+        Assert.Equal(255, widest[row + 1]);
+        Assert.Equal(2040, ezpl.MaxWidthDots);
+
+        var ex = Assert.Throws<ArgumentException>(() => ezpl.Encode(new MonoBitmap(2041, 1), 1, new PrinterProfile(), 2041, 1));
+        Assert.Contains("2040 dots", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("driver", ex.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A station whose stock is wider than its language carries is told so as it loads,
+    /// before a label is refused at the counter.
+    /// </summary>
+    [Fact]
+    public void AStockWiderThanEzplCarriesIsWarnedOfAtItsStation()
+    {
+        LabelConfig config = Fixture.Load();
+        StationProfile station = config.FindStation("north")!;
+        StockSpec stock = config.Stocks[0];
+        stock.Width = Length.FromInches(4);
+        station.Printer.Language = PrinterLanguage.Ezpl;
+        station.Printer.Dpi = 600;
+        station.Printer.MaxWidthDots = 2496;
+
+        ConfigIssue issue = Assert.Single(ConfigLoader.Validate(config), i => i.Where.EndsWith(".printer.language", StringComparison.Ordinal) && i.Message.Contains(stock.Id, StringComparison.Ordinal));
+        Assert.Equal(IssueSeverity.Warning, issue.Severity);
+        Assert.Contains("2400 dots wide at 600 dpi; EZPL carries at most 2040", issue.Message, StringComparison.Ordinal);
+
+        station.Printer.Dpi = 203;
+        Assert.DoesNotContain(ConfigLoader.Validate(config), i => i.Where.EndsWith(".printer.language", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(PrinterLanguage.Zpl)]
     [InlineData(PrinterLanguage.Epl)]
     [InlineData(PrinterLanguage.Tspl)]
+    [InlineData(PrinterLanguage.Ezpl)]
     public void InvertGraphicFlipsThePolarity(PrinterLanguage language)
     {
         var bmp = new MonoBitmap(8, 1);
@@ -158,6 +232,7 @@ public sealed class PrintingTests
         Assert.DoesNotContain("^PW", Encoding.ASCII.GetString(LabelEncoders.For(PrinterLanguage.Zpl).Encode(bmp, 1, printer, 8, 8)), StringComparison.Ordinal);
         Assert.DoesNotContain("SIZE", Encoding.ASCII.GetString(LabelEncoders.For(PrinterLanguage.Tspl).Encode(bmp, 1, printer, 8, 8)), StringComparison.Ordinal);
         Assert.DoesNotContain("\nq", Encoding.ASCII.GetString(LabelEncoders.For(PrinterLanguage.Epl).Encode(bmp, 1, printer, 8, 8)), StringComparison.Ordinal);
+        Assert.DoesNotContain("^W", Encoding.ASCII.GetString(LabelEncoders.For(PrinterLanguage.Ezpl).Encode(bmp, 1, printer, 8, 8)), StringComparison.Ordinal);
     }
 
     // ---- recognising printers ----
