@@ -21,13 +21,16 @@
     Gumption.exe, flowed to wrap to the screen and shown as a document: read, not edited,
     so nothing in it can be selected, and in the screen's own font on its own background,
     not in a white box like a field. A document, not a TextBlock, so a screen reader can
-    read it line by line rather than as one name of 34,000 characters; its scroller is set
-    to pan under a finger, which it does not by default.
+    read it line by line rather than as one name of 34,000 characters.
+    The page scrolls as one, under a finger, with the text laid out at its full height
+    inside it, as a web page's About does. With the text in a scroller of its own under
+    the rest, a short window left it no height: at 800 x 552, with a newer version
+    waiting, a few pixels.
   -->
-  <DockPanel>
-    <StackPanel DockPanel.Dock="Top">
+  <ScrollViewer Style="{StaticResource Page}" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel>
       <TextBlock Text="{Binding Build}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,2" />
-      <!-- Gumption's updates (D11): what it found, and the buttons beside it, so the licence keeps the height. -->
+      <!-- Gumption's updates (D11): what it found, and the buttons beside it. -->
       <Border Visibility="{Binding OffersUpdates, Converter={StaticResource BoolToVisibility}}" Margin="0,2,0,8">
         <DockPanel DataContext="{Binding Updates}">
           <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
@@ -60,23 +63,19 @@
       <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Texts}"
                DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Shown}"
                AutomationProperties.Name="Text to read" />
+      <!-- Its own scrolling off, so it takes its full height and the page scrolls it. -->
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
+        <FlowDocumentScrollViewer IsSelectionEnabled="False" IsToolBarVisible="False"
+                                  VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
+                                  AutomationProperties.Name="Licence and notices">
+          <FlowDocumentScrollViewer.Document>
+            <MultiBinding Converter="{x:Static local:ReadingDocument.Instance}">
+              <Binding Path="Text" />
+              <Binding Path="Title" />
+            </MultiBinding>
+          </FlowDocumentScrollViewer.Document>
+        </FlowDocumentScrollViewer>
+      </Border>
     </StackPanel>
-    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
-      <FlowDocumentScrollViewer IsSelectionEnabled="False" IsToolBarVisible="False"
-                                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                AutomationProperties.Name="Licence and notices">
-        <FlowDocumentScrollViewer.Document>
-          <MultiBinding Converter="{x:Static local:ReadingDocument.Instance}">
-            <Binding Path="Text" />
-            <Binding Path="Title" />
-          </MultiBinding>
-        </FlowDocumentScrollViewer.Document>
-        <FlowDocumentScrollViewer.Resources>
-          <Style TargetType="ScrollViewer">
-            <Setter Property="PanningMode" Value="VerticalOnly" />
-          </Style>
-        </FlowDocumentScrollViewer.Resources>
-      </FlowDocumentScrollViewer>
-    </Border>
-  </DockPanel>
+  </ScrollViewer>
 </UserControl>
