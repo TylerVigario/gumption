@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Gumption.Sharing;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
@@ -151,6 +152,33 @@ public sealed class StationScreenTests
         Assert.True(view.IsMenuOpen);
         view.ToggleMenuCommand.Execute(null);
         Assert.False(view.IsMenuOpen);
+    }
+
+    /// <summary>
+    /// The menu's entries, in order. Sharing is not among them: it is reached from the
+    /// setup's first step and Settings' Sharing section, and from the screen shown when the
+    /// setup cannot load, where Settings cannot open (D15).
+    /// </summary>
+    [Fact]
+    public void TheMenuHoldsSetUpSettingsDesignReloadAboutAndClose()
+    {
+        string screens = Path.Combine(Repo.Root, "src", "Gumption.Station");
+        XDocument main = XDocument.Load(Path.Combine(screens, "MainWindow.xaml"));
+        var entries = main.Descendants()
+            .Where(e => e.Name.LocalName == "Button" && (string?)e.Attribute("Style") == "{StaticResource MenuEntry}")
+            .Select(e => (string?)e.Attribute("AutomationProperties.Name"))
+            .ToList();
+
+        Assert.Equal(["Set up this station...", "Settings", "Design", "Reload", "About", "Close Gumption"], entries);
+        XElement errors = Assert.Single(main.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Click") == "OnSharedSite");
+        Assert.Equal("Sharing...", (string?)errors.Attribute("Content"));
+        Assert.Contains(
+            XDocument.Load(Path.Combine(screens, "SetupWindow.xaml")).Descendants(),
+            e => e.Name.LocalName == "Button" && (string?)e.Attribute("Content") == "Sharing..." && (string?)e.Attribute("Click") == "OnSharedSite");
+        Assert.Contains(
+            XDocument.Load(Path.Combine(screens, "SettingsWindow.xaml")).Descendants(),
+            e => e.Name.LocalName == "Button" && (string?)e.Attribute("Click") == "OnSharedSite");
+        Assert.Equal("Sharing between stations", (string?)XDocument.Load(Path.Combine(screens, "SharedSiteWindow.xaml")).Root!.Attribute("Title"));
     }
 
     [Fact]

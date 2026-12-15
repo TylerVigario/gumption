@@ -6,8 +6,10 @@ namespace Gumption.Station.ViewModels;
 /// <summary>
 /// About Gumption: which build this is, its copyright, that it is free software with no
 /// warranty, and its licence and the notices of the parts it is built on, to read. What
-/// the AGPL asks a program with a screen to show (<see cref="LegalNotices"/>), shown by
-/// Settings' About section and by the Design screen's About window.
+/// the AGPL asks a program with a screen to show (<see cref="LegalNotices"/>). The station
+/// screen's About offers Gumption's updates too (D11), as Chrome's and Firefox's About do;
+/// the Design screen's does not, since an install closes Gumption, and with it designs
+/// not yet saved.
 /// </summary>
 public sealed partial class AboutViewModel(string folder) : ObservableObject
 {
@@ -19,6 +21,12 @@ public sealed partial class AboutViewModel(string folder) : ObservableObject
 
     /// <summary>Which Gumption this is.</summary>
     public string Build => BuildInfo.Description;
+
+    /// <summary>Gumption's updates, where this About offers them, or null.</summary>
+    public UpdatesViewModel? Updates { get; init; }
+
+    /// <summary>Whether this About offers <see cref="Updates"/>.</summary>
+    public bool OffersUpdates => Updates is not null;
 
     /// <summary>Gumption's copyright.</summary>
     public string Copyright => BuildInfo.Copyright;

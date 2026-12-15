@@ -65,7 +65,7 @@ dotnet run --project tools\Gumption.Accessibility -- --process $app.Id `
 ```
 
 `--window` is the start of the window's title: `Gumption:` for the station, `Gumption
-Designer`, `Settings`, `Shared setup`, `About Gumption`. A window's scan takes in the windows it opened, such
+Designer`, `Settings`, `Sharing between stations`, `About Gumption`, `Set up this station`. A window's scan takes in the windows it opened, such
 as the Design screen opened from the station, because UI Automation holds them under it;
 scan the one on top. Each finding is printed with its rule, the element
 and what holds it, and the exit code is 1 when there is one. `--out <folder>` keeps

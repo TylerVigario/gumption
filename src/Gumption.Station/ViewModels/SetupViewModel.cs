@@ -46,12 +46,10 @@ public sealed partial class SetupViewModel : ObservableObject
     ];
 
     private readonly LabelSession _session;
-    private readonly UpdatesViewModel _updates;
 
-    public SetupViewModel(LabelSession session, DesignerViewModel designer, UpdatesViewModel updates)
+    public SetupViewModel(LabelSession session, DesignerViewModel designer)
     {
         _session = session;
-        _updates = updates;
         Designer = designer;
         Designer.PropertyChanged += OnDesignerChanged;
 
@@ -114,7 +112,7 @@ public sealed partial class SetupViewModel : ObservableObject
 
     public string SourceText => SharedSiteViewModel.Describe(_session);
 
-    /// <summary>After the Shared setup screen saved: the session has loaded the setup it named, and the working copy is opened again from it.</summary>
+    /// <summary>After the Sharing screen saved: the session has loaded the setup it named, and the working copy is opened again from it.</summary>
     public void SourceChanged()
     {
         Designer.Reload();
@@ -164,6 +162,15 @@ public sealed partial class SetupViewModel : ObservableObject
     /// <summary>Whether no product could be read from the list: Next stays until one can.</summary>
     [ObservableProperty]
     public partial bool ListUnread { get; set; }
+
+    /// <summary>
+    /// Said while this computer's Settings name a product file of its own (Data), which
+    /// takes the place of the station's list on this computer: without it, a list chosen
+    /// here would be read and shown, and this computer would print from the other.
+    /// </summary>
+    public string? LocalListNote => _session.Local.ItemsPath is { } own && !string.IsNullOrWhiteSpace(own)
+        ? $"This computer prints from a product file of its own, {own}, as its Settings say under Data. The list here, and the products read from it below, are for the station's other computers."
+        : null;
 
     /// <summary>Picks a file for the product list, kept relative to the site when it is inside it.</summary>
     public void ChooseList(string path) => Designer.ProductsPath = Designer.RelativeToConfig(path);
@@ -324,7 +331,7 @@ public sealed partial class SetupViewModel : ObservableObject
                 break;
             case SetupStep.Printer or SetupStep.TestLabel or SetupStep.Pin:
                 // Made from what is saved, after a step before may have changed the station.
-                Settings = _session.Config is null ? null : new SettingsViewModel(_session, _updates);
+                Settings = _session.Config is null ? null : new SettingsViewModel(_session);
                 if (Settings is not null && value is not SetupStep.Printer)
                 {
                     // How many printers there are is the printer step's; these pages say what they did.

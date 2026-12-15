@@ -81,10 +81,10 @@
             <TextBlock Text="{Binding SourceText}" FontSize="16" TextWrapping="Wrap" />
           </Border>
           <WrapPanel Margin="0,8,0,0">
-            <Button Style="{StaticResource Wide}" Content="Shared setup..." Click="OnSharedSite" />
+            <Button Style="{StaticResource Wide}" Content="Sharing..." Click="OnSharedSite" />
           </WrapPanel>
           <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0"
-                     Text="A first station, or one on its own, keeps its own setup: Next goes on with it. To follow a shared setup, set it up first on Shared setup." />
+                     Text="A first station, or one on its own, keeps its own setup: Next goes on with it. To follow a shared setup, choose it on Sharing first." />
         </StackPanel>
       </ScrollViewer>
 
@@ -139,6 +139,17 @@
             <TextBox Text="{Binding Designer.ProductsPath}" FontSize="17" MinHeight="52" VerticalContentAlignment="Center" Padding="8,0" Margin="0,3,6,3"
                      AutomationProperties.LabeledBy="{Binding ElementName=ProductsPathLabel}" />
           </DockPanel>
+          <TextBlock Text="{Binding LocalListNote}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding LocalListNote}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
           <StackPanel Visibility="{Binding CanUseSample, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
             <TextBlock Style="{StaticResource SettingHelp}"
                        Text="No list to hand? Gumption's four made-up products try the designs out. They are nobody's products: choose your own list before printing labels for sale." />

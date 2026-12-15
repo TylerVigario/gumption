@@ -13,8 +13,11 @@
     warranty, where its source code is, and its licence to read: what the AGPL asks a
     program with a screen to show, and where to get the source. The address is text, not a
     link: at a station, a link would open a browser over the counter's screen.
-    Settings shows it as a section, an item in a list of options, which the AGPL says
-    does; the Design screen in a window from its toolbar. The texts are the files beside
+    It opens from an item in the station screen's menu, which the AGPL says is
+    prominent enough, and from the Design screen's toolbar. Opened from the station
+    screen, it offers Gumption's updates under the build, as Chrome's and Firefox's
+    About do: a newer version is news about this build, and Look now and Install are
+    what is done about it. The texts are the files beside
     Gumption.exe, flowed to wrap to the screen and shown as a document: read, not edited,
     so nothing in it can be selected, and in the screen's own font on its own background,
     not in a white box like a field. A document, not a TextBlock, so a screen reader can
@@ -24,6 +27,33 @@
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
       <TextBlock Text="{Binding Build}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,2" />
+      <!-- Gumption's updates (D11): what it found, and the buttons beside it, so the licence keeps the height. -->
+      <Border Visibility="{Binding OffersUpdates, Converter={StaticResource BoolToVisibility}}" Margin="0,2,0,8">
+        <DockPanel DataContext="{Binding Updates}">
+          <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+            <Button Style="{StaticResource Wide}" Content="{Binding InstallText}" Command="{Binding InstallCommand}"
+                    Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" Margin="3,3,12,3" />
+            <Button Style="{StaticResource Wide}" Content="Look now" Command="{Binding CheckCommand}" />
+          </WrapPanel>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Status}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                       Text="Installing closes Gumption, replaces it and opens it again, on this computer's settings and setup. It asks for the settings PIN, where one is set."
+                       Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding Where}" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Where}" Value="">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </StackPanel>
+        </DockPanel>
+      </Border>
       <TextBlock Text="{Binding Copyright}" TextWrapping="Wrap" />
       <TextBlock Text="{Binding Statement}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,4" />
       <TextBlock Text="{Binding Source}" FontSize="15" TextWrapping="Wrap" Margin="0,0,0,6" />

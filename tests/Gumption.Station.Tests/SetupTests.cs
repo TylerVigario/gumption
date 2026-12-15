@@ -208,6 +208,37 @@ public sealed class SetupTests
         Assert.Equal(SetupStep.Values, setup.Step);
     }
 
+    /// <summary>
+    /// A computer whose Settings name a product file of its own prints from that, whatever
+    /// list its station names; the products step says so where the list is chosen, or a
+    /// list chosen there would be read and shown while the computer printed from the other.
+    /// </summary>
+    [Fact]
+    public async Task TheProductsStepSaysWhenThisComputerPrintsFromAFileOfItsOwn()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        string own = Path.Combine(site, "sample", "products.csv");
+
+        TestStation plain = TestStation.Own(temp.File("plain"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png } });
+        plain.View.Initialize();
+        SetupViewModel setup = Setup(plain);
+        await Through(setup, SetupStep.Products);
+        Assert.Null(setup.LocalListNote);
+
+        TestStation mine = TestStation.Own(temp.File("mine"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png }, ItemsPath = own });
+        mine.View.Initialize();
+        setup = Setup(mine);
+        await Through(setup, SetupStep.Products);
+        Assert.Equal(
+            $"This computer prints from a product file of its own, {own}, as its Settings say under Data. The list here, and the products read from it below, are for the station's other computers.",
+            setup.LocalListNote);
+        Assert.Equal(own, mine.Session.Station!.Products.Path); // as the note says
+        Assert.Contains(
+            System.Xml.Linq.XDocument.Load(Path.Combine(Repo.Root, "src", "Gumption.Station", "SetupWindow.xaml")).Descendants(),
+            e => e.Name.LocalName == "TextBlock" && (string?)e.Attribute("Text") == "{Binding LocalListNote}");
+    }
+
     [Fact]
     public async Task TheStarterAsShippedIsAskedForItsListOrTheSampleAndItsPackerLine()
     {
@@ -365,8 +396,7 @@ public sealed class SetupTests
             ? TestStation.Starter(temp.File("station"), temp.File("site"))
             : TestStation.Own(temp.File("station"), Path.Combine(Sites.CopyStarter(temp.File("site")), "gumption.jsonc"));
 
-    private static SetupViewModel Setup(TestStation station) =>
-        new(station.Session, station.Design(), new UpdatesViewModel(new StandInInstall(), station.Session, NullLogger<UpdatesViewModel>.Instance));
+    private static SetupViewModel Setup(TestStation station) => new(station.Session, station.Design());
 
     /// <summary>Next from the start until <paramref name="step"/>, each step answered as the files have it.</summary>
     private static async Task Through(SetupViewModel setup, SetupStep step)

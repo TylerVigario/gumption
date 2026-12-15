@@ -16,7 +16,7 @@ namespace Gumption.Sharing;
 /// </para>
 /// <para>
 /// A password typed into the file by hand is refused rather than used, so a readable one
-/// is never left in it: the Shared setup screen is where one is entered.
+/// is never left in it: the Sharing screen is where one is entered.
 /// </para>
 /// </remarks>
 public static class SecretStore
@@ -38,7 +38,7 @@ public static class SecretStore
 
         if (!stored.StartsWith(Prefix, StringComparison.Ordinal))
         {
-            throw new InvalidDataException("the password in this computer's settings is not protected; enter it again on the Shared setup screen");
+            throw new InvalidDataException("the password in this computer's settings is not protected; enter it again on the Sharing screen");
         }
 
         try
@@ -47,7 +47,7 @@ public static class SecretStore
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
-            throw new InvalidDataException("the password in this computer's settings cannot be read here, as when the file was copied from another computer; enter it again on the Shared setup screen", ex);
+            throw new InvalidDataException("the password in this computer's settings cannot be read here, as when the file was copied from another computer; enter it again on the Sharing screen", ex);
         }
     }
 }

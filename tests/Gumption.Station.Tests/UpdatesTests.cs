@@ -11,9 +11,9 @@ namespace Gumption.Station.Tests;
 
 /// <summary>
 /// Gumption's own updates (D11): it looks when it starts and again while it runs, if the
-/// site lets it and its installer installed it; it offers what it finds on Settings, and
-/// says on the station screen that it found it; and it installs only when asked, never in
-/// the middle of a print. The installation is a stand-in, so nothing here
+/// site lets it and its installer installed it; it offers what it finds on About, and says
+/// on the station screen that it found it; and it installs only when asked, by someone the
+/// station lets, never in the middle of a print. The installation is a stand-in, so nothing here
 /// touches Velopack or the network.
 /// </summary>
 public sealed class UpdatesTests
@@ -306,6 +306,48 @@ public sealed class UpdatesTests
         Assert.Equal(1, restarts);
     }
 
+    /// <summary>
+    /// About, which anyone may open, offers the newer version; installing it asks first, as
+    /// the station screen asks for the settings PIN, and a refusal installs nothing. A
+    /// station that is printing is not asked at all.
+    /// </summary>
+    [Fact]
+    public async Task InstallingAsksFirstAndARefusalInstallsNothing()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        var install = new StandInInstall { Newer = "0.2.0" };
+        UpdatesViewModel updates = Updates(station, install);
+        int restarts = 0, asked = 0;
+        bool allow = false;
+        updates.RestartRequested += (_, _) => restarts++;
+        updates.MayInstall = () =>
+        {
+            asked++;
+            return allow;
+        };
+        await updates.CheckAsync();
+        string offered = updates.Status;
+
+        await updates.InstallAsync();
+        Assert.Equal(1, asked);
+        Assert.Empty(install.Downloaded);
+        Assert.Equal(0, restarts);
+        Assert.Equal(offered, updates.Status);
+        Assert.True(updates.InstallCommand.CanExecute(null));
+
+        station.View.IsBusy = true;
+        await updates.InstallAsync();
+        Assert.Equal(1, asked);
+
+        station.View.IsBusy = false;
+        allow = true;
+        await updates.InstallAsync();
+        Assert.Equal(2, asked);
+        Assert.Equal(["0.2.0"], install.InstalledOnExit);
+        Assert.Equal(1, restarts);
+    }
+
     [Fact]
     public async Task ADownloadThatFailsInstallsNothingAndCanBeTriedAgain()
     {
@@ -325,25 +367,34 @@ public sealed class UpdatesTests
         Assert.True(updates.InstallCommand.CanExecute(null));
     }
 
+    /// <summary>
+    /// About offers the updates, bound to their view model, as Chrome's and Firefox's About
+    /// do; Settings, which is what this computer is set to, does not.
+    /// </summary>
     [Fact]
-    public void SettingsShowsUpdatesAsASectionBoundToItsViewModel()
+    public void AboutOffersUpdatesAndSettingsDoesNot()
     {
         using var temp = new TempFolder();
         TestStation station = Station(temp);
         UpdatesViewModel updates = Updates(station, new StandInInstall());
-        var settings = new SettingsViewModel(station.Session, updates);
-        XDocument window = XDocument.Load(Screen("SettingsWindow.xaml"));
+        XDocument panel = XDocument.Load(Screen("AboutPanel.xaml"));
+        XDocument settingsWindow = XDocument.Load(Screen("SettingsWindow.xaml"));
 
-        Assert.Contains("Updates", settings.Sections);
-        Assert.Same(updates, settings.Updates);
-        Assert.Contains(window.Descendants(), e => e.Name.LocalName == "Binding" && (string?)e.Attribute("ConverterParameter") == "Updates");
-        Assert.Contains(window.Descendants(), e => e.Name.LocalName == "StackPanel" && (string?)e.Attribute("DataContext") == "{Binding Updates}");
-        Assert.Contains(window.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Command") == "{Binding InstallCommand}");
-        Assert.Contains(window.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Command") == "{Binding CheckCommand}");
+        var about = new AboutViewModel { Updates = updates };
+        Assert.True(about.OffersUpdates);
+        Assert.Same(updates, about.Updates);
+        Assert.False(new AboutViewModel().OffersUpdates);
+        XElement block = Assert.Single(panel.Descendants(), e => (string?)e.Attribute("DataContext") == "{Binding Updates}");
+        Assert.Equal("{Binding OffersUpdates, Converter={StaticResource BoolToVisibility}}", (string?)block.Parent!.Attribute("Visibility"));
+        Assert.Contains(block.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Command") == "{Binding InstallCommand}");
+        Assert.Contains(block.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Command") == "{Binding CheckCommand}");
+
+        Assert.DoesNotContain("Updates", new SettingsViewModel(station.Session).Sections);
+        Assert.DoesNotContain(settingsWindow.Descendants(), e => (string?)e.Attribute("Command") is "{Binding InstallCommand}" or "{Binding CheckCommand}");
     }
 
     [Fact]
-    public void TheStationScreensNoticeShowsOnlyWhileANewerVersionWaitsAndOpensUpdates()
+    public void TheStationScreensNoticeShowsOnlyWhileANewerVersionWaitsAndOpensAbout()
     {
         XDocument window = XDocument.Load(Screen("MainWindow.xaml"));
         XElement notice = Assert.Single(window.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == "UpdateNotice");
@@ -354,10 +405,9 @@ public sealed class UpdatesTests
         Assert.Equal("OnUpdateNotice", (string?)notice.Attribute("Click"));
         Assert.True(double.Parse((string)notice.Attribute("MinHeight")!, CultureInfo.InvariantCulture) >= 48, "a finger's target");
 
-        using var temp = new TempFolder();
-        TestStation station = Station(temp);
-        var settings = new SettingsViewModel(station.Session, Updates(station, new StandInInstall())) { Section = SettingsViewModel.UpdatesSection };
-        Assert.Contains(SettingsViewModel.UpdatesSection, settings.Sections);
+        string code = File.ReadAllText(Screen("MainWindow.xaml.cs"));
+        Assert.Contains("private void OnUpdateNotice(object sender, RoutedEventArgs e) => OpenAbout();", code, StringComparison.Ordinal);
+        Assert.Contains("new AboutWindow(this, _updates)", code, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -6,7 +6,10 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
 
-  <!-- About Gumption, from the Design screen's toolbar: the AboutPanel Settings shows as its About section. -->
+  <!--
+    About Gumption: from the station screen's menu, or its notice of a newer version, with
+    Gumption's updates (D11); from the Design screen's toolbar, without them.
+  -->
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
