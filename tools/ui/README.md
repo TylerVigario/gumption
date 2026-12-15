@@ -10,7 +10,7 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
 
 | Script | What it does |
 |---|---|
-| `drive.ps1 -ProcessId <id> -Steps <step>,...` | Acts on controls by the names they show. Steps: `invoke:<name>`, `select:<list item>`, `toggle:<name>`, `tab:<name>`, `set:<name>=<value>`, `text:<part of a text>`, `wait:<ms>`, `windows`. `-Window <title>` picks a window, such as a dialog. |
+| `drive.ps1 -ProcessId <id> -Steps <step>,...` | Acts on controls by the names they show. Steps: `invoke:<name>`, `select:<list item>`, `toggle:<name>`, `tab:<name>`, `set:<name>=<value>`, `text:<part of a text>`, `wait:<ms>`, `windows`. Of elements sharing a name, such as a field and the label it is named by, a step acts on the one that can do it. A step that cannot be done stops the script, and `text:` fails when no text shown has its words. `-Window <title>` picks a window, such as a dialog. |
 | `texts.ps1 -ProcessId <id> [-Match <regex>]` | Lists the texts and list items a window shows. |
 | `shot.ps1 -ProcessId <id> -Out <png> [-Width <px>] [-Height <px>]` | Resizes the window and saves it as a PNG. It captures the window alone, so nothing else on the desktop gets in. |
 | `audit.ps1 -ProcessId <id> -Window <title> -View <name> -Screens <WxH>,... -OutDir <folder>` | A touch audit of one window across screen sizes: see below. |
