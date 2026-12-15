@@ -7,8 +7,7 @@ namespace Gumption.Station.Tests;
 
 /// <summary>
 /// The Settings screen's Printer section offers each printer language Gumption encodes,
-/// greys out one it does not yet, and keeps darkness and speed within the chosen
-/// language's range.
+/// and keeps darkness and speed within the chosen language's range.
 /// </summary>
 public sealed class PrinterSettingsTests
 {
@@ -21,29 +20,31 @@ public sealed class PrinterSettingsTests
     }
 
     [Fact]
-    public void EzplIsOfferedAndDplIsNotYet()
+    public void EveryLanguageIsOffered()
     {
         using var temp = new TempFolder();
         SettingsViewModel settings = Settings(temp);
 
         Assert.Equal(["Detect", "SBPL", "ZPL", "EPL", "TSPL", "DPL", "EZPL"], settings.Languages.Select(l => l.Label));
-        Assert.Equal(["DPL"], settings.Languages.Where(l => !l.Enabled).Select(l => l.Label));
+        Assert.All(settings.Languages, l => Assert.True(l.Enabled, $"{l.Label} is greyed out"));
     }
 
-    [Fact]
-    public void EzplsDarknessStopsAt19AndItsSpeedAt1()
+    [Theory]
+    [InlineData(PrinterLanguage.Ezpl, "19", "7")]
+    [InlineData(PrinterLanguage.Dpl, "30", "20")]
+    public void DarknessAndSpeedStopAtTheLanguagesTop(PrinterLanguage language, string darkness, string speed)
     {
         using var temp = new TempFolder();
         SettingsViewModel settings = Settings(temp);
-        settings.Language = PrinterLanguage.Ezpl;
+        settings.Language = language;
 
-        for (int i = 0; i < 30; i++)
+        for (int i = 0; i < 40; i++)
         {
             settings.DarknessCommand.Execute("+");
-            settings.SpeedCommand.Execute("-");
+            settings.SpeedCommand.Execute("+");
         }
 
-        Assert.Equal("19", settings.DarknessText);
-        Assert.Equal("1", settings.SpeedText);
+        Assert.Equal(darkness, settings.DarknessText);
+        Assert.Equal(speed, settings.SpeedText);
     }
 }
