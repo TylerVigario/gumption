@@ -271,12 +271,13 @@ public sealed class StationTabTests
     }
 
     /// <summary>
-    /// A station that reads a database, which this tab does not set up, says so; and a file
-    /// named for it is read instead. The database is a data source no computer has, which
-    /// ODBC refuses at once.
+    /// A station's list comes from a file or a database, chosen on the tab, each keeping its
+    /// settings while the other is chosen. A database's are checked as they are typed and
+    /// read only on Test, away from the screen: an edit never waits on it. Its data source
+    /// here is one no computer has, which ODBC refuses at once.
     /// </summary>
     [Fact]
-    public void AStationReadingADatabaseSaysSoAndAFileNamedForItIsReadInstead()
+    public async Task ADatabaseIsSetUpHereAndReadOnlyOnTest()
     {
         using var temp = new TempFolder();
         string site = Copy(TwoStores, temp.File("site"));
@@ -289,16 +290,101 @@ public sealed class StationTabTests
         design.Start(null);
 
         design.SelectedStation = design.Stations.Single(s => s.Id == "north");
-        Assert.Equal("This station reads its products from a database, DSN=Gumption Test Register, with the query in its file. A file named here is read instead.", design.ItemsNote);
-        Assert.Equal(string.Empty, design.ProductsPath);
-        Assert.False(design.ProductsIsFile);
-        Assert.DoesNotContain(design.Products, p => p.Code == "100001");
+        Assert.Equal(("A database", true, false), (design.ProductsSource, design.ProductsIsDatabase, design.ProductsIsFile));
+        Assert.Equal(("DSN=Gumption Test Register", "SELECT code FROM Inventory"), (design.ProductsConnection, design.ProductsQuery));
+        Assert.Equal("000000", Assert.Single(design.Products).Code);
 
+        // Taken as typed, a space included, and checked as typed; nothing is read. The pipe is
+        // one no server listens on, which the driver takes seconds to give up on.
+        design.ProductsQuery = "SELECT ";
+        Assert.Equal("SELECT ", design.ProductsQuery);
+        DateTime before = DateTime.UtcNow;
+        design.ProductsConnection = @"Driver={SQL Server};Server=np:\\.\pipe\gumption-test-nowhere\sql\query;Trusted_Connection=Yes;PWD=x";
+        design.ProductsQuery = "DELETE FROM Inventory";
+        Assert.True(DateTime.UtcNow - before < TimeSpan.FromSeconds(1), "an edit waited on the database");
+        Assert.Contains("holds a password (PWD)", design.ConnectionProblem, StringComparison.Ordinal);
+        Assert.StartsWith("the query must begin with SELECT", design.QueryProblem, StringComparison.Ordinal);
+        Assert.Equal("Not read with these settings yet: press Test.", design.ListTest);
+
+        await design.TestListCommand.ExecuteAsync(null);
+        Assert.StartsWith("Not read: it holds a password (PWD)", design.ListTest, StringComparison.Ordinal);
+
+        design.ProductsConnection = "DSN=Gumption Test Register";
+        design.ProductsQuery = "SELECT code, name FROM Inventory";
+        Assert.Null(design.ConnectionProblem);
+        Assert.Null(design.QueryProblem);
+        await design.TestListCommand.ExecuteAsync(null);
+        Assert.StartsWith("Not read: ", design.ListTest, StringComparison.Ordinal);
+        Assert.EndsWith("(SQLSTATE IM002)", design.ListTest, StringComparison.Ordinal);
+
+        // Settings read before are not said to be unread when they are come back to.
+        design.ProductsQuery = "SELECT code, price FROM Inventory";
+        Assert.Equal("Not read with these settings yet: press Test.", design.ListTest);
+        design.ProductsQuery = "SELECT code, name FROM Inventory";
+        Assert.Null(design.ListTest);
+
+        // A file, chosen instead, is read at once; the database's settings wait to be chosen
+        // again, and are not read when they are.
+        string nowhere = @"Driver={SQL Server};Server=np:\\.\pipe\gumption-test-nowhere\sql\query;Trusted_Connection=Yes";
+        design.ProductsConnection = nowhere;
+        design.ProductsSource = "A file";
+        Assert.Equal((ProductSourceKind.Csv, true), (design.SelectedStation!.Products.Kind, design.ProductsIsFile));
         design.ProductsPath = "items/north.csv";
-        Assert.Null(design.ItemsNote);
-        Assert.True(design.ProductsIsFile);
-        Assert.Equal(ProductSourceKind.Csv, design.SelectedStation!.Products.Kind);
         Assert.Contains(design.Products, p => p.Code == "100001");
+        Assert.Contains("price", design.ListColumns);
+        before = DateTime.UtcNow;
+        design.ProductsSource = "A database";
+        Assert.True(DateTime.UtcNow - before < TimeSpan.FromSeconds(2), "choosing the database read it");
+        Assert.Equal((nowhere, "SELECT code, name FROM Inventory"), (design.ProductsConnection, design.ProductsQuery));
+        Assert.Equal("Not read with these settings yet: press Test.", design.ListTest);
+
+        await design.SaveCommand.ExecuteAsync(null);
+        ProductSourceSpec saved = ConfigLoader.Load(configFile).Config!.FindStation("north")!.Products;
+        Assert.Equal((ProductSourceKind.Odbc, "items/north.csv", "SELECT code, name FROM Inventory"), (saved.Kind, saved.Path, saved.Odbc!.Query));
+
+        // What a Test said is the station's: another station's tab does not show it.
+        design.SelectedStation = design.Stations.Single(s => s.Id == "south");
+        Assert.Null(design.ListTest);
+    }
+
+    /// <summary>Test reads a real database, and what it read is the preview's and the column choices'.</summary>
+    [Fact]
+    public async Task TestReadsTheDatabaseForThePreviewAndTheColumns()
+    {
+        using var database = new TestDatabase();
+        database.Run(
+            "CREATE TABLE Inventory (ItemNum char(10) NOT NULL, ItemName nvarchar(60) NOT NULL, Price money NOT NULL)",
+            "INSERT INTO Inventory VALUES ('100001', N'Roasted Almonds', 7.99), ('100002', N'Honey Cashews', 8.99)");
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string configFile = Path.Combine(site, "gumption.jsonc");
+        DesignerViewModel design = TestStation.Own(temp.File("station"), configFile, new LocalSettings { Station = "south" }).Design();
+        design.Start(null);
+        design.SelectedStation = design.Stations.Single(s => s.Id == "north");
+
+        design.ProductsSource = "A database";
+        design.ProductsConnection = database.Connection;
+        design.ProductsQuery = "SELECT ItemNum, ItemName, Price FROM Inventory ORDER BY ItemNum";
+        design.StationColumns.Single(c => c.Field == "itemNumber").Column = "ItemNum";
+        design.StationColumns.Single(c => c.Field == "name").Column = "ItemName";
+        design.StationColumns.Single(c => c.Field == "price").Column = "Price";
+        Assert.Equal("000000", Assert.Single(design.Products).Code);
+
+        await design.TestListCommand.ExecuteAsync(null);
+
+        Assert.StartsWith("Read 2 item(s), with the columns ItemNum, ItemName, Price. Not a whole list: ", design.ListTest, StringComparison.Ordinal);
+        Assert.Equal(["Roasted Almonds", "Honey Cashews"], design.Products.Select(p => p.Name));
+        Assert.Contains("ItemName", design.ListColumns);
+
+        // Read once, until Reload reads it again.
+        await design.SaveCommand.ExecuteAsync(null);
+        database.Run("UPDATE Inventory SET ItemName = N'Salted Almonds' WHERE ItemNum = '100001'");
+        design.SelectedStation = design.Stations.Single(s => s.Id == "south");
+        design.SelectedStation = design.Stations.Single(s => s.Id == "north");
+        Assert.Equal("Roasted Almonds", design.Products[0].Name);
+        design.ReloadCommand.Execute(null);
+        Assert.Equal("north", design.SelectedStation!.Id);
+        Assert.Equal("Salted Almonds", design.Products[0].Name);
     }
 
     private static string Copy(string from, string to)

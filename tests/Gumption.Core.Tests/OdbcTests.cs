@@ -275,28 +275,16 @@ public sealed class OdbcTests
 }
 
 /// <summary>
-/// The ODBC item source against a real SQL Server, such as LocalDB: set
-/// <c>GUMPTION_TEST_SQLSERVER</c> to an ODBC connection string for one where the test may
-/// make a database, which it drops when done. CI sets it to LocalDB's pipe, through the SQL
-/// Server driver every Windows has. Skipped when unset.
+/// The ODBC item source against a real SQL Server, such as LocalDB, in a database of each
+/// test's own (<see cref="TestDatabase"/>). Skipped when <c>GUMPTION_TEST_SQLSERVER</c>
+/// names no server.
 /// </summary>
 public sealed class SqlServerOdbcTests
 {
-    private static string Server()
-    {
-        string? server = Environment.GetEnvironmentVariable("GUMPTION_TEST_SQLSERVER");
-        if (string.IsNullOrWhiteSpace(server))
-        {
-            Assert.Skip("GUMPTION_TEST_SQLSERVER is not set: no SQL Server to test against");
-        }
-
-        return server;
-    }
-
     [Fact]
     public void AListIsReadFromTheDatabaseAndMappedAsAFileIs()
     {
-        using var database = new TestDatabase(Server());
+        using var database = new TestDatabase();
         database.Run(
             "CREATE TABLE Inventory (ItemNum char(10) NOT NULL, ItemName nvarchar(60) NOT NULL, Price money NOT NULL, NetOz decimal(9,3) NULL, Dept varchar(20) NOT NULL, Deleted bit NOT NULL, Added datetime NOT NULL)",
             "INSERT INTO Inventory VALUES ('100001', N'Roasted Almonds', 7.99, 8, 'Nuts', 0, '2026-12-01'), ('100002', N'Crème Brûlée Fudge', 12.5, NULL, 'Candy', 0, '2026-12-01'), ('100003', N'Old Mix', 3, 4, 'Nuts', 1, '2020-01-01')");
@@ -328,7 +316,7 @@ public sealed class SqlServerOdbcTests
     [Fact]
     public void AQueryTheDatabaseRefusesSaysWhy()
     {
-        using var database = new TestDatabase(Server());
+        using var database = new TestDatabase();
         database.Run("CREATE TABLE Inventory (ItemNum char(10) NOT NULL)");
         var source = new OdbcItemSource(new OdbcSpec { Connection = database.Connection, Query = "SELECT ItemNum, Price FROM Inventory" });
 
@@ -340,47 +328,11 @@ public sealed class SqlServerOdbcTests
     [Fact]
     public void AnEmptyTableIsNotAWholeList()
     {
-        using var database = new TestDatabase(Server());
+        using var database = new TestDatabase();
         database.Run("CREATE TABLE Inventory (ItemNum char(10) NOT NULL)");
 
         ItemList list = new OdbcItemSource(new OdbcSpec { Connection = database.Connection, Query = "SELECT ItemNum FROM Inventory" }).Load();
 
         Assert.Equal([$"{database.Connection}: the query returned no items"], list.Faults);
-    }
-
-    /// <summary>A database of its own for one test, dropped when it is done.</summary>
-    private sealed class TestDatabase : IDisposable
-    {
-        private readonly string _server;
-        private readonly string _name = "gumption_test_" + Guid.NewGuid().ToString("N")[..12];
-
-        public TestDatabase(string server)
-        {
-            _server = server;
-            Execute(_server, $"CREATE DATABASE [{_name}]");
-        }
-
-        public string Connection => $"{_server.TrimEnd(';')};Database={_name}";
-
-        public void Run(params string[] statements)
-        {
-            foreach (string statement in statements)
-            {
-                Execute(Connection, statement);
-            }
-        }
-
-        public void Dispose() =>
-            // ODBC keeps connections in its pool; this ends them, so the drop can happen.
-            Execute(_server, $"ALTER DATABASE [{_name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_name}]");
-
-        private static void Execute(string connection, string statement)
-        {
-            using var open = new OdbcConnection(connection);
-            open.Open();
-            using OdbcCommand command = open.CreateCommand();
-            command.CommandText = statement;
-            command.ExecuteNonQuery();
-        }
     }
 }

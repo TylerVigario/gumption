@@ -1,3 +1,4 @@
+using System.Data.Odbc;
 using Gumption.Configuration;
 using Gumption.Sharing;
 using Xunit;
@@ -129,5 +130,53 @@ internal static class Sites
         string text = File.ReadAllText(file);
         Assert.Contains(from, text, StringComparison.Ordinal);
         File.WriteAllText(file, text.Replace(from, to, StringComparison.Ordinal));
+    }
+}
+
+/// <summary>
+/// A database of its own for one test, on a real SQL Server such as LocalDB, dropped when it
+/// is done. <c>GUMPTION_TEST_SQLSERVER</c> is an ODBC connection string for a server where
+/// the tests may make databases; CI sets it to LocalDB's pipe, through the SQL Server driver
+/// every Windows has.
+/// </summary>
+internal sealed class TestDatabase : IDisposable
+{
+    private readonly string _server;
+    private readonly string _name = "gumption_test_" + Guid.NewGuid().ToString("N")[..12];
+
+    /// <summary>A database on the server <c>GUMPTION_TEST_SQLSERVER</c> names; the test is skipped when it names none.</summary>
+    public TestDatabase()
+    {
+        string? server = Environment.GetEnvironmentVariable("GUMPTION_TEST_SQLSERVER");
+        if (string.IsNullOrWhiteSpace(server))
+        {
+            Assert.Skip("GUMPTION_TEST_SQLSERVER is not set: no SQL Server to test against");
+        }
+
+        _server = server;
+        Execute(_server, $"CREATE DATABASE [{_name}]");
+    }
+
+    public string Connection => $"{_server.TrimEnd(';')};Database={_name}";
+
+    public void Run(params string[] statements)
+    {
+        foreach (string statement in statements)
+        {
+            Execute(Connection, statement);
+        }
+    }
+
+    public void Dispose() =>
+        // ODBC keeps connections in its pool; this ends them, so the drop can happen.
+        Execute(_server, $"ALTER DATABASE [{_name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_name}]");
+
+    private static void Execute(string connection, string statement)
+    {
+        using var open = new OdbcConnection(connection);
+        open.Open();
+        using OdbcCommand command = open.CreateCommand();
+        command.CommandText = statement;
+        command.ExecuteNonQuery();
     }
 }

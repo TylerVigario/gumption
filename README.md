@@ -324,7 +324,13 @@ filter (column → regular expression) leaves out rows the counter should never 
 
 **From a database.** A station whose `products` has `"kind": "odbc"` reads its item list
 from a database, such as a register's back office, through ODBC and the driver the
-database's maker provides, installed on the station. Its `odbc` section has:
+database's maker provides, installed on the station. The Design screen's Station tab sets
+it up: choose *A database* under *Products come from*, give the connection and the query,
+and press **Test**, which reads the list away from the screen and says how many items
+came back, with which columns, and what is not right. The screen reads a station's
+database once, when it first shows the station, and then only on Test or Reload: never
+on an edit, since one that does not answer would hold the screen until its timeout. Its
+preview and column choices show what was read. Its `odbc` section has:
 - **`connection`**, the ODBC connection string: a data source set up on the station
   (`DSN=Register`), or a driver and its settings
   (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
@@ -767,7 +773,7 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   in a file. Not yet tried: a register's own database, another database engine,
   another driver, or a database on another computer. To run those
   tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
-  which the tests may make a database, as `SqlServerOdbcTests` describes.
+  which the tests may make a database, as `TestDatabase` in the tests describes.
 
 ## Decisions and design
 

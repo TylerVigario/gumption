@@ -145,6 +145,158 @@ public sealed partial class DesignerViewModel
     /// <summary>Whether the station reads its list from a file, whose encoding is asked; a database's driver knows its own.</summary>
     public bool ProductsIsFile => SelectedStation?.Products.Kind != ProductSourceKind.Odbc;
 
+    /// <summary>Whether the station reads its list from a database, whose connection and query the tab shows.</summary>
+    public bool ProductsIsDatabase => !ProductsIsFile;
+
+    /// <summary>Where a station's list can come from, as the tab offers them.</summary>
+    public IReadOnlyList<string> ListSources { get; } = [FromFile, FromDatabase];
+
+    private const string FromFile = "A file";
+    private const string FromDatabase = "A database";
+
+    /// <summary>
+    /// Where the station's list comes from. Choosing a database keeps the file's path, and
+    /// choosing the file again keeps the database's settings, so either can be gone back to.
+    /// </summary>
+    public string ProductsSource
+    {
+        get => ProductsIsFile ? FromFile : FromDatabase;
+        set
+        {
+            if (value == FromDatabase && ProductsIsFile)
+            {
+                EditProducts(p =>
+                {
+                    p.Kind = ProductSourceKind.Odbc;
+                    p.Odbc ??= new OdbcSpec();
+                });
+            }
+            else if (value == FromFile && !ProductsIsFile)
+            {
+                EditProducts(p => p.Kind = ProductSourceKind.Csv);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The database's ODBC connection string, taken as it is typed, and so checked as it is
+    /// typed. Kept exactly as typed: trimmed, the field would lose a space as soon as it was
+    /// typed. Not read until Test: a database may keep the screen waiting. The tab is not
+    /// filled again for it, as for a new file, since a database's columns are known only
+    /// from Test.
+    /// </summary>
+    public string ProductsConnection
+    {
+        get => SelectedStation?.Products.Odbc?.Connection ?? string.Empty;
+        set => EditProducts(p => (p.Odbc ??= new OdbcSpec()).Connection = value, refill: false);
+    }
+
+    /// <summary>The database's query, one SELECT, taken as it is typed, as the connection is.</summary>
+    public string ProductsQuery
+    {
+        get => SelectedStation?.Products.Odbc?.Query ?? string.Empty;
+        set => EditProducts(p => (p.Odbc ??= new OdbcSpec()).Query = value, refill: false);
+    }
+
+    /// <summary>Why the connection cannot be used, or null; said as it is typed, before any Test.</summary>
+    public string? ConnectionProblem => ProductsIsFile || string.IsNullOrWhiteSpace(ProductsConnection) ? null : OdbcChecks.Connection(ProductsConnection);
+
+    /// <summary>Why the query is refused, or null; said as it is typed, before any Test.</summary>
+    public string? QueryProblem => ProductsIsFile || string.IsNullOrWhiteSpace(ProductsQuery) ? null : OdbcChecks.Query(ProductsQuery);
+
+    /// <summary>What Test read, or why it could not; or that the settings have not been read yet.</summary>
+    [ObservableProperty]
+    public partial string? ListTest { get; set; }
+
+    /// <summary>
+    /// Read the station's list as this tab sets it, away from the screen, and say what came
+    /// back: how many items, their columns, and what is not right. What it read becomes the
+    /// preview's and the column choices'.
+    /// </summary>
+    [RelayCommand]
+    private async Task TestListAsync()
+    {
+        if (Config is null || SelectedStation is not { } s)
+        {
+            return;
+        }
+
+        ProductSourceSpec spec = DesignStore.Clone(s.Products);
+        if (spec.Kind == ProductSourceKind.Odbc && (OdbcChecks.Connection(spec.Odbc?.Connection) ?? OdbcChecks.Query(spec.Odbc?.Query)) is { } wrong)
+        {
+            ListTest = $"Not read: {wrong}.";
+            return;
+        }
+
+        IItemSource source;
+        try
+        {
+            source = ProductSources.Items(Config, spec);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or NotSupportedException)
+        {
+            ListTest = $"Not read: {ex.Message}";
+            return;
+        }
+
+        ListTest = "Reading the list...";
+        string key = ListKey(spec);
+        try
+        {
+            ItemList list = await Task.Run(source.Load);
+            _lists[key] = (list, null);
+            ListTest = Tested(list, spec);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _lists[key] = (null, ex);
+            ListTest = $"Not read: {ex.Message}";
+        }
+
+        if (ReferenceEquals(SelectedStation, s))
+        {
+            _products.Remove(s.Id);
+            string? keep = SelectedProduct?.Code;
+            ShowProducts(s);
+            SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
+            ShowStation();
+        }
+    }
+
+    /// <summary>What a Test read, in a sentence or two.</summary>
+    private static string Tested(ItemList list, ProductSourceSpec spec)
+    {
+        string read = $"Read {list.Rows.Count} item(s), with the columns {string.Join(", ", list.Header)}.";
+        string? wrong = list.Faults.Concat(ProductLoader.ColumnFaults(list, spec)).FirstOrDefault();
+        return wrong is null ? read : $"{read} Not a whole list: {wrong}.";
+    }
+
+    /// <summary>A list as read before (by the preview, the column choices or Test), or read now.</summary>
+    private ItemList ReadList(ProductSourceSpec spec)
+    {
+        string key = ListKey(spec);
+        if (!_lists.TryGetValue(key, out (ItemList? List, Exception? Failed) read))
+        {
+            try
+            {
+                read = (ProductSources.Items(Config!, spec).Load(), null);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+            {
+                read = (null, ex);
+            }
+
+            _lists[key] = read;
+        }
+
+        return read.List ?? throw read.Failed!;
+    }
+
+    /// <summary>Where a list is read from, and how: what makes two reads the same read.</summary>
+    private string ListKey(ProductSourceSpec spec) => spec.Kind == ProductSourceKind.Odbc
+        ? $"odbc\n{spec.Odbc?.Connection}\n{spec.Odbc?.Query}\n{spec.Odbc?.TimeoutSeconds}"
+        : $"csv\n{Config!.ResolvePath(spec.Path)}\n{spec.Encoding}";
+
     public string ProductsEncoding
     {
         get => SelectedStation?.Products.Encoding ?? string.Empty;
@@ -159,15 +311,11 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// Said while the station is this computer's and its Settings name a product file of its
-    /// own: the preview reads that, and the path here is for every other computer. Said too
-    /// of a station that reads a database, which this screen does not set up.
+    /// own: the preview reads that, and the list here is for every other computer.
     /// </summary>
     public string? ItemsNote =>
-        SelectedStation is not { } s ? null
-        : ThisStation() is { } own && own.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
-            ? $"This computer reads its products from {_local.ItemsPath}, set in its Settings; the preview shows those. Other computers at this station read the file here."
-        : s.Products.Kind == ProductSourceKind.Odbc
-            ? $"This station reads its products from a database, {s.Products.Odbc?.Connection}, with the query in its file. A file named here is read instead."
+        SelectedStation is { } s && ThisStation() is { } own && own.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
+            ? $"This computer reads its products from {_local.ItemsPath}, set in its Settings; the preview shows those. Other computers at this station read the list set here."
             : null;
 
     /// <summary>Where Save writes the station, and who it reaches.</summary>
@@ -233,7 +381,10 @@ public sealed partial class DesignerViewModel
         OnStationPropertiesChanged();
     }
 
-    /// <summary>The columns the station's list has, and the facts columns its products were given.</summary>
+    /// <summary>
+    /// The columns the station's list has, and the facts columns its products were given. A
+    /// database's are those it gave when last read; settings not read yet wait for Test.
+    /// </summary>
     private void ShowListColumns()
     {
         ListColumns.Clear();
@@ -243,9 +394,13 @@ public sealed partial class DesignerViewModel
         }
 
         IEnumerable<string> header = [];
+        ProductSourceSpec spec = AsPrinted(s).Products;
         try
         {
-            header = ProductSources.Items(Config, AsPrinted(s).Products).Load().Header;
+            if (spec.Kind != ProductSourceKind.Odbc || _lists.ContainsKey(ListKey(spec)))
+            {
+                header = ReadList(spec).Header;
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
         {
@@ -302,7 +457,9 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// A change to where or how the products are read: they are read again for the preview,
-    /// and a new list or encoding refills the tab, since its columns may differ.
+    /// and a new list or encoding refills the tab, since its columns may differ. A database
+    /// is not read on an edit, unless it was read with these settings before: it is read on
+    /// Test, away from the screen, and the preview shows a stand-in product meanwhile.
     /// </summary>
     private void EditProducts(Action<ProductSourceSpec> edit, bool refill = true)
     {
@@ -318,7 +475,14 @@ public sealed partial class DesignerViewModel
             return;
         }
 
+        ListTest = null;
         _products.Remove(s.Id);
+        if (AsPrinted(s).Products is { Kind: ProductSourceKind.Odbc } database && !_lists.ContainsKey(ListKey(database)))
+        {
+            _products[s.Id] = [Placeholder()];
+            ListTest = "Not read with these settings yet: press Test.";
+        }
+
         string? keep = SelectedProduct?.Code;
         ShowProducts(s);
         SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
@@ -330,7 +494,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsEncoding), nameof(ItemsNote), nameof(StationSaveNote) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ItemsNote), nameof(StationSaveNote) })
         {
             OnPropertyChanged(p);
         }
