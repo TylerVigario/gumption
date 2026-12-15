@@ -186,23 +186,80 @@ public sealed class PrintingTests
     }
 
     /// <summary>
+    /// DPL stores the label as an image in module D, as Datamax's 7-bit file: a record a
+    /// dot row, in hex, 0 as black (the sample on p.280), then places it with an image
+    /// record. Each job deletes the image the last one left, and always sends D11.
+    /// </summary>
+    [Fact]
+    public void DplStoresTheLabelAsHexRowsWithZeroAsBlackAndPlacesIt()
+    {
+        var bmp = new MonoBitmap(16, 2);
+        bmp[0, 0] = true;
+        ILabelEncoder dpl = LabelEncoders.For(PrinterLanguage.Dpl);
+        byte[] job = dpl.Encode(bmp, 3, new PrinterProfile { Dpi = 203 }, 16, 2);
+
+        Assert.Equal(
+            "<STX>xDGGUMPTION<CR><STX>zD<CR><STX>IDAFGUMPTION<CR>[2 rows]<CR>FFFF<CR>" +
+            "<STX>L<CR>D11<CR>1Y1100000000000GUMPTION<CR>Q3<CR>E<CR>",
+            dpl.Describe(job));
+        Assert.Contains("\rGUMPTION\r80027FFF\r8002FFFF\rFFFF\r", Encoding.ASCII.GetString(job).Replace("\u0002IDAF", "\r", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
+    /// <summary>Heat goes as two digits, and speed as Table L-1's letter for whole inches a second.</summary>
+    [Theory]
+    [InlineData(1, "PA")]
+    [InlineData(2, "PC")]
+    [InlineData(12, "PW")]
+    [InlineData(13, "PX")]
+    [InlineData(20, "Pe")]
+    public void DplSendsHeatAndTheSpeedsLetterOnlyWhenSet(int speed, string letter)
+    {
+        var bmp = new MonoBitmap(8, 1);
+        ILabelEncoder dpl = LabelEncoders.For(PrinterLanguage.Dpl);
+        string plain = dpl.Describe(dpl.Encode(bmp, 1, new PrinterProfile(), 8, 1));
+        string set = dpl.Describe(dpl.Encode(bmp, 1, new PrinterProfile { Darkness = 5, Speed = speed }, 8, 1));
+
+        Assert.Contains("<STX>L<CR>D11<CR>1Y", plain, StringComparison.Ordinal);
+        Assert.Contains($"<STX>L<CR>D11<CR>H05<CR>{letter}<CR>1Y", set, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A row's byte count is two hex digits, so DPL too carries at most 2040 dots a row;
+    /// and 9999 labels is never sent, since DPL reads it as printing without end.
+    /// </summary>
+    [Fact]
+    public void DplRefusesALabelTooWideAndAQuantityItWouldNotStop()
+    {
+        ILabelEncoder dpl = LabelEncoders.For(PrinterLanguage.Dpl);
+        Assert.Contains("\r80FF", Encoding.ASCII.GetString(dpl.Encode(new MonoBitmap(2040, 1), 1, new PrinterProfile(), 2040, 1)), StringComparison.Ordinal);
+        Assert.Equal(2040, dpl.MaxWidthDots);
+        var ex = Assert.Throws<ArgumentException>(() => dpl.Encode(new MonoBitmap(2041, 1), 1, new PrinterProfile(), 2041, 1));
+        Assert.Contains("2040 dots", ex.Message, StringComparison.Ordinal);
+
+        Assert.Contains("<CR>Q9998<CR>", dpl.Describe(dpl.Encode(new MonoBitmap(8, 1), 9998, new PrinterProfile(), 8, 1)), StringComparison.Ordinal);
+        Assert.Throws<ArgumentOutOfRangeException>(() => dpl.Encode(new MonoBitmap(8, 1), 9999, new PrinterProfile(), 8, 1));
+    }
+
+    /// <summary>
     /// A station whose stock is wider than its language carries is told so as it loads,
     /// before a label is refused at the counter.
     /// </summary>
-    [Fact]
-    public void AStockWiderThanEzplCarriesIsWarnedOfAtItsStation()
+    [Theory]
+    [InlineData(PrinterLanguage.Ezpl, "EZPL")]
+    [InlineData(PrinterLanguage.Dpl, "DPL")]
+    public void AStockWiderThanItsLanguageCarriesIsWarnedOfAtItsStation(PrinterLanguage language, string name)
     {
         LabelConfig config = Fixture.Load();
         StationProfile station = config.FindStation("north")!;
         StockSpec stock = config.Stocks[0];
         stock.Width = Length.FromInches(4);
-        station.Printer.Language = PrinterLanguage.Ezpl;
+        station.Printer.Language = language;
         station.Printer.Dpi = 600;
         station.Printer.MaxWidthDots = 2496;
 
         ConfigIssue issue = Assert.Single(ConfigLoader.Validate(config), i => i.Where.EndsWith(".printer.language", StringComparison.Ordinal) && i.Message.Contains(stock.Id, StringComparison.Ordinal));
         Assert.Equal(IssueSeverity.Warning, issue.Severity);
-        Assert.Contains("2400 dots wide at 600 dpi; EZPL carries at most 2040", issue.Message, StringComparison.Ordinal);
+        Assert.Contains($"2400 dots wide at 600 dpi; {name} carries at most 2040", issue.Message, StringComparison.Ordinal);
 
         station.Printer.Dpi = 203;
         Assert.DoesNotContain(ConfigLoader.Validate(config), i => i.Where.EndsWith(".printer.language", StringComparison.Ordinal));
@@ -213,6 +270,7 @@ public sealed class PrintingTests
     [InlineData(PrinterLanguage.Epl)]
     [InlineData(PrinterLanguage.Tspl)]
     [InlineData(PrinterLanguage.Ezpl)]
+    [InlineData(PrinterLanguage.Dpl)]
     public void InvertGraphicFlipsThePolarity(PrinterLanguage language)
     {
         var bmp = new MonoBitmap(8, 1);

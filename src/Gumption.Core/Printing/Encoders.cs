@@ -44,6 +44,7 @@ public static class LabelEncoders
         [PrinterLanguage.Epl] = new EplEncoder(),
         [PrinterLanguage.Tspl] = new TsplEncoder(),
         [PrinterLanguage.Ezpl] = new EzplEncoder(),
+        [PrinterLanguage.Dpl] = new DplEncoder(),
     };
 
     public static IReadOnlyCollection<PrinterLanguage> Supported => All.Keys;
@@ -460,6 +461,146 @@ internal sealed class EzplEncoder : ILabelEncoder
         return Encoding.Latin1.GetString(job, 0, start + 4)
             + string.Create(CultureInfo.InvariantCulture, $"[{rows} rows of {width} bytes]\r\n")
             + Encoding.Latin1.GetString(job, at, job.Length - at);
+    }
+}
+
+/// <summary>
+/// Datamax / Honeywell DPL -- Datamax-O'Neil's E, A, M, H and I-Class printers, and
+/// Honeywell's that speak it.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Source: Datamax-O'Neil, <i>Class Series II Programmer's Manual</i>, P/N 88-2341-01,
+/// Revision L, 2013. DPL has no graphic inside a label format: an image is stored in a
+/// memory module with <c>&lt;STX&gt;I</c> (p.21) and placed by an image record (p.158).
+/// The image goes to module D, which is DRAM on every model in Table K-4 (p.274), so no
+/// job writes flash. Its format is the Datamax 7-bit ASCII file (Appendix N, p.279): one
+/// record a dot row, <c>80</c>, the row's byte count as two hex digits, the row in hex,
+/// CR; then <c>FFFF</c> CR. A count of two hex digits is at most 255 bytes, so a label
+/// at most 2040 dots wide.
+/// </para>
+/// <para>
+/// <b>Polarity is shown, not stated:</b> in the sample on p.280 every row begins with
+/// ones and the rows above and below the word are all FF, and the label it prints is
+/// black letters on white. So 0 is black, as in EPL and TSPL, flipped by
+/// <see cref="PrinterProfile.InvertGraphic"/>. That the first record is the image's top
+/// row is taken from the records' order, not stated.
+/// </para>
+/// <para>
+/// The label: <c>&lt;STX&gt;L</c> (p.23), <c>D11</c> (p.128: "D22 is the default value
+/// for all 203 DPI printer models", which would print every dot twice the size), the
+/// image record <c>1Y1100000000000</c> and its name (rotation 1, which images require,
+/// and row and column 0, from the label's lower left corner, pp.151-153), <c>Q</c> and
+/// the quantity (p.134), and <c>E</c> (p.129). The quantity stops at 9998: "Specifying
+/// 9999 as the four-digit quantity results in continuous printing" (p.134). Heat
+/// <c>H</c> (00 to 30, p.131) and speed <c>P</c> (a letter, p.133; Table L-1, p.275)
+/// go only when set; the speed setting is in whole inches a second, 1 to 20.
+/// </para>
+/// <para>
+/// Each job first deletes the image the last one left (<c>&lt;STX&gt;x</c>, p.34) and
+/// packs the module to reclaim its space (<c>&lt;STX&gt;z</c>, p.36). The manual says a
+/// deleted file's space is reclaimed only by packing, and that packing is "Valid for
+/// I-Class and A-Class only, ignored by all others", so whether a long day of jobs fills
+/// module D on other printers is not known. The label's size is the printer's own: DPL
+/// sets the printable width in its stored configuration, and finds the length from the
+/// gap.
+/// </para>
+/// </remarks>
+internal sealed class DplEncoder : ILabelEncoder
+{
+    /// <summary>The longest row one record takes: its byte count is two hex digits.</summary>
+    public const int MaxRowBytes = 255;
+
+    /// <summary>The name the image is stored under in module D.</summary>
+    public const string ImageName = "GUMPTION";
+
+    private const char Stx = '\u0002';
+
+    /// <summary>Table L-1's speeds, A (1 inch a second) to e (20), by half inches to W (12), then by inches.</summary>
+    private const string Speeds = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcde";
+
+    public PrinterLanguage Language => PrinterLanguage.Dpl;
+
+    public string FileExtension => ".dpl";
+
+    public (int Min, int Max)? DarknessRange => (0, 30);
+
+    public (int Min, int Max)? SpeedRange => (1, 20);
+
+    public int? MaxWidthDots => MaxRowBytes * 8;
+
+    public string Provenance => "Datamax-O'Neil Class Series II Programmer's Manual 88-2341-01 Rev. L, 2013 (<STX>I p.21, image file Appendix N pp.279-280, image record p.158, record header pp.150-153, <STX>L p.23, D p.128, E p.129, H p.131, P p.133, Q p.134, <STX>x p.34, <STX>z p.36, speeds p.275, modules p.274). Polarity read from the sample on p.280. Not yet run on a printer.";
+
+    /// <summary>The speed letter for a whole number of inches a second.</summary>
+    public static char SpeedLetter(int inchesPerSecond) =>
+        Speeds[inchesPerSecond <= 12 ? (2 * inchesPerSecond) - 2 : inchesPerSecond + 10];
+
+    public byte[] Encode(MonoBitmap image, int quantity, PrinterProfile printer, int stockWidthDots, int stockHeightDots)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(quantity, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, 9_998);
+        if (image.Stride > MaxRowBytes)
+        {
+            throw new ArgumentException(
+                $"DPL carries a label at most {MaxRowBytes * 8} dots wide, and this one is {image.Width}. Print through the printer's Windows driver instead (output \"driver\").",
+                nameof(image));
+        }
+
+        // 0 = black, unless the printer turns out to print a negative.
+        byte[] data = printer.InvertGraphic ? image.Data : ZplEncoder.Invert(image.Data);
+        var sb = new StringBuilder((data.Length * 2) + (image.Height * 5) + 256);
+        void Line(string s) => sb.Append(s).Append('\r');
+
+        Line($"{Stx}xDG{ImageName}");
+        Line($"{Stx}zD");
+        Line($"{Stx}IDAF{ImageName}");
+        for (int row = 0; row < image.Height; row++)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"80{image.Stride:X2}");
+            sb.Append(Convert.ToHexString(data, row * image.Stride, image.Stride));
+            sb.Append('\r');
+        }
+
+        Line("FFFF");
+        Line($"{Stx}L");
+        Line("D11");
+        if (printer.Darkness is { } d)
+        {
+            Line(string.Create(CultureInfo.InvariantCulture, $"H{d:00}"));
+        }
+
+        if (printer.Speed is { } s)
+        {
+            Line($"P{SpeedLetter(s)}");
+        }
+
+        Line($"1Y1100000000000{ImageName}");
+        Line(string.Create(CultureInfo.InvariantCulture, $"Q{quantity}"));
+        Line("E");
+        return Encoding.ASCII.GetBytes(sb.ToString());
+    }
+
+    /// <summary>The job with <c>&lt;STX&gt;</c> and <c>&lt;CR&gt;</c> made visible, its image's rows counted rather than shown.</summary>
+    public string Describe(byte[] job)
+    {
+        string text = Encoding.ASCII.GetString(job);
+        string start = $"{Stx}IDAF{ImageName}\r";
+        int at = text.IndexOf(start, StringComparison.Ordinal);
+        if (at >= 0)
+        {
+            int from = at + start.Length;
+            int i = from;
+            int rows = 0;
+            while (i + 4 <= text.Length && text.AsSpan(i, 2).SequenceEqual("80"))
+            {
+                i += 4 + (2 * Convert.ToInt32(text.Substring(i + 2, 2), 16)) + 1;
+                rows++;
+            }
+
+            text = text[..from] + string.Create(CultureInfo.InvariantCulture, $"[{rows} rows]\r") + text[i..];
+        }
+
+        return text.Replace(Stx.ToString(), "<STX>", StringComparison.Ordinal).Replace("\r", "<CR>", StringComparison.Ordinal);
     }
 }
 

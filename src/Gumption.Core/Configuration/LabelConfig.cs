@@ -416,13 +416,14 @@ public sealed class PrinterProfile
 
     /// <summary>
     /// Send the label's size with each job (ZPL <c>^PW</c>/<c>^LL</c>, TSPL <c>SIZE</c>, EPL
-    /// <c>q</c>, EZPL <c>^W</c>). Off leaves the printer's own media setting alone.
+    /// <c>q</c>, EZPL <c>^W</c>). Off leaves the printer's own media setting alone. DPL
+    /// sends none either way: its width is the printer's stored configuration.
     /// </summary>
     public bool SendMediaSize { get; set; } = true;
 
     /// <summary>
     /// Flip black and white in the graphic. For a printer that prints the label as a
-    /// negative: the manuals for EPL, TSPL and EZPL do not state the polarity outright, and
+    /// negative: the manuals for EPL, TSPL, EZPL and DPL do not state the polarity outright, and
     /// SBPL's is taken from SATO's examples, so the documented reading is the default and
     /// this corrects it in the field.
     /// </summary>
