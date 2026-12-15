@@ -681,6 +681,13 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     at those four sizes, and Axe.Windows found nothing in it at 800 x 552 and 1024 x 720,
     nor in Settings. A second look while Gumption runs has been tried only by the tests,
     which set the clock.
+  - The offer moved to About later that day, and was tried the same way: tapping the
+    notice opened About, offering the newer version under the build. About passed the
+    touch audit at 800 x 552, 1024 x 720, 768 x 976 and 1920 x 1032 with only its page's
+    scroll bar found, and Axe.Windows found nothing in it. Install asked for the settings
+    PIN in a window over About; Cancel left the offer as it was, with nothing downloaded,
+    and the PIN went on to the download. Installing from About has not been carried
+    through to a new version; only where it is pressed has changed.
   - The portable zip updated itself, the same day: a copy unpacked from a 0.2.1
     package's zip, its site's `updates.source` a folder holding 0.2.2, installed it from
     Settings. Gumption closed within a second of Install being pressed; Velopack applied
