@@ -1,3 +1,4 @@
+using Gumption.Configuration;
 using Gumption.Sharing;
 using Xunit;
 
@@ -12,6 +13,34 @@ internal static class Repo
 
     /// <summary>The starter configuration: what anyone downloading Gumption gets first.</summary>
     public static string StarterConfigPath => Path.Combine(Root, "config", "gumption.jsonc");
+
+    /// <summary>The packer line tests give the starter's station, as its guided setup asks a business for its own (D15).</summary>
+    public const string TestPacker = "Packed by the Test Kitchen, Testville, ST 00000";
+
+    /// <summary>
+    /// The starter, loaded in place. Set up, as most tests want it, its station has what its
+    /// guided setup would ask for in memory: Gumption's made-up sample products, and
+    /// <see cref="TestPacker"/>. As shipped, it has neither.
+    /// </summary>
+    public static (LabelConfig Config, StationProfile Station) LoadStarter(bool setUp = true)
+    {
+        LoadResult result = ConfigLoader.Load(StarterConfigPath);
+        Assert.True(result.Ok, string.Join(Environment.NewLine, result.Issues));
+        StationProfile station = result.Config!.Stations.Single();
+        if (setUp)
+        {
+            SetUp(station);
+        }
+
+        return (result.Config!, station);
+    }
+
+    /// <summary>Gives the starter's station the sample products and <see cref="TestPacker"/>, as its guided setup would.</summary>
+    public static void SetUp(StationProfile station)
+    {
+        station.Products.Path = SampleProducts.ListPath;
+        station.Values["packedBy"] = TestPacker;
+    }
 
     private static string Find()
     {
@@ -54,7 +83,12 @@ internal sealed class TestClock(DateTimeOffset now) : TimeProvider
 /// <summary>A site to share: a copy of the starter, which any machine can load.</summary>
 internal static class Sites
 {
-    public static string CopyStarter(string to)
+    /// <summary>
+    /// A copy of the starter at <paramref name="to"/>. Set up, as most tests want it, its
+    /// station file is saved as its guided setup would leave it, with the sample products and
+    /// <see cref="Repo.TestPacker"/> (<see cref="Repo.SetUp"/>); as shipped, it asks for both.
+    /// </summary>
+    public static string CopyStarter(string to, bool setUp = true)
     {
         string from = Path.GetDirectoryName(Repo.StarterConfigPath)!;
         foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
@@ -68,6 +102,15 @@ internal static class Sites
             string target = Path.Combine(to, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(file, target);
+        }
+
+        if (setUp)
+        {
+            LoadResult copied = ConfigLoader.Load(Path.Combine(to, "gumption.jsonc"));
+            Assert.True(copied.Ok, string.Join(Environment.NewLine, copied.Issues));
+            StationProfile station = copied.Config!.Stations.Single();
+            Repo.SetUp(station);
+            StationStore.Save(copied.Config, station);
         }
 
         return to;

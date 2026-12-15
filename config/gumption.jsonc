@@ -1,18 +1,19 @@
 // Gumption's starter configuration: one label station, two label sizes, a product
-// label and a shelf tag, and a few made-up products to try them with.
+// label and a shelf tag, and a few made-up products in sample/ to try them with.
 //
 // Installed, Gumption copies this folder to C:\ProgramData\Gumption the first time it
 // runs, and uses and edits that copy, so an update never replaces it.
 //
 // Make it yours:
-//   - Pick your printer, its resolution and alignment on the station's Settings screen,
-//     in its Menu (they are saved for that computer, not here).
+//   - Answer the station's guided setup, which opens until the station is ready and
+//     again from "Set up this station..." in its Menu: the station's name, its product
+//     list and which of its columns holds what, what its labels say of your business,
+//     such as who packed the food, and this computer's printer. The station is saved as
+//     stations/station.json; the printer and its alignment for that computer, not here.
+//     The made-up sample products can be chosen there, to try Gumption with.
 //   - Make or change designs and label sizes on the Design screen (Design in the
 //     station's Menu, or Gumption.exe --design at a desk); they are the files under
 //     designs/.
-//   - Name the station, point it at your own product list and say which of its columns
-//     holds what, on the Design screen's Station tab; it saves the station as
-//     stations/station.json.
 //   - Set "branding" to put your business's name and logo on the station.
 //   - For several stations, publish this site to a shared folder or server and have
 //     every station follow it (Settings, Sharing).

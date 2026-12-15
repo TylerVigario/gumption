@@ -252,10 +252,7 @@ public sealed class NetQuantityTests
     {
         // The starter cannot know a site's packages, so its sample list leaves the minimum
         // for the site to fill in, and its preflight says so for every weighed product.
-        LoadResult loaded = ConfigLoader.Load(Repo.StarterConfigPath);
-        Assert.True(loaded.Ok, string.Join(Environment.NewLine, loaded.Issues));
-        LabelConfig config = loaded.Config!;
-        StationProfile station = config.FindStation(config.DefaultStation!)!;
+        (LabelConfig config, StationProfile station) = Repo.LoadStarter();
         IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
         Assert.NotEmpty(products);
 

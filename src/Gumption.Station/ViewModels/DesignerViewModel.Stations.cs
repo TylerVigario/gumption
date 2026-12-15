@@ -183,7 +183,6 @@ public sealed partial class DesignerViewModel
         StationError = null;
         StationColumns.Clear();
         StationValues.Clear();
-        Encodings.Clear();
 
         // The columns to choose from first: a row's choice is never left without its list.
         ShowListColumns();
@@ -200,7 +199,17 @@ public sealed partial class DesignerViewModel
                 StationValues.Add(new StationValue(key, s.Values.GetValueOrDefault(key) ?? string.Empty, OnValueEdited, regulated.Contains(key)));
             }
 
-            foreach (string encoding in CommonEncodings.Append(s.Products.Encoding).Distinct(StringComparer.OrdinalIgnoreCase))
+        }
+
+        // Made again only when it differs: a list made again under the encoding chosen in it
+        // loses that choice on screen, as choosing another product list did.
+        string[] encodings = Config is not null && SelectedStation is { } station
+            ? [.. CommonEncodings.Append(station.Products.Encoding).Distinct(StringComparer.OrdinalIgnoreCase)]
+            : [];
+        if (!Encodings.SequenceEqual(encodings))
+        {
+            Encodings.Clear();
+            foreach (string encoding in encodings)
             {
                 Encodings.Add(encoding);
             }

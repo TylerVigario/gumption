@@ -8,12 +8,15 @@ using Gumption.Rendering;
 namespace Gumption.Preflight;
 
 /// <summary>
-/// dotnet run --project tools/Gumption.Preflight -- [--config path] [--station id] [--template id] [--out dir] [--render] [--job sbpl|zpl] [--printers]
+/// dotnet run --project tools/Gumption.Preflight -- [--config path] [--station id] [--template id] [--products file] [--out dir] [--render] [--job sbpl|zpl] [--printers]
 /// </summary>
 /// <remarks>
 /// Writes <c>preflight-&lt;station&gt;.csv</c> per station and prints a summary.
 /// <c>--template</c> checks every product against that one template instead of its own --
-/// how a new layout is tried against the whole catalogue before it goes live. With
+/// how a new layout is tried against the whole catalogue before it goes live.
+/// <c>--products</c> checks that list in place of each station's own: a list before a
+/// station is pointed at it, or the starter's made-up sample, <c>config/sample/products.csv</c>,
+/// since the starter's station has no list until its guided setup gives it one. With
 /// <c>--render</c> it also writes a PNG of every printable label in reading orientation
 /// (stock artwork not included) so geometry can be checked by eye; with <c>--job &lt;language&gt;</c>,
 /// the job for each in that printer language, as it would be sent. <c>--printers</c> lists this
@@ -47,6 +50,13 @@ internal static class Program
         }
 
         LabelConfig config = load.Config!;
+        if (Arg(args, "--products") is { } list)
+        {
+            foreach (StationProfile s in config.Stations)
+            {
+                s.Products.Path = Path.GetFullPath(list);
+            }
+        }
 
         if (Arg(args, "--print-to") is { } queueName)
         {
@@ -116,6 +126,12 @@ internal static class Program
 
         foreach (StationProfile station in config.Stations.Where(s => stationId is null || s.Id.Equals(stationId, StringComparison.OrdinalIgnoreCase)))
         {
+            if (string.IsNullOrWhiteSpace(station.Products.Path))
+            {
+                Console.WriteLine($"{station.Name}: {NoList}");
+                continue;
+            }
+
             ProductLoadResult products = ProductLoader.Load(config, station);
             foreach (string problem in products.Problems)
             {
@@ -211,6 +227,11 @@ internal static class Program
             Console.WriteLine($"  ! {warning}");
         }
 
+        if (string.IsNullOrWhiteSpace(station.Products.Path))
+        {
+            throw new ArgumentException($"{station.Name}: {NoList}");
+        }
+
         IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
         string? code = Arg(args, "--product");
         Product product = (code is null ? products.FirstOrDefault() : products.FirstOrDefault(p => p.Code == code))
@@ -248,6 +269,9 @@ internal static class Program
         Console.WriteLine(outcome.Ok ? $"  {outcome.Message}" : $"  FAILED: {outcome.Message}");
         return outcome.Ok ? 0 : 1;
     }
+
+    private const string NoList =
+        "no product list yet; its guided setup asks for one. --products <file> checks a list here, such as config/sample/products.csv.";
 
     private static string? Arg(string[] args, string name)
     {

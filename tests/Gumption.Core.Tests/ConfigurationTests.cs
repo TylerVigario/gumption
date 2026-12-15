@@ -88,16 +88,42 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void TheStarterConfigurationWorksOutOfTheBoxForEveryProductAndDesign()
+    public void TheStarterLoadsCleanAndWarnsOnlyOfWhatItsSetupAsks()
     {
-        // What anyone downloading Gumption gets first: it must load clean and print.
+        // What anyone downloading Gumption gets first. It loads without an error, and its
+        // station asks, through its guided setup, only what a business must answer itself:
+        // its products and who packed them (D15). A print log not made yet is no fault.
         LoadResult result = ConfigLoader.Load(Repo.StarterConfigPath);
         Assert.True(result.Ok, string.Join(Environment.NewLine, result.Issues));
         Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Error);
+        Assert.Null(result.Config!.Branding);
 
-        LabelConfig config = result.Config!;
-        Assert.Null(config.Branding);
-        StationProfile station = config.Stations.Single();
+        string[] warned = [.. result.Issues.Select(i => i.Where).Where(w => !w.EndsWith("$.printLog", StringComparison.Ordinal))];
+        Assert.Equal(["stations/station.json $.values", "stations/station.json $.products.path"], warned);
+    }
+
+    [Fact]
+    public void AnUnnamedColumnIsWarnedOfOnlyWhenTheListHasNoneHeadedForTheField()
+    {
+        // The sample names no columns: its headers are the fields' own names.
+        (LabelConfig config, StationProfile station) = Repo.LoadStarter();
+        Assert.Empty(station.Products.Columns);
+        Assert.DoesNotContain(ConfigLoader.Validate(config), i => i.Where.EndsWith("$.products.columns", StringComparison.Ordinal));
+
+        using var temp = new TempFolder();
+        File.WriteAllText(temp.File("items.csv"), "code,title\n1,One\n");
+        station.Products.Path = temp.File("items.csv");
+
+        Assert.Equal(
+            ["no column is mapped to \"itemNumber\", and the list has none headed \"itemNumber\"", "no column is mapped to \"name\", and the list has none headed \"name\""],
+            ConfigLoader.Validate(config).Where(i => i.Where.EndsWith("$.products.columns", StringComparison.Ordinal)).Select(i => i.Message));
+    }
+
+    [Fact]
+    public void TheStarterWithItsSampleProductsPrintsEveryProductOnEveryDesign()
+    {
+        // The starter as its setup leaves it when the made-up sample is chosen: it prints.
+        (LabelConfig config, StationProfile station) = Repo.LoadStarter();
         var renderer = new Rendering.LabelRenderer(config);
         IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
         Assert.Equal(4, products.Count);

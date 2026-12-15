@@ -122,6 +122,7 @@ public sealed partial class SetupViewModel : ObservableObject
         OnPropertyChanged(nameof(SourceText));
         OnPropertyChanged(nameof(IsFollowing));
         OnPropertyChanged(nameof(CanAddStation));
+        OnPropertyChanged(nameof(CanUseSample));
         Problem = LoadProblem();
     }
 
@@ -166,6 +167,26 @@ public sealed partial class SetupViewModel : ObservableObject
 
     /// <summary>Picks a file for the product list, kept relative to the site when it is inside it.</summary>
     public void ChooseList(string path) => Designer.ProductsPath = Designer.RelativeToConfig(path);
+
+    /// <summary>Whether the site has Gumption's made-up sample products to offer, as one copied from the starter does.</summary>
+    public bool CanUseSample => Designer.Config is { } config && SampleProducts.In(config);
+
+    /// <summary>
+    /// Gumption's made-up sample products for this station's list, to try it with. Their
+    /// columns are named for the fields, so whatever columns the station named for another
+    /// list are let go.
+    /// </summary>
+    [RelayCommand]
+    private void UseSample()
+    {
+        foreach (StationColumn column in Designer.StationColumns.ToList())
+        {
+            column.Column = string.Empty;
+        }
+
+        Designer.ProductsEncoding = TextEncodings.Default;
+        Designer.ProductsPath = SampleProducts.ListPath;
+    }
 
     private void ReadList()
     {

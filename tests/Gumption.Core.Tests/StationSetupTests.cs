@@ -7,7 +7,22 @@ namespace Gumption.Tests;
 public class StationSetupTests
 {
     [Fact]
-    public void TheStarterAsCopiedNeedsOnlyItsPrinterChosen()
+    public void TheStarterAsShippedAsksForItsListItsPackerLineAndItsPrinter()
+    {
+        (LabelConfig config, StationProfile station) = Repo.LoadStarter(setUp: false);
+
+        Assert.Equal(
+            [
+                "\"Label station\" has no product list.",
+                "\"Label station\" has no packedBy, which the design \"Product label 4 x 6\" prints in its regulated line \"packer\".",
+                "This computer has no printer, and has not chosen to write pictures of the labels instead.",
+            ],
+            StationSetup.Gaps(config, station).Select(g => g.ToString()));
+        Assert.True(SampleProducts.In(config), "the starter offers its made-up sample products");
+    }
+
+    [Fact]
+    public void TheStarterWithTheSampleAndAPackerLineNeedsOnlyItsPrinterChosen()
     {
         (LabelConfig config, StationProfile station) = Starter();
 
@@ -62,7 +77,10 @@ public class StationSetupTests
     [Fact]
     public void AListWithNoItemNumberColumnIsAskedWhichHoldsIt()
     {
+        using var temp = new TempFolder();
         (LabelConfig config, StationProfile station) = Ready();
+        File.WriteAllText(temp.File("items.csv"), "code,name\n1,One\n");
+        station.Products.Path = temp.File("items.csv");
         station.Products.Columns.Remove("itemNumber");
 
         SetupGap gap = Assert.Single(StationSetup.Gaps(config, station));
@@ -169,13 +187,8 @@ public class StationSetupTests
         Assert.Equal("This computer has not chosen which of the site's 2 stations it is.", gap.Message);
     }
 
-    /// <summary>The starter's station, as a computer that has just copied it runs it: no printer chosen.</summary>
-    private static (LabelConfig Config, StationProfile Station) Starter()
-    {
-        LoadResult result = ConfigLoader.Load(Repo.StarterConfigPath);
-        Assert.True(result.Ok, string.Join(Environment.NewLine, result.Issues));
-        return (result.Config!, result.Config!.Stations.Single());
-    }
+    /// <summary>The starter's station with the sample products and a packer line, as a computer that has just answered those runs it: no printer chosen.</summary>
+    private static (LabelConfig Config, StationProfile Station) Starter() => Repo.LoadStarter();
 
     /// <summary>The starter's station with pictures chosen for its printer: ready.</summary>
     private static (LabelConfig Config, StationProfile Station) Ready()

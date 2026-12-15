@@ -28,6 +28,21 @@ public enum SetupStep
     Pin,
 }
 
+/// <summary>
+/// Gumption's made-up sample products, in the starter's <c>sample</c> folder, which the
+/// guided setup offers to try Gumption with (D15). Not chosen for the starter's station:
+/// a station prints its own business's products once it is set up, so the setup asks for
+/// them. Their columns are named for the fields the designs read, so they need no mapping.
+/// </summary>
+public static class SampleProducts
+{
+    /// <summary>The list, relative to the site's folder, as a station names its list.</summary>
+    public const string ListPath = "sample/products.csv";
+
+    /// <summary>Whether the site has the sample, as one copied from the starter does.</summary>
+    public static bool In(LabelConfig config) => File.Exists(config.ResolvePath(ListPath));
+}
+
 /// <summary>Something that stops a station printing its own labels, and the step of the setup that answers it.</summary>
 public sealed record SetupGap(SetupStep Step, string Message)
 {
@@ -71,7 +86,7 @@ public static class StationSetup
         {
             gaps.Add(new SetupGap(SetupStep.Products, $"\"{station.Name}\" has no product list."));
         }
-        else if (!HasItemNumberColumn(config, station.Products))
+        else if (!HasColumn(config, station.Products, "itemNumber"))
         {
             gaps.Add(new SetupGap(SetupStep.Products, $"\"{station.Name}\" has no column of its product list for the item number."));
         }
@@ -136,20 +151,20 @@ public static class StationSetup
         select (template, zone, key);
 
     /// <summary>
-    /// Whether the item number has a column: one is named for it, or the list has a column
-    /// headed "itemNumber", which is used when none is named. A list that cannot be read is
-    /// not a question for the setup; loading says why.
+    /// Whether <paramref name="field"/> has a column: one is named for it, or the list has a
+    /// column headed with the field's own name, which is used when none is named. A list
+    /// that cannot be read is not a question for the setup; loading says why.
     /// </summary>
-    private static bool HasItemNumberColumn(LabelConfig config, ProductSourceSpec spec)
+    public static bool HasColumn(LabelConfig config, ProductSourceSpec spec, string field)
     {
-        if (spec.Columns.TryGetValue("itemNumber", out string? column) && !string.IsNullOrWhiteSpace(column))
+        if (spec.Columns.TryGetValue(field, out string? column) && !string.IsNullOrWhiteSpace(column))
         {
             return true;
         }
 
         try
         {
-            return ProductSources.Items(config, spec).Load().HasColumn("itemNumber");
+            return ProductSources.Items(config, spec).Load().HasColumn(field);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
         {
