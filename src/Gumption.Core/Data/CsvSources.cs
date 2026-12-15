@@ -42,17 +42,45 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
     public FactsLoad Load() => FactsLoad.Read(Read());
 
     /// <summary>The table and keys file, read into a copy: current rows by product, and this site's codes.</summary>
+    /// <remarks>
+    /// What makes a file not a whole table -- empty, cut short inside a quoted field, a
+    /// record of the wrong length, a doubled or missing column the read needs, text not in
+    /// its encoding -- is a fault (<see cref="FactsCopy.Faults"/>): such a read does not
+    /// replace a whole offline copy. What concerns single products is not.
+    /// </remarks>
     public FactsCopy Read()
     {
+        var faults = new List<string>();
         var problems = new List<string>();
         CsvTable table = CsvTable.Load(tablePath, encoding);
-        problems.AddRange(table.Problems);
+        faults.AddRange(table.Problems);
+        if (table.Header.Count > 0)
+        {
+            Need(table, spec.KeyColumn, "which names each row's product");
+            if (spec.StatusColumn is { } statusColumn)
+            {
+                Need(table, statusColumn, $"which says which rows are {spec.CurrentStatus}");
+            }
+
+            foreach (string column in spec.Include.Keys)
+            {
+                Need(table, column, "which the include filter names");
+            }
+        }
 
         var keys = new Dictionary<(string Site, string Code), string>(SiteCodeComparer.Instance);
         if (keysPath is not null)
         {
             CsvTable keysTable = CsvTable.Load(keysPath, encoding);
-            problems.AddRange(keysTable.Problems);
+            faults.AddRange(keysTable.Problems);
+            if (keysTable.Header.Count > 0)
+            {
+                foreach (string column in (string[])["site", "code", "product"])
+                {
+                    Need(keysTable, column, "which every keys file has");
+                }
+            }
+
             foreach (string[] row in keysTable.Rows)
             {
                 string site = keysTable.Get(row, "site").Trim();
@@ -159,8 +187,18 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             ItemKeyColumn = spec.ProductColumn,
             Products = products,
             Map = map,
-            Problems = problems,
+            Problems = [.. faults, .. problems],
+            Faults = faults,
         };
+
+        // A missing column used to read as no rows at all, and said nothing.
+        void Need(CsvTable file, string column, string why)
+        {
+            if (!file.HasColumn(column))
+            {
+                faults.Add($"{file.Source}: there is no column \"{column}\", {why}");
+            }
+        }
     }
 
     private static List<(string Column, Regex Pattern)> Patterns(Dictionary<string, string> patterns) =>

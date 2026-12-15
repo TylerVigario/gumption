@@ -34,11 +34,13 @@ public interface IFactsSource
 /// <param name="Problems">The copy's own problems, and any about how it was got, e.g. that it came from the offline copy.</param>
 /// <param name="Hold">When set, no label prints, and this says why, e.g. the offline copy is too old.</param>
 /// <param name="CopyConfirmed">When the facts came from the offline copy: when that copy was last confirmed current. Null when the source was read.</param>
+/// <param name="NotTaken">When the source was read but what it held was not taken, since it is not a whole table: its faults. The facts are then the offline copy's. Null otherwise.</param>
 public sealed record FactsLoad(
     FactsCopy Copy,
     IReadOnlyList<string> Problems,
     string? Hold = null,
-    DateTimeOffset? CopyConfirmed = null)
+    DateTimeOffset? CopyConfirmed = null,
+    IReadOnlyList<string>? NotTaken = null)
 {
     public static FactsLoad Read(FactsCopy copy) => new(copy, copy.Problems);
 }

@@ -130,19 +130,46 @@ public sealed class FactsCheckTests
         Assert.DoesNotContain("facts from this station's copy", running.Station.View.StatusMessage, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A table caught half-written does not reach the counter: the station prints from its
+    /// copy and says why, says so again only when the reason changes, and takes the table
+    /// once it is whole.
+    /// </summary>
     [Fact]
-    public async Task AHalfWrittenTableIsAChangeAndItsProblemsAreShown()
+    public async Task AHalfWrittenTableIsNotTakenAndTheStationSaysWhy()
     {
-        // Any read that succeeds becomes current; checks before one replaces the copy are
-        // not done yet. So a table cut short reaches the counter, with its problems listed.
         using var temp = new TempFolder();
         Running running = new Running(temp).Start();
+        string whole = File.ReadAllText(running.Facts);
+        Assert.Equal("Almonds, sea salt.", running.Ingredients);
         Assert.DoesNotContain(running.Session.DataProblems, p => p.StartsWith("facts", StringComparison.Ordinal));
 
         File.WriteAllText(running.Facts, "product,version,status,label,name,ingredients\nalmonds,1,current,house,Roasted Almonds,\"Almonds, sea");
+        Assert.Equal(FactsCheck.NotTaken, await running.Session.CheckFactsAsync());
+        await running.Station.View.CheckFactsAsync();
+        Assert.True(running.Session.FactsFromCopy);
+        Assert.Equal("Almonds, sea salt.", running.Ingredients);
+        Assert.Contains(running.Session.DataProblems, p => p.Contains("products.csv was read but not taken, since it is not a whole table", StringComparison.Ordinal));
+        Assert.Contains(running.Session.DataProblems, p => p.EndsWith("products.csv: the file ends inside a quoted field", StringComparison.Ordinal));
+        Assert.Contains("facts from this station's copy", running.Station.View.StatusMessage, StringComparison.Ordinal);
+        Assert.Equal(FactsCheck.StillNotTaken, await running.Session.CheckFactsAsync());
+
+        // A change of reason is said anew: gone, then back and still not whole.
+        running.TakeFactsAway();
+        Assert.Equal(FactsCheck.Unreachable, await running.Session.CheckFactsAsync());
+        await running.Station.View.CheckFactsAsync();
+        Assert.Contains(running.Session.DataProblems, p => p.Contains("could not be read", StringComparison.Ordinal));
+        running.BringFactsBack();
+        Assert.Equal(FactsCheck.NotTaken, await running.Session.CheckFactsAsync());
+        await running.Station.View.CheckFactsAsync();
+        Assert.Contains(running.Session.DataProblems, p => p.Contains("was read but not taken", StringComparison.Ordinal));
+
+        File.WriteAllText(running.Facts, whole.Replace("Almonds, sea salt.", "Almonds, salt.", StringComparison.Ordinal));
         Assert.Equal(FactsCheck.Changed, await running.Session.CheckFactsAsync());
         await running.Station.View.CheckFactsAsync();
-        Assert.Contains(running.Session.DataProblems, p => p.EndsWith("products.csv: the file ends inside a quoted field", StringComparison.Ordinal));
+        Assert.False(running.Session.FactsFromCopy);
+        Assert.Equal("Almonds, salt.", running.Ingredients);
+        Assert.DoesNotContain(running.Session.DataProblems, p => p.StartsWith("facts", StringComparison.Ordinal));
     }
 
     [Fact]

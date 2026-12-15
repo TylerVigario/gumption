@@ -254,7 +254,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             }
 
-            if (check is FactsCheck.Changed or FactsCheck.Unreachable || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
+            if (check is FactsCheck.Changed or FactsCheck.Unreachable or FactsCheck.NotTaken || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
             {
                 Load(refresh: false);
             }

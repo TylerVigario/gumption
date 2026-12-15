@@ -528,8 +528,10 @@ public sealed class ProductSourceSpec
 }
 
 /// <summary>
-/// The station's offline copy of its facts. Every read of the facts source is kept;
-/// when the source cannot be read, the station prints from the copy and shows its age,
+/// The station's offline copy of its facts. Every read of the facts source is kept, but
+/// one that is not a whole table (empty, cut short, a record of the wrong length, a
+/// column missing) does not replace a copy that is. When the source cannot be read, or
+/// is not whole, the station prints from the copy and shows its age,
 /// measured from the last time the source was read. The facts a station read live age
 /// the same way, and a running station reads the source again every
 /// <see cref="CheckMinutes"/>, so a station left running is held as one restarted would

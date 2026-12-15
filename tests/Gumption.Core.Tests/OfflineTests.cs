@@ -6,9 +6,9 @@ using Xunit;
 namespace Gumption.Tests;
 
 /// <summary>
-/// The station's offline copy of its facts: kept on every read, printed from when the
-/// source cannot be read, its age measured from the last confirmation, and every label
-/// held once it is older than the site allows.
+/// The station's offline copy of its facts: kept on every read that is a whole table,
+/// printed from when the source cannot be read or is not whole, its age measured from the
+/// last confirmation, and every label held once it is older than the site allows.
 /// </summary>
 public sealed class OfflineCopyTests
 {
@@ -189,6 +189,164 @@ public sealed class OfflineCopyTests
         IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
 
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where.EndsWith(where, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A table caught half-written, or saved half-edited, does not replace a whole copy:
+    /// the station prints from the copy, says why, and lists what is wrong with the table.
+    /// </summary>
+    [Theory]
+    [InlineData("", "the file is empty")]
+    [InlineData("product,version,status,label,name,ingredients\nalmonds,1,current,house,Roasted Almonds,\"Almonds, sea", "the file ends inside a quoted field")]
+    [InlineData("product,version,status,label,name,ingredients\nalmonds,1,current,house\n", "record 2 has 4 fields, the header has 6")]
+    [InlineData("product,status,name,name\nalmonds,current,A,B\n", "column \"name\" appears more than once")]
+    [InlineData("id,status,name\nalmonds,current,Roasted Almonds\n", "there is no column \"product\", which names each row's product")]
+    [InlineData("product,name\nalmonds,Roasted Almonds\n", "there is no column \"status\", which says which rows are current")]
+    public void AReadThatIsNotAWholeTableDoesNotReplaceAWholeCopy(string broken, string fault)
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource source, string table, _) = Source(dir);
+        var clock = new TestClock(T0);
+        var store = new FactsCopyStore(Path.Combine(dir.Path, "copy"));
+        var offline = new OfflineFactsSource(source, store, new OfflineSpec(), clock);
+        Assert.Empty(offline.Load().Copy.Faults!);
+
+        File.WriteAllText(table, broken);
+        clock.Now = T0.AddHours(2);
+        FactsLoad load = offline.Load();
+
+        Assert.Equal(T0, load.CopyConfirmed); // the copy's, which a read not taken does not confirm
+        Assert.Contains(fault, Assert.Single(load.NotTaken!), StringComparison.Ordinal);
+        Assert.Equal($"facts: {table} was read but not taken, since it is not a whole table; printing from this station's copy, last confirmed current 2 h ago", load.Problems[0]);
+        Assert.Contains(fault, load.Problems[1], StringComparison.Ordinal);
+        Assert.Equal("Almonds, sea salt.", load.Copy.Find("100001", null).Columns["ingredients"]);
+        Assert.Single(Directory.GetFiles(store.Folder, "facts-*.json"));
+        Assert.Equal(T0, store.LoadCurrent().State.Confirmed);
+    }
+
+    [Fact]
+    public void AReadNotTakenAgesTheCopyUntilTheLimitHoldsEveryLabel()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource source, string table, _) = Source(dir);
+        var clock = new TestClock(T0);
+        var offline = new OfflineFactsSource(source, new FactsCopyStore(Path.Combine(dir.Path, "copy")), new OfflineSpec(), clock);
+        offline.Load();
+        File.WriteAllText(table, string.Empty);
+
+        clock.Now = T0.AddHours(25);
+        Assert.Contains(offline.Load().Problems, p => p.Contains("older than this setup's 24 h warning", StringComparison.Ordinal));
+        clock.Now = T0.AddDays(8);
+        Assert.Contains("more than the 7 days this setup allows", offline.Load().Hold, StringComparison.Ordinal);
+    }
+
+    /// <summary>With no whole copy to fall back on, the newest read is all there is, and it is taken, faults and all.</summary>
+    [Fact]
+    public void WithNoWholeCopyTheNewestReadIsTaken()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource source, string table, _) = Source(dir);
+        string whole = File.ReadAllText(table).TrimEnd() + "\n";
+        var offline = new OfflineFactsSource(source, new FactsCopyStore(Path.Combine(dir.Path, "copy")), new OfflineSpec(), new TestClock(T0));
+
+        File.WriteAllText(table, whole + "walnuts,1,current\n");
+        FactsLoad first = offline.Load();
+        Assert.Null(first.CopyConfirmed);
+        Assert.Null(first.NotTaken);
+        Assert.Contains(first.Problems, p => p.EndsWith("has 3 fields, the header has 9", StringComparison.Ordinal));
+
+        File.WriteAllText(table, whole + "walnuts,1\n");
+        FactsLoad second = offline.Load();
+        Assert.Null(second.NotTaken);
+        Assert.Contains(second.Problems, p => p.EndsWith("has 2 fields, the header has 9", StringComparison.Ordinal));
+
+        File.WriteAllText(table, whole);
+        Assert.Empty(offline.Load().Copy.Faults!);
+        File.WriteAllText(table, whole + "walnuts,1\n");
+        Assert.NotNull(offline.Load().NotTaken);
+    }
+
+    /// <summary>A copy kept before Gumption checked says nothing of its faults, so it is not known to be whole, and a read replaces it as before.</summary>
+    [Fact]
+    public void ACopyKeptBeforeTheChecksDoesNotHoldBackARead()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource source, string table, _) = Source(dir);
+        var store = new FactsCopyStore(Path.Combine(dir.Path, "copy"));
+        FactsCopy read = source.Read();
+        store.Save(new FactsCopy { Source = read.Source, ItemKeyColumn = read.ItemKeyColumn, Products = read.Products, Map = read.Map, Problems = read.Problems }, T0);
+        Assert.DoesNotContain("\"faults\"", File.ReadAllText(Directory.GetFiles(store.Folder, "facts-*.json").Single()), StringComparison.Ordinal);
+        Assert.Null(store.LoadCurrent().Copy.Faults);
+
+        File.WriteAllText(table, string.Empty);
+        FactsLoad load = new OfflineFactsSource(source, store, new OfflineSpec(), new TestClock(T0.AddHours(1))).Load();
+
+        Assert.Null(load.NotTaken);
+        Assert.Null(load.CopyConfirmed);
+        Assert.Equal([$"{table}: the file is empty"], load.Copy.Faults);
+    }
+
+    /// <summary>A column the read needs, missing, used to read as no rows and say nothing.</summary>
+    [Fact]
+    public void AMissingColumnIsAFaultNotAnEmptyTable()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource _, string table, string keys) = Source(dir);
+        var spec = new FactsSpec { Table = table, Keys = keys, Site = "north", Include = new(StringComparer.OrdinalIgnoreCase) { ["grade"] = "^A$" } };
+        File.WriteAllText(keys, "site,code,item\nnorth,100001,almonds\n");
+
+        FactsCopy copy = new CsvFactsSource(spec, table, keys).Read();
+
+        Assert.Equal(
+            [$"{table}: there is no column \"grade\", which the include filter names", $"{keys}: there is no column \"product\", which every keys file has"],
+            copy.Faults);
+        Assert.Equal(copy.Faults, copy.Problems);
+    }
+
+    [Fact]
+    public void TextNotInTheTablesEncodingIsAFault()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource source, string table, _) = Source(dir);
+        File.WriteAllBytes(table, [.. File.ReadAllBytes(table), .. "almonds,3,draft,house,Caf"u8, 0xE9, .. ",,,,\n"u8]);
+
+        FactsCopy copy = source.Read();
+
+        Assert.Contains("bytes that are not utf-8 text", Assert.Single(copy.Faults!), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What concerns one product -- several current rows, a code mapped twice -- is reported
+    /// against it, and is no reason to keep every other product's correction from the counter.
+    /// </summary>
+    [Fact]
+    public void WhatConcernsOneProductIsNotAFault()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource source, string table, string keys) = Source(dir);
+        var offline = new OfflineFactsSource(source, new FactsCopyStore(Path.Combine(dir.Path, "copy")), new OfflineSpec(), new TestClock(T0));
+        offline.Load();
+        File.AppendAllText(keys, "north,100001,cashews\n");
+        File.WriteAllText(table, File.ReadAllText(table).TrimEnd() + "\nalmonds,2,current,house,Salted Almonds,\"Almonds, salt.\",Contains: Tree Nuts (Almonds).,,made-up test data\n");
+
+        FactsLoad load = offline.Load();
+
+        Assert.Null(load.NotTaken);
+        Assert.Empty(load.Copy.Faults!);
+        Assert.Contains(load.Problems, p => p.EndsWith("north code 100001 is mapped more than once; the first is used", StringComparison.Ordinal));
+        Assert.Contains("the facts table has 2 current rows for almonds; the first is used", load.Copy.Find("100001", null).Notes);
+    }
+
+    /// <summary>The fixture's facts table and keys file, copied so a test can break them, read for the north store.</summary>
+    private static (CsvFactsSource Source, string Table, string Keys) Source(TempFolder dir)
+    {
+        string folder = Path.Combine(dir.Path, "source");
+        Directory.CreateDirectory(folder);
+        string table = Path.Combine(folder, "products.csv");
+        string keys = Path.Combine(folder, "keys.csv");
+        File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), table);
+        File.Copy(Path.Combine(Fixture.Folder, "facts", "keys.csv"), keys);
+        return (new CsvFactsSource(new FactsSpec { Table = table, Keys = keys, Site = "north" }, table, keys), table, keys);
     }
 
     private static (LabelConfig Config, StationProfile Station) Station(string id)

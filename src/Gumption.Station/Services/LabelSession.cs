@@ -64,12 +64,14 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// </summary>
     public DateTimeOffset? FactsConfirmed { get; private set; }
 
-    /// <summary>Whether the facts came from this station's offline copy, because their source could not be read.</summary>
+    /// <summary>Whether the facts came from this station's offline copy, because their source could not be read, or what it held was not a whole table.</summary>
     public bool FactsFromCopy { get; private set; }
 
-    // Whether the load already held every label for the facts' age, and the hash of the
-    // facts it loaded, which a check compares with what the source holds now.
+    // Whether the load already held every label for the facts' age, whether it printed
+    // from the copy because the source's table was not whole, and the hash of the facts
+    // it loaded, which a check compares with what the source holds now.
     private bool _factsHeld;
+    private bool _factsNotTaken;
     private string? _factsHash;
 
     public LabelRenderer? Renderer { get; private set; }
@@ -260,8 +262,13 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
         if (read.CopyConfirmed is not null)
         {
+            // From the copy still, and for the same reason: nothing to say anew.
             logger.LogWarning("Facts check: {Problem}", read.Problems.FirstOrDefault());
-            return fromCopy ? FactsCheck.StillUnreachable : FactsCheck.Unreachable;
+            bool notTaken = read.NotTaken is not null;
+            bool same = fromCopy && notTaken == _factsNotTaken;
+            return notTaken
+                ? same ? FactsCheck.StillNotTaken : FactsCheck.NotTaken
+                : same ? FactsCheck.StillUnreachable : FactsCheck.Unreachable;
         }
 
         if (fromCopy || !string.Equals(FactsCopy.Hash(read.Copy.ToJson()), loaded, StringComparison.Ordinal))
@@ -324,6 +331,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         FactsConfirmed = null;
         FactsFromCopy = false;
         _factsHeld = false;
+        _factsNotTaken = false;
         _factsHash = null;
         Following = null;
         SiteStatus = string.Empty;
@@ -426,10 +434,11 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             FactsFromCopy = facts.CopyConfirmed is not null;
             FactsConfirmed = facts.CopyConfirmed ?? clock.GetUtcNow();
             _factsHeld = facts.Hold is not null;
+            _factsNotTaken = facts.NotTaken is not null;
             _factsHash = FactsCopy.Hash(facts.Copy.ToJson());
             if (FactsFromCopy)
             {
-                logger.LogWarning("Printing from the offline copy of the facts, last confirmed current at {Confirmed}", FactsConfirmed);
+                logger.LogWarning("Printing from the offline copy of the facts, last confirmed current at {Confirmed}. {Why}", FactsConfirmed, facts.Problems.FirstOrDefault());
             }
         }
         Renderer = new LabelRenderer(config);
@@ -489,11 +498,20 @@ public enum FactsCheck
     /// <summary>Read, and not what the station prints, or readable again after it printed from its copy: load again.</summary>
     Changed,
 
-    /// <summary>Not readable, while the station printed what it had read: load again, from the copy, to say so.</summary>
+    /// <summary>Not readable, while the station printed what it had read, or a table it did not take: load again, from the copy, to say so.</summary>
     Unreachable,
 
     /// <summary>Still not readable; the station goes on printing from its copy while the site's limit allows.</summary>
     StillUnreachable,
+
+    /// <summary>
+    /// Read, but not a whole table, while the station printed what it had read, or its copy
+    /// because the source could not be read: load again, from the copy, to say so.
+    /// </summary>
+    NotTaken,
+
+    /// <summary>Still not a whole table; the station goes on printing from its copy while the site's limit allows.</summary>
+    StillNotTaken,
 
     /// <summary>Failed other than by being unreachable; the station goes on printing what it read, which ages.</summary>
     Failed,
