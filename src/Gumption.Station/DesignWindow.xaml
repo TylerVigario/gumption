@@ -906,8 +906,10 @@
                       </Style>
                     </TextBlock.Style>
                   </TextBlock>
-                  <TextBlock x:Name="ProductsEncodingLabel" Style="{StaticResource FieldLabel}" Text="Saved as (a byte-order mark in the file overrides this)" />
-                  <ListBox Style="{StaticResource Choices}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}" AutomationProperties.LabeledBy="{Binding ElementName=ProductsEncodingLabel}" />
+                  <StackPanel Visibility="{Binding ProductsIsFile, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock x:Name="ProductsEncodingLabel" Style="{StaticResource FieldLabel}" Text="Saved as (a byte-order mark in the file overrides this)" />
+                    <ListBox Style="{StaticResource Choices}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}" AutomationProperties.LabeledBy="{Binding ElementName=ProductsEncodingLabel}" />
+                  </StackPanel>
 
                   <TextBlock Style="{StaticResource SectionHeader}" Text="Which column holds what" />
                   <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"

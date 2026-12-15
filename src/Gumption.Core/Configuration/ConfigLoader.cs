@@ -287,12 +287,15 @@ public static class ConfigLoader
         // station's product list is often only on that station, or set by its own settings.
         // A station whose own list is missing prints from its offline copy of it, and with
         // none is refused when it loads its products.
-        string products = config.ResolvePath(station.Products.Path);
-        if (string.IsNullOrWhiteSpace(station.Products.Path))
+        if (station.Products.Kind == ProductSourceKind.Odbc)
+        {
+            ValidateOdbc(station.Products.Odbc, $"{at}.products.odbc", error, warn);
+        }
+        else if (string.IsNullOrWhiteSpace(station.Products.Path))
         {
             warn($"{at}.products.path", "no product list yet; the station's guided setup asks for one before it prints");
         }
-        else if (!File.Exists(products))
+        else if (config.ResolvePath(station.Products.Path) is var products && !File.Exists(products))
         {
             warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station prints from its offline copy of the list if it has one, and nothing until it can read the list if not");
         }
@@ -349,8 +352,9 @@ public static class ConfigLoader
         }
 
         // Said only of a list there is: one not chosen yet is the setup's question, and a
-        // column headed with the field's own name is used when none is named.
-        if (!string.IsNullOrWhiteSpace(station.Products.Path))
+        // column headed with the field's own name is used when none is named. A database is
+        // not queried for this (StationSetup.HasColumn); its load reports a column it lacks.
+        if (station.Products.HasList)
         {
             foreach (string required in new[] { "itemNumber", "name" })
             {
@@ -359,6 +363,39 @@ public static class ConfigLoader
                     warn($"{at}.products.columns", $"no column is mapped to \"{required}\", and the list has none headed \"{required}\"");
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// A database list's settings. Errors for what cannot work anywhere -- no connection, a
+    /// password in it, a query that is not one SELECT -- and a warning for a driver or data
+    /// source this computer lacks, since the computer checking may not be the station.
+    /// </summary>
+    private static void ValidateOdbc(OdbcSpec? odbc, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        if (odbc is null)
+        {
+            error(at, "a database list needs its connection and query here");
+            return;
+        }
+
+        if (Data.OdbcChecks.Connection(odbc.Connection) is { } connection)
+        {
+            error($"{at}.connection", connection);
+        }
+        else if (Data.OdbcChecks.Missing(odbc.Connection) is { } missing)
+        {
+            warn($"{at}.connection", $"{missing}; the station prints from its offline copy of the list if it has one");
+        }
+
+        if (Data.OdbcChecks.Query(odbc.Query) is { } query)
+        {
+            error($"{at}.query", query);
+        }
+
+        if (odbc.TimeoutSeconds is < 1 or > 600)
+        {
+            error($"{at}.timeoutSeconds", "must be from 1 to 600 seconds");
         }
     }
 

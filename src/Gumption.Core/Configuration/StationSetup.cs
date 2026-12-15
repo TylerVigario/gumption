@@ -82,7 +82,7 @@ public static class StationSetup
         }
 
         var gaps = new List<SetupGap>();
-        if (string.IsNullOrWhiteSpace(station.Products.Path))
+        if (!station.Products.HasList)
         {
             gaps.Add(new SetupGap(SetupStep.Products, $"\"{station.Name}\" has no product list."));
         }
@@ -153,11 +153,12 @@ public static class StationSetup
     /// <summary>
     /// Whether <paramref name="field"/> has a column: one is named for it, or the list has a
     /// column headed with the field's own name, which is used when none is named. A list
-    /// that cannot be read is not a question for the setup; loading says why.
+    /// that cannot be read is not a question for the setup; loading says why. Nor is a
+    /// database, which is not queried for this: its load reports a column it lacks.
     /// </summary>
     public static bool HasColumn(LabelConfig config, ProductSourceSpec spec, string field)
     {
-        if (spec.Columns.TryGetValue(field, out string? column) && !string.IsNullOrWhiteSpace(column))
+        if (spec.Columns.TryGetValue(field, out string? column) && !string.IsNullOrWhiteSpace(column) || spec.Kind != ProductSourceKind.Csv)
         {
             return true;
         }

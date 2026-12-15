@@ -122,8 +122,8 @@ public sealed class AboutTests
 
         // A part's description is one line; its labelled lines keep theirs, a value carried on
         // under its label joining it, and the padding that lines values up in Notepad gone.
-        Assert.Contains(".NET: the runtime, Windows Presentation Foundation, and the Microsoft.Extensions libraries for configuration, " +
-            "dependency injection, hosting, logging and options.", notices);
+        Assert.Contains(".NET: the runtime, Windows Presentation Foundation, the Microsoft.Extensions libraries for configuration, " +
+            "dependency injection, hosting, logging and options, and its ODBC library, which reads an item list from a database.", notices);
         Assert.Contains("Packages: Serilog, Serilog.Extensions.Logging, Serilog.Sinks.File", notices);
         Assert.Contains("From: https://github.com/serilog", notices);
         Assert.Contains("Copyright: Copyright Serilog Contributors; Serilog.Extensions.Logging also Copyright (c) .NET Foundation", notices);

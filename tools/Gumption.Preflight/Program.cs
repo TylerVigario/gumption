@@ -54,6 +54,7 @@ internal static class Program
         {
             foreach (StationProfile s in config.Stations)
             {
+                s.Products.Kind = ProductSourceKind.Csv;
                 s.Products.Path = Path.GetFullPath(list);
             }
         }
@@ -126,7 +127,7 @@ internal static class Program
 
         foreach (StationProfile station in config.Stations.Where(s => stationId is null || s.Id.Equals(stationId, StringComparison.OrdinalIgnoreCase)))
         {
-            if (string.IsNullOrWhiteSpace(station.Products.Path))
+            if (!station.Products.HasList)
             {
                 Console.WriteLine($"{station.Name}: {NoList}");
                 continue;
@@ -227,7 +228,7 @@ internal static class Program
             Console.WriteLine($"  ! {warning}");
         }
 
-        if (string.IsNullOrWhiteSpace(station.Products.Path))
+        if (!station.Products.HasList)
         {
             throw new ArgumentException($"{station.Name}: {NoList}");
         }

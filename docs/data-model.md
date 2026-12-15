@@ -257,16 +257,46 @@ whole list, rather than a connector for each grocery register:
   was documented, and scale-management software's export. No register was found that
   exports on a schedule, so a file is as current as the last export; the station shows
   how old its copy is. Tab-delimited text, Excel and a watched folder are next.
-- **A read-only ODBC query**, for a register's own database, through `System.Data.Odbc`
-  and whichever ODBC driver the site installs. The on-premises back offices researched
-  mostly keep their items in Microsoft SQL Server on a store computer. None was found
-  to publish its schema or to permit other programs to read it, so the query is site
-  configuration, and the program carries no particular register's tables. Until a
-  second site runs the same register, there is no preset for it.
-  - The adapter refuses anything but a single `SELECT`. That guard is the second
+- **A read-only ODBC query**, for a register's own database: built 2026-12-15, through
+  `System.Data.Odbc` (part of .NET, MIT) and whichever ODBC driver the site installs.
+  The on-premises back offices researched mostly keep their items in Microsoft SQL
+  Server on a store computer. None was found to publish its schema or to permit other
+  programs to read it, so the query is site configuration, and the program carries no
+  particular register's tables. Until a second site runs the same register, there is no
+  preset for it.
+  - A station's `products` names `"kind": "odbc"` and an `odbc` section: the
+    `connection` string, one `query`, and `timeoutSeconds` (default 15, the time ODBC
+    gives a connection). The query's columns are the list's, mapped by `columns` and
+    filtered by `include` as a file's are, and the station keeps a copy of what it read.
+  - The query must be one statement that reads: it begins with `SELECT` or `WITH`,
+    holds no second statement, and names no word that writes (`INSERT`, `UPDATE`,
+    `DELETE`, `MERGE`, `INTO`, `DROP`, `EXEC` and the like) outside its quotes and
+    comments. Looking for a `;` is not enough, since SQL Server runs
+    `SELECT * FROM Items DROP TABLE Items` as two statements. That check is the second
     layer; the first is a database login that can only read.
-  - The connection string is the station's own setting, never the shared
-    configuration.
+  - The connection string is in the station's file, with the rest of its setup, and may
+    not hold a password: the site's configuration is plain text, and a shared site
+    copies it to every station. A station connects with Windows sign-in, or through a
+    data source set up on it.
+  - A database that cannot be reached, or a query it refuses, is a list that cannot be
+    read, in the driver's words: the station prints from its copy. A result with no
+    rows, a column with no name or a name twice is not a whole list. Values are written
+    as the database holds them, the same on every computer: a `money` price of 8.49 is
+    `8.4900`, text loses the padding of a fixed-width column, and a date is
+    `yyyy-MM-dd`.
+  - The configuration's checks warn of a driver or data source the checking computer
+    lacks, as a program of its own kind (64-bit or 32-bit) sees them, and never query
+    the database. Nor do the setup's: a column the query lacks is reported when the
+    station loads.
+  - *Ruled out:* **the whole connection string as the station computer's own
+    setting**, as first planned. The server, database and driver are not secret, and
+    belong with the rest of the station's setup, which the Design screen and a shared
+    site carry; only a password is. **Reading inside a transaction always rolled
+    back**, to undo a write that got past the check: drivers for files and some
+    engines refuse transactions, and the read-only login does that job.
+  - *Not yet:* a password the station computer keeps, encrypted for it as a shared
+    site's is; setting a database list up on the Design screen, with a test of the
+    connection and query.
 - **Square's catalog**, read with a token the merchant makes in their own account.
   Square's documentation: "For custom integrations that only access your own Square
   account, personal access tokens are suitable for production use." It also documents

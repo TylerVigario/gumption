@@ -105,6 +105,27 @@ jobs:
       - *setup-dotnet
       - *sdk-check
       - run: dotnet build Gumption.slnx
+      # The ODBC item source's tests read a real SQL Server: LocalDB, which the runner's
+      # Visual Studio installs, through the SQL Server driver every Windows has. That driver
+      # cannot find LocalDB by its name, so it is given the instance's pipe. A runner without
+      # LocalDB fails here rather than skipping those tests unseen.
+      - name: Start SQL Server LocalDB for the ODBC tests
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Tools\Binn\SqlLocalDB.exe' | Sort-Object FullName | Select-Object -Last 1
+          if (-not $exe) {
+            Write-Output "::error::SqlLocalDB.exe is not on this runner."
+            exit 1
+          }
+          & $exe.FullName start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $pipe = ((& $exe.FullName info MSSQLLocalDB) -match 'pipe name' -split ': ', 2)[1]
+          if (-not $pipe) {
+            Write-Output "::error::LocalDB started, but gave no pipe name."
+            exit 1
+          }
+          Write-Output "LocalDB $($exe.Directory.Parent.Parent.Name) at $($pipe.Trim())"
+          "GUMPTION_TEST_SQLSERVER=Driver={SQL Server};Server=$($pipe.Trim());Trusted_Connection=Yes" >> $env:GITHUB_ENV
       - run: dotnet test --solution Gumption.slnx --no-build
 
   audit:

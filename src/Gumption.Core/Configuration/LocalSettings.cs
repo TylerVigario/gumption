@@ -27,7 +27,10 @@ public sealed class LocalSettings
     /// <summary>This machine's printer. Replaces the station's printer profile entirely when set.</summary>
     public PrinterProfile? Printer { get; set; }
 
-    /// <summary>Where this machine's item list is, if not where the shared configuration says.</summary>
+    /// <summary>
+    /// Where this machine's item list is, a file, if not where the shared configuration says.
+    /// It is read in place of a database the configuration names too.
+    /// </summary>
     public string? ItemsPath { get; set; }
 
     /// <summary>
@@ -121,6 +124,7 @@ public sealed class LocalSettings
 
         if (!string.IsNullOrWhiteSpace(ItemsPath))
         {
+            station.Products.Kind = ProductSourceKind.Csv;
             station.Products.Path = ItemsPath;
         }
 

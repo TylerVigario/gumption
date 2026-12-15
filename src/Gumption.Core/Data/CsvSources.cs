@@ -9,6 +9,7 @@ public static class ProductSources
     public static IItemSource Items(LabelConfig config, ProductSourceSpec spec) => spec.Kind switch
     {
         ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding")),
+        ProductSourceKind.Odbc => new OdbcItemSource(spec.Odbc ?? throw new InvalidDataException("products.odbc: a database list needs its connection and query")),
         _ => throw new NotSupportedException($"item source {spec.Kind}"),
     };
 

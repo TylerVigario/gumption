@@ -15,9 +15,10 @@ them.
 
 PARTS
 
-.NET: the runtime, Windows Presentation Foundation, and the Microsoft.Extensions
-libraries for configuration, dependency injection, hosting, logging and options.
-  Packages:  Microsoft.Extensions.*
+.NET: the runtime, Windows Presentation Foundation, the Microsoft.Extensions
+libraries for configuration, dependency injection, hosting, logging and options, and
+its ODBC library, which reads an item list from a database.
+  Packages:  Microsoft.Extensions.*, System.Data.Odbc
   From:      https://github.com/dotnet
   Licence:   MIT License, for .NET
   Copyright: Copyright (c) .NET Foundation and Contributors

@@ -315,12 +315,34 @@ its file, as `stations/station.json $.printer.dpi`.
 ## Product data
 
 A station reads its products through two adapters: an **item source** (codes, names,
-prices) and a **facts source** (statements, and which product each code is). Today
-both are CSV. A register's database and **Larder**, the facts server, are the next
-([`docs/data-model.md`](docs/data-model.md#sources-and-snapshots)).
+prices) and a **facts source** (statements, and which product each code is). The items
+come from a CSV file or a database; the facts from CSV. **Larder**, the facts server,
+is next ([`docs/data-model.md`](docs/data-model.md#sources-and-snapshots)).
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
 filter (column → regular expression) leaves out rows the counter should never see.
+
+**From a database.** A station whose `products` has `"kind": "odbc"` reads its item list
+from a database, such as a register's back office, through ODBC and the driver the
+database's maker provides, installed on the station. Its `odbc` section has:
+- **`connection`**, the ODBC connection string: a data source set up on the station
+  (`DSN=Register`), or a driver and its settings
+  (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
+  It may not hold a password: the configuration is plain text, and a shared site copies
+  it to every station. Connect with Windows sign-in, or through a data source set up on
+  the station. A password kept by the station is not built yet.
+- **`query`**, one `SELECT` returning a row for each item. Its columns are the list's,
+  mapped by `columns` and filtered by `include` as a file's are; name a worked-out one
+  with `AS`. The configuration refuses a query that is not one statement that reads:
+  connect as a database user that can only read all the same, since a check of the text
+  is not a lock.
+- **`timeoutSeconds`**, from 1 to 600, default 15: how long connecting, and then the
+  query, may take. A station starting or reloading with the database down waits that
+  long, then prints from its copy.
+
+Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
+which a design's price format prints as `8.49`. A file named in a station's Settings is
+read in place of its database.
 
 A CSV is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
 for the item list, `products.facts.encoding` for the facts table and keys file. Many
@@ -735,6 +757,17 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   writes its entries was run against Gumption's own history, with tags set in a runner
   only (#13). Not yet tried: finishing a half-done release, published with main not
   moved; and a rebuild from a release's tag on a machine other than the workflow's.
+- **A database item list has been read from SQL Server LocalDB only.** The tests, and CI,
+  read LocalDB through the SQL Server driver that comes with Windows, with Windows
+  sign-in. On 2026-12-15 the station app ran against it on this development machine,
+  checking every minute: a price changed in the database showed at the next check; with
+  LocalDB stopped, and later with the database taken offline, it printed from its copy
+  and said why; when the database came back online, the next check read it again. The
+  preflight report from the database was byte-identical to the one from the same items
+  in a file. Not yet tried: a register's own database, another database engine,
+  another driver, or a database on another computer. To run those
+  tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
+  which the tests may make a database, as `SqlServerOdbcTests` describes.
 
 ## Decisions and design
 
