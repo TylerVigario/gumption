@@ -271,6 +271,16 @@ public static class ConfigLoader
                 "Designs on it cannot print at this station.");
         }
 
+        if (p.Language != PrinterLanguage.Auto && Printing.LabelEncoders.TryGet(p.Language, out Printing.ILabelEncoder? language) && language!.MaxWidthDots is { } most)
+        {
+            foreach (StockSpec stock in config.Stocks.Where(s => s.Width.ToDots(p.Dpi) > most))
+            {
+                warn($"{at}.printer.language",
+                    $"stock \"{stock.Id}\" is {stock.Width.ToDots(p.Dpi)} dots wide at {p.Dpi} dpi; {language.Language.ToString().ToUpperInvariant()} carries at most {most}. " +
+                    "Designs on it cannot print in it at this station; output \"driver\" prints them through the Windows driver.");
+            }
+        }
+
         ValidatePrinter(p, $"{at}.printer", error, warn);
 
         // A warning, not an error: one configuration serves every station, and each
