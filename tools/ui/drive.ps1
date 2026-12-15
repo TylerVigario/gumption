@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)] [int] $ProcessId,
     # Steps, in order: invoke:<name>, select:<list item>, toggle:<name>, set:<name>=<value>,
-    # text:<part of a text shown>, wait:<ms>, windows
+    # put:<name>=<value>, text:<part of a text shown>, wait:<ms>, windows
     [Parameter(Mandatory)] [string[]] $Steps,
     # A window's title; the process's newest top window if empty. Dialogs are found under their owner.
     [string] $Window = ''
@@ -85,10 +85,21 @@ foreach ($step in $Steps) {
             $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
         }
         'set' {
+            # Focused first, so a field that takes its value when it loses focus takes it at
+            # the next step. Focusing brings the window to the front, and keys typed on the
+            # desktop meanwhile go to it.
             $name, $value = $arg -split '=', 2
             $valuePattern = [System.Windows.Automation.ValuePattern]::Pattern
             $el = Find-Named $root $name -pattern $valuePattern
             $el.SetFocus()
+            $el.GetCurrentPattern($valuePattern).SetValue($value)
+        }
+        'put' {
+            # As set, without focusing: the window stays where it is and the keyboard with
+            # whoever is using the desktop. For a field that takes a change as it is typed.
+            $name, $value = $arg -split '=', 2
+            $valuePattern = [System.Windows.Automation.ValuePattern]::Pattern
+            $el = Find-Named $root $name -pattern $valuePattern
             $el.GetCurrentPattern($valuePattern).SetValue($value)
         }
         default { throw "unknown step $step" }

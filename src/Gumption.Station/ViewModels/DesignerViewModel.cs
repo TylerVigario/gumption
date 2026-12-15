@@ -50,6 +50,13 @@ public sealed partial class DesignerViewModel : ObservableObject
     private readonly Dictionary<object, string> _saved = new(ReferenceEqualityComparer.Instance);
     private readonly List<string> _pendingDeletes = [];
     private readonly Dictionary<string, IReadOnlyList<Product>> _products = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Each item list read, or why it could not be, by where it is read from
+    /// (<see cref="ListKey"/>): the preview and the column choices read a list once, and a
+    /// database that does not answer is waited for once, until Reload or Test.
+    /// </summary>
+    private readonly Dictionary<string, (ItemList? List, Exception? Failed)> _lists = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImageSource?> _art = new(StringComparer.OrdinalIgnoreCase);
     private LocalSettings _local = new();
     private DesignContext? _context;
@@ -322,6 +329,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _inConfigFile.Clear();
             _deletedStations.Clear();
             _products.Clear();
+            _lists.Clear();
             _art.Clear();
 
             // At the counter the station's products are already loaded, and may have come
@@ -411,6 +419,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        ListTest = null;
         ShowProducts(value);
         SelectedProduct = Products.FirstOrDefault();
         ShowStation();
@@ -436,7 +445,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             try
             {
-                list = ProductLoader.Load(Config, AsPrinted(station)).Products;
+                StationProfile printed = AsPrinted(station);
+                list = ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), ProductSources.Facts(Config, printed.Products)).Products;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
             {

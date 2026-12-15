@@ -294,9 +294,18 @@ whole list, rather than a connector for each grocery register:
     site carry; only a password is. **Reading inside a transaction always rolled
     back**, to undo a write that got past the check: drivers for files and some
     engines refuse transactions, and the read-only login does that job.
+  - *Built, 2026-12-15:* **the Design screen's Station tab sets a database list up.**
+    *Products come from* chooses a file or a database, each keeping its settings while
+    the other is chosen. The connection and query are checked as they are typed, and
+    read on **Test**, away from the screen. An edit never reads a database, unless it
+    was read with those settings before, since one that does not answer would hold the
+    screen until its timeout. The screen still reads a station's database once, on the
+    screen, when it first shows the station, as it reads a file; that wait is the one
+    left. The preview and the column choices show what was read, and a list is read once
+    until Reload or Test, rather than once for each. The timeout stays in the station's
+    file.
   - *Not yet:* a password the station computer keeps, encrypted for it as a shared
-    site's is; setting a database list up on the Design screen, with a test of the
-    connection and query.
+    site's is; asking for a database in the guided setup, which asks for a file.
 - **Square's catalog**, read with a token the merchant makes in their own account.
   Square's documentation: "For custom integrations that only access your own Square
   account, personal access tokens are suitable for production use." It also documents
