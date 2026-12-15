@@ -195,6 +195,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CloseGumptionCommand))]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
@@ -202,6 +203,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool ShowKeyboard { get; set; }
+
+    /// <summary>
+    /// Whether the menu is open (D15): a panel over the left of the screen, its full
+    /// height, of what is done to the station rather than at it.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsMenuOpen { get; set; }
+
+    /// <summary>Close Gumption, from the menu: the window closes, which ends the program.</summary>
+    public event EventHandler? CloseRequested;
 
     [ObservableProperty]
     public partial string StatusMessage { get; set; } = string.Empty;
@@ -504,6 +515,24 @@ public sealed partial class MainViewModel : ObservableObject
 
     private int ParsedQuantity =>
         int.TryParse(Quantity, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
+
+    // ---- the menu ----
+
+    [RelayCommand]
+    private void ToggleMenu() => IsMenuOpen = !IsMenuOpen;
+
+    /// <summary>
+    /// Not while a print is under way: closing would end it part sent, as an update waits
+    /// for it to finish (D11). The menu's entry is greyed until the print is done.
+    /// </summary>
+    private bool CanCloseGumption() => !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanCloseGumption))]
+    private void CloseGumption()
+    {
+        IsMenuOpen = false;
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+    }
 
     // ---- on-screen keyboard for search ----
 

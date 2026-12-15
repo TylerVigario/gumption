@@ -30,21 +30,17 @@
     </Grid.RowDefinitions>
 
     <!--
-      Header: which station, and where prints go. A test sink is impossible to miss. Docked
-      in the order that keeps its room on a narrow screen: the buttons, the badge, the logo,
-      the title, and then where prints go, which Settings also shows in full. Where prints
-      go takes all the room left, so it wraps only when the screen is too narrow for one
-      line, and is cut after two. The buttons are 6 apart, and 12 from what is written
-      beside them, so where prints go never reads as the first button's caption.
+      Header: the menu, which station, and where prints go. A test sink is impossible to
+      miss. Docked in the order that keeps its room on a narrow screen: the menu, the
+      badge, the logo, the title, and then where prints go, which Settings also shows in
+      full. Where prints go takes all the room left, so it wraps only when the screen is
+      too narrow for one line, and is cut after two.
     -->
     <Border Grid.Row="0" Background="{StaticResource Header}">
       <DockPanel Margin="14,0">
-        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⚙  Settings" Margin="6,3,0,3"
-                Click="OnSettings" />
-        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="✎  Design" Margin="6,3,0,3"
-                Click="OnDesign" ToolTip="Change the designs and label sizes, behind the settings PIN" />
-        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Reload" Margin="12,3,0,3"
-                Command="{Binding ReloadCommand}" />
+        <Button x:Name="MenuButton" DockPanel.Dock="Left" Style="{StaticResource HeaderButton}" Content="☰  Menu" Margin="0,3,12,3"
+                Command="{Binding ToggleMenuCommand}" AutomationProperties.Name="Menu"
+                ToolTip="Settings, Design, Shared setup, Reload, About, and Close Gumption" />
         <Border DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,4" CornerRadius="4" VerticalAlignment="Center"
                 Background="{StaticResource Caution}"
                 Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
@@ -367,6 +363,42 @@
         <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
+
+    <!--
+      The menu (D15): what is done to the station rather than at it, in a panel over the
+      left of the screen at its full height, as point-of-sale programs keep theirs; not a
+      Windows menu bar, whose items are sized for a mouse pointer. Each entry says what it
+      does, since a finger cannot hover for a tooltip. Its own Menu button sits where the
+      header's does, so the same tap closes it; so does tapping beside it, or Esc.
+    -->
+    <Grid Grid.RowSpan="4" Visibility="{Binding IsMenuOpen, Converter={StaticResource BoolToVisibility}}">
+      <Border Background="#8C000000" MouseLeftButtonDown="OnBesideMenu" />
+      <DockPanel HorizontalAlignment="Left" Width="340" Background="{StaticResource Panel}">
+        <Border DockPanel.Dock="Top" Height="64" Background="{StaticResource Header}">
+          <DockPanel Margin="14,0" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Style="{StaticResource HeaderButton}" Content="☰  Menu" Margin="0,3,0,3"
+                    Command="{Binding ToggleMenuCommand}" AutomationProperties.Name="Close the menu" />
+          </DockPanel>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+          <StackPanel Margin="0,8">
+            <Button Style="{StaticResource MenuEntry}" Content="⇄" Click="OnSharedSite" AutomationProperties.Name="Shared setup..."
+                    AutomationProperties.HelpText="Where this computer's setup comes from" />
+            <Button Style="{StaticResource MenuEntry}" Content="⚙" Click="OnSettings" AutomationProperties.Name="Settings"
+                    AutomationProperties.HelpText="Printer, alignment, PIN and updates" />
+            <Button Style="{StaticResource MenuEntry}" Content="✎" Click="OnDesign" AutomationProperties.Name="Design"
+                    AutomationProperties.HelpText="Designs, label sizes and stations" />
+            <Button Style="{StaticResource MenuEntry}" Content="↻" Click="OnReload" AutomationProperties.Name="Reload"
+                    AutomationProperties.HelpText="Read the setup and the products again" />
+            <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />
+            <Button Style="{StaticResource MenuEntry}" Content="ⓘ" Click="OnAbout" AutomationProperties.Name="About"
+                    AutomationProperties.HelpText="Version, licence and notices" />
+            <Button Style="{StaticResource MenuEntry}" Content="✕" Command="{Binding CloseGumptionCommand}"
+                    AutomationProperties.Name="Close Gumption" AutomationProperties.HelpText="Not while a label is printing" />
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
   </Grid>
 
   <Window.Resources>

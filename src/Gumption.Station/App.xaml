@@ -191,5 +191,42 @@
       <Setter Property="Foreground" Value="White" />
       <Setter Property="BorderBrush" Value="#4A5562" />
     </Style>
+
+    <!--
+      An entry in the station's menu (D15): its sign (the content), its name and a line on
+      what it does, which are what UI Automation, and so a screen reader, reads of it.
+    -->
+    <Style TargetType="Button" x:Key="MenuEntry">
+      <Setter Property="MinHeight" Value="64" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="Transparent" Padding="16,8,20,8">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Width="40" FontSize="22" VerticalAlignment="Center" TextAlignment="Center"
+                           Margin="0,0,12,0" Foreground="{StaticResource Muted}"
+                           Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock FontSize="18" FontWeight="SemiBold"
+                             Text="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
+                  <TextBlock FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                             Text="{Binding (AutomationProperties.HelpText), RelativeSource={RelativeSource TemplatedParent}}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource Selected}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Face" Property="Opacity" Value="0.45" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Application.Resources>
 </Application>

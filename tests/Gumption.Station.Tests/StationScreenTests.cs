@@ -138,4 +138,44 @@ public sealed class StationScreenTests
         Assert.DoesNotContain("NOT PRINTED", view.StatusMessage, StringComparison.Ordinal);
         Assert.Contains("not written to the print log", view.StatusMessage, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void TheMenuOpensAndClosesFromTheSameButton()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        MainViewModel view = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).View;
+        view.Initialize();
+
+        Assert.False(view.IsMenuOpen);
+        view.ToggleMenuCommand.Execute(null);
+        Assert.True(view.IsMenuOpen);
+        view.ToggleMenuCommand.Execute(null);
+        Assert.False(view.IsMenuOpen);
+    }
+
+    [Fact]
+    public void CloseGumptionWaitsForAPrintToFinish()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        MainViewModel view = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).View;
+        view.Initialize();
+        int closed = 0, told = 0;
+        view.CloseRequested += (_, _) => closed++;
+        view.CloseGumptionCommand.CanExecuteChanged += (_, _) => told++;
+        view.ToggleMenuCommand.Execute(null);
+
+        // A print under way: the entry is greyed, and the button is told so.
+        view.IsBusy = true;
+        Assert.False(view.CloseGumptionCommand.CanExecute(null));
+        Assert.Equal(1, told);
+
+        view.IsBusy = false;
+        Assert.Equal(2, told);
+        Assert.True(view.CloseGumptionCommand.CanExecute(null));
+        view.CloseGumptionCommand.Execute(null);
+        Assert.Equal(1, closed);
+        Assert.False(view.IsMenuOpen);
+    }
 }
