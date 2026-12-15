@@ -77,3 +77,59 @@ internal sealed record PublishedSite(string Share, string Desk, PublishResult Fi
         return result;
     }
 }
+
+/// <summary>
+/// The north station of the two-stores fixture, running from a copy of it that a test may
+/// change: its item list and its facts table taken away, brought back or rewritten.
+/// </summary>
+internal sealed class RunningStation(TempFolder temp)
+{
+    private static string TwoStores => Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores");
+
+    public string Site { get; } = Copy(TwoStores, temp.File("site"));
+
+    public string Items => Path.Combine(Site, "items", "north.csv");
+
+    public string Facts => Path.Combine(Site, "facts", "products.csv");
+
+    public TestStation Station { get; private set; } = null!;
+
+    public LabelSession Session => Station.Session;
+
+    /// <param name="loads">Whether the station must load without an error, as it does unless a test took its sources away.</param>
+    public RunningStation Start(bool loads = true)
+    {
+        Station = TestStation.Own(temp.File("station"), Path.Combine(Site, "gumption.jsonc"), new LocalSettings { Station = "north" });
+        Station.View.Initialize();
+        if (loads)
+        {
+            Assert.False(Station.View.HasLoadErrors, string.Join(Environment.NewLine, Station.View.LoadErrors));
+        }
+
+        return this;
+    }
+
+    public void TakeItemsAway() => File.Move(Items, Items + ".away");
+
+    public void BringItemsBack() => File.Move(Items + ".away", Items);
+
+    public void TakeFactsAway() => File.Move(Facts, Facts + ".away");
+
+    public void BringFactsBack() => File.Move(Facts + ".away", Facts);
+
+    public string Ingredients => Session.Products.Single(p => p.Code == "100001").Get("ingredients");
+
+    public string Price => Session.Products.Single(p => p.Code == "100001").Price;
+
+    private static string Copy(string from, string to)
+    {
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        return to;
+    }
+}

@@ -54,18 +54,18 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ILogger<MainViewModel> _logger;
     private readonly Dictionary<string, ImageSource?> _backgrounds = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Windows.Threading.DispatcherTimer _siteCheck = new();
-    private readonly System.Windows.Threading.DispatcherTimer _factsCheck = new();
+    private readonly System.Windows.Threading.DispatcherTimer _sourcesCheck = new();
     private List<ProductRow> _all = [];
     private int _previewVersion;
     private bool _checkingSite;
-    private bool _checkingFacts;
+    private bool _checkingSources;
 
     public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
     {
         _session = session;
         _logger = logger;
         _siteCheck.Tick += async (_, _) => await CheckSiteAsync();
-        _factsCheck.Tick += async (_, _) => await CheckFactsAsync();
+        _sourcesCheck.Tick += async (_, _) => await CheckSourcesAsync();
     }
 
     /// <summary>Whether this station follows a shared site (D8).</summary>
@@ -232,38 +232,50 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string LoadErrorTitle { get; set; } = string.Empty;
 
     /// <summary>
-    /// Between prints, read the facts source again (<see cref="OfflineSpec.CheckMinutes"/>).
-    /// Facts unchanged are confirmed current. The station loads again when they changed,
-    /// went away or came back, and once they have gone unconfirmed past the site's limit,
-    /// which holds every label. Like the site check, it never interrupts a print: one that
-    /// finds a print begun leaves the reload to the next.
+    /// Between prints, read the item list and the facts again
+    /// (<see cref="OfflineSpec.CheckMinutes"/>). What is unchanged is confirmed current. The
+    /// station loads again when either changed, went away or came back, and once either has
+    /// gone unconfirmed past the site's limit, which holds every label. Like the site check,
+    /// it never interrupts a print: one that finds a print begun leaves the reload to the next.
     /// </summary>
-    internal async Task CheckFactsAsync()
+    internal async Task CheckSourcesAsync()
     {
-        if (!_session.Ready || _checkingFacts || IsBusy)
+        if (!_session.Ready || _checkingSources || IsBusy)
         {
             return;
         }
 
-        _checkingFacts = true;
+        _checkingSources = true;
         try
         {
-            FactsCheck check = await _session.CheckFactsAsync();
+            // A load reads both, so a change in the items needs no check of the facts.
+            bool reload = Reloads(await _session.CheckItemsAsync());
             if (IsBusy)
             {
                 return;
             }
 
-            if (check is FactsCheck.Changed or FactsCheck.Unreachable or FactsCheck.NotTaken || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
+            if (!reload)
+            {
+                reload = Reloads(await _session.CheckFactsAsync());
+                if (IsBusy)
+                {
+                    return;
+                }
+            }
+
+            if (reload || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
             {
                 Load(refresh: false);
             }
         }
         finally
         {
-            _checkingFacts = false;
+            _checkingSources = false;
         }
     }
+
+    private static bool Reloads(SourceCheck check) => check is SourceCheck.Changed or SourceCheck.Unreachable or SourceCheck.NotTaken;
 
     public void Initialize() => Reload();
 
@@ -314,7 +326,7 @@ public sealed partial class MainViewModel : ObservableObject
         SiteStatus = _session.SiteStatus;
         SiteNeedsAttention = _session.SiteNeedsAttention;
         _siteCheck.Stop();
-        _factsCheck.Stop();
+        _sourcesCheck.Stop();
         if (_session.Following is not null)
         {
             // With no copy to print from, look again every minute rather than wait.
@@ -343,10 +355,10 @@ public sealed partial class MainViewModel : ObservableObject
             Templates.Add(t);
         }
 
-        if (_session.FactsConfirmed is not null)
+        if (_session.ItemsConfirmed is not null || _session.FactsConfirmed is not null)
         {
-            _factsCheck.Interval = TimeSpan.FromMinutes(_session.Station!.Products.Offline.CheckMinutes);
-            _factsCheck.Start();
+            _sourcesCheck.Interval = TimeSpan.FromMinutes(_session.Station!.Products.Offline.CheckMinutes);
+            _sourcesCheck.Start();
         }
 
         ApplyBranding(_session.Config!);
@@ -354,12 +366,12 @@ public sealed partial class MainViewModel : ObservableObject
         SinkDescription = _session.Sink!.Description;
         IsTestSink = !_session.Sink.IsLive;
         int warnings = _session.Issues.Count(i => i.Severity == IssueSeverity.Warning) + _session.DataProblems.Count;
-        string facts = _session.FactsFromCopy && _session.FactsConfirmed is { } confirmed
-            ? $"; facts from this station's copy, confirmed {OfflineAge(confirmed)} ago"
-            : string.Empty;
+        string copies = string.Concat(
+            _session.ItemsFromCopy && _session.ItemsConfirmed is { } items ? $"; items from this station's copy, confirmed {OfflineAge(items)} ago" : string.Empty,
+            _session.FactsFromCopy && _session.FactsConfirmed is { } facts ? $"; facts from this station's copy, confirmed {OfflineAge(facts)} ago" : string.Empty);
         StatusMessage = _session.RouteWarnings.Count > 0
             ? $"Printer: {_session.RouteWarnings[0]}"
-            : $"{_all.Count} products loaded{facts}" + (warnings > 0 ? $", {warnings} warning(s) in the preflight tool" : string.Empty);
+            : $"{_all.Count} products loaded{copies}" + (warnings > 0 ? $", {warnings} warning(s) in the preflight tool" : string.Empty);
 
         ApplyFilter();
         _ = RunPreflightAsync();
@@ -466,7 +478,7 @@ public sealed partial class MainViewModel : ObservableObject
         LabelPrintable = render.Printable;
     }
 
-    private string OfflineAge(DateTimeOffset confirmed) => OfflineFactsSource.Age(_session.Clock.GetUtcNow() - confirmed);
+    private string OfflineAge(DateTimeOffset confirmed) => OfflineCopies.Age(_session.Clock.GetUtcNow() - confirmed);
 
     /// <summary>
     /// A site's name, logo and accent colour: configuration, never part of the program. A

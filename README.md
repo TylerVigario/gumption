@@ -280,7 +280,8 @@ in the file by hand. Paths in it are relative to the site, not to the `stations`
 It holds:
 
 - `id`: fixed once the station is made. Each computer's settings name the station by
-  it, its offline copy of the facts is kept under it, and the print log records it.
+  it, its offline copies of the items and the facts are kept under it, and the print log
+  records it.
 - `name`: the station screen's title, after the business's name, and what Settings →
   Station and the Design screen call it.
 - `template`: the design a product uses when it does not name one. `templateCodes` maps
@@ -380,22 +381,23 @@ Facts columns are fields as `facts.<column>`. Every gap — no mapping, no curre
 a fallback used, a statement that came from the item list instead — is a line in the
 preflight report, not a silent blank.
 
-**Offline.** The station keeps a copy of every read of the facts. When the facts
-source cannot be read, for example because a share or a service is down, it prints
-from the copy and shows the copy's age on its status line. It does the same when the
-table it reads is not whole: empty, cut short inside a quoted field, a record with the
-wrong number of fields, a doubled column, or a column the read needs missing, as when
-a table is caught half-written. That read does not replace a whole copy, and the data's
-problems say what is wrong with it. The age counts from the
-last time the source was read, whether the station prints from the copy or from what it
-read. A running station reads the source again every few minutes, and loads again when
-the facts changed, went away or came back, so a station left running is held as one
-restarted would be. **`offline`** in a station's `products` sets how often to read
-(`checkMinutes`, default 10), when to warn (`warnAfterHours`, default 24) and when to
-hold every label (`refuseAfterDays`, default 7, or `null` never to hold). Where the copy
-is kept is `folder`, beside the machine's settings by default. The details, and what is
-not done yet, are in
-[`docs/data-model.md`](docs/data-model.md#sources-and-snapshots).
+**Offline.** The station keeps a copy of every read of its item list and of its facts.
+When either cannot be read, for example because a share, a service or the register's
+computer is down, it prints from the copy and shows the copy's age on its status line.
+It does the same when what it reads is not whole: empty, cut short inside a quoted
+field, a record with the wrong number of fields, a doubled column, or a column the
+station reads missing, as when a file is caught half-written or an export renames its
+price column. That read does not replace a whole copy, and the data's problems say what
+is wrong with it. A copy is used only for the list or table it was read from. The age
+counts from the last time the source was read, whether the station prints from the copy
+or from what it read. A running station reads both again every few minutes, and loads
+again when either changed, went away or came back, so it prints a price change without
+a restart, and a station left running is held as one restarted would be. **`offline`**
+in a station's `products` sets how often to read (`checkMinutes`, default 10), when to
+warn (`warnAfterHours`, default 24) and when to hold every label (`refuseAfterDays`,
+default 7, or `null` never to hold), for both copies. Where the copies are kept is
+`folder`, beside the machine's settings by default. The details, and what is not done
+yet, are in [`docs/data-model.md`](docs/data-model.md#sources-and-snapshots).
 
 ## Any printer, set up on the station
 
@@ -545,7 +547,7 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 | Project | What |
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
-| `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
+| `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copies of the items and the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
 | `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Settings, Design, Reload, About, Close Gumption. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print; the Station tab, which names a station and sets its product list, columns and values (D14). The Sharing screen. About, with Gumption's updates, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; `--products` checks a list in place of a station's own; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |

@@ -285,7 +285,8 @@ public static class ConfigLoader
 
         // A warning, not an error: one configuration serves every station, and each
         // station's product list is often only on that station, or set by its own settings.
-        // A station whose own list is missing is refused when it loads its products.
+        // A station whose own list is missing prints from its offline copy of it, and with
+        // none is refused when it loads its products.
         string products = config.ResolvePath(station.Products.Path);
         if (string.IsNullOrWhiteSpace(station.Products.Path))
         {
@@ -293,7 +294,7 @@ public static class ConfigLoader
         }
         else if (!File.Exists(products))
         {
-            warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station cannot print until it can read its product list");
+            warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station prints from its offline copy of the list if it has one, and nothing until it can read the list if not");
         }
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);

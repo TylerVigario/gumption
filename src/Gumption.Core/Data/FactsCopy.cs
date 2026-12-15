@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -21,7 +20,7 @@ namespace Gumption.Data;
 /// copy read back offline reports exactly what the source would have.
 /// </para>
 /// </remarks>
-public sealed class FactsCopy
+public sealed class FactsCopy : IKeptCopy<FactsCopy>
 {
     public const string CurrentFormat = "gumption.facts-copy/1";
 
@@ -98,8 +97,6 @@ public sealed class FactsCopy
 
     /// <summary>The copy as stored: indented JSON, UTF-8. Its SHA-256 names the copy.</summary>
     public byte[] ToJson() => JsonSerializer.SerializeToUtf8Bytes(this, Json);
-
-    public static string Hash(byte[] json) => Convert.ToHexStringLower(SHA256.HashData(json));
 
     public static FactsCopy FromJson(byte[] json)
     {

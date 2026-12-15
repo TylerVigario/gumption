@@ -23,12 +23,19 @@ public static class ProductSources
 }
 
 /// <summary>An item list in a CSV file, in <paramref name="encoding"/> unless a byte-order mark says otherwise.</summary>
+/// <remarks>
+/// What makes the file not a whole list -- empty, cut short inside a quoted field, a
+/// record of the wrong length, a doubled column, text not in its encoding -- is a fault
+/// (<see cref="ItemList.Faults"/>).
+/// </remarks>
 public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = null) : IItemSource
 {
+    public string Source => path;
+
     public ItemList Load()
     {
         CsvTable table = CsvTable.Load(path, encoding);
-        return new ItemList(table.Source, table.Header, table.Rows, table.Problems);
+        return new ItemList(table.Source, table.Header, table.Rows, table.Problems) { Faults = table.Problems };
     }
 }
 
@@ -39,6 +46,8 @@ public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = 
 /// </summary>
 public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? keysPath, System.Text.Encoding? encoding = null) : IFactsSource
 {
+    public string Source => tablePath;
+
     public FactsLoad Load() => FactsLoad.Read(Read());
 
     /// <summary>The table and keys file, read into a copy: current rows by product, and this site's codes.</summary>

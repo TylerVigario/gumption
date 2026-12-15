@@ -179,7 +179,7 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
   there.
 - The first run that finds no configuration copies the starter to
   `C:\ProgramData\Gumption\` and uses the copy. That folder already holds the machine's
-  settings and its offline copies of the facts.
+  settings and its offline copies of the items and the facts.
 - `--config` can still point anywhere, such as a shared folder for several stations.
 - A `config\gumption.jsonc` in the working folder or above it is found before
   ProgramData, and a site folder's is used where it is. In Gumption's own source tree,
