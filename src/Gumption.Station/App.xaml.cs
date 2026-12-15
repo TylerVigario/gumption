@@ -68,6 +68,10 @@ public partial class App : Application
         builder.Services.AddTransient<DesignWindow>();
         builder.Services.AddSingleton<Func<DesignWindow>>(services => services.GetRequiredService<DesignWindow>);
 
+        // The guided setup (D15): a fresh one each time, with the Design screen's working copy of its own.
+        builder.Services.AddTransient<SetupViewModel>();
+        builder.Services.AddSingleton<Func<SetupViewModel>>(services => services.GetRequiredService<SetupViewModel>);
+
         _host = builder.Build();
         _logger = _host.Services.GetRequiredService<ILogger<App>>();
 

@@ -30,6 +30,9 @@ public sealed record PrinterRow(InstalledPrinter Printer)
             Printer.Driver,
             Printer.Port,
         }.Where(s => !string.IsNullOrEmpty(s)));
+
+    /// <summary>What the list shows first, and so what UI Automation, and a screen reader, names the row.</summary>
+    public override string ToString() => Name;
 }
 
 /// <summary>
@@ -443,13 +446,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ---- save ----
 
     [RelayCommand]
-    private void Save()
+    private void Save() => TrySave();
+
+    /// <summary>Saves this computer's settings; false, with <see cref="Status"/> saying why, when they were not saved.</summary>
+    public bool TrySave()
     {
         if (ConfigLoader.ValidatePrinter(_printer).FirstOrDefault(i => i.Severity == IssueSeverity.Error) is { } problem)
         {
             Status = $"Not saved: {problem.Message}";
             Section = "Printer";
-            return;
+            return false;
         }
 
         var settings = new LocalSettings
@@ -468,10 +474,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             _session.SaveLocal(settings);
             Saved = true;
             Status = $"Saved to {SettingsPath}";
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Status = $"Not saved: {ex.Message}";
+            return false;
         }
     }
 

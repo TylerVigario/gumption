@@ -11,14 +11,16 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly LabelSession _session;
     private readonly Func<DesignWindow> _designWindow;
+    private readonly Func<SetupViewModel> _setup;
     private readonly UpdatesViewModel _updates;
 
-    public MainWindow(MainViewModel viewModel, LabelSession session, Func<DesignWindow> designWindow, UpdatesViewModel updates)
+    public MainWindow(MainViewModel viewModel, LabelSession session, Func<DesignWindow> designWindow, Func<SetupViewModel> setup, UpdatesViewModel updates)
     {
         InitializeComponent();
         _vm = viewModel;
         _session = session;
         _designWindow = designWindow;
+        _setup = setup;
         _updates = updates;
         DataContext = viewModel;
         UpdateNotice.DataContext = updates;
@@ -30,12 +32,21 @@ public partial class MainWindow : Window
             {
                 Arrange();
             }
-            else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors))
+            else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors) or nameof(MainViewModel.NeedsSetup))
             {
                 HideUnderErrors();
             }
         };
         HideUnderErrors();
+
+        // A station not ready to print its own labels opens into its setup (D15).
+        ContentRendered += (_, _) =>
+        {
+            if (_vm.NeedsSetup)
+            {
+                OpenSetup();
+            }
+        };
 
         // The menu's Close Gumption: closing the main window ends the program.
         viewModel.CloseRequested += (_, _) => Close();
@@ -62,6 +73,32 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void OnSetUp(object sender, RoutedEventArgs e) => OpenSetup();
+
+    /// <summary>
+    /// The guided setup (D15), with every answer already given filled in, behind the settings
+    /// PIN when one is set. The station loads again after it, and shows what it holds: ready,
+    /// or what the setup still needs.
+    /// </summary>
+    private void OpenSetup()
+    {
+        _vm.IsMenuOpen = false;
+        if (_session.Config is not { } config)
+        {
+            MessageBox.Show(this, "The configuration has to load before this station can be set up.", "Set up this station");
+            return;
+        }
+
+        if (_session.Local.PinRequired(config) &&
+            new PinWindow("Enter the settings PIN to set up this station", pin => _session.Local.PinMatches(config, pin)) { Owner = this }.ShowDialog() != true)
+        {
+            return;
+        }
+
+        new SetupWindow(_setup(), _session) { Owner = this }.ShowDialog();
+        _vm.ReloadCommand.Execute(null);
+    }
+
     private void OnReload(object sender, RoutedEventArgs e)
     {
         _vm.IsMenuOpen = false;
@@ -80,12 +117,13 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The errors cover the working area; what they cover is hidden as well, so it cannot be
-    /// reached by the keyboard or a screen reader either.
+    /// The errors, or what the setup has yet to answer, cover the working area; what they
+    /// cover is hidden as well, so it cannot be reached by the keyboard or a screen reader
+    /// either.
     /// </summary>
     private void HideUnderErrors()
     {
-        Visibility panes = _vm.HasLoadErrors ? Visibility.Hidden : Visibility.Visible;
+        Visibility panes = _vm.HasLoadErrors || _vm.NeedsSetup ? Visibility.Hidden : Visibility.Visible;
         ProductsPane.Visibility = panes;
         PreviewPane.Visibility = panes;
         QuantityPane.Visibility = panes;

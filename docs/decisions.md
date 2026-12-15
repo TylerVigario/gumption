@@ -1053,10 +1053,11 @@ published; if one is missing, the setup says what and where, as a load error doe
 
 **Ready** is read from the files, never recorded. A station is ready when:
 
-- this computer has a station the site has: the one its Settings chose, or the site's
-  default station;
+- this computer has a station the site has: the one its Settings chose, the site's
+  default station, or the site's only one. Of several, with neither chosen, the first is
+  not taken for it: the setup asks which;
 - the station has a product list, and a column for the item number;
-- every value a design prints in a regulated line is set;
+- every value a design prints in a regulated line is set, to more than spaces;
 - this computer has a printer, or chose to write pictures.
 
 So:

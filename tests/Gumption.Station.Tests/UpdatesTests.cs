@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using Gumption.Configuration;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
@@ -30,7 +31,7 @@ public sealed class UpdatesTests
             File.WriteAllText(config, text.Replace("\"designFolder\": \"designs\",", $"\"designFolder\": \"designs\",\n  \"updates\": {updates},", StringComparison.Ordinal));
         }
 
-        TestStation station = TestStation.Own(temp.File("station"), config);
+        TestStation station = TestStation.Own(temp.File("station"), config, new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png } });
         station.View.Initialize();
         Assert.False(station.View.HasLoadErrors, string.Join(Environment.NewLine, station.View.LoadErrors));
         return station;
