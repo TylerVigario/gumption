@@ -185,10 +185,32 @@ it holds, because its builds treated a known vulnerability as an error; later on
 (`tools/audit/README.md` says why). To rebuild one of those, set `NuGetAudit=false` in the
 environment first. The digests it prints say whether its files still match.
 
+## A site, its stations, and each computer
+
+What Gumption is told is kept at three levels, each changed in one place:
+
+- **The site** is what the whole business shares: `gumption.jsonc`, written by hand once
+  (the branding, the shared PIN, the default station, updates, and how a shared site is
+  kept), the designs and label sizes, and the stations.
+- **A station** is a place where labels are printed, such as one store's counter: its
+  name, its default design, where its products come from and which column holds what,
+  and values such as the packer line. It is a file in the site (D14), written by the
+  Design screen's **Station** tab and the guided setup (D15). Every computer that is
+  that station reads the same list in the same way, so two stores can share designs and
+  print their own products and prices.
+- **Each computer** keeps its own: which station it is, its printer and how labels sit
+  in it, its PIN, the shared site it follows, a product file of its own in place of the
+  station's, and the password of the station's database, encrypted so that only it can
+  read it. They are in its `settings.json`, written by **Settings**, and no other
+  computer has them.
+
+A shop with one computer has all three on it; they part once a second computer, or a
+second store, prints the same designs.
+
 ## Several stations, one site
 
-Stations that should print the same designs **follow a shared site** (D8). One place
-holds it, and each station prints from its own checked copy, so it keeps printing when
+Computers that should print the same designs **follow a shared site** (D8). One place
+holds it, and each computer prints from its own checked copy, so it keeps printing when
 the network does not work. Set it on **Settings → Sharing**; the screens call a site a
 *setup* (D8). A station that cannot load anything offers the same screen beside its
 errors.
@@ -203,16 +225,16 @@ errors.
 | FTP | `ftp://files.example.com/site` (TLS required), `ftps://…` (implicit TLS) | plain FTP only with **Allow unencrypted** |
 
 To start one, set the location on one computer and press **Publish this computer's
-designs there**. Then set every station to follow it. From then on:
-- **The Design screen edits a working copy, and Save publishes it** to every station
-  that follows the site. Each station checks between prints every
+designs there**. Then set every computer to follow it. From then on:
+- **The Design screen edits a working copy, and Save publishes it** to every computer
+  that follows the site. Each one checks between prints every
   `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
 - **If someone published after this copy was made**, Save asks whether to publish
   over theirs or keep theirs and discard the changes made here.
 - **If the location cannot be reached**, the change stays saved on this computer,
-  unpublished. Every station, this one too, prints the last published designs until a
+  unpublished. Every computer, this one too, prints the last published designs until a
   Save publishes it.
-- **Each station says on screen who published what it prints**, and since when it has
+- **Each computer says on screen who published what it prints**, and since when it has
   not been able to check. It warns after `siteCopy.warnAfterHours` (24) and stops
   printing after `siteCopy.refuseAfterDays` (7); either can be turned off.
 - **The print log's `site` column** names the snapshot each label came from.
@@ -337,7 +359,7 @@ preview and column choices show what was read. Its `odbc` section has:
   It may not hold a password: the configuration is plain text, and a shared site copies
   it to every station. Connect with Windows sign-in, or through a data source set up on
   the station, or as a database user named here (`UID=reader`) whose password each
-  station computer keeps: entered in its Settings, under **Data**, and stored encrypted
+  station computer keeps: entered in its Settings, under **Product list**, and stored encrypted
   for that computer, as a shared site's password is. The password is added to the
   connection only to connect, and is never written to a station's file or named in the
   log. A password the computer cannot decrypt, as in a settings file copied from another,
@@ -484,8 +506,9 @@ settings, sized for a finger on a touchscreen: which station this PC is,
 the printer (picked from those installed, with the language and resolution
 detected), how to print, language, resolution, rotation, darkness and speed, a
 network printer's address on an on-screen keypad, **alignment per label stock** with
-arrow buttons, where the product file is, and the password of a database the station
-reads its products from, with a test of the list. The route it will take is shown
+arrow buttons, and, under **Product list**, where the station's products come from, which
+the Design screen sets, with what this computer keeps apart from it: a file of its own in
+their place, and the password of the database the station reads, with a test of the list. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
 it off for this computer, or follow a shared `settingsPin` from the configuration. It

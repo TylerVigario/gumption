@@ -231,7 +231,7 @@ public sealed class SetupTests
         setup = Setup(mine);
         await Through(setup, SetupStep.Products);
         Assert.Equal(
-            $"This computer prints from a product file of its own, {own}, as its Settings say under Data. The list here, and the products read from it below, are for the station's other computers.",
+            $"This computer prints from a product file of its own, {own}, as its Settings say under Product list. The list here, and the products read from it below, are for the station's other computers.",
             setup.LocalListNote);
         Assert.Equal(own, mine.Session.Station!.Products.Path); // as the note says
         Assert.Contains(

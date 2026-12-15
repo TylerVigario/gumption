@@ -369,8 +369,8 @@ public sealed class StationTabTests
             await design.TestListCommand.ExecuteAsync(null);
             Assert.StartsWith("Not read: ", design.ListTest, StringComparison.Ordinal);
             Assert.EndsWith(id == "north"
-                ? "(SQLSTATE IM002) A station's database password is kept by its own computer: test this station there, in Settings, under Data."
-                : "(SQLSTATE IM002) This computer keeps no password for its database user: enter it in Settings, under Data.", design.ListTest, StringComparison.Ordinal);
+                ? "(SQLSTATE IM002) A station's database password is kept by its own computer: test this station there, in Settings, under Product list."
+                : "(SQLSTATE IM002) This computer keeps no password for its database user: enter it in Settings, under Product list.", design.ListTest, StringComparison.Ordinal);
         }
 
         // With a password kept, nothing more is said than what the driver said.

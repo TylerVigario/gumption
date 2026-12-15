@@ -112,7 +112,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// settings but news about this build and what is done about it: the menu's About shows
     /// them, to anyone (D11).
     /// </summary>
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Sharing", "PIN"];
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Product list", "Sharing", "PIN"];
 
     /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>
     public string Build => BuildInfo.Description;
@@ -230,7 +230,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         ListTest = null;
         OnPropertyChanged(nameof(ReadsDatabase));
-        OnPropertyChanged(nameof(DatabaseNote));
+        OnPropertyChanged(nameof(StationListNote));
+        OnPropertyChanged(nameof(OwnFileHelp));
         Refresh();
     }
 
@@ -240,19 +241,37 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         ListTest = null;
         OnPropertyChanged(nameof(ReadsDatabase));
-        OnPropertyChanged(nameof(DatabaseNote));
         Refresh();
     }
 
-    // ---- data ----
+    // ---- product list ----
+
+    /// <summary>
+    /// Where the chosen station's products come from, as its file says. That is set for
+    /// every computer at the station, on the Design screen's Station tab (D14), so this
+    /// screen only says it. A database is named as the station's file names it: never with
+    /// a password, which each computer keeps.
+    /// </summary>
+    public string StationListNote => SelectedStation is not { } station
+        ? string.Empty
+        : station.Products switch
+        {
+            { HasList: false } => $"{station.Name} has no product list yet.",
+            { Kind: ProductSourceKind.Odbc, Odbc: { } odbc } => $"{station.Name} reads its products from a database: {odbc.Connection}",
+            { } file => $"{station.Name} reads its products from the file {_config.ResolvePath(file.Path)}",
+        };
+
+    /// <summary>
+    /// What a file chosen here does. It takes the place of the station's list on this
+    /// computer alone, with the station's columns, so for a station reading a database it
+    /// says that this computer then stops reading the database.
+    /// </summary>
+    public string OwnFileHelp => SelectedStation?.Products.Kind == ProductSourceKind.Odbc
+        ? "Only to print from a file in place of the database, on this computer alone: while one is chosen, this computer does not read the database, and the station's other computers still do. The file's columns are matched as the station's are."
+        : "Only when the station's file arrives somewhere else on this machine. Its columns are matched as the station's are.";
 
     /// <summary>Whether the chosen station reads its products from a database, whose user's password this computer keeps.</summary>
     public bool ReadsDatabase => SelectedStation?.Products.Kind == ProductSourceKind.Odbc && string.IsNullOrWhiteSpace(ItemsPath);
-
-    /// <summary>Which database, as the station's file names it: never with a password, which is kept here.</summary>
-    public string? DatabaseNote => ReadsDatabase && SelectedStation?.Products.Odbc is { } odbc
-        ? $"{SelectedStation.Name} reads its products from a database: {odbc.Connection}"
-        : null;
 
     /// <summary>
     /// A database password typed to replace the one saved, set by the window from its
