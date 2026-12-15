@@ -19,6 +19,17 @@ public partial class SettingsWindow : Window
         _vm = viewModel;
         _session = session;
         DataContext = viewModel;
+        Keys.Serve(this);
+    }
+
+    private void OnToggleKeyboard(object sender, RoutedEventArgs e) => Keys.Toggle(this);
+
+    private void OnDatabasePasswordChanged(object sender, RoutedEventArgs e) => _vm.NewDatabasePassword = DatabasePasswordBox.Password;
+
+    private void OnForgetDatabasePassword(object sender, RoutedEventArgs e)
+    {
+        DatabasePasswordBox.Clear();
+        _vm.ForgetDatabasePassword();
     }
 
     /// <summary>Whether the Sharing screen saved, which reloads the station whether or not these settings are saved.</summary>

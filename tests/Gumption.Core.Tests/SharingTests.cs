@@ -60,14 +60,24 @@ public sealed class LocationTests
         Assert.Equal("ftp://files.example.com/gumption", refused.Display);
     }
 
+    /// <summary>
+    /// A password is kept encrypted for this computer, and a plain one is refused. Each use
+    /// has its own: one put in the other's place cannot be read, and the message names
+    /// where each is entered.
+    /// </summary>
     [Fact]
     public void APasswordIsKeptEncryptedAndAPlainOneIsRefused()
     {
-        string stored = SecretStore.Protect("correct horse");
+        string stored = SecretStore.Protect("correct horse", SecretUse.SharedSite);
         Assert.DoesNotContain("correct horse", stored, StringComparison.Ordinal);
-        Assert.Equal("correct horse", SecretStore.Unprotect(stored));
-        Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect("correct horse"));
-        Assert.Null(SecretStore.Unprotect(null));
+        Assert.Equal("correct horse", SecretStore.Unprotect(stored, SecretUse.SharedSite));
+        Assert.EndsWith("enter it again on the Sharing screen", Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect("correct horse", SecretUse.SharedSite)).Message, StringComparison.Ordinal);
+        Assert.Null(SecretStore.Unprotect(null, SecretUse.SharedSite));
+
+        string database = SecretStore.Protect("correct horse", SecretUse.Database);
+        Assert.Equal("correct horse", SecretStore.Unprotect(database, SecretUse.Database));
+        Assert.EndsWith("enter it again in this computer's Settings, under Data", Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect(stored, SecretUse.Database)).Message, StringComparison.Ordinal);
+        Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect(database, SecretUse.SharedSite));
     }
 }
 

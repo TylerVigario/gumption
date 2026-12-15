@@ -211,7 +211,9 @@ public sealed partial class DesignerViewModel
     /// <summary>
     /// Read the station's list as this tab sets it, away from the screen, and say what came
     /// back: how many items, their columns, and what is not right. What it read becomes the
-    /// preview's and the column choices'.
+    /// preview's and the column choices'. This computer's own station is read with the
+    /// database password its Settings keep; another station's password is its own
+    /// computer's, so a login that needs one is said to be tested there.
     /// </summary>
     [RelayCommand]
     private async Task TestListAsync()
@@ -222,37 +224,29 @@ public sealed partial class DesignerViewModel
         }
 
         ProductSourceSpec spec = DesignStore.Clone(s.Products);
-        if (spec.Kind == ProductSourceKind.Odbc && (OdbcChecks.Connection(spec.Odbc?.Connection) ?? OdbcChecks.Query(spec.Odbc?.Query)) is { } wrong)
+        bool own = IsThisStation(s);
+        if (own && spec.Odbc is { } odbc)
         {
-            ListTest = $"Not read: {wrong}.";
-            return;
-        }
-
-        IItemSource source;
-        try
-        {
-            source = ProductSources.Items(Config, spec);
-        }
-        catch (Exception ex) when (ex is InvalidDataException or NotSupportedException)
-        {
-            ListTest = $"Not read: {ex.Message}";
-            return;
+            odbc.ProtectedPassword = _local.DatabasePassword;
         }
 
         ListTest = "Reading the list...";
-        string key = ListKey(spec);
-        try
+        ItemListTestResult result = await ItemListTest.RunAsync(Config, spec);
+        string said = result.Said;
+        if (result.Failed is not null && spec.Odbc is { ProtectedPassword: null } database && OdbcChecks.NamesUser(database.Connection))
         {
-            ItemList list = await Task.Run(source.Load);
-            _lists[key] = (list, null);
-            ListTest = Tested(list, spec);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            _lists[key] = (null, ex);
-            ListTest = $"Not read: {ex.Message}";
+            said += own
+                ? " This computer keeps no password for its database user: enter it in Settings, under Data."
+                : " A station's database password is kept by its own computer: test this station there, in Settings, under Data.";
         }
 
+        ListTest = said;
+        if (result.List is null && result.Failed is null)
+        {
+            return;
+        }
+
+        _lists[ListKey(spec)] = (result.List, result.Failed);
         if (ReferenceEquals(SelectedStation, s))
         {
             _products.Remove(s.Id);
@@ -261,14 +255,6 @@ public sealed partial class DesignerViewModel
             SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
             ShowStation();
         }
-    }
-
-    /// <summary>What a Test read, in a sentence or two.</summary>
-    private static string Tested(ItemList list, ProductSourceSpec spec)
-    {
-        string read = $"Read {list.Rows.Count} item(s), with the columns {string.Join(", ", list.Header)}.";
-        string? wrong = list.Faults.Concat(ProductLoader.ColumnFaults(list, spec)).FirstOrDefault();
-        return wrong is null ? read : $"{read} Not a whole list: {wrong}.";
     }
 
     /// <summary>A list as read before (by the preview, the column choices or Test), or read now.</summary>
@@ -314,7 +300,7 @@ public sealed partial class DesignerViewModel
     /// own: the preview reads that, and the list here is for every other computer.
     /// </summary>
     public string? ItemsNote =>
-        SelectedStation is { } s && ThisStation() is { } own && own.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
+        SelectedStation is { } s && IsThisStation(s) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
             ? $"This computer reads its products from {_local.ItemsPath}, set in its Settings; the preview shows those. Other computers at this station read the list set here."
             : null;
 

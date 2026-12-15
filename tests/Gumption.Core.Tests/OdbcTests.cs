@@ -158,6 +158,87 @@ public sealed class OdbcTests
         Assert.Equal(("100001", "Roasted Almonds", "7.9900"), (almonds.Code, almonds.Name, almonds.Price));
     }
 
+    /// <summary>
+    /// A password is given to the driver as ODBC quotes a value, in braces with each closing
+    /// brace doubled, so a <c>;</c> or <c>=</c> in it stays the password's: read back, the
+    /// string has the same settings and one more.
+    /// </summary>
+    [Theory]
+    [InlineData("DSN=Register;UID=reader", null, "DSN=Register;UID=reader")]
+    [InlineData("DSN=Register;UID=reader", "", "DSN=Register;UID=reader")]
+    [InlineData("DSN=Register;UID=reader; ", "secret", "DSN=Register;UID=reader;PWD={secret}")]
+    [InlineData("DSN=Register;UID=reader", "p}a;s=s{w'ord", "DSN=Register;UID=reader;PWD={p}}a;s=s{w'ord}")]
+    public void APasswordIsGivenInBracesWithItsClosingBracesDoubled(string connection, string? password, string expected)
+    {
+        string given = OdbcItemSource.WithPassword(connection, password);
+
+        Assert.Equal(expected, given);
+        var parsed = new OdbcConnectionStringBuilder(given);
+        Assert.Equal(password is { Length: > 0 } ? ["Dsn", "uid", "pwd"] : ["Dsn", "uid"], parsed.Keys.Cast<string>().Where(k => parsed.TryGetValue(k, out object? v) && v is string { Length: > 0 }));
+    }
+
+    /// <summary>
+    /// A database user's password is this computer's: its settings keep it encrypted, and it
+    /// reaches the station it runs as in memory only, never in a file the station's settings
+    /// are written to, and never in what the station's log names its source. The station's
+    /// file may name the user, and is told where the password goes instead.
+    /// </summary>
+    [Fact]
+    public void ThisComputerKeepsTheDatabasePasswordAndNoStationFileHoldsIt()
+    {
+        using TempFolder dir = Fixture.Temp();
+        LabelConfig config = Fixture.Load();
+        config.FindStation("north")!.Products = new ProductSourceSpec
+        {
+            Kind = ProductSourceKind.Odbc,
+            Odbc = new OdbcSpec { Connection = "DSN=Register;UID=reader", Query = "SELECT ItemNum FROM Inventory" },
+        };
+        var local = new LocalSettings { DatabasePassword = SecretStore.Protect("correct horse", SecretUse.Database) };
+        string settings = Path.Combine(dir.Path, "settings.json");
+        local.Save(settings);
+        Assert.DoesNotContain("correct horse", File.ReadAllText(settings), StringComparison.Ordinal);
+        Assert.Contains("\"databasePassword\": \"dpapi:", File.ReadAllText(settings), StringComparison.Ordinal);
+
+        StationProfile applied = LocalSettings.Load(settings, out _).Apply(config, "north")!;
+        Assert.Equal("correct horse", SecretStore.Unprotect(applied.Products.Odbc!.ProtectedPassword, SecretUse.Database));
+        Assert.Equal("DSN=Register;UID=reader", ProductSources.Items(config, applied.Products).Source);
+        string written = StationStore.Serialize(applied);
+        Assert.DoesNotContain("dpapi:", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("assword", written, StringComparison.Ordinal);
+        Assert.Null(config.FindStation("north")!.Products.Odbc!.ProtectedPassword);
+
+        Assert.Null(OdbcChecks.Connection("DSN=Register;UID=reader"));
+        Assert.Contains("enter the password in each station computer's Settings, under Data", OdbcChecks.Connection("DSN=Register;UID=reader;PWD=x"), StringComparison.Ordinal);
+        Assert.True(OdbcChecks.NamesUser("DSN=Register;User ID=reader"));
+        Assert.False(OdbcChecks.NamesUser("Driver={SQL Server};Server=BACKOFFICE;Trusted_Connection=Yes"));
+    }
+
+    /// <summary>
+    /// A password this computer cannot read, as in a settings file copied from another, is a
+    /// database it cannot read: the station prints from its copy, saying where to enter the
+    /// password again, without trying the database.
+    /// </summary>
+    [Fact]
+    public void APasswordThisComputerCannotReadIsPrintedFromTheCopy()
+    {
+        using TempFolder dir = Fixture.Temp();
+        var spec = new ProductSourceSpec
+        {
+            Kind = ProductSourceKind.Odbc,
+            Odbc = new OdbcSpec { Connection = Nowhere + ";UID=reader", Query = "SELECT ItemNum FROM Inventory", ProtectedPassword = "dpapi:" + Convert.ToBase64String(new byte[64]) },
+        };
+        var store = new ItemsCopyStore(Path.Combine(dir.Path, "copy"));
+        DateTimeOffset read = new(2026, 12, 15, 8, 0, 0, TimeSpan.Zero);
+        store.Save(new ItemList(spec.Odbc.Connection, ["ItemNum"], [["100001"]], []), read);
+
+        DateTime before = DateTime.UtcNow;
+        ItemsLoad load = new OfflineItemSource(ProductSources.Items(new LabelConfig(), spec), spec, store, new TestClock(read.AddMinutes(5))).Load();
+
+        Assert.True(DateTime.UtcNow - before < TimeSpan.FromSeconds(1), "the database was tried");
+        Assert.Contains("the password in this computer's settings cannot be read here, as when the file was copied from another computer; enter it again in this computer's Settings, under Data", load.Problems[0], StringComparison.Ordinal);
+        Assert.EndsWith("printing from this station's copy, last confirmed current 5 min ago", load.Problems[0], StringComparison.Ordinal);
+    }
+
     /// <summary>This thread's culture for a while, so a test can show it is not used.</summary>
     private sealed class Culture : IDisposable
     {
@@ -281,6 +362,34 @@ public sealed class OdbcTests
 /// </summary>
 public sealed class SqlServerOdbcTests
 {
+    /// <summary>
+    /// A database user named in the connection reads with the password this computer keeps,
+    /// one with the characters a connection string would otherwise take as its own; without
+    /// it, or with another, the login is refused, as a database that cannot be read.
+    /// </summary>
+    [Fact]
+    public void ADatabaseUserReadsWithThePasswordThisComputerKeeps()
+    {
+        using var database = new TestDatabase();
+        database.Run("CREATE TABLE Inventory (ItemNum char(10) NOT NULL)", "INSERT INTO Inventory VALUES ('100001')");
+        const string password = "p}a;s=s{w'ord";
+        string connection = database.Reader(password);
+        Assert.Null(OdbcChecks.Connection(connection));
+        Assert.True(OdbcChecks.NamesUser(connection));
+
+        var spec = new OdbcSpec { Connection = connection, Query = "SELECT ItemNum FROM Inventory", ProtectedPassword = SecretStore.Protect(password, SecretUse.Database) };
+        var source = new OdbcItemSource(spec);
+        Assert.Equal("100001", Assert.Single(source.Load().Rows)[0]);
+        Assert.Equal(connection, source.Source);
+
+        foreach (string? other in new[] { "p}a", null })
+        {
+            spec.ProtectedPassword = other is null ? null : SecretStore.Protect(other, SecretUse.Database);
+            IOException refused = Assert.Throws<IOException>(() => new OdbcItemSource(spec).Load());
+            Assert.Contains("Login failed", refused.Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void AListIsReadFromTheDatabaseAndMappedAsAFileIs()
     {

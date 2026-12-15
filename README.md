@@ -336,7 +336,13 @@ preview and column choices show what was read. Its `odbc` section has:
   (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
   It may not hold a password: the configuration is plain text, and a shared site copies
   it to every station. Connect with Windows sign-in, or through a data source set up on
-  the station. A password kept by the station is not built yet.
+  the station, or as a database user named here (`UID=reader`) whose password each
+  station computer keeps: entered in its Settings, under **Data**, and stored encrypted
+  for that computer, as a shared site's password is. The password is added to the
+  connection only to connect, and is never written to a station's file or named in the
+  log. A password the computer cannot decrypt, as in a settings file copied from another,
+  is a database it cannot read: the station prints from its copy and says to enter it
+  again.
 - **`query`**, one `SELECT` returning a row for each item. Its columns are the list's,
   mapped by `columns` and filtered by `include` as a file's are; name a worked-out one
   with `AS`. The configuration refuses a query that is not one statement that reads:
@@ -349,6 +355,13 @@ preview and column choices show what was read. Its `odbc` section has:
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
 which a design's price format prints as `8.49`. A file named in a station's Settings is
 read in place of its database.
+
+A station that cannot read its list, with no copy to print from, is not ready, but its
+Settings still open, so what reads the list on that computer can be corrected: the
+file's path, or the database's password. Settings' **Test the product list** reads the
+list as the settings stand, before they are saved. The Design screen's Test reads this
+computer's own station with this computer's password; a login that fails without one
+is said to be tested on the station's own computer.
 
 A CSV is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
 for the item list, `products.facts.encoding` for the facts table and keys file. Many
@@ -471,7 +484,8 @@ settings, sized for a finger on a touchscreen: which station this PC is,
 the printer (picked from those installed, with the language and resolution
 detected), how to print, language, resolution, rotation, darkness and speed, a
 network printer's address on an on-screen keypad, **alignment per label stock** with
-arrow buttons, and where the product file is. The route it will take is shown
+arrow buttons, where the product file is, and the password of a database the station
+reads its products from, with a test of the list. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
 it off for this computer, or follow a shared `settingsPin` from the configuration. It

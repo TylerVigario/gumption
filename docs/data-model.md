@@ -304,8 +304,23 @@ whole list, rather than a connector for each grocery register:
     left. The preview and the column choices show what was read, and a list is read once
     until Reload or Test, rather than once for each. The timeout stays in the station's
     file.
-  - *Not yet:* a password the station computer keeps, encrypted for it as a shared
-    site's is; asking for a database in the guided setup, which asks for a file.
+  - *Built, 2026-12-15:* **a database user's password, kept by each station computer.**
+    The connection names the user (`UID=reader`); the password is entered in Settings,
+    under Data, and kept in the computer's `settings.json` encrypted for the machine, for
+    the reasons D8 gives for a shared site's. It reaches the source in memory only,
+    added to the connection as `PWD` in braces with each `}` doubled, so a `;` in it
+    stays the password's. A password that cannot be decrypted is a database that cannot
+    be read, so the station prints from its copy. A station whose list cannot be read,
+    with no copy, still opens Settings: before, it did not, and a password could not
+    have been entered.
+    - *Ruled out:* the password in the station's file, encrypted. The file is shared by
+      every station, and Windows encrypts for one computer, so a shared site would need
+      a key of its own to hand out, which is a password again. The whole connection
+      string kept by the computer: the server, database and user are not secret, and
+      belong with the rest of the station's setup.
+  - *Not yet:* asking for a database in the guided setup, which asks for a file. The
+    preflight tool reads no computer's settings, so it cannot read a database whose user
+    needs a password.
 - **Square's catalog**, read with a token the merchant makes in their own account.
   Square's documentation: "For custom integrations that only access your own Square
   account, personal access tokens are suitable for production use." It also documents
