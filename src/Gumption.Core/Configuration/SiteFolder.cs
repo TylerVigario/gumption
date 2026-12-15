@@ -30,6 +30,44 @@ public static class SiteFolder
     public static string ShippedStarter => Path.Combine(ProgramFolder, "starter");
 
     /// <summary>
+    /// The file beside a <c>config\</c> that makes it Gumption's own source tree, whose
+    /// <c>config\</c> is the starter that ships.
+    /// </summary>
+    public const string SourceTreeMarker = "Gumption.slnx";
+
+    /// <summary>
+    /// The configuration a run started in <paramref name="start"/> finds in a <c>config\</c>
+    /// there or in a folder above, outside <paramref name="programFolder"/>; null if none.
+    /// A site folder's is used where it is. In Gumption's own source tree, marked by
+    /// <see cref="SourceTreeMarker"/>, it is a copy in <c>out\site\</c>, made from the
+    /// starter the first time when <paramref name="make"/>: the starter ships unanswered,
+    /// and a run that answered its setup there would change what ships (D7, D15). Editing
+    /// the starter itself takes <c>--config</c>.
+    /// </summary>
+    public static (string Path, string? Problem)? InWorkingFolder(string start, string programFolder, bool make)
+    {
+        for (string? dir = Path.GetFullPath(start); dir is not null; dir = Path.GetDirectoryName(dir))
+        {
+            string config = Path.Combine(dir, "config");
+            string candidate = Path.Combine(config, ConfigFileName);
+            if (!File.Exists(candidate) || IsInside(candidate, programFolder))
+            {
+                continue;
+            }
+
+            if (!File.Exists(Path.Combine(dir, SourceTreeMarker)))
+            {
+                return (candidate, null);
+            }
+
+            string copy = Path.Combine(dir, "out", "site");
+            return (Path.Combine(copy, ConfigFileName), make ? MakeFromStarter(config, copy) : null);
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Makes a site in <paramref name="root"/> from <paramref name="starter"/>, unless it
     /// already has a configuration. Each file not already there is copied, and the
     /// configuration file last, so an interrupted copy is finished by the next run.

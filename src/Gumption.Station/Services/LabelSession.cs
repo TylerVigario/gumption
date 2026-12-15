@@ -136,7 +136,8 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <item><c>--config</c>;</item>
     /// <item>the copy of the shared site this machine follows, if it follows one;</item>
     /// <item><c>config\gumption.jsonc</c> in the working folder or a folder above it, outside
-    /// Gumption's own folder: a source tree's, or a site folder's;</item>
+    /// Gumption's own folder: a site folder's, or, in Gumption's own source tree, a copy of
+    /// its starter in <c>out\site\</c> (<see cref="SiteFolder.InWorkingFolder"/>);</item>
     /// <item>this machine's site, <c>C:\ProgramData\Gumption\gumption.jsonc</c>, made from the
     /// starter shipped beside the executable the first time nothing else is found.</item>
     /// </list>
@@ -144,9 +145,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <remarks>
     /// A shared site comes before the working folder because following one is this
     /// machine's own setting, where the working folder is only where it was started. The
-    /// working folder comes before ProgramData so that, run from a source tree, Gumption and
-    /// its Design screen use the repository's configuration. Gumption's own folder is never
-    /// used: what is there is edited in place, and an update replaces it.
+    /// working folder comes before ProgramData so that a run from a source tree uses its
+    /// copy of the starter, not this machine's site. Gumption's own folder is never used:
+    /// what is there is edited in place, and an update replaces it.
     /// </remarks>
     public static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder, TimeProvider? clock = null) =>
         Locate(explicitPath, local, machineFolder, make: true, clock);
@@ -170,13 +171,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
                     follower);
         }
 
-        for (string? dir = Environment.CurrentDirectory; dir is not null; dir = Path.GetDirectoryName(dir))
+        if (SiteFolder.InWorkingFolder(Environment.CurrentDirectory, SiteFolder.ProgramFolder, make) is { } found)
         {
-            string candidate = Path.Combine(dir, "config", SiteFolder.ConfigFileName);
-            if (File.Exists(candidate) && !SiteFolder.IsInside(candidate, SiteFolder.ProgramFolder))
-            {
-                return new ConfigLocation(candidate, null);
-            }
+            return new ConfigLocation(found.Path, found.Problem);
         }
 
         string? problem = make ? SiteFolder.MakeFromStarter(SiteFolder.ShippedStarter, SiteFolder.DefaultRoot) : null;
