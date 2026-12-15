@@ -7,7 +7,9 @@ param(
     [string] $Window = ''
 )
 
-# Drives Gumption through UI Automation, by the names its controls show.
+# Drives Gumption through UI Automation, by the names its controls show. A step that
+# cannot be done stops the script, so nothing after it says "done" for a step that was not.
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $ae = [System.Windows.Automation.AutomationElement]
 $TS = [System.Windows.Automation.TreeScope]
@@ -32,14 +34,23 @@ function Get-Root {
     return $all | Select-Object -Last 1
 }
 
-function Find-Named($root, [string] $name, $type = $null) {
+# The element named $name, of $type if given, that can do $pattern. Several elements can
+# share a name: a field takes its name from the label beside it (LabeledBy), and the label
+# comes first. The first that can do what the step asks is the one meant.
+function Find-Named($root, [string] $name, $type = $null, $pattern = $null) {
     $cond = New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, $name)
     if ($type) {
         $cond = New-Object System.Windows.Automation.AndCondition($cond, (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, $type)))
     }
-    $el = $root.FindFirst($TS::Descendants, $cond)
-    if ($null -eq $el) { throw "no element named '$name'" }
-    return $el
+    $all = @($root.FindAll($TS::Descendants, $cond))
+    if ($all.Count -eq 0) { throw "no element named '$name'" }
+    if ($null -eq $pattern) { return $all[0] }
+    foreach ($el in $all) {
+        $supported = $null
+        if ($el.TryGetCurrentPattern($pattern, [ref] $supported)) { return $el }
+    }
+    $kinds = ($all | ForEach-Object { $_.Current.ControlType.ProgrammaticName -replace '^ControlType\.', '' }) -join ', '
+    throw "no element named '$name' can be used so; there are: $kinds"
 }
 
 foreach ($step in $Steps) {
@@ -49,13 +60,24 @@ foreach ($step in $Steps) {
     $root = Get-Root
     if ($kind -eq 'text') {
         $cond = New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, $CT::Text)
-        $root.FindAll($TS::Descendants, $cond) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -like "*$arg*" } | ForEach-Object { "text: $_" }
+        $shown = @($root.FindAll($TS::Descendants, $cond) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -like "*$arg*" })
+        if ($shown.Count -eq 0) { throw "no text shown has '$arg' in it" }
+        $shown | ForEach-Object { "text: $_" }
         continue
     }
     switch ($kind) {
-        'invoke' { (Find-Named $root $arg).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
-        'tab' { (Find-Named $root $arg $CT::TabItem).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
-        'toggle' { (Find-Named $root $arg).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+        'invoke' {
+            $invoke = [System.Windows.Automation.InvokePattern]::Pattern
+            (Find-Named $root $arg -pattern $invoke).GetCurrentPattern($invoke).Invoke()
+        }
+        'tab' {
+            $select = [System.Windows.Automation.SelectionItemPattern]::Pattern
+            (Find-Named $root $arg $CT::TabItem $select).GetCurrentPattern($select).Select()
+        }
+        'toggle' {
+            $toggle = [System.Windows.Automation.TogglePattern]::Pattern
+            (Find-Named $root $arg -pattern $toggle).GetCurrentPattern($toggle).Toggle()
+        }
         'select' {
             $cond = New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, $CT::ListItem)
             $el = @($root.FindAll($TS::Descendants, $cond)) | Where-Object { $_.Current.Name -eq $arg -or $_.Current.Name -like "*Label = $arg,*" } | Select-Object -First 1
@@ -64,9 +86,10 @@ foreach ($step in $Steps) {
         }
         'set' {
             $name, $value = $arg -split '=', 2
-            $el = Find-Named $root $name
+            $valuePattern = [System.Windows.Automation.ValuePattern]::Pattern
+            $el = Find-Named $root $name -pattern $valuePattern
             $el.SetFocus()
-            $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($value)
+            $el.GetCurrentPattern($valuePattern).SetValue($value)
         }
         default { throw "unknown step $step" }
     }
