@@ -76,6 +76,72 @@ public sealed class SiteFolderTests : IDisposable
         Assert.False(File.Exists(Path.Combine(Site, "gumption.jsonc")));
     }
 
+    /// <summary>
+    /// Run in Gumption's own source tree, the station uses a copy of the starter in
+    /// <c>out\site\</c>, made the first time and kept after: the starter ships unanswered,
+    /// and answering its setup there would change what ships.
+    /// </summary>
+    [Fact]
+    public void ARunInTheSourceTreeUsesACopyOfTheStarterAndNeverChangesIt()
+    {
+        string tree = Path.Combine(_root, "source");
+        Write(tree, SiteFolder.SourceTreeMarker, "<Solution />");
+        Write(Path.Combine(tree, "config"), "gumption.jsonc", "{ \"designFolder\": \"designs\" }");
+        Write(Path.Combine(tree, "config"), Path.Combine("stations", "station.json"), "as shipped");
+        string started = Path.Combine(tree, "src", "Gumption.Station", "bin", "Debug");
+        Directory.CreateDirectory(started);
+        string copy = Path.Combine(tree, "out", "site");
+
+        // Asking where changes nothing.
+        var where = SiteFolder.InWorkingFolder(started, Starter, make: false);
+        Assert.Equal(Path.Combine(copy, "gumption.jsonc"), where?.Path);
+        Assert.False(Directory.Exists(copy));
+
+        var made = SiteFolder.InWorkingFolder(started, Starter, make: true);
+        Assert.Equal(Path.Combine(copy, "gumption.jsonc"), made?.Path);
+        Assert.Null(made?.Problem);
+        Assert.Equal("as shipped", File.ReadAllText(Path.Combine(copy, "stations", "station.json")));
+
+        // What a run answers goes into the copy and stays there; the starter stays as it ships.
+        File.WriteAllText(Path.Combine(copy, "stations", "station.json"), "answered");
+        SiteFolder.InWorkingFolder(started, Starter, make: true);
+        Assert.Equal("answered", File.ReadAllText(Path.Combine(copy, "stations", "station.json")));
+        Assert.Equal("as shipped", File.ReadAllText(Path.Combine(tree, "config", "stations", "station.json")));
+    }
+
+    /// <summary>A <c>config\</c> with no source tree around it is a site folder: the site itself, used where it is.</summary>
+    [Fact]
+    public void ASiteFoldersConfigIsUsedWhereItIs()
+    {
+        string folder = Path.Combine(_root, "shop");
+        Write(Path.Combine(folder, "config"), "gumption.jsonc", "{}");
+        string started = Path.Combine(folder, "today");
+        Directory.CreateDirectory(started);
+
+        var found = SiteFolder.InWorkingFolder(started, Starter, make: true);
+        Assert.Equal(Path.Combine(folder, "config", "gumption.jsonc"), found?.Path);
+        Assert.Null(found?.Problem);
+        Assert.False(Directory.Exists(Path.Combine(folder, "out")));
+    }
+
+    /// <summary>What is in Gumption's own folder is edited in place and replaced by an update: never used (D7).</summary>
+    [Fact]
+    public void AConfigInsideGumptionsOwnFolderIsNotUsed()
+    {
+        string program = Path.Combine(_root, "app");
+        Write(Path.Combine(program, "config"), "gumption.jsonc", "{}");
+
+        Assert.NotEqual(Path.Combine(program, "config", "gumption.jsonc"), SiteFolder.InWorkingFolder(program, program, make: true)?.Path);
+    }
+
+    /// <summary>This repository is a source tree as Gumption knows one: a run in it gets a copy, never <c>config\</c> itself.</summary>
+    [Fact]
+    public void ThisRepositoryIsKnownAsASourceTree()
+    {
+        var found = SiteFolder.InWorkingFolder(Path.Combine(Repo.Root, "src", "Gumption.Station"), Starter, make: false);
+        Assert.Equal(Path.Combine(Repo.Root, "out", "site", "gumption.jsonc"), found?.Path);
+    }
+
     [Theory]
     [InlineData(@"C:\Gumption\app\starter\designs", @"C:\Gumption\app", true)]
     [InlineData(@"C:\Gumption\app", @"C:\Gumption\app\", true)]

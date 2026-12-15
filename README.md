@@ -29,9 +29,10 @@ Open `Gumption.slnx` in Visual Studio 2026, or:
 ```
 dotnet build                                              # whole solution
 dotnet test --solution Gumption.slnx                      # Microsoft.Testing.Platform
-dotnet run --project src/Gumption.Station                 # Gumption at the counter, starter configuration
+dotnet run --project src/Gumption.Station                 # Gumption at the counter, on a copy of the starter in out\site\
 dotnet run --project src/Gumption.Station -- --config <path> --station <id>
 dotnet run --project src/Gumption.Station -- --design     # the Design screen alone, as at a desk
+dotnet run --project src/Gumption.Station -- --design --config config\gumption.jsonc   # change the starter itself
 dotnet run --project tools/Gumption.Preflight -- --render --products config/sample/products.csv   # the starter's designs with the made-up sample: CSV report + PNGs in out/
 dotnet run --project tools/Gumption.Preflight -- --config <path> --template <id>
 dotnet run --project tools/Gumption.Preflight -- --printers   # this machine's printers and routes
@@ -76,8 +77,11 @@ yours:
 A site can live anywhere; `--config` points Gumption and the preflight at its
 `gumption.jsonc`. Without `--config`, Gumption uses the first of:
 1. its copy of the **shared site** this computer follows, if it follows one;
-2. `config\gumption.jsonc` in the working folder or one above it. In a source tree that
-   is the repository's own, so the Design screen edits the starter there;
+2. `config\gumption.jsonc` in the working folder or one above it, as a site folder
+   keeps it. In Gumption's own source tree, where that is the starter that ships, it is a
+   copy in `out\site\` instead, made the first time, so trying Gumption there, its setup
+   included, never changes the starter. Delete `out\site\` to start again from the
+   starter; pass `--config config\gumption.jsonc` to change the starter itself;
 3. `C:\ProgramData\Gumption\gumption.jsonc`, made from the starter the first time.
 
 It never uses a configuration inside its own folder, and the Design screen will not

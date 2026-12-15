@@ -182,7 +182,10 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
   settings and its offline copies of the facts.
 - `--config` can still point anywhere, such as a shared folder for several stations.
 - A `config\gumption.jsonc` in the working folder or above it is found before
-  ProgramData, so running from a source tree uses the repository's starter.
+  ProgramData, and a site folder's is used where it is. In Gumption's own source tree,
+  marked by `Gumption.slnx` beside it, that is the starter that ships, so a run there
+  uses a copy in `out\site\`, made from it the first time and git-ignored; editing the
+  starter itself takes `--config config\gumption.jsonc` (amended 2026-12-14, Tyler).
 - The Design screen refuses to save into Gumption's own folder.
 - Every Windows account on the computer may change what is in `C:\ProgramData\Gumption\`
   (added 2026-12-10). Gumption grants the Users group modify rights, to the folder and
@@ -202,6 +205,12 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
   machine's site and settings, and the store's own account, or the next person at a
   desk, could not save them. Found on 2026-12-10 in a review against Windows practice;
   not yet met at a site.
+- **Why a copy in a source tree:** since D15 the starter ships unanswered, so a run from
+  the source tree opens its guided setup, and its answers were saved into the starter
+  that ships. On 2026-12-14 a run from Visual Studio, started to try the setup, wrote a
+  product list and a packer line into `config\stations\station.json`. Trying Gumption
+  is common, as F5 in Visual Studio; changing the starter is rare, and is better done on
+  purpose.
 - **Ruled out:**
   - designs in a folder of their own, apart from the configuration. The files name each
     other: a station names its design, and a design names its stock. A configuration
@@ -216,7 +225,12 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
   - a folder for each account. A machine's site and settings are the machine's, which
     is this decision's point;
   - `Everyone` rather than `Users`. Users is everyone who signs in to the computer,
-    domain accounts included, and nothing else needs to change a station's site.
+    domain accounts included, and nothing else needs to change a station's site;
+  - in a source tree, the repository's starter, with a note that answering the setup
+    changes what ships and `git checkout` undoes it (2026-12-14): the change is easy to
+    commit unseen, and the fix is needed after every run that tried the setup;
+  - a copy for a site folder's `config\` too: it is a business's own site, which
+    Gumption edits in place, as it always has.
 - **What follows:**
   - An update replaces the program folder whole (D11) and loses nothing.
   - Any account on the computer can change the site's and the settings' files directly,
@@ -224,8 +238,9 @@ lists and pictures. On an installed machine, that folder is never Gumption's own
     files.
   - The starter changing in a later version does not change a site already made from
     it.
-  - What running against the repository's `config/` writes, such as pictures and the
-    print log, is kept out of the shipped starter.
+  - What a run from the source tree writes, such as its answers, pictures and print
+    log, goes to `out\site\`, never into the starter. The copy is made once; deleting
+    it starts again from the starter as it is then.
 - **Reopen when:** Gumption gets an installer that owns a data folder of its own, or a
   site needs several configurations on one machine without `--config`, or a site wants
   only some of a computer's accounts to change its site.

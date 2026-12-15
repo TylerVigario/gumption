@@ -120,6 +120,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
 | `third_party/velopack/` | the notices of what Velopack's executables are built from, and of the WiX Toolset's parts of the MSI (D11), written by `tools/notices/velopack.ps1` when Velopack's version moves, never by hand |
 | `CHANGELOG.md`, `ReleasedVersion` in `Directory.Build.props` | what each release changed, and the last release's version, written by the release workflow when it records a release (D12), never by hand |
+| `out\site\` | what a run of Gumption from this source tree uses: a copy of the starter, made the first time, so trying Gumption never changes `config\` (D7); delete it to start again; git-ignored |
 | `print/` | documents built by press; git-ignored |
 | `CLAUDE.local.md` | a site's working instructions; git-ignored |
 | `local/` | anything site-specific on this machine; git-ignored |
