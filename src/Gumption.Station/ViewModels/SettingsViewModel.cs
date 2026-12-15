@@ -488,6 +488,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         station.Printer = DesignStore.Clone(_printer);
         if (!string.IsNullOrWhiteSpace(ItemsPath))
         {
+            station.Products.Kind = ProductSourceKind.Csv;
             station.Products.Path = ItemsPath;
         }
 

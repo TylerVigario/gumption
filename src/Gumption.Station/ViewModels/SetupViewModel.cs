@@ -200,7 +200,7 @@ public sealed partial class SetupViewModel : ObservableObject
         ListProducts.Clear();
         ListUnread = false;
         ListSummary = string.Empty;
-        if (Designer.Config is not { } config || Designer.SelectedStation is not { } station || string.IsNullOrWhiteSpace(station.Products.Path))
+        if (Designer.Config is not { } config || Designer.SelectedStation is not { } station || !station.Products.HasList)
         {
             return;
         }

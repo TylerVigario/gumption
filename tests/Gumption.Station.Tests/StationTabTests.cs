@@ -270,6 +270,37 @@ public sealed class StationTabTests
         }
     }
 
+    /// <summary>
+    /// A station that reads a database, which this tab does not set up, says so; and a file
+    /// named for it is read instead. The database is a data source no computer has, which
+    /// ODBC refuses at once.
+    /// </summary>
+    [Fact]
+    public void AStationReadingADatabaseSaysSoAndAFileNamedForItIsReadInstead()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string configFile = Path.Combine(site, "gumption.jsonc");
+        File.WriteAllText(configFile, File.ReadAllText(configFile).Replace(
+            "\"path\": \"items/north.csv\",",
+            "\"kind\": \"odbc\", \"odbc\": { \"connection\": \"DSN=Gumption Test Register\", \"query\": \"SELECT code FROM Inventory\" },",
+            StringComparison.Ordinal));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), configFile, new LocalSettings { Station = "south" }).Design();
+        design.Start(null);
+
+        design.SelectedStation = design.Stations.Single(s => s.Id == "north");
+        Assert.Equal("This station reads its products from a database, DSN=Gumption Test Register, with the query in its file. A file named here is read instead.", design.ItemsNote);
+        Assert.Equal(string.Empty, design.ProductsPath);
+        Assert.False(design.ProductsIsFile);
+        Assert.DoesNotContain(design.Products, p => p.Code == "100001");
+
+        design.ProductsPath = "items/north.csv";
+        Assert.Null(design.ItemsNote);
+        Assert.True(design.ProductsIsFile);
+        Assert.Equal(ProductSourceKind.Csv, design.SelectedStation!.Products.Kind);
+        Assert.Contains(design.Products, p => p.Code == "100001");
+    }
+
     private static string Copy(string from, string to)
     {
         foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))

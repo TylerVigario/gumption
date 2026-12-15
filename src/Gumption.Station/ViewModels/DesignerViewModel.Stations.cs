@@ -128,11 +128,22 @@ public sealed partial class DesignerViewModel
         }
     }
 
+    /// <summary>The station's list as a file; naming one reads it in place of a database the station names.</summary>
     public string ProductsPath
     {
         get => SelectedStation?.Products.Path ?? string.Empty;
-        set => EditProducts(p => p.Path = value.Trim());
+        set => EditProducts(p =>
+        {
+            p.Path = value.Trim();
+            if (p.Path.Length > 0)
+            {
+                p.Kind = ProductSourceKind.Csv;
+            }
+        });
     }
+
+    /// <summary>Whether the station reads its list from a file, whose encoding is asked; a database's driver knows its own.</summary>
+    public bool ProductsIsFile => SelectedStation?.Products.Kind != ProductSourceKind.Odbc;
 
     public string ProductsEncoding
     {
@@ -148,11 +159,15 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// Said while the station is this computer's and its Settings name a product file of its
-    /// own: the preview reads that, and the path here is for every other computer.
+    /// own: the preview reads that, and the path here is for every other computer. Said too
+    /// of a station that reads a database, which this screen does not set up.
     /// </summary>
     public string? ItemsNote =>
-        SelectedStation is { } s && ThisStation() is { } own && own.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
+        SelectedStation is not { } s ? null
+        : ThisStation() is { } own && own.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
             ? $"This computer reads its products from {_local.ItemsPath}, set in its Settings; the preview shows those. Other computers at this station read the file here."
+        : s.Products.Kind == ProductSourceKind.Odbc
+            ? $"This station reads its products from a database, {s.Products.Odbc?.Connection}, with the query in its file. A file named here is read instead."
             : null;
 
     /// <summary>Where Save writes the station, and who it reaches.</summary>
@@ -315,7 +330,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsEncoding), nameof(ItemsNote), nameof(StationSaveNote) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsEncoding), nameof(ItemsNote), nameof(StationSaveNote) })
         {
             OnPropertyChanged(p);
         }

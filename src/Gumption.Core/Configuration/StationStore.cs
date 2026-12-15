@@ -41,12 +41,13 @@ public static class StationStore
         [typeof(StationProfile)] = new StationProfile
         {
             Id = string.Empty, Name = string.Empty, Template = string.Empty,
-            Printer = new PrinterProfile(), Products = new ProductSourceSpec { Path = string.Empty },
+            Printer = new PrinterProfile(), Products = new ProductSourceSpec(),
         },
         [typeof(PrinterProfile)] = new PrinterProfile(),
         [typeof(SbplOptions)] = new SbplOptions(),
         [typeof(Calibration)] = new Calibration(),
-        [typeof(ProductSourceSpec)] = new ProductSourceSpec { Path = string.Empty },
+        [typeof(ProductSourceSpec)] = new ProductSourceSpec(),
+        [typeof(OdbcSpec)] = new OdbcSpec(),
         [typeof(OfflineSpec)] = new OfflineSpec(),
         [typeof(FactsSpec)] = new FactsSpec { Table = string.Empty },
     };
@@ -239,6 +240,13 @@ public static class StationStore
             object? fallback = get(prototype);
             Type type = property.PropertyType;
             property.ShouldSerialize = (_, value) => !WritesAs(value, fallback, type);
+        }
+
+        // A file list's path is written even before one is chosen, where a hand editor looks
+        // for it; a database list has none.
+        if (info.Type == typeof(ProductSourceSpec) && info.Properties.FirstOrDefault(p => p.Name == "path") is { } path)
+        {
+            path.ShouldSerialize = (spec, value) => ((ProductSourceSpec)spec).Kind == ProductSourceKind.Csv || !string.IsNullOrEmpty((string?)value);
         }
     }
 

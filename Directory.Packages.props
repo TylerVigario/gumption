@@ -29,6 +29,12 @@
     <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <PackageVersion Include="FluentFTP" Version="55.1.0" />
 
+    <!-- Core: an item list read from a register's database over ODBC, through the driver
+         the site installs. Part of .NET, MIT. Microsoft.Data.SqlClient was ruled out: its
+         native networking library is under a licence that does not allow shipping it with
+         an AGPL program. -->
+    <PackageVersion Include="System.Data.Odbc" Version="10.0.15" />
+
     <!-- Tools: Microsoft's accessibility rules, for tools/Gumption.Accessibility. MIT, as
          are its dependencies. Never shipped. -->
     <PackageVersion Include="Axe.Windows" Version="2.4.2" />

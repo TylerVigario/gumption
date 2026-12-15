@@ -473,9 +473,14 @@ public sealed class SbplOptions
     public bool ReverseBitOrder { get; set; }
 }
 
+/// <summary>What a station's item list is read from.</summary>
 public enum ProductSourceKind
 {
+    /// <summary>A CSV file, at <see cref="ProductSourceSpec.Path"/>.</summary>
     Csv,
+
+    /// <summary>A database, read through ODBC with one query the site writes (<see cref="ProductSourceSpec.Odbc"/>).</summary>
+    Odbc,
 }
 
 /// <summary>Where a station's products come from, and how their columns map to fields.</summary>
@@ -496,8 +501,22 @@ public sealed class ProductSourceSpec
 {
     public ProductSourceKind Kind { get; set; } = ProductSourceKind.Csv;
 
-    /// <summary>The site's item list.</summary>
-    public required string Path { get; set; }
+    /// <summary>The site's item list, a CSV file, when <see cref="Kind"/> is <c>csv</c>. Empty until one is chosen.</summary>
+    public string Path { get; set; } = string.Empty;
+
+    /// <summary>The database the item list is read from, when <see cref="Kind"/> is <c>odbc</c>.</summary>
+    public OdbcSpec? Odbc { get; set; }
+
+    /// <summary>
+    /// Whether an item list is named: a file, or a database's connection and query. Says
+    /// nothing of whether it can be read.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasList => Kind switch
+    {
+        ProductSourceKind.Odbc => Odbc is { } odbc && !string.IsNullOrWhiteSpace(odbc.Connection) && !string.IsNullOrWhiteSpace(odbc.Query),
+        _ => !string.IsNullOrWhiteSpace(Path),
+    };
 
     /// <summary>
     /// The encoding the item list is saved in: "utf-8" (the default), or another such as
@@ -525,6 +544,44 @@ public sealed class ProductSourceSpec
 
     /// <summary>The station's offline copies of its items and its facts, and how old they may be.</summary>
     public OfflineSpec Offline { get; set; } = new();
+}
+
+/// <summary>
+/// An item list read from a database through ODBC, as a register's back office keeps it.
+/// The site writes one <c>SELECT</c>; its result's columns are the list's columns, mapped
+/// to fields by <see cref="ProductSourceSpec.Columns"/> as a file's headers are. The driver
+/// is the one the database's maker provides, installed on each station that reads it.
+/// </summary>
+/// <remarks>
+/// The query is checked to be one statement that reads: a check against mistakes, not a
+/// lock. Connect as a database user that can only read what the query names.
+/// </remarks>
+public sealed class OdbcSpec
+{
+    /// <summary>
+    /// The ODBC connection string: a data source set up in Windows' ODBC Data Sources
+    /// (<c>DSN=Register</c>), or a driver and its settings
+    /// (<c>Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes</c>).
+    /// It may not hold a password: the site's configuration is kept in plain text, and a
+    /// shared site copies it to every station.
+    /// </summary>
+    public string Connection { get; set; } = string.Empty;
+
+    /// <summary>
+    /// One <c>SELECT</c> (or <c>WITH ... SELECT</c>) returning a row for each item. Name
+    /// each column with <c>AS</c> where it is worked out rather than read, so it can be
+    /// mapped.
+    /// </summary>
+    public string Query { get; set; } = string.Empty;
+
+    /// <summary>
+    /// How long connecting, and then the query, may each take, in seconds, from 1 to 600.
+    /// Default 15, the time ODBC itself gives a connection. A station waits for the
+    /// database when it starts or reloads, so one that does not answer holds its screen
+    /// until this passes, before it turns to its copy; its checks while running wait in
+    /// the background.
+    /// </summary>
+    public int TimeoutSeconds { get; set; } = 15;
 }
 
 /// <summary>
