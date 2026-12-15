@@ -286,7 +286,10 @@ It holds:
   e.g. `"windows-1252"`), its `columns`, `include` filter, `facts` join and `offline`
   copy ([Product data](#product-data)).
 - `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
-  packer line food labels carry (21 CFR 101.5): who packed it, and where.
+  packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose
+  values are all empty hides itself, so a station that leaves empty a value a design
+  prints in a regulated line is warned of it in the checks, and the preflight reports
+  each of its labels for review.
 - `printLog`: the CSV every print is added to; leave it out for none.
 
 `gumption.jsonc` keeps what the whole site shares, set once: its branding, the

@@ -233,6 +233,23 @@ public static class ConfigLoader
             }
         }
 
+        // An empty line hides itself, so a regulated one naming a value this station leaves
+        // empty, such as its packer line, would print without its statement, unsaid.
+        IEnumerable<TemplateSpec> printed = station.TemplateCodes.Values.Prepend(station.Template)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(config.FindTemplate)
+            .OfType<TemplateSpec>();
+        foreach (TemplateSpec template in printed)
+        {
+            foreach (ZoneSpec zone in template.Zones.Where(z => z.Regulated && z.Text is not null))
+            {
+                foreach (string key in Fields.FieldFormatter.StationValues(zone.Text!).Where(k => station.Values.GetValueOrDefault(k) is not { Length: > 0 }))
+                {
+                    warn($"{at}.values", $"no {key}, which design \"{template.Id}\" prints in its regulated line \"{zone.Id}\", so its labels print without that line");
+                }
+            }
+        }
+
         PrinterProfile p = station.Printer;
         if (p.Dpi is < 100 or > 1200)
         {

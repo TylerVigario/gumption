@@ -62,6 +62,28 @@ public static class Preflight
               $"give the product its {field}, or the element a minLetterHeight"
             : null;
 
+    /// <summary>
+    /// The finding for a regulated element that names a value of the station, such as
+    /// <c>{station.packedBy}</c>, and did not print because the station leaves that value
+    /// empty. An empty line hides itself, so without this a label would print without the
+    /// statement and nothing would say so. Null when the element printed, or every station
+    /// value it names is set.
+    /// </summary>
+    public static string? EmptyStationValue(ZoneSpec zone, StationProfile station, LabelRender render)
+    {
+        if (!zone.Regulated || zone.Text is null
+            || render.Zones.FirstOrDefault(z => z.ZoneId == zone.Id) is not { Status: ZoneStatus.Hidden, Detail: LabelRenderer.EmptyText })
+        {
+            return null;
+        }
+
+        string[] empty = [.. FieldFormatter.StationValues(zone.Text).Where(key => station.Values.GetValueOrDefault(key) is not { Length: > 0 })];
+        return empty.Length == 0
+            ? null
+            : $"{zone.Id}: this station has no {string.Join(" or ", empty)}, so this regulated line does not print; " +
+              "set it on the Design screen's Station tab";
+    }
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -103,12 +125,18 @@ public static class Preflight
             }
 
             // A per-product minimum that is not there leaves only the general floor: said,
-            // not assumed, since the panel's area is the product's, not the design's.
+            // not assumed, since the panel's area is the product's, not the design's. And a
+            // regulated line the station leaves empty hides itself, so the gap is said too.
             foreach (ZoneSpec zone in template.Zones)
             {
                 if (UnsetMinimum(zone, product, render) is { } unset)
                 {
                     findings.Add(unset);
+                }
+
+                if (EmptyStationValue(zone, station, render) is { } empty)
+                {
+                    findings.Add(empty);
                 }
             }
 
