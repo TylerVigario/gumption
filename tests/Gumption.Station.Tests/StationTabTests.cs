@@ -304,7 +304,7 @@ public sealed class StationTabTests
         Assert.True(DateTime.UtcNow - before < TimeSpan.FromSeconds(1), "an edit waited on the database");
         Assert.Contains("holds a password (PWD)", design.ConnectionProblem, StringComparison.Ordinal);
         Assert.StartsWith("the query must begin with SELECT", design.QueryProblem, StringComparison.Ordinal);
-        Assert.Equal("Not read with these settings yet: press Test.", design.ListTest);
+        Assert.Equal(("Not read with these settings yet: press Test.", true, (string?)null), (design.ListSummary, design.ListUnread, design.ListTest));
 
         await design.TestListCommand.ExecuteAsync(null);
         Assert.StartsWith("Not read: it holds a password (PWD)", design.ListTest, StringComparison.Ordinal);
@@ -316,12 +316,15 @@ public sealed class StationTabTests
         await design.TestListCommand.ExecuteAsync(null);
         Assert.StartsWith("Not read: ", design.ListTest, StringComparison.Ordinal);
         Assert.EndsWith("(SQLSTATE IM002)", design.ListTest, StringComparison.Ordinal);
+        Assert.StartsWith("It cannot be read: ", design.ListSummary, StringComparison.Ordinal);
+        Assert.True(design.ListUnread);
 
         // Settings read before are not said to be unread when they are come back to.
         design.ProductsQuery = "SELECT code, price FROM Inventory";
-        Assert.Equal("Not read with these settings yet: press Test.", design.ListTest);
+        Assert.Equal("Not read with these settings yet: press Test.", design.ListSummary);
         design.ProductsQuery = "SELECT code, name FROM Inventory";
         Assert.Null(design.ListTest);
+        Assert.EndsWith("(SQLSTATE IM002)", design.ListSummary, StringComparison.Ordinal);
 
         // A file, chosen instead, is read at once; the database's settings wait to be chosen
         // again, and are not read when they are.
@@ -332,11 +335,13 @@ public sealed class StationTabTests
         design.ProductsPath = "items/north.csv";
         Assert.Contains(design.Products, p => p.Code == "100001");
         Assert.Contains("price", design.ListColumns);
+        Assert.Matches(@"^\d+ product\(s\) read; the first \d are below\.", design.ListSummary);
+        Assert.False(design.ListUnread);
         before = DateTime.UtcNow;
         design.ProductsSource = "A database";
         Assert.True(DateTime.UtcNow - before < TimeSpan.FromSeconds(2), "choosing the database read it");
         Assert.Equal((nowhere, "SELECT code, name FROM Inventory"), (design.ProductsConnection, design.ProductsQuery));
-        Assert.Equal("Not read with these settings yet: press Test.", design.ListTest);
+        Assert.Equal("Not read with these settings yet: press Test.", design.ListSummary);
 
         await design.SaveCommand.ExecuteAsync(null);
         ProductSourceSpec saved = ConfigLoader.Load(configFile).Config!.FindStation("north")!.Products;
@@ -444,5 +449,26 @@ public sealed class StationTabTests
         }
 
         return to;
+    }
+
+    /// <summary>
+    /// Where a station's products come from is set in one panel, the same on this tab and in
+    /// the guided setup's products step: neither window asks for the list itself, so the two
+    /// cannot drift apart, as they did when the tab offered a database and the setup did not.
+    /// </summary>
+    [Fact]
+    public void TheTabAndTheSetupSetTheListInOnePanel()
+    {
+        string folder = Path.Combine(Repo.Root, "src", "Gumption.Station");
+        string panel = File.ReadAllText(Path.Combine(folder, "ProductListPanel.xaml"));
+        string[] asks = ["ProductsSource", "ProductsPath", "ProductsEncoding", "ProductsConnection", "ProductsQuery", "StationColumns", "TestListCommand", "ListSummary", "UseSampleCommand", "ItemsNote"];
+        Assert.All(asks, ask => Assert.Matches($@"\{{Binding {ask}\b", panel));
+
+        foreach (string window in new[] { "DesignWindow.xaml", "SetupWindow.xaml" })
+        {
+            string text = File.ReadAllText(Path.Combine(folder, window));
+            Assert.Contains("<local:ProductListPanel", text, StringComparison.Ordinal);
+            Assert.All(asks, ask => Assert.DoesNotMatch($@"Binding (Designer\.)?{ask}\b", text));
+        }
     }
 }

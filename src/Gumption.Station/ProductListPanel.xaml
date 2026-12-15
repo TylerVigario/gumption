@@ -1,0 +1,156 @@
+<UserControl x:Class="Gumption.Station.ProductListPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
+  <!--
+    Where a station's products come from, and which of the list's columns holds what: one
+    panel, on the Design screen's Station tab (D14) and in the guided setup's products step
+    (D15), so the two ask the same and say the same. It edits the station the Design screen
+    has open, which its Save writes for every computer at the station. A file is read as it
+    is chosen; a database only on Test, away from the screen, since one that does not answer
+    would hold it until its timeout.
+  -->
+  <UserControl.Resources>
+    <Style TargetType="TextBox" x:Key="Field">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="MinHeight" Value="52" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,3,0,3" />
+    </Style>
+
+    <!-- Why something is refused: in red, and taking no room when there is nothing to say. -->
+    <Style TargetType="TextBlock" x:Key="Problem">
+      <Setter Property="Foreground" Value="{StaticResource Danger}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+      <Style.Triggers>
+        <Trigger Property="Text" Value="">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+        <Trigger Property="Text" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- What was read or noted: taking no room when there is nothing to say. -->
+    <Style TargetType="TextBlock" x:Key="Said">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Style.Triggers>
+        <Trigger Property="Text" Value="">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+        <Trigger Property="Text" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <TextBlock x:Name="SourceLabel" Style="{StaticResource SettingLabel}" Text="Products come from" />
+    <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ListSources}" SelectedItem="{Binding ProductsSource}"
+             AutomationProperties.LabeledBy="{Binding ElementName=SourceLabel}" />
+
+    <!-- A file -->
+    <StackPanel Visibility="{Binding ProductsIsFile, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock x:Name="PathLabel" Style="{StaticResource SettingLabel}" Text="Product list file" />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV file of the products, such as one a register or a spreadsheet saves: in this setup's folder, or anywhere this computer can read." />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseList" Margin="6,3,0,3" />
+        <TextBox Style="{StaticResource Field}" Text="{Binding ProductsPath}" AutomationProperties.LabeledBy="{Binding ElementName=PathLabel}" />
+      </DockPanel>
+      <StackPanel Visibility="{Binding CanUseSample, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
+        <TextBlock Style="{StaticResource SettingHelp}"
+                   Text="No list to hand? Gumption's four made-up products try the designs out. They are nobody's products: choose your own list before printing labels for sale." />
+        <WrapPanel>
+          <Button Style="{StaticResource Wide}" Content="Use the made-up sample products" Command="{Binding UseSampleCommand}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <TextBlock x:Name="EncodingLabel" Style="{StaticResource SettingLabel}" Text="Saved as" />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="Most lists are utf-8; many registers save windows-1252. A byte-order mark in the file overrides this. Wrong, accented letters read wrong below." />
+      <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}"
+               AutomationProperties.LabeledBy="{Binding ElementName=EncodingLabel}" />
+    </StackPanel>
+
+    <!-- A database -->
+    <StackPanel Visibility="{Binding ProductsIsDatabase, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock x:Name="ConnectionLabel" Style="{StaticResource SettingLabel}" Text="Connection (ODBC)" />
+      <TextBlock Style="{StaticResource SettingHelp}"
+                 Text="A data source set up on each station, such as DSN=Register; or a driver and its settings, such as Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes. No password here: the site's settings are kept in plain text. Name a database user here, such as UID=reader, and enter its password in each station computer's Settings, under Product list." />
+      <TextBox Style="{StaticResource Field}" Text="{Binding ProductsConnection, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
+               AutomationProperties.LabeledBy="{Binding ElementName=ConnectionLabel}" />
+      <TextBlock Text="{Binding ConnectionProblem}" Style="{StaticResource Problem}" />
+
+      <TextBlock x:Name="QueryLabel" Style="{StaticResource SettingLabel}" Text="Query: one SELECT, returning a row for each item" />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="Its columns are the list's, matched below. Only a query that reads is taken; connect as a database user that can only read, all the same." />
+      <TextBox Style="{StaticResource Field}" Text="{Binding ProductsQuery, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+               MinHeight="110" FontFamily="Consolas" FontSize="15" Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+               AutomationProperties.LabeledBy="{Binding ElementName=QueryLabel}" />
+      <TextBlock Text="{Binding QueryProblem}" Style="{StaticResource Problem}" />
+    </StackPanel>
+
+    <WrapPanel Margin="0,10,0,0">
+      <Button Style="{StaticResource Wide}" Content="Test the product list" Command="{Binding TestListCommand}" />
+    </WrapPanel>
+    <TextBlock Text="{Binding ListTest}" Style="{StaticResource Said}" />
+    <TextBlock Text="{Binding ItemsNote}" Style="{StaticResource Said}" FontWeight="SemiBold" />
+
+    <TextBlock Style="{StaticResource SettingLabel}" Text="Which column holds what" />
+    <TextBlock Style="{StaticResource SettingHelp}"
+               Text="Each field the designs read, and the list's column it comes from: pick one of the list's, or type several as a|b for the first that is not empty; facts.x is column x of the facts table. Left empty, a column of the field's own name is used. The item number is needed." />
+    <ItemsControl ItemsSource="{Binding StationColumns}" Focusable="False">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:StationColumn}">
+          <StackPanel Margin="0,2">
+            <TextBlock x:Name="FieldName" Text="{Binding Field}" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,1" />
+            <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
+                      ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                      AutomationProperties.LabeledBy="{Binding ElementName=FieldName}">
+              <ComboBox.ItemContainerStyle>
+                <Style TargetType="ComboBoxItem">
+                  <Setter Property="MinHeight" Value="48" />
+                  <Setter Property="VerticalContentAlignment" Value="Center" />
+                </Style>
+              </ComboBox.ItemContainerStyle>
+            </ComboBox>
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <TextBlock Style="{StaticResource SettingLabel}" Text="As it reads" />
+    <TextBlock Text="{Binding ListSummary}" FontSize="15" TextWrapping="Wrap">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding ListUnread}" Value="True">
+              <Setter Property="Foreground" Value="{StaticResource Danger}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+    <ItemsControl ItemsSource="{Binding ListProducts}" Margin="0,6,0,0" Focusable="False">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border BorderBrush="#ECEEF1" BorderThickness="0,0,0,1" Padding="0,6">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

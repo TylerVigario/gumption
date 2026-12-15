@@ -1057,7 +1057,9 @@ PIN, the default station, the shared-setup limits, updates, and where the design
 
 *Decided 2026-12-14 by Tyler Vigario: "there should be a guided setup", and a menu to
 reach it again ("file menu?"), after asking why a station, set up once before it prints,
-is set up on the Design screen. The shape below is argued from the research.*
+is set up on the Design screen. The shape below is argued from the research. Amended
+2026-12-15, Tyler: the products step and the Station tab were "two places to set this and
+one is more advanced than the other"; they are now one panel (step 3).*
 
 Until a station is ready to print its own labels, Gumption shows a guided setup in place
 of the station screen, one step a page:
@@ -1066,9 +1068,19 @@ of the station screen, one step a page:
    computer publishes (D8), which is what the Sharing screen asks.
 2. **Which station it is**: one of the site's, or a new one, named here. Its id comes
    from the name and never changes (D14).
-3. **Its products**: the product list and its encoding, then which column holds what,
-   with the first products shown as they are read. Gumption's made-up sample products
-   are offered too, named as such, to try it with.
+3. **Its products**: the Design screen's Station tab's own product list panel, the
+   same in both: a file and its encoding, or a database's connection and query; which
+   column holds what; Test; and the first products shown as they are read. Gumption's
+   made-up sample products are offered too, named as such, to try it with.
+   - **Why one panel:** the step was written apart from the tab, and when the tab
+     learned to read a database the step did not. A station set up by the setup could
+     not be given a database there, and someone who met both saw two places setting one
+     thing, one of them more able. Both write the same station file, through the Design
+     screen's save, so they now show the same panel; anything a list learns reaches both.
+   - **Ruled out:** the setup alone setting the list, the tab showing a summary and a
+     way back into it, since a column changed on the tab shows on the label as it is
+     made (D14); and the tab alone, the setup sending a new station to the Design
+     screen, which is not a walk-through.
 4. **What its labels say of the business**: the values the designs name, such as the
    packer line. None has a default: the law requires the name and place of business of
    the manufacturer, packer or distributor (21 CFR 101.5), and only the business knows

@@ -204,9 +204,115 @@ public sealed partial class DesignerViewModel
     /// <summary>Why the query is refused, or null; said as it is typed, before any Test.</summary>
     public string? QueryProblem => ProductsIsFile || string.IsNullOrWhiteSpace(ProductsQuery) ? null : OdbcChecks.Query(ProductsQuery);
 
-    /// <summary>What Test read, or why it could not; or that the settings have not been read yet.</summary>
+    /// <summary>What Test read, or why it could not; null until Test is pressed for these settings.</summary>
     [ObservableProperty]
     public partial string? ListTest { get; set; }
+
+    /// <summary>
+    /// The first products the station's list gives, as this panel sets it: the station's own
+    /// list, which every computer at it reads, not a file this computer's Settings name instead.
+    /// </summary>
+    public ObservableCollection<Product> ListProducts { get; } = [];
+
+    /// <summary>How many products the station's list gave, or why none were read; empty while it names no list.</summary>
+    [ObservableProperty]
+    public partial string ListSummary { get; set; } = string.Empty;
+
+    /// <summary>Whether no product could be read from the station's list: the guided setup's Next stays until one can.</summary>
+    [ObservableProperty]
+    public partial bool ListUnread { get; set; }
+
+    /// <summary>Whether the site has Gumption's made-up sample products to offer, as one copied from the starter does.</summary>
+    public bool CanUseSample => Config is { } config && SampleProducts.In(config);
+
+    /// <summary>
+    /// Gumption's made-up sample products, to try the designs with: a file, read in its own
+    /// encoding, with no column of the station's mapped, since the sample's columns are
+    /// named as the designs read them.
+    /// </summary>
+    [RelayCommand]
+    private void UseSample()
+    {
+        ProductsSource = FromFile;
+        foreach (StationColumn column in StationColumns.ToList())
+        {
+            column.Column = string.Empty;
+        }
+
+        ProductsEncoding = TextEncodings.Default;
+        ProductsPath = SampleProducts.ListPath;
+    }
+
+    /// <summary>A file chosen for the station's list, kept relative to the site when it is inside it.</summary>
+    public void ChooseList(string path) => ProductsPath = RelativeToConfig(path);
+
+    /// <summary>
+    /// After this computer's settings were saved elsewhere, as the guided setup saves which
+    /// station this computer is: they are read again, so this computer's station, its own
+    /// product file and its database password are the ones saved.
+    /// </summary>
+    public void LocalSettingsChanged()
+    {
+        _local = LocalSettings.Load(_options.SettingsPath, out _);
+        _products.Clear();
+        if (SelectedStation is { } s)
+        {
+            ShowProducts(s);
+            SelectedProduct = Products.FirstOrDefault();
+        }
+
+        ShowStation();
+    }
+
+    /// <summary>
+    /// Reads the station's list as set, for what the panel says it gave: a file at once, a
+    /// database only once Test has read it with these settings, since one that does not
+    /// answer would hold the screen until its timeout.
+    /// </summary>
+    private void ShowListRead()
+    {
+        ListProducts.Clear();
+        ListUnread = false;
+        ListSummary = string.Empty;
+        if (Config is not { } config || SelectedStation is not { } station || !station.Products.HasList)
+        {
+            return;
+        }
+
+        ProductSourceSpec spec = station.Products;
+        string key = ListKey(spec);
+        if (spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(key))
+        {
+            ListUnread = true;
+            ListSummary = "Not read with these settings yet: press Test.";
+            return;
+        }
+
+        try
+        {
+            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), ProductSources.Facts(config, spec));
+            foreach (Product p in read.Products.Take(5))
+            {
+                ListProducts.Add(p);
+            }
+
+            ListUnread = read.Products.Count == 0;
+            string problems = read.Problems.Count switch
+            {
+                0 => string.Empty,
+                1 => $" One problem: {read.Problems[0]}",
+                int n => $" {n} problems, the first: {read.Problems[0]}",
+            };
+            ListSummary = read.Products.Count == 0
+                ? $"No products were read from it.{problems}"
+                : $"{read.Products.Count} product(s) read; the first {ListProducts.Count} are below.{problems}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        {
+            ListUnread = true;
+            ListSummary = $"It cannot be read: {ex.Message}";
+        }
+    }
 
     /// <summary>
     /// Read the station's list as this tab sets it, away from the screen, and say what came
@@ -297,11 +403,12 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// Said while the station is this computer's and its Settings name a product file of its
-    /// own: the preview reads that, and the list here is for every other computer.
+    /// own, which takes the place of the station's list on this computer: its labels and its
+    /// preview read that, and the list here is for every other computer at the station.
     /// </summary>
     public string? ItemsNote =>
         SelectedStation is { } s && IsThisStation(s) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
-            ? $"This computer reads its products from {_local.ItemsPath}, set in its Settings; the preview shows those. Other computers at this station read the list set here."
+            ? $"This computer prints from a product file of its own, {_local.ItemsPath}, as its Settings say under Product list, and its label preview shows that file's products. The list here, and the products read from it below, are for the station's other computers."
             : null;
 
     /// <summary>Where Save writes the station, and who it reaches.</summary>
@@ -364,6 +471,7 @@ public sealed partial class DesignerViewModel
             }
         }
 
+        ShowListRead();
         OnStationPropertiesChanged();
     }
 
@@ -466,7 +574,6 @@ public sealed partial class DesignerViewModel
         if (AsPrinted(s).Products is { Kind: ProductSourceKind.Odbc } database && !_lists.ContainsKey(ListKey(database)))
         {
             _products[s.Id] = [Placeholder()];
-            ListTest = "Not read with these settings yet: press Test.";
         }
 
         string? keep = SelectedProduct?.Code;
@@ -476,11 +583,15 @@ public sealed partial class DesignerViewModel
         {
             ShowStation();
         }
+        else
+        {
+            ShowListRead();
+        }
     }
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ItemsNote), nameof(StationSaveNote) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(CanUseSample), nameof(ItemsNote), nameof(StationSaveNote) })
         {
             OnPropertyChanged(p);
         }

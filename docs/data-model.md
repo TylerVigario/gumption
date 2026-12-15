@@ -318,9 +318,11 @@ whole list, rather than a connector for each grocery register:
       a key of its own to hand out, which is a password again. The whole connection
       string kept by the computer: the server, database and user are not secret, and
       belong with the rest of the station's setup.
-  - *Not yet:* asking for a database in the guided setup, which asks for a file. The
-    preflight tool reads no computer's settings, so it cannot read a database whose user
-    needs a password.
+  - *Not yet:* the guided setup offers a database, since its products step is the
+    Station tab's panel, but does not ask for a database user's password: one entered
+    in Settings, under Product list, is used, and its Test says so when there is none.
+    The preflight tool reads no computer's settings, so it cannot read a database whose
+    user needs a password.
 - **Square's catalog**, read with a token the merchant makes in their own account.
   Square's documentation: "For custom integrations that only access your own Square
   account, personal access tokens are suitable for production use." It also documents

@@ -890,74 +890,8 @@
                   <ListBox ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}" Height="150"
                            AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}" ScrollViewer.PanningMode="VerticalOnly" />
 
-                  <TextBlock x:Name="ProductsSourceLabel" Style="{StaticResource FieldLabel}" Text="Products come from" />
-                  <ListBox Style="{StaticResource Choices}" ItemsSource="{Binding ListSources}" SelectedItem="{Binding ProductsSource}" AutomationProperties.LabeledBy="{Binding ElementName=ProductsSourceLabel}" />
-
-                  <StackPanel Visibility="{Binding ProductsIsFile, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock x:Name="ProductsPathLabel" Style="{StaticResource FieldLabel}" Text="A CSV file, relative to the site" />
-                    <DockPanel>
-                      <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseProducts" Margin="4,0,0,0" />
-                      <TextBox Text="{Binding ProductsPath}" AutomationProperties.LabeledBy="{Binding ElementName=ProductsPathLabel}" />
-                    </DockPanel>
-                    <TextBlock x:Name="ProductsEncodingLabel" Style="{StaticResource FieldLabel}" Text="Saved as (a byte-order mark in the file overrides this)" />
-                    <ListBox Style="{StaticResource Choices}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}" AutomationProperties.LabeledBy="{Binding ElementName=ProductsEncodingLabel}" />
-                  </StackPanel>
-
-                  <!-- A database is read only on Test, away from the screen: one that does not answer would hold it until its timeout. -->
-                  <StackPanel Visibility="{Binding ProductsIsDatabase, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock x:Name="ProductsConnectionLabel" Style="{StaticResource FieldLabel}" Text="Connection (ODBC)" />
-                    <TextBox Text="{Binding ProductsConnection, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AutomationProperties.LabeledBy="{Binding ElementName=ProductsConnectionLabel}" />
-                    <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
-                               Text="A data source set up on each station, such as DSN=Register; or a driver and its settings, such as Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes. No password here: the site's settings are kept in plain text. Name a database user here, such as UID=reader, and enter its password in each station computer's Settings, under Product list." />
-                    <TextBlock Text="{Binding ConnectionProblem}" Style="{StaticResource Refusal}" />
-                    <TextBlock x:Name="ProductsQueryLabel" Style="{StaticResource FieldLabel}" Text="Query: one SELECT, returning a row for each item" />
-                    <TextBox Text="{Binding ProductsQuery, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" FontFamily="Consolas"
-                             VerticalScrollBarVisibility="Auto" AutomationProperties.LabeledBy="{Binding ElementName=ProductsQueryLabel}" />
-                    <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
-                               Text="Its columns are the list's, mapped below. Only a query that reads is taken; connect as a database user that can only read, all the same." />
-                    <TextBlock Text="{Binding QueryProblem}" Style="{StaticResource Refusal}" />
-                    <Button Content="Test" Command="{Binding TestListCommand}" HorizontalAlignment="Stretch" Margin="0,8,0,0"
-                            AutomationProperties.Name="Test the product list" />
-                    <TextBlock Text="{Binding ListTest}" TextWrapping="Wrap" Margin="0,4,0,0">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding ListTest}" Value="{x:Null}">
-                              <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
-                  </StackPanel>
-
-                  <TextBlock Text="{Binding ItemsNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
-                    <TextBlock.Style>
-                      <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                          <DataTrigger Binding="{Binding ItemsNote}" Value="{x:Null}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                          </DataTrigger>
-                        </Style.Triggers>
-                      </Style>
-                    </TextBlock.Style>
-                  </TextBlock>
-
-                  <TextBlock Style="{StaticResource SectionHeader}" Text="Which column holds what" />
-                  <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
-                             Text="Each field the designs read. Pick the list's column, or type several as a|b for the first that is not empty; facts.x is column x of the facts table. Left empty, a column of the field's own name is used." />
-                  <ItemsControl ItemsSource="{Binding StationColumns}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <StackPanel>
-                          <TextBlock x:Name="FieldName" Style="{StaticResource FieldLabel}" Text="{Binding Field}" />
-                          <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}"
-                                    ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                    AutomationProperties.LabeledBy="{Binding ElementName=FieldName}" />
-                        </StackPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+                  <!-- Where its products come from: the same panel as the guided setup's products step. -->
+                  <local:ProductListPanel Margin="0,6,0,0" />
 
                   <TextBlock Style="{StaticResource SectionHeader}" Text="Values the designs name" />
                   <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
