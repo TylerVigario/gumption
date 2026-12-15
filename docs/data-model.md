@@ -306,7 +306,7 @@ whole list, rather than a connector for each grocery register:
     file.
   - *Built, 2026-12-15:* **a database user's password, kept by each station computer.**
     The connection names the user (`UID=reader`); the password is entered in Settings,
-    under Data, and kept in the computer's `settings.json` encrypted for the machine, for
+    under Product list, and kept in the computer's `settings.json` encrypted for the machine, for
     the reasons D8 gives for a shared site's. It reaches the source in memory only,
     added to the connection as `PWD` in braces with each `}` doubled, so a `;` in it
     stays the password's. A password that cannot be decrypted is a database that cannot

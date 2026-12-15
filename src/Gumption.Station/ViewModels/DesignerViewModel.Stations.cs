@@ -236,8 +236,8 @@ public sealed partial class DesignerViewModel
         if (result.Failed is not null && spec.Odbc is { ProtectedPassword: null } database && OdbcChecks.NamesUser(database.Connection))
         {
             said += own
-                ? " This computer keeps no password for its database user: enter it in Settings, under Data."
-                : " A station's database password is kept by its own computer: test this station there, in Settings, under Data.";
+                ? " This computer keeps no password for its database user: enter it in Settings, under Product list."
+                : " A station's database password is kept by its own computer: test this station there, in Settings, under Product list.";
         }
 
         ListTest = said;

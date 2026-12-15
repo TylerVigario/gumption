@@ -7,7 +7,7 @@ using Xunit;
 namespace Gumption.Station.Tests;
 
 /// <summary>
-/// A database user's password is this computer's: entered in Settings, under Data, kept
+/// A database user's password is this computer's: entered in Settings, under Product list, kept
 /// encrypted for this computer, and tested there before it is saved. A station that cannot
 /// read its list still opens Settings, where what reads it is corrected.
 /// </summary>
@@ -52,14 +52,15 @@ public sealed class DatabasePasswordTests
         var settings = new SettingsViewModel(running.Session);
         Assert.Equal("north", settings.SelectedStation!.Id);
         Assert.False(settings.ReadsDatabase);
-        Assert.Null(settings.DatabaseNote);
 
         settings.SelectedStation = settings.Stations.Single(s => s.Id == "south");
         Assert.True(settings.ReadsDatabase);
-        Assert.Equal($"South Store reads its products from a database: {Register}", settings.DatabaseNote);
+        Assert.Equal($"South Store reads its products from a database: {Register}", settings.StationListNote);
+        Assert.StartsWith("Only to print from a file in place of the database, on this computer alone", settings.OwnFileHelp, StringComparison.Ordinal);
         Assert.Equal(("None saved", false), (settings.DatabasePasswordHint, settings.HasSavedDatabasePassword));
         settings.ItemsPath = @"C:\Lists\south.csv";
         Assert.False(settings.ReadsDatabase);
+        Assert.Equal($"South Store reads its products from a database: {Register}", settings.StationListNote);
         settings.ItemsPath = string.Empty;
 
         settings.NewDatabasePassword = "correct horse";
@@ -84,6 +85,29 @@ public sealed class DatabasePasswordTests
         Assert.Equal(("None saved", false), (settings.DatabasePasswordHint, settings.HasSavedDatabasePassword));
         Assert.True(settings.TrySave(), settings.Status);
         Assert.Null(LocalSettings.Load(running.Station.SettingsPath, out _).DatabasePassword);
+    }
+
+    /// <summary>
+    /// Settings says where the chosen station's products come from, which the Design screen
+    /// sets for every computer at it, and that a file chosen here is this computer's alone: a
+    /// file of its own does not change what the station reads.
+    /// </summary>
+    [Fact]
+    public void SettingsSaysWhereTheStationsProductsComeFrom()
+    {
+        using var temp = new TempFolder();
+        var running = new RunningStation(temp);
+        Sites.Edit(Path.Combine(running.Site, "gumption.jsonc"), "\"path\": \"items/south.csv\",", "\"path\": \"\",");
+        running.Start();
+
+        var settings = new SettingsViewModel(running.Session);
+        Assert.Equal($"North Store reads its products from the file {running.Items}", settings.StationListNote);
+        Assert.Equal("Only when the station's file arrives somewhere else on this machine. Its columns are matched as the station's are.", settings.OwnFileHelp);
+        settings.ItemsPath = @"C:\Lists\north.csv";
+        Assert.Equal($"North Store reads its products from the file {running.Items}", settings.StationListNote);
+
+        settings.SelectedStation = settings.Stations.Single(s => s.Id == "south");
+        Assert.Equal("South Store has no product list yet.", settings.StationListNote);
     }
 
     /// <summary>

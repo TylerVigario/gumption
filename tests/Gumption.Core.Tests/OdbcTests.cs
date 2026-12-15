@@ -208,7 +208,7 @@ public sealed class OdbcTests
         Assert.Null(config.FindStation("north")!.Products.Odbc!.ProtectedPassword);
 
         Assert.Null(OdbcChecks.Connection("DSN=Register;UID=reader"));
-        Assert.Contains("enter the password in each station computer's Settings, under Data", OdbcChecks.Connection("DSN=Register;UID=reader;PWD=x"), StringComparison.Ordinal);
+        Assert.Contains("enter the password in each station computer's Settings, under Product list", OdbcChecks.Connection("DSN=Register;UID=reader;PWD=x"), StringComparison.Ordinal);
         Assert.True(OdbcChecks.NamesUser("DSN=Register;User ID=reader"));
         Assert.False(OdbcChecks.NamesUser("Driver={SQL Server};Server=BACKOFFICE;Trusted_Connection=Yes"));
     }
@@ -235,7 +235,7 @@ public sealed class OdbcTests
         ItemsLoad load = new OfflineItemSource(ProductSources.Items(new LabelConfig(), spec), spec, store, new TestClock(read.AddMinutes(5))).Load();
 
         Assert.True(DateTime.UtcNow - before < TimeSpan.FromSeconds(1), "the database was tried");
-        Assert.Contains("the password in this computer's settings cannot be read here, as when the file was copied from another computer; enter it again in this computer's Settings, under Data", load.Problems[0], StringComparison.Ordinal);
+        Assert.Contains("the password in this computer's settings cannot be read here, as when the file was copied from another computer; enter it again in this computer's Settings, under Product list", load.Problems[0], StringComparison.Ordinal);
         Assert.EndsWith("printing from this station's copy, last confirmed current 5 min ago", load.Problems[0], StringComparison.Ordinal);
     }
 

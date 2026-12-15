@@ -164,12 +164,12 @@ public sealed partial class SetupViewModel : ObservableObject
     public partial bool ListUnread { get; set; }
 
     /// <summary>
-    /// Said while this computer's Settings name a product file of its own (Data), which
+    /// Said while this computer's Settings name a product file of its own (Product list), which
     /// takes the place of the station's list on this computer: without it, a list chosen
     /// here would be read and shown, and this computer would print from the other.
     /// </summary>
     public string? LocalListNote => _session.Local.ItemsPath is { } own && !string.IsNullOrWhiteSpace(own)
-        ? $"This computer prints from a product file of its own, {own}, as its Settings say under Data. The list here, and the products read from it below, are for the station's other computers."
+        ? $"This computer prints from a product file of its own, {own}, as its Settings say under Product list. The list here, and the products read from it below, are for the station's other computers."
         : null;
 
     /// <summary>Picks a file for the product list, kept relative to the site when it is inside it.</summary>
