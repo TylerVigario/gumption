@@ -246,19 +246,52 @@ Today's CSV item list, and its `facts` join (table, keys file, fallback site,
 `include`, `expect`), are the first adapters, and configurations are unchanged. Two real
 item lists gave byte-identical preflight reports before and after the split.
 
-**Planned item sources:**
-- **A read-only SQL query**, for a register's own database. The query is site
-  configuration, so the program carries no particular register's tables. Until a
+**Item sources, against where small food retailers keep their lists.** *Researched
+2026-12-15; the quotations were checked on the vendors' own pages, and the rest is as the
+research read it.* No survey found counts which registers small US food retailers use,
+and one grocers' association page names about 30 register vendors serving grocers, none
+shown to hold most of them. So Gumption reads through generic adapters, each reading the
+whole list, rather than a connector for each grocery register:
+- **A file**, its columns matched by header: built, for CSV. Every kind of shop can
+  make one: a spreadsheet, the manual item export of each cloud register whose export
+  was documented, and scale-management software's export. No register was found that
+  exports on a schedule, so a file is as current as the last export; the station shows
+  how old its copy is. Tab-delimited text, Excel and a watched folder are next.
+- **A read-only ODBC query**, for a register's own database, through `System.Data.Odbc`
+  and whichever ODBC driver the site installs. The on-premises back offices researched
+  mostly keep their items in Microsoft SQL Server on a store computer. None was found
+  to publish its schema or to permit other programs to read it, so the query is site
+  configuration, and the program carries no particular register's tables. Until a
   second site runs the same register, there is no preset for it.
   - The adapter refuses anything but a single `SELECT`. That guard is the second
     layer; the first is a database login that can only read.
   - The connection string is the station's own setting, never the shared
     configuration.
-- Excel and JSON, later.
+- **Square's catalog**, read with a token the merchant makes in their own account.
+  Square's documentation: "For custom integrations that only access your own Square
+  account, personal access tokens are suitable for production use." It also documents
+  reading only what changed since a given time. Toast, Shopify and Clover after it.
+- *Ruled out:*
+  - **Microsoft.Data.SqlClient**, Microsoft's own SQL Server library. On Windows it
+    loads a native networking library, `Microsoft.Data.SqlClient.SNI.runtime`, whose
+    Microsoft licence does not allow distributing it so that it becomes subject to a
+    copyleft licence, as shipping it with an AGPL program would.
+  - **A connector for each grocery register**, or queries shipped with Gumption:
+    nothing says which registers would cover most stores, and with no published schema,
+    a shipped query would be a guess. Revisit with a real site's schema, seen and
+    tested.
+  - **Anything that needs an address on the internet:** a register's webhooks, which
+    Clover's documentation puts plainly ("Localhost does not work for webhooks."), and
+    OAuth sign-in, which returns to a web address. A station has none.
+  - **A general reader of JSON over HTTP, with a field mapping:** sign-in, change
+    cursors, deleted items and how money is written differ by vendor, so each mapping
+    would become code. Revisit if several sites use small services that take a plain
+    token.
 
 For comparison, BarTender reads text, Excel and ODBC (and from 2021 JSON, Google
 Sheets and QuickBooks Online); NiceLabel reads text, Excel, Access, SQL Server and
-MySQL, and anything else over OLE DB or ODBC.
+MySQL, and anything else over OLE DB or ODBC. The research found the same floor at
+TEKLYNX and in ZebraDesigner's paid edition: files, and ODBC for any database.
 
 **Facts sources:** a CSV facts table (built), and Larder (D3), reached through its
 published API.
@@ -292,7 +325,8 @@ a cost per unit, and the adapter leaves that out.
   the preflight should report about each.
 - **The station app keeps every read:** one immutable file per content, named by its
   SHA-256, and `current.json` saying which is current, when that content was first
-  read and when it was last confirmed. It lives beside the machine's settings, in
+  read and when it was last confirmed. From 2026-12-15, only the current file and the
+  one before it are kept. It lives beside the machine's settings, in
   `facts\<station>`, unless `products.offline.folder` says otherwise. The preflight
   tool and the Design screen read the source itself and keep nothing; opened from the
   counter, the Design screen uses the station's products as it loaded them.
@@ -359,9 +393,50 @@ reached the counter within `checkMinutes`, listed among the data's problems.
   - **Keeping the reads not taken:** the source still holds the table, and the faults
     say what was wrong with it.
 
+*Built, 2026-12-15:* **the items have a copy too.** Before, the item list was read at
+each load and never copied: a list that could not be read stopped the station, and a
+running station never read it again, so a price changed at the source reached the
+counter only when someone pressed Reload. Reading a register's database (above) would
+have tied every label to a back-office computer being on.
+- **The station keeps the whole list it read** (`ItemList`, format
+  `gumption.items-copy/1`): its header, every row, and what was wrong with it, before
+  the `include` filter and the column map, which apply to the copy as to the list. It
+  lives beside the machine's settings in `items\<station>`, or in the `items` folder of
+  `products.offline.folder`. It does what the facts' copy does: the station prints from
+  it when the list cannot be read or is not whole, its age counts from its last
+  confirmation, `refuseAfterDays` holds every label, and a running station reads the
+  list again every `checkMinutes`, so it prints a price change without a restart. The
+  settings are the facts' (`products.offline`): one policy for both copies, until a site
+  needs prices held sooner than facts.
+- **Not whole**, for a list, is what it is for a table (empty, cut short inside a
+  quoted field, a record of the wrong length, a doubled column, bytes that are not text
+  in its encoding), and a list lacking a column the station is set up to read: the item
+  number's, a mapped field's (any one of them, for a field mapped to several), or one
+  the `include` filter names. Before, a mapped column the list lacked read as a blank on
+  every label and said nothing; it is now a line in the preflight report too. A field
+  that may come from the facts is left to them. Exports rename columns: Shopify's help,
+  of its product export, says a file with "the old singular Barcode column" is "updated
+  to Barcodes on the next occasion that you export".
+- **A copy is used only for the source it was read from.** A station pointed at another
+  list, or another facts table, that cannot be read says so, rather than print the first
+  one's content. The facts' copy checks this from now too.
+- **Only the copy before the current one is kept**, for both: nothing reads older ones,
+  and a list whose prices change every day would fill a station's disk. Before, every
+  copy of the facts was kept.
+- **Where peers stand.** Scale-management software (Ishida's ScaleLink, Mettler
+  Toledo's SmartX, Bizerba's RetailConnect, as the research read their documents)
+  imports the host's items into a copy of its own and sends that to the scales, rather
+  than have each scale read the host.
+- *Ruled out:*
+  - **Settings of the items' own** for the copy's age: one policy is simpler to set, and
+    no site has asked for two.
+  - **Keeping every copy**, as the facts' did: nothing reads them, and the print log
+    does not name them.
+
 *Not yet:*
-- **Comparing a new copy with the previous one** and listing what changed.
-- **The items.** The register is on the station's own network, and it is not copied.
+- **Comparing a new copy with the previous one** and listing what changed: for the
+  items, the shelf tags to print. No register was found that hands other programs a
+  batch of its price changes.
 - **A facts service is to be addressed by a name the site controls**, never by a
   machine's own name or address, so moving the service to another host changes no
   station.
@@ -494,8 +569,8 @@ Code changes, in this order:
 1. **done, 2026-11-09:** the item source and facts source interfaces, with the CSV
    adapters behind them;
 2. **done, 2026-11-09, for the facts:** the station's offline copy, written by every
-   facts source; and on 2026-12-14, a read that is not a whole table does not replace a
-   whole copy;
+   facts source; on 2026-12-14, a read that is not a whole table does not replace a
+   whole copy; and on 2026-12-15, the items have a copy too;
 3. **done, 2026-11-09, for fixed weights:** Gumption's `us-fda` pack as data, holding
    today's printing rules, and `{netQuantity}` composing the statement from it;
 4. the Larder facts source, which is Gumption's, against Larder's published API;

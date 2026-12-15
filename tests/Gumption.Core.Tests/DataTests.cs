@@ -185,11 +185,15 @@ public sealed class ProductLoaderTests
 
     private sealed class MemoryItems(string source, string[] header, string[][] rows) : IItemSource
     {
+        public string Source => source;
+
         public ItemList Load() => new(source, header, rows, []);
     }
 
     private sealed class MemoryFacts(Dictionary<string, (string Product, Dictionary<string, string> Columns)> map) : IFactsSource
     {
+        public string Source => "memory";
+
         public FactsLoad Load() => FactsLoad.Read(new FactsCopy
         {
             Source = "memory",

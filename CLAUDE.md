@@ -115,7 +115,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
 | `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN, the shared site it follows with its password encrypted for the machine), written by its Settings and Shared setup screens |
 | `C:\ProgramData\Gumption\shared\` | a station following a shared site (D8): `sites\` its installed copy and the one before, never edited; `state.json` what it has and when it last checked; `work\` and `work.json` the Design screen's working copy, published on Save |
-| `C:\ProgramData\Gumption\facts\<station>\` | a station's offline copies of its facts, one file per content, and `current.json` |
+| `C:\ProgramData\Gumption\items\<station>\`, `facts\<station>\` | a station's offline copies of its item list and of its facts: the current file and the one before, and `current.json` |
 | `C:\ProgramData\Gumption\logs\` | Gumption's own log, `gumption-<yyyymmdd>.log`, a file a day kept 90 days, each run starting with its build; beside the settings file wherever `--settings` puts it. A site's print log is often here too |
 | `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
 | `third_party/velopack/` | the notices of what Velopack's executables are built from, and of the WiX Toolset's parts of the MSI (D11), written by `tools/notices/velopack.ps1` when Velopack's version moves, never by hand |

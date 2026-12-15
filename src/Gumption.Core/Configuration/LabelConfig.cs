@@ -523,33 +523,35 @@ public sealed class ProductSourceSpec
 
     public FactsSpec? Facts { get; set; }
 
-    /// <summary>The station's offline copy of its facts, and how old it may be.</summary>
+    /// <summary>The station's offline copies of its items and its facts, and how old they may be.</summary>
     public OfflineSpec Offline { get; set; } = new();
 }
 
 /// <summary>
-/// The station's offline copy of its facts. Every read of the facts source is kept, but
-/// one that is not a whole table (empty, cut short, a record of the wrong length, a
-/// column missing) does not replace a copy that is. When the source cannot be read, or
-/// is not whole, the station prints from the copy and shows its age,
-/// measured from the last time the source was read. The facts a station read live age
-/// the same way, and a running station reads the source again every
-/// <see cref="CheckMinutes"/>, so a station left running is held as one restarted would
-/// be. Only the station app keeps a copy; the preflight tool and the designer read the
-/// source itself.
+/// The station's offline copies of its item list and of its facts, one policy for both.
+/// Every read is kept, but one that is not whole (empty, cut short, a record of the wrong
+/// length, a column the station reads missing) does not replace a copy that is. When a
+/// source cannot be read, or is not whole, the station prints from its copy and shows its
+/// age, measured from the last time the source was read. What a station read live ages
+/// the same way, and a running station reads both sources again every
+/// <see cref="CheckMinutes"/>, so it prints a change without a restart, and a station left
+/// running is held as one restarted would be. A copy is used only for the source it was
+/// read from. Only the station app keeps copies; the preflight tool and the designer read
+/// the sources themselves.
 /// </summary>
 public sealed class OfflineSpec
 {
     /// <summary>
-    /// Where the copy is kept, relative to the configuration. Default: beside this
-    /// machine's settings, in <c>facts\&lt;station id&gt;</c>.
+    /// Where the copies are kept, relative to the configuration: the facts' in it, the
+    /// items' in its <c>items</c> folder. Default: beside this machine's settings, in
+    /// <c>facts\&lt;station id&gt;</c> and <c>items\&lt;station id&gt;</c>.
     /// </summary>
     public string? Folder { get; set; }
 
     /// <summary>
-    /// How often a running station reads its facts source again, in minutes. Default 10,
-    /// as for a shared site. A read confirms the facts current, so their age starts again;
-    /// a station loads again when the facts changed, went away or came back.
+    /// How often a running station reads its item list and its facts again, in minutes.
+    /// Default 10, as for a shared site. A read confirms what is unchanged current, so its
+    /// age starts again; a station loads again when either changed, went away or came back.
     /// </summary>
     public double CheckMinutes { get; set; } = 10;
 
@@ -557,8 +559,8 @@ public sealed class OfflineSpec
     public double? WarnAfterHours { get; set; } = 24;
 
     /// <summary>
-    /// Hold every label when the copy is older than this, in days. Default 7, a guess for
-    /// a site to set (one label vendor's cloud allows 5); null never holds.
+    /// Hold every label when either copy is older than this, in days. Default 7, a guess
+    /// for a site to set (one label vendor's cloud allows 5); null never holds.
     /// </summary>
     public double? RefuseAfterDays { get; set; } = 7;
 }

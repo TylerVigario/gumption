@@ -112,7 +112,7 @@ public sealed partial class DesignerViewModel
 
     /// <summary>The station's id, and why it never changes.</summary>
     public string StationIdNote => SelectedStation is { } s
-        ? $"Id \"{s.Id}\". It never changes: each computer's settings, its offline copy of the facts and the print log name the station by it."
+        ? $"Id \"{s.Id}\". It never changes: each computer's settings, its offline copies of the items and the facts, and the print log name the station by it."
         : string.Empty;
 
     /// <summary>The design a product prints with when it does not name one.</summary>

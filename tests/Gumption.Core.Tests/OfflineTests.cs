@@ -337,6 +337,22 @@ public sealed class OfflineCopyTests
         Assert.Contains("the facts table has 2 current rows for almonds; the first is used", load.Copy.Find("100001", null).Notes);
     }
 
+    /// <summary>A copy is of the table it was read from: a station pointed at another table that cannot be read does not print the first one's facts.</summary>
+    [Fact]
+    public void ACopyOfAnotherFactsTableIsNotUsed()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (CsvFactsSource source, string table, string keys) = Source(dir);
+        var store = new FactsCopyStore(Path.Combine(dir.Path, "copy"));
+        new OfflineFactsSource(source, store, new OfflineSpec(), new TestClock(T0)).Load();
+
+        string other = Path.Combine(dir.Path, "source", "other.csv");
+        var elsewhere = new OfflineFactsSource(new CsvFactsSource(new FactsSpec { Table = other, Keys = keys, Site = "north" }, other, keys), store, new OfflineSpec(), new TestClock(T0));
+
+        IOException ex = Assert.Throws<IOException>(elsewhere.Load);
+        Assert.EndsWith($"; and this station's offline copy is of {table}, not of {other}", ex.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>The fixture's facts table and keys file, copied so a test can break them, read for the north store.</summary>
     private static (CsvFactsSource Source, string Table, string Keys) Source(TempFolder dir)
     {
@@ -359,6 +375,8 @@ public sealed class OfflineCopyTests
     private sealed class Switchable(IFactsSource source) : IFactsSource
     {
         public bool Down { get; set; }
+
+        public string Source => source?.Source ?? "nowhere";
 
         public FactsLoad Load() => Down ? throw new IOException("the share is not there") : source.Load();
     }
