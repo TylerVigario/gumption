@@ -41,6 +41,14 @@ public sealed class LocalSettings
     public string? SettingsPin { get; set; }
 
     /// <summary>
+    /// The password of the database user its station's item list is read as, encrypted for
+    /// this computer by <see cref="SecretStore"/> (<see cref="SecretUse.Database"/>), or null.
+    /// Entered in Settings, under Data: the station's file, which every station shares in
+    /// plain text, names the user and never the password.
+    /// </summary>
+    public string? DatabasePassword { get; set; }
+
+    /// <summary>
     /// The shared site this machine follows (D8), or null when it has a site of its own.
     /// Set on the Sharing screen, which keeps its password protected.
     /// </summary>
@@ -126,6 +134,11 @@ public sealed class LocalSettings
         {
             station.Products.Kind = ProductSourceKind.Csv;
             station.Products.Path = ItemsPath;
+        }
+
+        if (station.Products.Odbc is { } odbc && !string.IsNullOrEmpty(DatabasePassword))
+        {
+            odbc.ProtectedPassword = DatabasePassword;
         }
 
         return station;

@@ -457,6 +457,12 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         {
             Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", ex.Message)];
             logger.LogError(ex, "Products could not be loaded");
+
+            // The configuration loaded; only the list could not be read, and there is no copy.
+            // Kept, though the station is not ready, so Settings can open to correct what
+            // reads the list on this computer: its file's path, or its database's password.
+            Config = config;
+            Station = station;
             return;
         }
 

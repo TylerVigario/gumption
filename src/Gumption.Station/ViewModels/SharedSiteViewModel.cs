@@ -85,10 +85,10 @@ public sealed partial class RemoteFields : ObservableObject
     };
 
     /// <summary>As saved: a password typed here, protected, or else the one already saved.</summary>
-    public RemoteSpec ToSaved() => Spec(Password.Length > 0 ? SecretStore.Protect(Password) : _savedSecret);
+    public RemoteSpec ToSaved() => Spec(Password.Length > 0 ? SecretStore.Protect(Password, SecretUse.SharedSite) : _savedSecret);
 
     /// <summary>The password to try now, in the clear. Throws <see cref="InvalidDataException"/> when the saved one cannot be read.</summary>
-    public string? PlainSecret() => Password.Length > 0 ? Password : SecretStore.Unprotect(_savedSecret);
+    public string? PlainSecret() => Password.Length > 0 ? Password : SecretStore.Unprotect(_savedSecret, SecretUse.SharedSite);
 
     private static string? Blank(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 }

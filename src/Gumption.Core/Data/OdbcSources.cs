@@ -40,9 +40,21 @@ public sealed class OdbcItemSource(OdbcSpec spec) : IItemSource
             throw new InvalidDataException($"products.odbc.query: {wrong}");
         }
 
+        string connectionString;
         try
         {
-            using var connection = new OdbcConnection(spec.Connection) { ConnectionTimeout = spec.TimeoutSeconds };
+            connectionString = WithPassword(spec.Connection, SecretStore.Unprotect(spec.ProtectedPassword, SecretUse.Database));
+        }
+        catch (InvalidDataException ex)
+        {
+            // A password this computer cannot read is a database it cannot read: the station
+            // prints from its copy, saying why, as it does when the login is refused.
+            throw new IOException(ex.Message, ex);
+        }
+
+        try
+        {
+            using var connection = new OdbcConnection(connectionString) { ConnectionTimeout = spec.TimeoutSeconds };
             connection.Open();
             using OdbcCommand command = connection.CreateCommand();
             command.CommandText = spec.Query;
@@ -61,6 +73,16 @@ public sealed class OdbcItemSource(OdbcSpec spec) : IItemSource
             throw new InvalidDataException($"products.odbc.connection: {ex.Message}", ex);
         }
     }
+
+    /// <summary>
+    /// The connection string with <paramref name="password"/> as <c>PWD</c>, in braces with
+    /// each <c>}</c> doubled, as ODBC quotes a value, so a <c>;</c> or <c>=</c> in it is the
+    /// password's and not the start of another setting.
+    /// </summary>
+    internal static string WithPassword(string connection, string? password) =>
+        string.IsNullOrEmpty(password)
+            ? connection
+            : $"{connection.TrimEnd().TrimEnd(';')};PWD={{{password.Replace("}", "}}", StringComparison.Ordinal)}}}";
 
     /// <summary>A query's result, read into a list: its columns' names as the header, each row's values as text.</summary>
     internal static ItemList Read(string source, DbDataReader reader)
@@ -171,6 +193,23 @@ public static partial class OdbcChecks
     }
 
     /// <summary>
+    /// Whether <paramref name="connection"/> names a database user (<c>UID</c> or
+    /// <c>User ID</c>), whose password, if it needs one, a station computer keeps.
+    /// </summary>
+    public static bool NamesUser(string? connection)
+    {
+        try
+        {
+            var parsed = new OdbcConnectionStringBuilder(connection ?? string.Empty);
+            return parsed.Keys.Cast<string>().Any(k => k.Equals("UID", StringComparison.OrdinalIgnoreCase) || k.Equals("User ID", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Why <paramref name="connection"/> cannot be used, or null when it can: ODBC must be able
     /// to read it, and it may not hold a password, since the site's configuration is kept in
     /// plain text and a shared site copies it to every station.
@@ -195,7 +234,8 @@ public static partial class OdbcChecks
         if (parsed.Keys.Cast<string>().FirstOrDefault(IsPassword) is { } key)
         {
             return $"it holds a password ({key.ToUpperInvariant()}), and the site's configuration is kept in plain text and copied to every station; " +
-                "connect with Windows sign-in (Trusted_Connection=Yes for SQL Server), or with a data source set up on each station";
+                "enter the password in each station computer's Settings, under Data, which keeps it encrypted for that computer, " +
+                "or connect with Windows sign-in (Trusted_Connection=Yes for SQL Server)";
         }
 
         // ODBC's builder answers for DSN and Driver whether they are set or not: ask their values.

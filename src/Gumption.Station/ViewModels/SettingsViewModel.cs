@@ -47,6 +47,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly PrinterCatalog _catalog = new();
     private readonly PrinterProfile _printer;
     private string? _pin;
+    private string? _savedDatabasePassword;
     private readonly bool _ready;
 
     public SettingsViewModel(LabelSession session)
@@ -87,6 +88,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedStation = Stations.FirstOrDefault(s => s.Id.Equals(session.Station?.Id, StringComparison.OrdinalIgnoreCase)) ?? Stations.FirstOrDefault();
         SelectedStock = Stocks.FirstOrDefault();
         ItemsPath = session.Local.ItemsPath ?? string.Empty;
+        _savedDatabasePassword = session.Local.DatabasePassword;
         _pin = session.Local.SettingsPin;
         LoadPrinters();
         _ready = true;
@@ -224,11 +226,88 @@ public sealed partial class SettingsViewModel : ObservableObject
         Refresh();
     }
 
-    partial void OnSelectedStationChanged(StationProfile? value) => Refresh();
+    partial void OnSelectedStationChanged(StationProfile? value)
+    {
+        ListTest = null;
+        OnPropertyChanged(nameof(ReadsDatabase));
+        OnPropertyChanged(nameof(DatabaseNote));
+        Refresh();
+    }
 
     partial void OnSelectedStockChanged(StockSpec? value) => OnPropertyChanged(nameof(OffsetText));
 
-    partial void OnItemsPathChanged(string value) => Refresh();
+    partial void OnItemsPathChanged(string value)
+    {
+        ListTest = null;
+        OnPropertyChanged(nameof(ReadsDatabase));
+        OnPropertyChanged(nameof(DatabaseNote));
+        Refresh();
+    }
+
+    // ---- data ----
+
+    /// <summary>Whether the chosen station reads its products from a database, whose user's password this computer keeps.</summary>
+    public bool ReadsDatabase => SelectedStation?.Products.Kind == ProductSourceKind.Odbc && string.IsNullOrWhiteSpace(ItemsPath);
+
+    /// <summary>Which database, as the station's file names it: never with a password, which is kept here.</summary>
+    public string? DatabaseNote => ReadsDatabase && SelectedStation?.Products.Odbc is { } odbc
+        ? $"{SelectedStation.Name} reads its products from a database: {odbc.Connection}"
+        : null;
+
+    /// <summary>
+    /// A database password typed to replace the one saved, set by the window from its
+    /// password field. Empty keeps the saved one. Encrypted for this computer on Save.
+    /// </summary>
+    public string NewDatabasePassword
+    {
+        get;
+        set
+        {
+            field = value;
+            ListTest = null;
+        }
+    } = string.Empty;
+
+    public string DatabasePasswordHint => HasSavedDatabasePassword ? "Saved; type to replace it" : "None saved";
+
+    /// <summary>Whether this computer keeps a database password, which it may be told to forget.</summary>
+    public bool HasSavedDatabasePassword => _savedDatabasePassword is not null;
+
+    /// <summary>Forget the saved database password, on Save; the window empties its field.</summary>
+    [RelayCommand]
+    public void ForgetDatabasePassword()
+    {
+        _savedDatabasePassword = null;
+        NewDatabasePassword = string.Empty;
+        OnPropertyChanged(nameof(DatabasePasswordHint));
+        OnPropertyChanged(nameof(HasSavedDatabasePassword));
+    }
+
+    /// <summary>What Test read, or why it could not, or null before a Test.</summary>
+    [ObservableProperty]
+    public partial string? ListTest { get; set; }
+
+    /// <summary>
+    /// Read the product list as these settings would, the password as typed or as saved,
+    /// away from the screen, and say what came back, before anything is saved.
+    /// </summary>
+    [RelayCommand]
+    private async Task TestListAsync()
+    {
+        if (SelectedStation is null)
+        {
+            return;
+        }
+
+        ProductSourceSpec spec = Station().Products;
+        if (spec.Odbc is { } odbc)
+        {
+            odbc.ProtectedPassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _savedDatabasePassword;
+        }
+
+        ListTest = "Reading the list...";
+        ListTest = (await ItemListTest.RunAsync(_config, spec)).Said;
+    }
 
     [RelayCommand]
     private void RefreshPrinters() => LoadPrinters();
@@ -458,6 +537,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Station = SelectedStation?.Id,
             Printer = DesignStore.Clone(_printer),
             ItemsPath = string.IsNullOrWhiteSpace(ItemsPath) ? null : ItemsPath,
+            DatabasePassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _savedDatabasePassword,
             SettingsPin = _pin,
 
             // Set on the Sharing screen, not here: kept as it is on disk.

@@ -230,6 +230,42 @@ public partial class TypingKeyboard : UserControl
     public static IInputElement? FocusedField(DependencyObject element) =>
         Window.GetWindow(element) is { } window ? FocusManager.GetFocusedElement(window) : Keyboard.FocusedElement;
 
+    /// <summary>
+    /// Make this keyboard <paramref name="window"/>'s, docked in it and hidden until wanted:
+    /// its Hide key hides it, and a finger on a field brings it up, keeping the field above it.
+    /// </summary>
+    public void Serve(Window window)
+    {
+        HideRequested += (_, _) => Visibility = Visibility.Collapsed;
+        window.PreviewTouchUp += (_, e) =>
+        {
+            for (DependencyObject? d = e.OriginalSource as DependencyObject; d is not null; d = System.Windows.Media.VisualTreeHelper.GetParent(d))
+            {
+                if (d is TextBox or PasswordBox)
+                {
+                    Show(window, true, (FrameworkElement)d);
+                    return;
+                }
+            }
+        };
+    }
+
+    /// <summary>Show the keyboard if hidden, or hide it, as its window's keyboard button does.</summary>
+    public void Toggle(Window window) => Show(window, Visibility != Visibility.Visible);
+
+    /// <summary>
+    /// On a short screen the keyboard covers most of the page: keep the field being typed in
+    /// above it, the one touched or else the one with focus.
+    /// </summary>
+    private void Show(Window window, bool show, FrameworkElement? touched = null)
+    {
+        Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show && (touched ?? FocusedField(window) as FrameworkElement) is { } field)
+        {
+            Dispatcher.BeginInvoke(() => field.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+    }
+
     /// <summary>Hand the field's text to what it edits, as leaving the field would.</summary>
     public static void Commit(TextBox box)
     {

@@ -261,6 +261,10 @@ public sealed partial class DesignerViewModel : ObservableObject
     private StationProfile AsPrinted(StationProfile station) =>
         ThisStation() is { } own && own.Id.Equals(station.Id, StringComparison.OrdinalIgnoreCase) ? own : station;
 
+    /// <summary>Whether <paramref name="station"/> is the one this computer prints as.</summary>
+    private bool IsThisStation(StationProfile station) =>
+        ThisStation() is { } own && own.Id.Equals(station.Id, StringComparison.OrdinalIgnoreCase);
+
     private string[] StationsUsing(string templateId) =>
     [
         .. Config!.Stations

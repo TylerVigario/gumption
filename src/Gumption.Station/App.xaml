@@ -137,6 +137,14 @@
       <Setter Property="Margin" Value="0,14,0,2" />
     </Style>
 
+    <Style TargetType="PasswordBox" x:Key="Secret">
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="Padding" Value="8,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
     <Style TargetType="TextBlock" x:Key="SettingHelp">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Foreground" Value="{StaticResource Muted}" />

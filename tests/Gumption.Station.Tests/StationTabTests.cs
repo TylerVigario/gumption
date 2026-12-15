@@ -347,6 +347,47 @@ public sealed class StationTabTests
         Assert.Null(design.ListTest);
     }
 
+    /// <summary>
+    /// Test reads this computer's own station with the database password its Settings keep.
+    /// When a database user's login fails without a password, it says where one is entered:
+    /// here, for this computer's station, or on the station's own computer for another.
+    /// </summary>
+    [Fact]
+    public async Task TestSaysWhichComputerKeepsADatabaseUsersPassword()
+    {
+        using var temp = new TempFolder();
+        string configFile = Path.Combine(Copy(TwoStores, temp.File("site")), "gumption.jsonc");
+        DesignerViewModel design = TestStation.Own(temp.File("station"), configFile, new LocalSettings { Station = "south" }).Design();
+        design.Start(null);
+
+        foreach (string id in new[] { "north", "south" })
+        {
+            design.SelectedStation = design.Stations.Single(s => s.Id == id);
+            design.ProductsSource = "A database";
+            design.ProductsConnection = "DSN=Gumption Test Register;UID=reader";
+            design.ProductsQuery = "SELECT code FROM Inventory";
+            await design.TestListCommand.ExecuteAsync(null);
+            Assert.StartsWith("Not read: ", design.ListTest, StringComparison.Ordinal);
+            Assert.EndsWith(id == "north"
+                ? "(SQLSTATE IM002) A station's database password is kept by its own computer: test this station there, in Settings, under Data."
+                : "(SQLSTATE IM002) This computer keeps no password for its database user: enter it in Settings, under Data.", design.ListTest, StringComparison.Ordinal);
+        }
+
+        // With a password kept, nothing more is said than what the driver said.
+        DesignerViewModel kept = TestStation.Own(temp.File("kept"), configFile, new LocalSettings
+        {
+            Station = "south",
+            DatabasePassword = SecretStore.Protect("correct horse", SecretUse.Database),
+        }).Design();
+        kept.Start(null);
+        kept.SelectedStation = kept.Stations.Single(s => s.Id == "south");
+        kept.ProductsSource = "A database";
+        kept.ProductsConnection = "DSN=Gumption Test Register;UID=reader";
+        kept.ProductsQuery = "SELECT code FROM Inventory";
+        await kept.TestListCommand.ExecuteAsync(null);
+        Assert.EndsWith("(SQLSTATE IM002)", kept.ListTest, StringComparison.Ordinal);
+    }
+
     /// <summary>Test reads a real database, and what it read is the preview's and the column choices'.</summary>
     [Fact]
     public async Task TestReadsTheDatabaseForThePreviewAndTheColumns()

@@ -563,9 +563,20 @@ public sealed class OdbcSpec
     /// (<c>DSN=Register</c>), or a driver and its settings
     /// (<c>Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes</c>).
     /// It may not hold a password: the site's configuration is kept in plain text, and a
-    /// shared site copies it to every station.
+    /// shared site copies it to every station. A database user's name may be here
+    /// (<c>UID=reader</c>), and its password in each station computer's settings
+    /// (<see cref="ProtectedPassword"/>).
     /// </summary>
     public string Connection { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The database user's password, as <see cref="SecretStore"/> keeps it encrypted for this
+    /// computer: from this computer's settings (<see cref="LocalSettings.DatabasePassword"/>),
+    /// never from the station's file, and never written to one. Decrypted only to connect,
+    /// and given to the driver as <c>PWD</c>.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ProtectedPassword { get; set; }
 
     /// <summary>
     /// One <c>SELECT</c> (or <c>WITH ... SELECT</c>) returning a row for each item. Name
