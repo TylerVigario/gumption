@@ -47,7 +47,7 @@ public static class SitePublisher
     {
         if (!target.CanWrite)
         {
-            return Refused($"{target.Display} can be read but not published to; set where to publish on the Shared setup screen");
+            return Refused($"{target.Display} can be read but not published to; set where to publish on the Sharing screen");
         }
 
         LoadResult loaded = ConfigLoader.Load(Path.Combine(folder, SiteFolder.ConfigFileName), runtimeDirectory);

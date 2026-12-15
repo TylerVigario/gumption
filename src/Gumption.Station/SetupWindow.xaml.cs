@@ -105,7 +105,7 @@ public partial class SetupWindow : Window
         }
     }
 
-    /// <summary>The Shared setup screen. The PIN was asked to open the setup, so it is not asked again.</summary>
+    /// <summary>The Sharing screen. The PIN was asked to open the setup, so it is not asked again.</summary>
     private void OnSharedSite(object sender, RoutedEventArgs e)
     {
         if (new SharedSiteWindow(new SharedSiteViewModel(_session)) { Owner = this }.ShowDialog() == true)

@@ -22,7 +22,7 @@ public sealed class AboutTests
         TestStation station = TestStation.Own(temp.File("station"), Path.Combine(Repo.Root, "config", "gumption.jsonc"));
         station.View.Initialize();
         Assert.False(station.View.HasLoadErrors, string.Join(Environment.NewLine, station.View.LoadErrors));
-        return new SettingsViewModel(station.Session, new UpdatesViewModel(new StandInInstall { Installed = false }, station.Session, NullLogger<UpdatesViewModel>.Instance));
+        return new SettingsViewModel(station.Session);
     }
 
     [Fact]
@@ -67,21 +67,27 @@ public sealed class AboutTests
         Assert.Equal(LegalNotices.Flow(File.ReadAllText(Path.Combine(Repo.Root, "THIRD-PARTY-NOTICES.txt"))), about.Text);
     }
 
-    /// <summary>Settings shows About as one of its sections, and the Design screen in a window from its toolbar.</summary>
+    /// <summary>
+    /// The station screen's menu and the Design screen's toolbar open About; Settings, which
+    /// is what this computer is set to, does not show it. The Design screen's About offers
+    /// no updates: installing one closes Gumption, and with it designs not yet saved.
+    /// </summary>
     [Fact]
-    public void SettingsAndTheDesignScreenBothShowAbout()
+    public void TheMenuAndTheDesignScreenShowAboutAndSettingsDoesNot()
     {
         using var temp = new TempFolder();
         SettingsViewModel settings = Settings(temp);
         XDocument settingsWindow = XDocument.Load(Screen("SettingsWindow.xaml"));
+        XDocument mainWindow = XDocument.Load(Screen("MainWindow.xaml"));
         XDocument designWindow = XDocument.Load(Screen("DesignWindow.xaml"));
         XDocument aboutWindow = XDocument.Load(Screen("AboutWindow.xaml"));
 
-        Assert.Contains("About", settings.Sections);
-        Assert.IsType<AboutViewModel>(settings.About);
-        Assert.Contains(settingsWindow.Descendants(), e => e.Name.LocalName == "AboutPanel" && (string?)e.Attribute("DataContext") == "{Binding About}");
+        Assert.DoesNotContain("About", settings.Sections);
+        Assert.DoesNotContain(settingsWindow.Descendants(), e => e.Name.LocalName == "AboutPanel");
+        Assert.Contains(mainWindow.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("AutomationProperties.Name") == "About" && (string?)e.Attribute("Click") == "OnAbout");
         Assert.Contains(designWindow.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Content") == "About" && (string?)e.Attribute("Click") == "OnAboutClick");
         Assert.Contains(aboutWindow.Descendants(), e => e.Name.LocalName == "AboutPanel");
+        Assert.Contains("new AboutWindow(this).ShowDialog()", File.ReadAllText(Screen("DesignWindow.xaml.cs")), StringComparison.Ordinal);
     }
 
     [Theory]

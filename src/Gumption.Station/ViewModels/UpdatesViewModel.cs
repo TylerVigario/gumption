@@ -8,11 +8,12 @@ using Microsoft.Extensions.Logging;
 namespace Gumption.Station.ViewModels;
 
 /// <summary>
-/// Gumption's updates (D11), on the station's Settings screen, behind the PIN. The station
-/// looks for a newer version when it starts and every <see cref="UpdatesSpec.CheckHours"/>
-/// while it runs, if the site lets it, and keeps what it found for Settings to offer; the
-/// station screen says one was found. Installing downloads it, waits for no print, and
-/// closes Gumption for the updater, which opens it again as the new version.
+/// Gumption's updates (D11), offered on the station screen's About, which anyone may open;
+/// installing asks for the settings PIN (<see cref="MayInstall"/>). The station looks for a
+/// newer version when it starts and every <see cref="UpdatesSpec.CheckHours"/> while it
+/// runs, if the site lets it, and keeps what it found for About to offer; the station
+/// screen says one was found. Installing downloads it, waits for no print, and closes
+/// Gumption for the updater, which opens it again as the new version.
 /// </summary>
 public sealed partial class UpdatesViewModel : ObservableObject
 {
@@ -42,6 +43,13 @@ public sealed partial class UpdatesViewModel : ObservableObject
 
     /// <summary>Asks the application to close, so the updater can install what was downloaded.</summary>
     public event EventHandler? RestartRequested;
+
+    /// <summary>
+    /// Asked before installing, once the station is not printing: whether whoever is at the
+    /// screen may, as the station screen asks for the settings PIN. About is open to anyone,
+    /// and an install closes Gumption at the counter. Null lets anyone, as in a test.
+    /// </summary>
+    public Func<bool>? MayInstall { get; set; }
 
     /// <summary>What Gumption knows about its updates, in a sentence.</summary>
     [ObservableProperty]
@@ -186,6 +194,11 @@ public sealed partial class UpdatesViewModel : ObservableObject
         if (_session.Printing)
         {
             Status = "Gumption is printing. Install once the print has finished.";
+            return;
+        }
+
+        if (MayInstall is { } may && !may())
+        {
             return;
         }
 

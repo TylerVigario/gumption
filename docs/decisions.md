@@ -373,7 +373,7 @@ screen still fits, with the quantity keys under a finger's size.
   over the label wrap beside an open panel. The Designs panel's two lists share the
   height the rest of it leaves, each keeping at least two of its rows in view; where the
   panel is too short for that, as at 800 x 552, it scrolls as a whole.
-- **Settings and Shared setup** scroll, and their rows of buttons wrap.
+- **Settings and Sharing** scroll, and their rows of buttons wrap.
 
 - **Why:** Tyler, 2026-12-09: "not every person who runs gumption will have the same
   resolution". The station screen had been built for one size, the store's 1024x768:
@@ -479,10 +479,11 @@ self-contained build, as:
 
 Gumption updates itself, using Velopack's library inside it and Velopack's `Update.exe`
 beside it. It checks for a newer version when it starts and again while it runs, and
-offers it at the station behind the PIN. While one waits, the station screen's status
-bar says so, and asks nothing; tapping that opens the offer. It applies an update only
-when the person there agrees, and never in the middle of printing; Gumption then
-restarts as the new version. Where it looks, how often, and whether it looks at all, are
+offers it on the station screen's About, which anyone may open; installing it asks for
+the settings PIN (amended 2026-12-14). While one waits, the station screen's status bar
+says so, and asks nothing; tapping that opens About. It applies an update only when the
+person there agrees, and never in the middle of printing; Gumption then restarts as the
+new version. Where it looks, how often, and whether it looks at all, are
 site settings, each with a documented default.
 
 Releases are not code-signed, for now.
@@ -500,6 +501,15 @@ Releases are not code-signed, for now.
     shown only on Settings, which no one opens without a reason, and a station looked
     only when it started, though one may run for weeks. Hence the second look and the
     notice in the status bar (amended 2026-12-14).
+  - A newer version is news about this build, and installing it is something done about
+    that, not something the computer is set to. Chrome's and Firefox's About pages look
+    for a newer version when they open and install it from there
+    ([Chrome](https://support.google.com/chrome/answer/95414),
+    [Firefox](https://support.mozilla.org/kb/update-firefox-latest-release)); their
+    settings hold only how updates behave, which for Gumption is the site's `updates`.
+    So the offer is on About, under the build it would replace, and Settings holds only
+    what the computer is set to (Tyler, 2026-12-14: "updates, about dont feel like they
+    belong in settings window").
   - Tried on a development machine on 2026-12-11, Velopack installed Gumption without
     admin rights and updated it from inside Gumption. Its uninstall left the site alone,
     and its packages repeated byte for byte. The README's "What is not proven" has the
@@ -569,7 +579,14 @@ Releases are not code-signed, for now.
     only while a version waits, and the keys keep a finger's 48 px;
   - **a setting for the notice alone** (2026-12-14): `updates.check` false turns looking
     off, and the notice with it. A site whose updates come another way, such as a new MSI
-    from whoever manages its computers, sets that.
+    from whoever manages its computers, sets that;
+  - **the offer as a section of Settings, behind the PIN** (how 0.1.0 and 0.2.0 shipped,
+    until 2026-12-14): which build a station runs, and whether a newer one waits, could
+    be read only with the PIN, though neither is a secret; installing from there dropped
+    the changes on Settings not yet saved; and About was there too, a second time beside
+    the menu's. The PIN now guards what changes the station, the install;
+  - **updates on the Design screen's About**: installing closes Gumption, and with it
+    designs not yet saved.
 - **What follows:**
   - An update replaces the program's folder whole. The site, the settings and the
     facts stay in `C:\ProgramData\Gumption` (D7), shared by every account and every copy
@@ -1031,7 +1048,7 @@ Until a station is ready to print its own labels, Gumption shows a guided setup 
 of the station screen, one step a page:
 
 1. **Where this computer's setup comes from**: its own, or a shared setup another
-   computer publishes (D8), which is what the Shared setup screen asks today.
+   computer publishes (D8), which is what the Sharing screen asks.
 2. **Which station it is**: one of the site's, or a new one, named here. Its id comes
    from the name and never changes (D14).
 3. **Its products**: the product list and its encoding, then which column holds what,
@@ -1077,10 +1094,12 @@ opens a full-height panel of 48 px items, not a Windows menu bar:
 
 - **Set up this station…**: the same steps, with the answers as they are, behind the
   PIN;
-- **Shared setup…**, **Settings**, **Design**, **Reload**, **About** and **Close
-  Gumption**.
+- **Settings**, **Design**, **Reload**, **About** and **Close Gumption**.
 
-The header's Reload, Design and Settings buttons move into it.
+The header's Reload, Design and Settings buttons move into it. Where this computer's
+setup comes from is changed on the **Sharing** screen, from the setup's first step,
+Settings' Sharing section, or the screen shown when the setup cannot load (amended
+2026-12-14: it was an entry of the menu, **Shared setup…**).
 
 - **Why:**
   - A station is set up once, before it prints, and rarely after. D14 put that on a tab
@@ -1170,7 +1189,13 @@ The header's Reload, Design and Settings buttons move into it.
     the open document, and the station screen opens none. The point-of-sale programs
     shop staff know use ≡ for these commands;
   - **a second writer of the site** (D14): the setup saves through the Design screen's
-    save.
+    save;
+  - **Sharing as an entry of the menu** (2026-12-14, Tyler: "shared setup feels slightly
+    out of place and duplicative"): a third way to one screen, beside Set up this
+    station and Settings, which both lead to it; and its name then, Shared setup, beside
+    Set up this station read as two names for one thing. "Setup" stays the word for the
+    designs, stations and lists a computer prints from; the screen that says where they
+    come from is Sharing.
 - **What follows:**
   - The starter's station ships with no product list and no packer line. Its made-up
     products stay in `sample/` for the setup to offer. "Works out of the box" becomes: it

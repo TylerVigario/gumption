@@ -25,6 +25,14 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         UpdateNotice.DataContext = updates;
 
+        // About, which anyone may open, offers Gumption's updates; installing one closes
+        // Gumption, so it asks for the settings PIN, over About.
+        updates.MayInstall = () => PinWindow.Allows(
+            OwnedWindows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? this,
+            LocalSettings.Load(_session.LocalSettingsPath, out _),
+            PinConfig(_session),
+            "Enter the settings PIN to install the newer Gumption");
+
         // A label of another shape wants a preview of another width.
         viewModel.PropertyChanged += (_, e) =>
         {
@@ -105,15 +113,17 @@ public partial class MainWindow : Window
         _vm.ReloadCommand.Execute(null);
     }
 
+    private void OnAbout(object sender, RoutedEventArgs e) => OpenAbout();
+
     /// <summary>
-    /// Gumption's version, licence and notices, as Settings' About section shows them, and
-    /// not behind the PIN: the AGPL's section 0 asks a program with a screen for "a
-    /// convenient and prominently visible feature" that shows them.
+    /// Gumption's version, licence and notices, and its updates (D11), not behind the PIN:
+    /// the AGPL's section 0 asks a program with a screen for "a convenient and prominently
+    /// visible feature" that shows the notices. Installing an update asks for the PIN.
     /// </summary>
-    private void OnAbout(object sender, RoutedEventArgs e)
+    private void OpenAbout()
     {
         _vm.IsMenuOpen = false;
-        new AboutWindow(this).ShowDialog();
+        new AboutWindow(this, _updates).ShowDialog();
     }
 
     /// <summary>
@@ -251,14 +261,10 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The Shared setup screen over <paramref name="owner"/>, after the PIN; true when it saved.</summary>
+    /// <summary>The Sharing screen over <paramref name="owner"/>, after the PIN; true when it saved.</summary>
     internal static bool OpenSharedSite(Window owner, LabelSession session)
     {
-        LabelConfig config = session.Config
-            ?? (session.Following?.InstalledConfig is { } installed ? ConfigLoader.Load(installed).Config : null)
-            ?? ConfigLoader.Load(session.OwnSite().Path).Config
-            ?? new LabelConfig();
-        if (!PinWindow.Allows(owner, LocalSettings.Load(session.LocalSettingsPath, out _), config, "Enter the settings PIN to change where designs come from"))
+        if (!PinWindow.Allows(owner, LocalSettings.Load(session.LocalSettingsPath, out _), PinConfig(session), "Enter the settings PIN to change where designs come from"))
         {
             return false;
         }
@@ -266,14 +272,23 @@ public partial class MainWindow : Window
         return new SharedSiteWindow(new SharedSiteViewModel(session)) { Owner = owner }.ShowDialog() == true;
     }
 
+    /// <summary>
+    /// The configuration whose settings PIN is asked, even when nothing has loaded: the last
+    /// copy of a shared site this machine installed, or its own site. A shared site that
+    /// cannot be reached is what Sharing fixes, and a newer Gumption may be what fixes a
+    /// site that does not load.
+    /// </summary>
+    private static LabelConfig PinConfig(LabelSession session) =>
+        session.Config
+        ?? (session.Following?.InstalledConfig is { } installed ? ConfigLoader.Load(installed).Config : null)
+        ?? ConfigLoader.Load(session.OwnSite().Path).Config
+        ?? new LabelConfig();
+
+    /// <summary>The notice of a newer Gumption: About, which offers it (D11).</summary>
+    private void OnUpdateNotice(object sender, RoutedEventArgs e) => OpenAbout();
+
     /// <summary>This machine's settings, behind the PIN if the configuration sets one.</summary>
-    private void OnSettings(object sender, RoutedEventArgs e) => OpenSettings(null);
-
-    /// <summary>The notice of a newer Gumption: Settings, opened at its Updates section.</summary>
-    private void OnUpdateNotice(object sender, RoutedEventArgs e) => OpenSettings(SettingsViewModel.UpdatesSection);
-
-    /// <summary>Settings, behind the PIN, opened at <paramref name="section"/> or its first.</summary>
-    private void OpenSettings(string? section)
+    private void OnSettings(object sender, RoutedEventArgs e)
     {
         _vm.IsMenuOpen = false;
         if (_session.Config is null)
@@ -289,12 +304,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var model = new SettingsViewModel(_session, _updates);
-        if (section is not null)
-        {
-            model.Section = section;
-        }
-
+        var model = new SettingsViewModel(_session);
         var settings = new SettingsWindow(model, _session) { Owner = this };
         if (settings.ShowDialog() == true || settings.SharedSiteChanged)
         {

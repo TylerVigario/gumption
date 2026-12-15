@@ -102,11 +102,12 @@ installer until someone chooses to run it anyway.
 
 An installed Gumption looks for a newer version when the station starts, and again each
 day while it runs. When it finds one, the station screen's status bar says so, and
-labels print as usual. Tapping that opens the station's **Settings** screen at
-**Updates**, behind the PIN, where **Install ... and restart** downloads it, closes
-Gumption, and opens the new version on the same site and settings. Nothing installs
-until someone asks, and never in the middle of a print. **Look now** looks again. The
-Design screen alone, at a desk, does not look.
+labels print as usual. Tapping that opens **About**, which anyone may open, under the
+build it would replace; there **Install ... and restart** asks for the settings PIN,
+downloads it, closes Gumption, and opens the new version on the same site and settings.
+Nothing installs until someone asks, and never in the middle of a print. **Look now**
+looks again. The Design screen alone, at a desk, does not look, and the Design screen's
+About offers no update, since installing closes it over designs not yet saved.
 
 The site's `gumption.jsonc` says whether and where, under `updates`:
 
@@ -418,9 +419,11 @@ set up by hand never sees the setup; D15 lists what it takes.
 
 **The menu (D15).** The **☰ Menu** button at the left of the station screen's header
 opens a panel down the left of the screen, its entries a finger's size, each with a
-line on what it does: **Set up this station...**, behind the settings PIN, **Shared
-setup...**, **Settings**, **Design**, **Reload**, **About** and **Close Gumption**,
-which waits for a label being printed. Tapping beside
+line on what it does: **Set up this station...**, behind the settings PIN,
+**Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
+a label being printed. Where this computer's setup comes from is changed on **Sharing**,
+from the setup's first step, Settings' Sharing section, or the screen shown when the
+setup cannot load, where Settings cannot open. Tapping beside
 it, its own Menu button, or Esc closes it. A panel, as point-of-sale programs keep
 these, rather than a menu bar, whose items are sized for a mouse pointer.
 
@@ -437,9 +440,10 @@ is stored hashed. These settings are the machine's own: kept in
 `C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
 outside the program folder, so an update or a new design never loses them.
 
-**About.** The last of the Settings sections, **About** in the station's menu, and the
-Design screen's **About** button, which serves it alone at a desk, show which build this
-is, its copyright (`Copyright` in `Directory.Build.props`), that Gumption is free
+**About.** **About** in the station's menu, and the Design screen's **About** button,
+which serves it alone at a desk, show which build this is, with, on the station's, its
+updates (D11): what was last found, **Look now**, and **Install ... and restart** while
+a newer version waits. They show its copyright (`Copyright` in `Directory.Build.props`), that Gumption is free
 software under the AGPL with no warranty, where its source code is (`RepositoryUrl`
 there, shown as text: a link at a station would open a browser over its screen), and the
 licence and the third-party notices to read, from the files beside `Gumption.exe`: what
@@ -533,7 +537,7 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copy of the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Shared setup, Settings, Design, Reload, About, Close Gumption. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print; the Station tab, which names a station and sets its product list, columns and values (D14). The Shared setup screen. Settings' Updates section, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Settings, Design, Reload, About, Close Gumption. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print; the Station tab, which names a station and sets its product list, columns and values (D14). The Sharing screen. About, with Gumption's updates, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; `--products` checks a list in place of a station's own; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
 | `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |
@@ -677,6 +681,13 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     at those four sizes, and Axe.Windows found nothing in it at 800 x 552 and 1024 x 720,
     nor in Settings. A second look while Gumption runs has been tried only by the tests,
     which set the clock.
+  - The offer moved to About later that day, and was tried the same way: tapping the
+    notice opened About, offering the newer version under the build. About passed the
+    touch audit at 800 x 552, 1024 x 720, 768 x 976 and 1920 x 1032 with only its page's
+    scroll bar found, and Axe.Windows found nothing in it. Install asked for the settings
+    PIN in a window over About; Cancel left the offer as it was, with nothing downloaded,
+    and the PIN went on to the download. Installing from About has not been carried
+    through to a new version; only where it is pressed has changed.
   - The portable zip updated itself, the same day: a copy unpacked from a 0.2.1
     package's zip, its site's `updates.source` a folder holding 0.2.2, installed it from
     Settings. Gumption closed within a second of Install being pressed; Velopack applied

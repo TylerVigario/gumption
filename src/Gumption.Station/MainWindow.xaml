@@ -40,7 +40,7 @@
       <DockPanel Margin="14,0">
         <Button x:Name="MenuButton" DockPanel.Dock="Left" Style="{StaticResource HeaderButton}" Content="☰  Menu" Margin="0,3,12,3"
                 Command="{Binding ToggleMenuCommand}" AutomationProperties.Name="Menu"
-                ToolTip="Settings, Design, Shared setup, Reload, About, and Close Gumption" />
+                ToolTip="Set up this station, Settings, Design, Reload, About and Close Gumption" />
         <Border DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,4" CornerRadius="4" VerticalAlignment="Center"
                 Background="{StaticResource Caution}"
                 Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
@@ -318,7 +318,7 @@
                      Margin="0,6,0,12" TextWrapping="Wrap" />
           <WrapPanel DockPanel.Dock="Bottom">
             <Button Style="{StaticResource KeyButton}" Content="Reload" Padding="24,0" Command="{Binding ReloadCommand}" />
-            <Button Style="{StaticResource KeyButton}" Content="Shared setup..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
+            <Button Style="{StaticResource KeyButton}" Content="Sharing..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
                     ToolTip="Where this computer's setup comes from, behind the settings PIN" />
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
@@ -422,17 +422,15 @@
           <StackPanel Margin="0,8">
             <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" AutomationProperties.Name="Set up this station..."
                     AutomationProperties.HelpText="Step by step: products, printer and PIN" />
-            <Button Style="{StaticResource MenuEntry}" Content="⇄" Click="OnSharedSite" AutomationProperties.Name="Shared setup..."
-                    AutomationProperties.HelpText="Where this computer's setup comes from" />
             <Button Style="{StaticResource MenuEntry}" Content="⚙" Click="OnSettings" AutomationProperties.Name="Settings"
-                    AutomationProperties.HelpText="Printer, alignment, PIN and updates" />
+                    AutomationProperties.HelpText="Printer, alignment, sharing and PIN" />
             <Button Style="{StaticResource MenuEntry}" Content="✎" Click="OnDesign" AutomationProperties.Name="Design"
                     AutomationProperties.HelpText="Designs, label sizes and stations" />
             <Button Style="{StaticResource MenuEntry}" Content="↻" Click="OnReload" AutomationProperties.Name="Reload"
                     AutomationProperties.HelpText="Read the setup and the products again" />
             <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />
             <Button Style="{StaticResource MenuEntry}" Content="ⓘ" Click="OnAbout" AutomationProperties.Name="About"
-                    AutomationProperties.HelpText="Version, licence and notices" />
+                    AutomationProperties.HelpText="Version, updates, licence and notices" />
             <Button Style="{StaticResource MenuEntry}" Content="✕" Command="{Binding CloseGumptionCommand}"
                     AutomationProperties.Name="Close Gumption" AutomationProperties.HelpText="Not while a label is printing" />
           </StackPanel>

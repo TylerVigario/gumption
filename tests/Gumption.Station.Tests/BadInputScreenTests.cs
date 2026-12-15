@@ -74,7 +74,7 @@ public sealed class BadInputScreenTests
         station.View.ReloadCommand.Execute(null);
         Assert.All(station.Session.Products, p => Assert.NotEmpty(p.Holds));
 
-        var settings = new SettingsViewModel(station.Session, new UpdatesViewModel(new StandInInstall { Installed = false }, station.Session, NullLogger<UpdatesViewModel>.Instance));
+        var settings = new SettingsViewModel(station.Session);
         settings.PrintTestPatternCommand.Execute(null);
         Assert.StartsWith("Test pattern: ", settings.Status, StringComparison.Ordinal);
 

@@ -49,10 +49,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string? _pin;
     private readonly bool _ready;
 
-    public SettingsViewModel(LabelSession session, UpdatesViewModel updates)
+    public SettingsViewModel(LabelSession session)
     {
         _session = session;
-        Updates = updates;
         _config = session.Config ?? throw new InvalidOperationException("settings need a loaded configuration");
         _printer = DesignStore.Clone(session.Station?.Printer ?? new PrinterProfile());
         SharedSite = SharedSiteViewModel.Describe(session);
@@ -106,21 +105,17 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<Choice<PrinterLanguage>> Languages { get; }
 
-    /// <summary>The section the station screen's notice of a newer Gumption opens.</summary>
-    public const string UpdatesSection = "Updates";
-
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Sharing", "PIN", UpdatesSection, "About"];
-
-    /// <summary>The Updates section: Gumption's own updates, found when it started or since (D11).</summary>
-    public UpdatesViewModel Updates { get; }
+    /// <summary>
+    /// What this computer is set to, and only that. Gumption's updates and About are not
+    /// settings but news about this build and what is done about it: the menu's About shows
+    /// them, to anyone (D11).
+    /// </summary>
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Sharing", "PIN"];
 
     /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>
     public string Build => BuildInfo.Description;
 
-    /// <summary>The About section: Gumption's copyright, licence and notices.</summary>
-    public AboutViewModel About { get; } = new();
-
-    /// <summary>Where this computer gets its designs, changed on the Shared setup screen (D8).</summary>
+    /// <summary>Where this computer gets its designs, changed on the Sharing screen (D8).</summary>
     [ObservableProperty]
     public partial string SharedSite { get; set; } = string.Empty;
 
@@ -465,7 +460,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             ItemsPath = string.IsNullOrWhiteSpace(ItemsPath) ? null : ItemsPath,
             SettingsPin = _pin,
 
-            // Set on the Shared setup screen, not here: kept as it is on disk.
+            // Set on the Sharing screen, not here: kept as it is on disk.
             Shared = LocalSettings.Load(SettingsPath, out _).Shared,
         };
 

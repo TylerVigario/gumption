@@ -7,7 +7,7 @@
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SharedSiteViewModel}"
-        Title="Shared setup" Width="1024" Height="768" WindowState="Maximized"
+        Title="Sharing between stations" Width="1024" Height="768" WindowState="Maximized"
         Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
 
   <!-- Where this computer's setup comes from (D8), laid out for a finger on a 1024x768 touchscreen. -->
@@ -104,7 +104,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Shared setup" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="Sharing between stations" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="Save" Width="150" MinHeight="48" FontSize="20" Margin="8,0,0,0"
                 Click="OnSave" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48" FontSize="18" Click="OnCancel" />
