@@ -181,6 +181,11 @@ public sealed class DesignTests
         {
             LoadResult loaded = ConfigLoader.Load(path);
             Assert.True(loaded.Ok, string.Join(Environment.NewLine, loaded.Issues));
+            if (path == Repo.StarterConfigPath)
+            {
+                Repo.SetUp(loaded.Config!.Stations.Single()); // its products, for the rendering
+            }
+
             AssertRoundTrips(loaded.Config!);
         }
     }

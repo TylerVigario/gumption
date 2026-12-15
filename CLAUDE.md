@@ -13,8 +13,10 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   the program's names, UI strings, defaults, comments or tests. Anything site-specific
   is that site's configuration, kept outside this repository. Branding is
   configuration (`branding` in `gumption.jsonc`), not a foundation.
-- **The starter in `config/` must work for anyone** out of the box; a test holds it to
-  that.
+- **The starter in `config/` must work for anyone**: it loads without an error, its
+  guided setup asks only what a business must answer itself (its products, who packed
+  them, its printer), and with the made-up sample products chosen there it prints every
+  product on every design. Tests hold it to that.
 - **Tests run on made-up data**: `tests/Gumption.Core.Tests/Fixtures/two-stores` (two
   fictional stores sharing a facts table) and fonts that ship with every Windows
   install. A test that needs a site's real files is a test that cannot ship.
@@ -58,7 +60,8 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   `Directory.Build.props` and central package management, the Generic Host, the MVVM
   Toolkit, xunit.v3 on Microsoft.Testing.Platform. Before calling a change done, build
   it with Visual Studio's MSBuild as well as `dotnet`, and look at the rendered output --
-  `tools/Gumption.Preflight --render` writes the labels as PNGs.
+  `tools/Gumption.Preflight --render` writes the labels as PNGs; on the starter, whose
+  station has no list until its setup, add `--products config/sample/products.csv`.
 - **A printable document is made with press** (D5), vendored at `third_party/press` at a
   release; its `README.md` there is the guide, for that version. From the repository's
   root, `sh third_party/press/tools/build.sh --tz UTC <doc>.typ` writes

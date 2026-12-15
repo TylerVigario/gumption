@@ -104,9 +104,9 @@ public sealed class StationTabTests
         DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).Design();
         design.Start(null);
 
-        Assert.Equal(["code", "name", "price", "uom", "net_wt_oz", "ingredients", "allergens"], design.ListColumns);
+        Assert.Equal(["itemNumber", "name", "price", "uom", "fixedWeight", "ingredients", "allergens"], design.ListColumns);
         Assert.Equal(["itemNumber", "name", "price"], design.StationColumns.Take(3).Select(c => c.Field));
-        Assert.Equal("net_wt_oz", design.StationColumns.Single(c => c.Field == "fixedWeight").Column);
+        Assert.Equal(string.Empty, design.StationColumns.Single(c => c.Field == "fixedWeight").Column); // headed with its own name
         Assert.Equal(["packedBy"], design.StationValues.Select(v => v.Key));
         Assert.Equal(["utf-8", "windows-1252"], design.Encodings);
         Assert.Equal("Roasted Salted Almonds", design.SelectedProduct?.Name);

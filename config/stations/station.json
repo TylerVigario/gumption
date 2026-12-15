@@ -7,19 +7,7 @@
     "dpi": 203
   },
   "products": {
-    "path": "sample/products.csv",
-    "columns": {
-      "itemNumber": "code",
-      "name": "name",
-      "price": "price",
-      "uom": "uom",
-      "fixedWeight": "net_wt_oz",
-      "ingredients": "ingredients",
-      "allergens": "allergens"
-    }
-  },
-  "values": {
-    "packedBy": "Packed by Your Business, Your City, ST 00000"
+    "path": ""
   },
   "printLog": "logs/prints.csv"
 }

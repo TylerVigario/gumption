@@ -18,7 +18,7 @@ public sealed class SetupTests
 
     private const string NoPacker = "\"Label station\" has no packedBy, which the design \"Product label 4 x 6\" prints in its regulated line \"packer\".";
 
-    private const string PackerLine = "\"packedBy\": \"Packed by Your Business, Your City, ST 00000\"";
+    private const string PackerLine = $"\"packedBy\": \"{Repo.TestPacker}\"";
 
     private static string TwoStores => Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores");
 
@@ -190,7 +190,7 @@ public sealed class SetupTests
         Assert.Equal("\"Label station\" has no product list.", setup.Problem);
 
         string empty = Path.Combine(site, "sample", "empty.csv");
-        File.WriteAllText(empty, "code,name\n");
+        File.WriteAllText(empty, "itemNumber,name\n");
         setup.ChooseList(empty);
         Assert.Equal("sample/empty.csv", setup.Designer.ProductsPath);
         Assert.True(setup.ListUnread);
@@ -200,12 +200,70 @@ public sealed class SetupTests
         Assert.StartsWith("No products could be read from the list.", setup.Problem, StringComparison.Ordinal);
 
         string other = Path.Combine(site, "sample", "other.csv");
-        File.WriteAllText(other, "code,name,price,uom,net_wt_oz\n200001,Plain Oats,3.49,FW,16\n200002,Rolled Oats,3.99,FW,32\n");
+        File.WriteAllText(other, "itemNumber,name,price,uom,fixedWeight\n200001,Plain Oats,3.49,FW,16\n200002,Rolled Oats,3.99,FW,32\n");
         setup.ChooseList(other);
         Assert.False(setup.ListUnread);
         Assert.Equal(["Plain Oats", "Rolled Oats"], setup.ListProducts.Select(p => p.Name));
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Values, setup.Step);
+    }
+
+    [Fact]
+    public async Task TheStarterAsShippedIsAskedForItsListOrTheSampleAndItsPackerLine()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"), setUp: false);
+        string stationFile = Path.Combine(site, "stations", "station.json");
+        var station = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png } });
+        station.View.Initialize();
+        Assert.Equal(["\"Label station\" has no product list.", NoPacker], station.View.SetupGaps);
+
+        SetupViewModel setup = Setup(station);
+        await Through(setup, SetupStep.Products);
+        Assert.True(setup.CanUseSample);
+        Assert.Empty(setup.ListProducts);
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal("\"Label station\" has no product list.", setup.Problem);
+
+        // A column named for another list is let go: the sample's are named for the fields.
+        setup.Designer.StationColumns.Single(c => c.Field == "name").Column = "title";
+        int remade = 0;
+        setup.Designer.Encodings.CollectionChanged += (_, _) => remade++;
+        setup.UseSampleCommand.Execute(null);
+        Assert.Equal(0, remade); // made again, the encoding chosen in it is lost on screen
+        Assert.Equal("utf-8", setup.Designer.ProductsEncoding);
+        Assert.Equal(SampleProducts.ListPath, setup.Designer.ProductsPath);
+        Assert.All(setup.Designer.StationColumns, c => Assert.Equal(string.Empty, c.Column));
+        Assert.Equal(["Roasted Salted Almonds", "Trail Mix", "Dark Chocolate Pretzels", "Gift Box"], setup.ListProducts.Select(p => p.Name));
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+        Assert.Equal(string.Empty, setup.Designer.StationValues.Single().Value);
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(NoPacker, setup.Problem);
+
+        setup.Designer.StationValues.Single().Value = Repo.TestPacker;
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Printer, setup.Step);
+        Assert.True(station.Session.Ready, string.Join(" ", station.Session.SetupGaps));
+        string saved = File.ReadAllText(stationFile);
+        Assert.Contains("\"path\": \"sample/products.csv\"", saved, StringComparison.Ordinal);
+        Assert.Contains(PackerLine, saved, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASiteWithoutTheSampleDoesNotOfferIt()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp, printer: true);
+        Directory.Delete(Path.Combine(temp.File("site"), "sample"), recursive: true);
+        Sites.Edit(Path.Combine(temp.File("site"), "stations", "station.json"), "\"path\": \"sample/products.csv\"", "\"path\": \"\"");
+        station.View.Initialize();
+        SetupViewModel setup = Setup(station);
+
+        await Through(setup, SetupStep.Products);
+
+        Assert.False(setup.CanUseSample);
     }
 
     [Fact]

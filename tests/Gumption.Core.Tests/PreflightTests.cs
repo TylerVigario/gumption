@@ -8,7 +8,7 @@ namespace Gumption.Tests;
 public class PreflightTests
 {
     private const string NoPacker =
-        "packer: this station has no packedBy, so this regulated line does not print; set it on the Design screen's Station tab";
+        "packer: this station has no packedBy, so this regulated line does not print; set it in the station's setup, Set up this station in its menu, or on the Design screen's Station tab";
 
     [Theory]
     [InlineData(false)]
@@ -78,11 +78,7 @@ public class PreflightTests
 
     private static (LabelConfig Config, StationProfile Station, IReadOnlyList<Product> Products) Starter()
     {
-        LoadResult result = ConfigLoader.Load(Repo.StarterConfigPath);
-        Assert.True(result.Ok, string.Join(Environment.NewLine, result.Issues));
-        LabelConfig config = result.Config!;
-        StationProfile station = config.Stations.Single();
-        Assert.True(station.Values.ContainsKey("packedBy"), "the starter's station prints a packer line");
+        (LabelConfig config, StationProfile station) = Repo.LoadStarter();
         return (config, station, ProductLoader.Load(config, station).Products);
     }
 }

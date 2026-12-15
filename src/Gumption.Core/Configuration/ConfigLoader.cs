@@ -277,7 +277,11 @@ public static class ConfigLoader
         // station's product list is often only on that station, or set by its own settings.
         // A station whose own list is missing is refused when it loads its products.
         string products = config.ResolvePath(station.Products.Path);
-        if (!File.Exists(products))
+        if (string.IsNullOrWhiteSpace(station.Products.Path))
+        {
+            warn($"{at}.products.path", "no product list yet; the station's guided setup asks for one before it prints");
+        }
+        else if (!File.Exists(products))
         {
             warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station cannot print until it can read its product list");
         }
@@ -333,11 +337,16 @@ public static class ConfigLoader
             warn($"{at}.printLog", $"\"{logDir}\" does not exist yet; it will be created on the first print");
         }
 
-        foreach (string required in new[] { "itemNumber", "name" })
+        // Said only of a list there is: one not chosen yet is the setup's question, and a
+        // column headed with the field's own name is used when none is named.
+        if (!string.IsNullOrWhiteSpace(station.Products.Path))
         {
-            if (!station.Products.Columns.ContainsKey(required))
+            foreach (string required in new[] { "itemNumber", "name" })
             {
-                warn($"{at}.products.columns", $"no column is mapped to \"{required}\"; a column with that exact header will be used if present");
+                if (!StationSetup.HasColumn(config, station.Products, required))
+                {
+                    warn($"{at}.products.columns", $"no column is mapped to \"{required}\", and the list has none headed \"{required}\"");
+                }
             }
         }
     }
