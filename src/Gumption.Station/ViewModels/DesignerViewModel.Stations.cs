@@ -254,6 +254,8 @@ public sealed partial class DesignerViewModel
     public void LocalSettingsChanged()
     {
         _local = LocalSettings.Load(_options.SettingsPath, out _);
+        _localEdited = false;
+        NewDatabasePassword = string.Empty;
         _products.Clear();
         if (SelectedStation is { } s)
         {
@@ -318,8 +320,8 @@ public sealed partial class DesignerViewModel
     /// Read the station's list as this tab sets it, away from the screen, and say what came
     /// back: how many items, their columns, and what is not right. What it read becomes the
     /// preview's and the column choices'. This computer's own station is read with the
-    /// database password its Settings keep; another station's password is its own
-    /// computer's, so a login that needs one is said to be tested there.
+    /// database password as typed, or as this computer keeps it; another station's password
+    /// is kept by its own computers, so a login that needs one is said to be tested there.
     /// </summary>
     [RelayCommand]
     private async Task TestListAsync()
@@ -333,7 +335,7 @@ public sealed partial class DesignerViewModel
         bool own = IsThisStation(s);
         if (own && spec.Odbc is { } odbc)
         {
-            odbc.ProtectedPassword = _local.DatabasePassword;
+            odbc.ProtectedPassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _local.DatabasePassword;
         }
 
         ListTest = "Reading the list...";
@@ -342,8 +344,8 @@ public sealed partial class DesignerViewModel
         if (result.Failed is not null && spec.Odbc is { ProtectedPassword: null } database && OdbcChecks.NamesUser(database.Connection))
         {
             said += own
-                ? " This computer keeps no password for its database user: enter it in Settings, under Product list."
-                : " A station's database password is kept by its own computer: test this station there, in Settings, under Product list.";
+                ? " This computer keeps no password for its database user: type it under Database password, and Test again."
+                : " Its database user's password is kept by each of the station's own computers: test it on one of them.";
         }
 
         ListTest = said;
@@ -402,14 +404,172 @@ public sealed partial class DesignerViewModel
     }
 
     /// <summary>
-    /// Said while the station is this computer's and its Settings name a product file of its
-    /// own, which takes the place of the station's list on this computer: its labels and its
-    /// preview read that, and the list here is for every other computer at the station.
+    /// Said while the station is this computer's and its settings name a product file of its
+    /// own, as Settings could set before 2026-12-15: it takes the place of the station's list
+    /// on this computer, so its labels and its preview read that, and the list here is for
+    /// the station's other computers. <see cref="UseStationListCommand"/> drops it.
     /// </summary>
     public string? ItemsNote =>
         SelectedStation is { } s && IsThisStation(s) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
-            ? $"This computer prints from a product file of its own, {_local.ItemsPath}, as its Settings say under Product list, and its label preview shows that file's products. The list here, and the products read from it below, are for the station's other computers."
+            ? $"This computer reads a product file of its own in place of the list here, {_local.ItemsPath}, as an earlier Gumption's Settings set it: its labels and its preview show that file's products. The station's other computers read the list here."
             : null;
+
+    /// <summary>
+    /// Drops this computer's own product file, so it reads the station's list as its other
+    /// computers do. Kept in this computer's settings on Save.
+    /// </summary>
+    [RelayCommand]
+    private void UseStationList()
+    {
+        _local.ItemsPath = null;
+        _localEdited = true;
+        OnPropertyChanged(nameof(HasLocalChanges));
+        _products.Clear();
+        if (SelectedStation is { } s)
+        {
+            ShowProducts(s);
+            SelectedProduct = Products.FirstOrDefault();
+        }
+
+        ShowStation();
+    }
+
+    /// <summary>
+    /// What the file's path means for the station's computers. One in the setup's folder goes
+    /// with the setup; a full path elsewhere is read by each computer where it is, as a
+    /// register's export on each computer is; a full path into the setup's folder is refused
+    /// when a shared setup is published (D8), since each computer would look on its own disk.
+    /// </summary>
+    public string? ProductsPathNote
+    {
+        get
+        {
+            if (Config is null || !ProductsIsFile || SelectedStation?.Products.Path is not { Length: > 0 } path)
+            {
+                return null;
+            }
+
+            if (!Path.IsPathRooted(path))
+            {
+                return "In the setup's folder, so the file goes with the setup: if the setup is shared, the computers following it read the file as it was when the setup was last saved.";
+            }
+
+            return SiteFolder.IsInside(Path.GetFullPath(path), Path.GetFullPath(Config.BaseDirectory))
+                ? $"A full path into the setup's folder: name it from the folder instead, as {RelativeToConfig(path)}, or a shared setup is not published."
+                : "A full path outside the setup: each computer at the station reads the file there, on its own disk or a share, such as where its register saves an export. The file does not go with the setup.";
+        }
+    }
+
+    // ---- what this computer keeps of the list: its database password ----
+
+    /// <summary>Whether this computer's own settings were changed here, as by forgetting its password or dropping its own file: kept on Save.</summary>
+    private bool _localEdited;
+
+    /// <summary>
+    /// A database password typed to replace the one this computer keeps, set by the panel from
+    /// its password field; empty keeps the one saved. It is this computer's, encrypted for it
+    /// on Save into its own settings, never into the station's file, which every computer
+    /// shares in plain text. Test reads with it as typed.
+    /// </summary>
+    public string NewDatabasePassword
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasLocalChanges));
+        }
+    } = string.Empty;
+
+    /// <summary>Whether the station is this computer's and reads a database, whose user's password this computer keeps.</summary>
+    public bool AsksDatabasePassword => SelectedStation is { Products.Kind: ProductSourceKind.Odbc } s && IsThisStation(s);
+
+    /// <summary>Whether this computer keeps a database password, which it may be told to forget.</summary>
+    public bool HasSavedDatabasePassword => _local.DatabasePassword is not null;
+
+    public string DatabasePasswordHint => HasSavedDatabasePassword ? "Saved on this computer; type to replace it." : "None saved on this computer.";
+
+    /// <summary>Said of another station's database, whose password its own computers keep.</summary>
+    public string? DatabasePasswordNote => SelectedStation is { Products.Kind: ProductSourceKind.Odbc } s && !IsThisStation(s)
+        ? "If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on this tab there."
+        : null;
+
+    /// <summary>Forget the password this computer keeps, on Save; the panel empties its field.</summary>
+    [RelayCommand]
+    private void ForgetDatabasePassword()
+    {
+        _local.DatabasePassword = null;
+        _localEdited = true;
+        NewDatabasePassword = string.Empty;
+        foreach (string p in new[] { nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(HasLocalChanges) })
+        {
+            OnPropertyChanged(p);
+        }
+    }
+
+    /// <summary>Whether Save has something of this computer's own to keep: a password typed or forgotten, or its own file dropped.</summary>
+    public bool HasLocalChanges => _localEdited || NewDatabasePassword.Length > 0;
+
+    /// <summary>
+    /// Keeps what the panel changed of this computer's own settings: the database password,
+    /// encrypted for it, and its own file dropped. The rest are kept as they are on disk,
+    /// since Settings may have saved them since. Null when saved, or why not.
+    /// </summary>
+    private string? SaveLocal()
+    {
+        try
+        {
+            LocalSettings saved = LocalSettings.Load(_options.SettingsPath, out string? error);
+            if (error is not null)
+            {
+                return $"this computer's settings cannot be read, so they were not changed: {error}";
+            }
+
+            if (NewDatabasePassword.Length > 0)
+            {
+                _local.DatabasePassword = SecretStore.Protect(NewDatabasePassword, SecretUse.Database);
+            }
+
+            saved.DatabasePassword = _local.DatabasePassword;
+            saved.ItemsPath = _local.ItemsPath;
+            saved.Save(_options.SettingsPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            _logger.LogError(ex, "This computer's settings were not saved");
+            return ex.Message;
+        }
+
+        _localEdited = false;
+        NewDatabasePassword = string.Empty;
+        foreach (string p in new[] { nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(HasLocalChanges) })
+        {
+            OnPropertyChanged(p);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the panel changes the station's list. The guided setup on a computer following
+    /// a shared setup shows it as it is, since the list is changed where that setup is
+    /// published (D15), and asks only for what this computer keeps: its database password,
+    /// and a Test.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FollowedListNote))]
+    public partial bool CanChangeList { get; set; } = true;
+
+    /// <summary>Said while the panel only shows the station's list, for a computer following a shared setup.</summary>
+    public string? FollowedListNote => CanChangeList
+        ? null
+        : "The shared setup's list, changed where the shared setup is published. This computer keeps only the password of its database user: enter it below, then Test.";
 
     /// <summary>Where Save writes the station, and who it reaches.</summary>
     public string StationSaveNote
@@ -591,7 +751,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(CanUseSample), nameof(ItemsNote), nameof(StationSaveNote) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote) })
         {
             OnPropertyChanged(p);
         }

@@ -234,7 +234,7 @@ public static partial class OdbcChecks
         if (parsed.Keys.Cast<string>().FirstOrDefault(IsPassword) is { } key)
         {
             return $"it holds a password ({key.ToUpperInvariant()}), and the site's configuration is kept in plain text and copied to every station; " +
-                "enter the password in each station computer's Settings, under Product list, which keeps it encrypted for that computer, " +
+                "enter the password on each station computer, under the product list in its guided setup or on its Station tab, which keep it encrypted for that computer, " +
                 "or connect with Windows sign-in (Trusted_Connection=Yes for SQL Server)";
         }
 

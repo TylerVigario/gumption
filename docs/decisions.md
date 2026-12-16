@@ -1059,7 +1059,9 @@ PIN, the default station, the shared-setup limits, updates, and where the design
 reach it again ("file menu?"), after asking why a station, set up once before it prints,
 is set up on the Design screen. The shape below is argued from the research. Amended
 2026-12-15, Tyler: the products step and the Station tab were "two places to set this and
-one is more advanced than the other"; they are now one panel (step 3).*
+one is more advanced than the other"; they are now one panel (step 3). Then, of Settings'
+product list: "why we combined the setup and the designer station product lists but left
+this one out"; the panel holds that too, and Settings none of it.*
 
 Until a station is ready to print its own labels, Gumption shows a guided setup in place
 of the station screen, one step a page:
@@ -1081,6 +1083,20 @@ of the station screen, one step a page:
      way back into it, since a column changed on the tab shows on the label as it is
      made (D14); and the tab alone, the setup sending a new station to the Design
      screen, which is not a walk-through.
+   - **This computer's part is in the panel too.** Settings had a third place: a file of
+     this computer's own in place of the station's list, and the database user's
+     password. The password stays this computer's, encrypted for it, since the station's
+     file is shared in plain text; but it is asked beside the connection it is for, on
+     this computer's own station, and Save keeps it in this computer's settings. The own
+     file was older than stations in the site, and its one use, a list each computer
+     receives, is a full path in the station's list: publishing leaves a full path
+     outside the site alone (D8), and each computer reads the file there. The panel says
+     what a path means. A computer that has an own file still reads it, and the panel
+     offers to drop it, rather than change what it prints unseen.
+   - **Ruled out:** a third choice beside a file and a database, "a file on each
+     computer", which a full path already is; Settings keeping the password alone, which
+     leaves a second place to look; and dropping an own file on update, which changes
+     what a station prints without anyone seeing why.
 4. **What its labels say of the business**: the values the designs name, such as the
    packer line. None has a default: the law requires the name and place of business of
    the manufacturer, packer or distributor (21 CFR 101.5), and only the business knows
@@ -1093,7 +1109,10 @@ of the station screen, one step a page:
 
 Then the station screen. A computer that follows a shared setup answers 1, 2, 5, 6 and
 7. Its station's products and statements are the shared setup's, changed where it is
-published; if one is missing, the setup says what and where, as a load error does.
+published; if one is missing, the setup says what and where, as a load error does. It
+answers 3 as well when its station reads a database as a user the connection names: the
+step shows the shared list as it is, unchanged, and asks for what this computer keeps,
+the user's password, and a Test.
 
 **Ready** is read from the files, never recorded. A station is ready when:
 

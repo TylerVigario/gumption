@@ -10,9 +10,10 @@
     Where a station's products come from, and which of the list's columns holds what: one
     panel, on the Design screen's Station tab (D14) and in the guided setup's products step
     (D15), so the two ask the same and say the same. It edits the station the Design screen
-    has open, which its Save writes for every computer at the station. A file is read as it
-    is chosen; a database only on Test, away from the screen, since one that does not answer
-    would hold it until its timeout.
+    has open, which its Save writes for every computer at the station, and what this computer
+    keeps of it, which Save writes to this computer's settings alone: its database user's
+    password, encrypted for it. A file is read as it is chosen; a database only on Test, away
+    from the screen, since one that does not answer would hold it until its timeout.
   -->
   <UserControl.Resources>
     <Style TargetType="TextBox" x:Key="Field">
@@ -56,6 +57,10 @@
   </UserControl.Resources>
 
   <StackPanel>
+    <TextBlock Text="{Binding FollowedListNote}" Style="{StaticResource Said}" FontWeight="SemiBold" Margin="0,0,0,6" />
+
+    <!-- The station's: shown as it is to a computer following a shared setup, whose setup does not change it. -->
+    <StackPanel IsEnabled="{Binding CanChangeList}">
     <TextBlock x:Name="SourceLabel" Style="{StaticResource SettingLabel}" Text="Products come from" />
     <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ListSources}" SelectedItem="{Binding ProductsSource}"
              AutomationProperties.LabeledBy="{Binding ElementName=SourceLabel}" />
@@ -63,11 +68,12 @@
     <!-- A file -->
     <StackPanel Visibility="{Binding ProductsIsFile, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="PathLabel" Style="{StaticResource SettingLabel}" Text="Product list file" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV file of the products, such as one a register or a spreadsheet saves: in this setup's folder, or anywhere this computer can read." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV file of the products, such as one a register or a spreadsheet saves: in the setup's folder, which it goes with, or at a full path each computer at the station reads." />
       <DockPanel>
         <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseList" Margin="6,3,0,3" />
         <TextBox Style="{StaticResource Field}" Text="{Binding ProductsPath}" AutomationProperties.LabeledBy="{Binding ElementName=PathLabel}" />
       </DockPanel>
+      <TextBlock Text="{Binding ProductsPathNote}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" FontSize="14" />
       <StackPanel Visibility="{Binding CanUseSample, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
         <TextBlock Style="{StaticResource SettingHelp}"
                    Text="No list to hand? Gumption's four made-up products try the designs out. They are nobody's products: choose your own list before printing labels for sale." />
@@ -86,7 +92,7 @@
     <StackPanel Visibility="{Binding ProductsIsDatabase, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="ConnectionLabel" Style="{StaticResource SettingLabel}" Text="Connection (ODBC)" />
       <TextBlock Style="{StaticResource SettingHelp}"
-                 Text="A data source set up on each station, such as DSN=Register; or a driver and its settings, such as Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes. No password here: the site's settings are kept in plain text. Name a database user here, such as UID=reader, and enter its password in each station computer's Settings, under Product list." />
+                 Text="A data source set up on each station, such as DSN=Register; or a driver and its settings, such as Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes. No password here: the site's settings are kept in plain text. Name a database user here, such as UID=reader, and enter its password below, on each of the station's computers." />
       <TextBox Style="{StaticResource Field}" Text="{Binding ProductsConnection, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
                AutomationProperties.LabeledBy="{Binding ElementName=ConnectionLabel}" />
       <TextBlock Text="{Binding ConnectionProblem}" Style="{StaticResource Problem}" />
@@ -98,13 +104,41 @@
                AutomationProperties.LabeledBy="{Binding ElementName=QueryLabel}" />
       <TextBlock Text="{Binding QueryProblem}" Style="{StaticResource Problem}" />
     </StackPanel>
+    </StackPanel>
+
+    <!-- This computer's own: the password of the database user the connection names, kept encrypted for it. -->
+    <StackPanel Visibility="{Binding AsksDatabasePassword, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock x:Name="PasswordLabel" Style="{StaticResource SettingLabel}" Text="Database password, kept on this computer" />
+      <TextBlock Style="{StaticResource SettingHelp}"
+                 Text="The password of the database user the connection names, if it needs one. This computer keeps it, encrypted for it alone, never in the station's file, which every computer shares: each computer at the station enters it once. Leave it empty when the station signs in with Windows, or through a data source that keeps its own." />
+      <PasswordBox x:Name="PasswordBox" Style="{StaticResource Secret}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320"
+                   PasswordChanged="OnPasswordChanged" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" />
+      <TextBlock Text="{Binding DatabasePasswordHint}" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,2,0,0" />
+      <WrapPanel Margin="0,6,0,0" Visibility="{Binding HasSavedDatabasePassword, Converter={StaticResource BoolToVisibility}}">
+        <Button Style="{StaticResource Wide}" Content="Forget the saved password" Command="{Binding ForgetDatabasePasswordCommand}" />
+      </WrapPanel>
+    </StackPanel>
+    <TextBlock Text="{Binding DatabasePasswordNote}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" FontSize="14" />
 
     <WrapPanel Margin="0,10,0,0">
       <Button Style="{StaticResource Wide}" Content="Test the product list" Command="{Binding TestListCommand}" />
     </WrapPanel>
     <TextBlock Text="{Binding ListTest}" Style="{StaticResource Said}" />
     <TextBlock Text="{Binding ItemsNote}" Style="{StaticResource Said}" FontWeight="SemiBold" />
+    <WrapPanel Margin="0,6,0,0">
+      <WrapPanel.Style>
+        <Style TargetType="WrapPanel">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding ItemsNote}" Value="{x:Null}">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </WrapPanel.Style>
+      <Button Style="{StaticResource Wide}" Content="Use the station's list" Command="{Binding UseStationListCommand}" />
+    </WrapPanel>
 
+    <StackPanel IsEnabled="{Binding CanChangeList}">
     <TextBlock Style="{StaticResource SettingLabel}" Text="Which column holds what" />
     <TextBlock Style="{StaticResource SettingHelp}"
                Text="Each field the designs read, and the list's column it comes from: pick one of the list's, or type several as a|b for the first that is not empty; facts.x is column x of the facts table. Left empty, a column of the field's own name is used. The item number is needed." />
@@ -127,6 +161,7 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    </StackPanel>
 
     <TextBlock Style="{StaticResource SettingLabel}" Text="As it reads" />
     <TextBlock Text="{Binding ListSummary}" FontSize="15" TextWrapping="Wrap">

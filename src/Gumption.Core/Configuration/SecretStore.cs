@@ -14,7 +14,7 @@ public sealed record SecretUse(string Entropy, string EnteredOn)
     public static SecretUse SharedSite { get; } = new("gumption-shared-site/1", "on the Sharing screen");
 
     /// <summary>The password of the database a station reads its item list from.</summary>
-    public static SecretUse Database { get; } = new("gumption-database/1", "in this computer's Settings, under Product list");
+    public static SecretUse Database { get; } = new("gumption-database/1", "in this computer's guided setup, or on its Design screen's Station tab");
 }
 
 /// <summary>

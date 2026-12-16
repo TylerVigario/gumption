@@ -298,6 +298,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             _local = LocalSettings.Load(_options.SettingsPath, out string? localError);
+            _localEdited = false;
+            NewDatabasePassword = string.Empty;
             if (localError is not null)
             {
                 _logger.LogWarning("{Error}", localError);
@@ -424,6 +426,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         ListTest = null;
+        NewDatabasePassword = string.Empty;
         ShowProducts(value);
         SelectedProduct = Products.FirstOrDefault();
         ShowStation();
@@ -944,6 +947,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        if (!IsDirty && HasLocalChanges)
+        {
+            Status = SaveLocal() is { } failed
+                ? $"Not saved: {failed}"
+                : $"Saved this computer's own settings in {_options.SettingsPath}.";
+            return;
+        }
+
         if (!IsDirty)
         {
             if (_shared is { Status.HasChanges: true })
@@ -994,6 +1005,13 @@ public sealed partial class DesignerViewModel : ObservableObject
             int removed = _pendingDeletes.Count + _deletedStations.Count;
             files += SaveStations();
             Status = $"Saved {files} file(s){(removed > 0 ? $", removed {removed}" : string.Empty)} in {Config.BaseDirectory}";
+            if (HasLocalChanges)
+            {
+                Status += SaveLocal() is { } failed
+                    ? $". This computer's own settings were not saved: {failed}"
+                    : ", and this computer's own settings";
+            }
+
             OnStationPropertiesChanged();
             _dirty.Clear();
             _pendingDeletes.Clear();

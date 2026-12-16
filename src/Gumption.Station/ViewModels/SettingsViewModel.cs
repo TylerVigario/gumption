@@ -36,9 +36,10 @@ public sealed record PrinterRow(InstalledPrinter Printer)
 }
 
 /// <summary>
-/// This machine's settings: which station it is, its printer, how labels sit in it,
-/// and where its product file is. Edits a copy; nothing changes until Save, and the
-/// test prints use the settings as edited, so a change can be proved first.
+/// This machine's settings: which station it is, its printer, how labels sit in it, and
+/// its PIN. Its station's product list, and the database password it keeps for it, are the
+/// product list panel's. Edits a copy; nothing changes until Save, and the test prints use
+/// the settings as edited, so a change can be proved first.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -47,7 +48,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly PrinterCatalog _catalog = new();
     private readonly PrinterProfile _printer;
     private string? _pin;
-    private string? _savedDatabasePassword;
     private readonly bool _ready;
 
     public SettingsViewModel(LabelSession session)
@@ -87,8 +87,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         SelectedStation = Stations.FirstOrDefault(s => s.Id.Equals(session.Station?.Id, StringComparison.OrdinalIgnoreCase)) ?? Stations.FirstOrDefault();
         SelectedStock = Stocks.FirstOrDefault();
-        ItemsPath = session.Local.ItemsPath ?? string.Empty;
-        _savedDatabasePassword = session.Local.DatabasePassword;
         _pin = session.Local.SettingsPin;
         LoadPrinters();
         _ready = true;
@@ -112,7 +110,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// settings but news about this build and what is done about it: the menu's About shows
     /// them, to anyone (D11).
     /// </summary>
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Product list", "Sharing", "PIN"];
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Sharing", "PIN"];
 
     /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>
     public string Build => BuildInfo.Description;
@@ -141,9 +139,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int Step { get; set; } = 1;
-
-    [ObservableProperty]
-    public partial string ItemsPath { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string RouteDescription { get; set; } = string.Empty;
@@ -226,107 +221,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         Refresh();
     }
 
-    partial void OnSelectedStationChanged(StationProfile? value)
-    {
-        ListTest = null;
-        OnPropertyChanged(nameof(ReadsDatabase));
-        OnPropertyChanged(nameof(StationListNote));
-        OnPropertyChanged(nameof(OwnFileHelp));
-        Refresh();
-    }
+    partial void OnSelectedStationChanged(StationProfile? value) => Refresh();
 
     partial void OnSelectedStockChanged(StockSpec? value) => OnPropertyChanged(nameof(OffsetText));
-
-    partial void OnItemsPathChanged(string value)
-    {
-        ListTest = null;
-        OnPropertyChanged(nameof(ReadsDatabase));
-        Refresh();
-    }
-
-    // ---- product list ----
-
-    /// <summary>
-    /// Where the chosen station's products come from, as its file says. That is set for
-    /// every computer at the station, on the Design screen's Station tab (D14), so this
-    /// screen only says it. A database is named as the station's file names it: never with
-    /// a password, which each computer keeps.
-    /// </summary>
-    public string StationListNote => SelectedStation is not { } station
-        ? string.Empty
-        : station.Products switch
-        {
-            { HasList: false } => $"{station.Name} has no product list yet.",
-            { Kind: ProductSourceKind.Odbc, Odbc: { } odbc } => $"{station.Name} reads its products from a database: {odbc.Connection}",
-            { } file => $"{station.Name} reads its products from the file {_config.ResolvePath(file.Path)}",
-        };
-
-    /// <summary>
-    /// What a file chosen here does. It takes the place of the station's list on this
-    /// computer alone, with the station's columns, so for a station reading a database it
-    /// says that this computer then stops reading the database.
-    /// </summary>
-    public string OwnFileHelp => SelectedStation?.Products.Kind == ProductSourceKind.Odbc
-        ? "Only to print from a file in place of the database, on this computer alone: while one is chosen, this computer does not read the database, and the station's other computers still do. The file's columns are matched as the station's are."
-        : "Only when the station's file arrives somewhere else on this machine. Its columns are matched as the station's are.";
-
-    /// <summary>Whether the chosen station reads its products from a database, whose user's password this computer keeps.</summary>
-    public bool ReadsDatabase => SelectedStation?.Products.Kind == ProductSourceKind.Odbc && string.IsNullOrWhiteSpace(ItemsPath);
-
-    /// <summary>
-    /// A database password typed to replace the one saved, set by the window from its
-    /// password field. Empty keeps the saved one. Encrypted for this computer on Save.
-    /// </summary>
-    public string NewDatabasePassword
-    {
-        get;
-        set
-        {
-            field = value;
-            ListTest = null;
-        }
-    } = string.Empty;
-
-    public string DatabasePasswordHint => HasSavedDatabasePassword ? "Saved; type to replace it" : "None saved";
-
-    /// <summary>Whether this computer keeps a database password, which it may be told to forget.</summary>
-    public bool HasSavedDatabasePassword => _savedDatabasePassword is not null;
-
-    /// <summary>Forget the saved database password, on Save; the window empties its field.</summary>
-    [RelayCommand]
-    public void ForgetDatabasePassword()
-    {
-        _savedDatabasePassword = null;
-        NewDatabasePassword = string.Empty;
-        OnPropertyChanged(nameof(DatabasePasswordHint));
-        OnPropertyChanged(nameof(HasSavedDatabasePassword));
-    }
-
-    /// <summary>What Test read, or why it could not, or null before a Test.</summary>
-    [ObservableProperty]
-    public partial string? ListTest { get; set; }
-
-    /// <summary>
-    /// Read the product list as these settings would, the password as typed or as saved,
-    /// away from the screen, and say what came back, before anything is saved.
-    /// </summary>
-    [RelayCommand]
-    private async Task TestListAsync()
-    {
-        if (SelectedStation is null)
-        {
-            return;
-        }
-
-        ProductSourceSpec spec = Station().Products;
-        if (spec.Odbc is { } odbc)
-        {
-            odbc.ProtectedPassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _savedDatabasePassword;
-        }
-
-        ListTest = "Reading the list...";
-        ListTest = (await ItemListTest.RunAsync(_config, spec)).Said;
-    }
 
     [RelayCommand]
     private void RefreshPrinters() => LoadPrinters();
@@ -551,16 +448,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             return false;
         }
 
+        // Set elsewhere, not here: kept as they are on disk. Where this computer's setup comes
+        // from is the Sharing screen's; its database password, and a file of its own an earlier
+        // Settings named, the product list panel's.
+        LocalSettings onDisk = LocalSettings.Load(SettingsPath, out _);
         var settings = new LocalSettings
         {
             Station = SelectedStation?.Id,
             Printer = DesignStore.Clone(_printer),
-            ItemsPath = string.IsNullOrWhiteSpace(ItemsPath) ? null : ItemsPath,
-            DatabasePassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _savedDatabasePassword,
+            ItemsPath = onDisk.ItemsPath,
+            DatabasePassword = onDisk.DatabasePassword,
             SettingsPin = _pin,
-
-            // Set on the Sharing screen, not here: kept as it is on disk.
-            Shared = LocalSettings.Load(SettingsPath, out _).Shared,
+            Shared = onDisk.Shared,
         };
 
         try
@@ -585,12 +484,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         StationProfile shared = SelectedStation ?? _config.Stations[0];
         StationProfile station = DesignStore.Clone(shared);
         station.Printer = DesignStore.Clone(_printer);
-        if (!string.IsNullOrWhiteSpace(ItemsPath))
-        {
-            station.Products.Kind = ProductSourceKind.Csv;
-            station.Products.Path = ItemsPath;
-        }
-
         return station;
     }
 
