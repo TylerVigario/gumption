@@ -225,7 +225,9 @@ errors.
 | FTP | `ftp://files.example.com/site` (TLS required), `ftps://…` (implicit TLS) | plain FTP only with **Allow unencrypted** |
 
 To start one, set the location on one computer and press **Publish this computer's
-designs there**. Then set every computer to follow it. From then on:
+designs there**. Then set every computer to follow it. One whose station the site does
+not have, such as a computer set up as the starter's station, stops once it follows it
+and says so, until its station is chosen in **Settings → Station**. From then on:
 - **The Design screen edits a working copy, and Save publishes it** to every computer
   that follows the site. Each one checks between prints every
   `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
@@ -733,7 +735,7 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   account made, as is what it logs when it may not give them. That Windows' default
   would have locked a second account out comes from reading ProgramData's permissions
   on this development machine, not from meeting it.
-- **Shared sites have run on one computer, not across a network.**
+- **Shared sites have been tried from one computer, never from two.**
   - Proven, on 2026-12-09: three copies of Gumption, each with its own machine folder,
     followed one folder, driven by UI automation at 1024x768. They covered:
     - starting a shared site;
@@ -754,11 +756,17 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     Against each, the test publishes, follows, and refuses a stale replace, and an
     untrusted key is refused. To run those tests, set `GUMPTION_TEST_REMOTES` to a JSON
     file listing servers, as `RealServerTests` describes.
+  - Proven on 2026-12-16 against an S3-compatible service across the internet: Silo, the
+    maintained fork of MinIO's community edition, at its release of 2026-12-07.
+    - `RealServerTests` passed against it: the server refused a stale replace both by
+      `If-Match` and by `If-None-Match`.
+    - Gumption 0.2.0 then published a site there from its shared-setup screen.
+    - The same computer's installed Gumption followed the site and loaded it.
   - Not yet tried:
     - a real Windows file share between two machines;
-    - Amazon S3 or another provider. Amazon's AccessDenied for a missing file, to keys
-      that may not list the bucket, has been answered only by a stand-in server in the
-      tests, as Amazon documents it;
+    - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,
+      to keys that may not list the bucket, has been answered only by a stand-in server
+      in the tests, as Amazon documents it;
     - an OpenSSH, IIS or Nextcloud server. A server that refuses to make the folders
       above the site's has been tried only as a stand-in;
     - implicit-TLS `ftps://`, which pyftpdlib cannot serve.

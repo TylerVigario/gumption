@@ -54,7 +54,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _session = session;
         _config = session.Config ?? throw new InvalidOperationException("settings need a loaded configuration");
-        _printer = DesignStore.Clone(session.Station?.Printer ?? new PrinterProfile());
+        // With no station, as when the one this computer chose is gone, this computer's own
+        // printer, or else the station first offered's. Save writes the printer, and a blank
+        // one would replace the printer this computer had.
+        _printer = DesignStore.Clone(session.Station?.Printer ?? session.Local.Printer ?? _config.Stations.FirstOrDefault()?.Printer ?? new PrinterProfile());
         SharedSite = SharedSiteViewModel.Describe(session);
 
         foreach (StationProfile s in _config.Stations)
@@ -86,6 +89,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         ];
 
         SelectedStation = Stations.FirstOrDefault(s => s.Id.Equals(session.Station?.Id, StringComparison.OrdinalIgnoreCase)) ?? Stations.FirstOrDefault();
+        if (session.Station is null)
+        {
+            Section = "Station"; // what this computer has to answer first
+        }
+
         SelectedStock = Stocks.FirstOrDefault();
         _pin = session.Local.SettingsPin;
         LoadPrinters();

@@ -431,7 +431,20 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         string? asked = options.Value.Station ?? Local.Station ?? config.DefaultStation;
         if (station is null && asked is not null)
         {
-            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "station", $"no station \"{asked}\" in the configuration")];
+            // Something set that stopped working (D15): the station this computer chose was
+            // deleted, or the shared site it now follows does not have it. An error, not a
+            // setup; but the configuration loaded, so it is kept and Settings can open to
+            // choose another (D14). Named on the command line instead, Settings cannot
+            // overrule it, so the command line is what to change.
+            if (options.Value.Station is null)
+            {
+                Config = config;
+            }
+
+            string remedy = options.Value.Station is not null
+                ? "; --station names it, so start Gumption with one the configuration has, or without --station"
+                : "; choose this computer's station in Settings";
+            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "station", $"no station \"{asked}\" in the configuration{remedy}")];
             return;
         }
 
