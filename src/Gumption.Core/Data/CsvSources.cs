@@ -8,7 +8,7 @@ public static class ProductSources
 {
     public static IItemSource Items(LabelConfig config, ProductSourceSpec spec) => spec.Kind switch
     {
-        ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding")),
+        ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding"), Delimiter(spec.Delimiter)),
         ProductSourceKind.Odbc => new OdbcItemSource(spec.Odbc ?? throw new InvalidDataException("products.odbc: a database list needs its connection and query")),
         _ => throw new NotSupportedException($"item source {spec.Kind}"),
     };
@@ -21,21 +21,27 @@ public static class ProductSources
     // The configuration's checks refuse an unknown name; this is for a source made without them.
     private static System.Text.Encoding Encoding(string? name, string at) =>
         TextEncodings.Find(name) ?? throw new InvalidDataException($"{at}: \"{name}\" is not an encoding this computer knows");
+
+    private static ListDelimiter Delimiter(string? name) =>
+        ListDelimiters.Find(name) ?? throw new InvalidDataException($"products.delimiter: \"{name}\" is not a separator Gumption reads; use {ListDelimiters.Names}");
 }
 
-/// <summary>An item list in a CSV file, in <paramref name="encoding"/> unless a byte-order mark says otherwise.</summary>
+/// <summary>
+/// An item list in a CSV file, in <paramref name="encoding"/> unless a byte-order mark says
+/// otherwise, its values separated by <paramref name="delimiter"/> (commas when null).
+/// </summary>
 /// <remarks>
 /// What makes the file not a whole list -- empty, cut short inside a quoted field, a
-/// record of the wrong length, a doubled column, text not in its encoding -- is a fault
-/// (<see cref="ItemList.Faults"/>).
+/// record of the wrong length, a doubled column, text not in its encoding, a header that
+/// holds another separator -- is a fault (<see cref="ItemList.Faults"/>).
 /// </remarks>
-public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = null) : IItemSource
+public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = null, ListDelimiter? delimiter = null) : IItemSource
 {
     public string Source => path;
 
     public ItemList Load()
     {
-        CsvTable table = CsvTable.Load(path, encoding);
+        CsvTable table = CsvTable.Load(path, encoding, delimiter);
         return new ItemList(table.Source, table.Header, table.Rows, table.Problems) { Faults = table.Problems };
     }
 }

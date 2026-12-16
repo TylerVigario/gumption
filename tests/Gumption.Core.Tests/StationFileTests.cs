@@ -60,6 +60,7 @@ public sealed class StationFileTests
         north.Products.Offline.WarnAfterHours = null; // never warn that the copy is old
         north.Products.Offline.RefuseAfterDays = null;
         north.PrintLog = "logs/north.csv";
+        north.Products.Delimiter = "semicolon";
         string written = StationStore.Serialize(north);
 
         RemoveStations(site);
@@ -71,6 +72,7 @@ public sealed class StationFileTests
         Assert.Null(copy.Products.Facts!.StatusColumn);
         Assert.Null(copy.Products.Offline.WarnAfterHours);
         Assert.Null(copy.Products.Offline.RefuseAfterDays);
+        Assert.Equal("semicolon", copy.Products.Delimiter);
         Assert.Equal("B", Assert.Single(copy.TemplateCodes, c => c.Value == "small-footer").Key);
         Assert.Equal(180, copy.Printer.Rotation);
         Assert.Equal("facts.ingredients|ingredients", copy.Products.Columns["ingredients"]);

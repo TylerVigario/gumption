@@ -252,11 +252,21 @@ research read it.* No survey found counts which registers small US food retailer
 and one grocers' association page names about 30 register vendors serving grocers, none
 shown to hold most of them. So Gumption reads through generic adapters, each reading the
 whole list, rather than a connector for each grocery register:
-- **A file**, its columns matched by header: built, for CSV. Every kind of shop can
+- **A file**, its columns matched by header: built, for CSV, and since 2026-12-15 for
+  text separated by tabs, semicolons or pipes, as the station's `delimiter` names. Every kind of shop can
   make one: a spreadsheet, the manual item export of each cloud register whose export
   was documented, and scale-management software's export. No register was found that
   exports on a schedule, so a file is as current as the last export; the station shows
-  how old its copy is. Tab-delimited text, Excel and a watched folder are next.
+  how old its copy is. Excel and a watched folder are next.
+  - The separator is the site's to set, as the encoding is, never guessed from the
+    file. A guess from the first lines, as a sniffer makes, takes a header that holds
+    more semicolons than commas for a semicolon list without a word, and reads the
+    list differently when a register's export changes. Set, a file read with the wrong
+    one reads as one column, a fault that names the separator it looks to have, or as
+    columns the station does not read, also a fault; either way the station prints
+    from its copy.
+  - Fixed-width text, which BarTender also reads, is not built: each column's place
+    would be set by hand, and no site has needed it yet.
 - **A read-only ODBC query**, for a register's own database: built 2026-12-15, through
   `System.Data.Odbc` (part of .NET, MIT) and whichever ODBC driver the site installs.
   The on-premises back offices researched mostly keep their items in Microsoft SQL

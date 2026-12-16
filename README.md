@@ -290,7 +290,8 @@ Stations sets:
 
 - the station's **name**;
 - the **design** a product prints with when it names none;
-- its **product list**: a file and the encoding it is saved in, or a database; **which
+- its **product list**: a file, the encoding it is saved in and what separates its
+  values, or a database; **which
   column holds what**, one row for each field the site's designs read, offering the
   list's columns; **Test**, which reads it; and the first products as it reads. A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
@@ -330,7 +331,8 @@ It holds:
   labels, is chosen, the station is not ready and its setup asks (D15); pictures are saved
   in `outputFolder`.
 - `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
-  e.g. `"windows-1252"`), its `columns`, `include` filter, `facts` join and `offline`
+  e.g. `"windows-1252"`), its `delimiter` (`"comma"` unless set, or `"tab"`,
+  `"semicolon"` or `"pipe"`), its `columns`, `include` filter, `facts` join and `offline`
   copy ([Product data](#product-data)).
 - `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
   packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose
@@ -353,7 +355,8 @@ its file, as `stations/station.json $.printer.dpi`.
 
 A station reads its products through two adapters: an **item source** (codes, names,
 prices) and a **facts source** (statements, and which product each code is). The items
-come from a CSV file or a database; the facts from CSV. **Larder**, the facts server,
+come from a file, CSV or text separated by tabs, semicolons or pipes, or from a
+database; the facts from CSV. **Larder**, the facts server,
 is next ([`docs/data-model.md`](docs/data-model.md#sources-and-snapshots)).
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
@@ -401,7 +404,14 @@ the list as the panel stands, before it is saved, with the password as typed. Te
 this computer's own station with this computer's password; a login that fails without
 one is said to be tested on one of the station's own computers.
 
-A CSV is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
+A list file's values are separated by commas unless `products.delimiter` names
+`"tab"`, `"semicolon"` or `"pipe"`, for an export that separates them with one of those.
+A quoted value may hold the separator, as in a CSV. The separator is never guessed from the file: one
+whose header reads as one column holding another separator was read with the wrong one,
+and says which it looks to have; like any list that is not whole, it does not replace
+the station's copy. The facts table and its keys file are CSV.
+
+A file is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
 for the item list, `products.facts.encoding` for the facts table and keys file. Many
 registers export `"windows-1252"`. A byte-order mark in the file overrides the setting.
 Bytes that are not text in the encoding are never guessed at. The data's problems name

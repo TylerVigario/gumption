@@ -73,6 +73,9 @@ public sealed partial class DesignerViewModel
     /// <summary>The encodings to choose from: the common ones, and the station's own if it is another.</summary>
     public ObservableCollection<string> Encodings { get; } = [];
 
+    /// <summary>What may separate a list file's values: every one Gumption reads, since a name it does not read is a configuration error.</summary>
+    public IReadOnlyList<ListDelimiter> Delimiters => ListDelimiters.All;
+
     [ObservableProperty]
     public partial string? StationError { get; set; }
 
@@ -240,6 +243,7 @@ public sealed partial class DesignerViewModel
         }
 
         ProductsEncoding = TextEncodings.Default;
+        ProductsDelimiter = ListDelimiters.Find(ListDelimiters.Default);
         ProductsPath = SampleProducts.ListPath;
     }
 
@@ -389,7 +393,20 @@ public sealed partial class DesignerViewModel
     /// <summary>Where a list is read from, and how: what makes two reads the same read.</summary>
     private string ListKey(ProductSourceSpec spec) => spec.Kind == ProductSourceKind.Odbc
         ? $"odbc\n{spec.Odbc?.Connection}\n{spec.Odbc?.Query}\n{spec.Odbc?.TimeoutSeconds}"
-        : $"csv\n{Config!.ResolvePath(spec.Path)}\n{spec.Encoding}";
+        : $"csv\n{Config!.ResolvePath(spec.Path)}\n{spec.Encoding}\n{spec.Delimiter}";
+
+    /// <summary>What separates the values in the station's list file, as its file names it.</summary>
+    public ListDelimiter? ProductsDelimiter
+    {
+        get => ListDelimiters.Find(SelectedStation?.Products.Delimiter);
+        set
+        {
+            if (value is not null)
+            {
+                EditProducts(p => p.Delimiter = value.Name);
+            }
+        }
+    }
 
     public string ProductsEncoding
     {
@@ -751,7 +768,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote) })
         {
             OnPropertyChanged(p);
         }

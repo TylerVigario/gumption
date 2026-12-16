@@ -2,12 +2,14 @@ using System.Text;
 
 namespace Gumption.Data;
 
-/// <summary>A parsed CSV file: a header row and records, RFC 4180.</summary>
+/// <summary>A parsed CSV file: a header row and records, RFC 4180, its values separated by commas or by another <see cref="ListDelimiter"/>.</summary>
 /// <remarks>
 /// Handles what real exports contain: a byte-order mark, CRLF line ends, quoted fields
-/// with embedded commas, doubled quotes and line breaks -- supplier ingredient
+/// with embedded separators, doubled quotes and line breaks -- supplier ingredient
 /// statements carry all of those. A file is read in its source's <c>encoding</c>, and a
 /// byte that is not text in it is reported, never guessed at (<see cref="TextEncodings.Decode"/>).
+/// It is read with the separator its source names, never one guessed; a header read as
+/// one column holding another separator is reported, since the file was read with the wrong one.
 /// </remarks>
 public sealed class CsvTable
 {
@@ -40,25 +42,30 @@ public sealed class CsvTable
     public string Get(string[] row, string column) =>
         _index.TryGetValue(column, out int i) && i < row.Length ? row[i] : string.Empty;
 
-    /// <summary>The file at <paramref name="path"/>, read in <paramref name="encoding"/> (UTF-8 when null) unless a byte-order mark names another.</summary>
-    public static CsvTable Load(string path, Encoding? encoding = null)
+    /// <summary>
+    /// The file at <paramref name="path"/>, read in <paramref name="encoding"/> (UTF-8 when
+    /// null) unless a byte-order mark names another, its values separated by
+    /// <paramref name="delimiter"/> (commas when null).
+    /// </summary>
+    public static CsvTable Load(string path, Encoding? encoding = null, ListDelimiter? delimiter = null)
     {
         // The mark, which Excel and many exports write, is taken off rather than left
         // glued to the first header name.
         string text = TextEncodings.Decode(File.ReadAllBytes(path), encoding ?? Encoding.UTF8, path, out string? problem);
-        return Parse(text, path, problem is null ? [] : [problem]);
+        return Parse(text, path, problem is null ? [] : [problem], delimiter);
     }
 
-    public static CsvTable Parse(string text, string source = "csv") => Parse(text, source, []);
+    public static CsvTable Parse(string text, string source = "csv", ListDelimiter? delimiter = null) => Parse(text, source, [], delimiter);
 
-    private static CsvTable Parse(string text, string source, List<string> problems)
+    private static CsvTable Parse(string text, string source, List<string> problems, ListDelimiter? delimiter)
     {
         if (text.Length > 0 && text[0] == '\uFEFF')
         {
             text = text[1..];
         }
 
-        List<string[]> records = ParseRecords(text, source, problems);
+        ListDelimiter read = delimiter ?? ListDelimiters.All[0];
+        List<string[]> records = ParseRecords(text, source, problems, read.Character);
 
         if (records.Count == 0)
         {
@@ -67,6 +74,11 @@ public sealed class CsvTable
         }
 
         string[] header = records[0].Select(h => h.Trim()).ToArray();
+        if (header.Length == 1 && ListDelimiters.Other(read, header[0]) is { } other)
+        {
+            problems.Add($"{source}: its header reads as one column holding {other.Plural}: the file looks separated by {other.Plural}, and is read as separated by {read.Plural}");
+        }
+
         foreach (var dup in header.GroupBy(h => h, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
         {
             problems.Add($"{source}: column \"{dup.Key}\" appears more than once; the first is used");
@@ -92,7 +104,7 @@ public sealed class CsvTable
         return new CsvTable(source, header, rows, problems);
     }
 
-    private static List<string[]> ParseRecords(string text, string source, List<string> problems)
+    private static List<string[]> ParseRecords(string text, string source, List<string> problems, char separator)
     {
         var records = new List<string[]>();
         var fields = new List<string>();
@@ -132,7 +144,7 @@ public sealed class CsvTable
                     inQuotes = true;
                     fieldWasQuoted = true;
                     break;
-                case ',':
+                case var s when s == separator:
                     fields.Add(field.ToString());
                     field.Clear();
                     fieldWasQuoted = false;

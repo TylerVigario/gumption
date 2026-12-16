@@ -63,7 +63,7 @@ public sealed class StationsTests
         design.Start(null);
         Assert.Equal("Saved as stations\\station.json.", design.StationSaveNote);
 
-        HandBack(design, [nameof(design.StationName), nameof(design.StationTemplate), nameof(design.ProductsPath), nameof(design.ProductsEncoding)]);
+        HandBack(design, [nameof(design.StationName), nameof(design.StationTemplate), nameof(design.ProductsPath), nameof(design.ProductsEncoding), nameof(design.ProductsDelimiter)]);
         foreach (StationColumn column in design.StationColumns)
         {
             column.Column = column.Column;
@@ -465,7 +465,7 @@ public sealed class StationsTests
         string panel = File.ReadAllText(Path.Combine(folder, "ProductListPanel.xaml"));
         string[] asks =
         [
-            "ProductsSource", "ProductsPath", "ProductsPathNote", "ProductsEncoding", "ProductsConnection", "ProductsQuery", "StationColumns",
+            "ProductsSource", "ProductsPath", "ProductsPathNote", "ProductsEncoding", "ProductsDelimiter", "ProductsConnection", "ProductsQuery", "StationColumns",
             "TestListCommand", "ListSummary", "UseSampleCommand", "ItemsNote", "UseStationListCommand", "AsksDatabasePassword", "ForgetDatabasePasswordCommand",
         ];
         Assert.All(asks, ask => Assert.Matches($@"\{{Binding {ask}\b", panel));
@@ -539,5 +539,46 @@ public sealed class StationsTests
 
         design.ProductsSource = "A database";
         Assert.Null(design.ProductsPathNote);
+    }
+
+    /// <summary>
+    /// A list file's separator is set in the panel, beside its encoding: the list is read
+    /// again with it at once, and the station's file names it. Gumption's made-up sample is
+    /// read with commas, whatever was set before.
+    /// </summary>
+    [Fact]
+    public async Task TheSeparatorIsSetInThePanelAndTheListReadWithIt()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        Assert.Equal(["Commas", "Tabs", "Semicolons", "Pipes ( | )"], design.Delimiters.Select(d => d.ToString()));
+        Assert.Equal("comma", design.ProductsDelimiter?.Name);
+
+        // The station's list, as a register might export it: tab-separated.
+        CsvTable list = CsvTable.Load(Path.Combine(site, "items", "north.csv"));
+        string tabbed = temp.File("items.txt");
+        IEnumerable<string>[] rows = [list.Header, .. list.Rows];
+        File.WriteAllLines(tabbed, rows.Select(row =>
+            string.Join('\t', row.Select(f => f.Contains(',', StringComparison.Ordinal) ? $"\"{f}\"" : f))));
+        design.ProductsPath = tabbed;
+        Assert.True(design.ListUnread);
+        Assert.Contains("its header reads as one column holding tabs: the file looks separated by tabs, and is read as separated by commas", design.ListSummary, StringComparison.Ordinal);
+
+        design.ProductsDelimiter = design.Delimiters.Single(d => d.Name == "tab");
+        Assert.False(design.ListUnread);
+        Assert.StartsWith($"{list.Rows.Count} product(s) read", design.ListSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain("separated by", design.ListSummary, StringComparison.Ordinal);
+        Assert.Equal(list.Rows.Take(5).Select(r => r[0]), design.ListProducts.Select(p => p.Code));
+        Assert.True(design.IsDirty);
+
+        await design.SaveCommand.ExecuteAsync(null);
+        StationProfile saved = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc")).Config!.FindStation("north")!;
+        Assert.Equal("tab", saved.Products.Delimiter);
+        Assert.Contains("\"delimiter\": \"tab\"", File.ReadAllText(saved.SourceFile!), StringComparison.Ordinal);
+
+        design.UseSampleCommand.Execute(null);
+        Assert.Equal("comma", design.ProductsDelimiter?.Name);
     }
 }
