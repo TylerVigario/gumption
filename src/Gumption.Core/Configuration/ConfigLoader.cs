@@ -302,6 +302,10 @@ public static class ConfigLoader
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
         ValidateEncoding(station.Products.Encoding, $"{at}.products.encoding", error);
+        if (ListDelimiters.Find(station.Products.Delimiter) is null)
+        {
+            error($"{at}.products.delimiter", $"\"{station.Products.Delimiter}\" is not a separator Gumption reads; use {ListDelimiters.Names}");
+        }
 
         if (station.Products.Facts is { } facts)
         {

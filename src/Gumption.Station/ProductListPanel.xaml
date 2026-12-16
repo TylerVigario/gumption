@@ -68,7 +68,7 @@
     <!-- A file -->
     <StackPanel Visibility="{Binding ProductsIsFile, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="PathLabel" Style="{StaticResource SettingLabel}" Text="Product list file" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV file of the products, such as one a register or a spreadsheet saves: in the setup's folder, which it goes with, or at a full path each computer at the station reads." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="A file of the products, such as a CSV a register or a spreadsheet saves: in the setup's folder, which it goes with, or at a full path each computer at the station reads." />
       <DockPanel>
         <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseList" Margin="6,3,0,3" />
         <TextBox Style="{StaticResource Field}" Text="{Binding ProductsPath}" AutomationProperties.LabeledBy="{Binding ElementName=PathLabel}" />
@@ -86,6 +86,11 @@
       <TextBlock Style="{StaticResource SettingHelp}" Text="Most lists are utf-8; many registers save windows-1252. A byte-order mark in the file overrides this. Wrong, accented letters read wrong below." />
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}"
                AutomationProperties.LabeledBy="{Binding ElementName=EncodingLabel}" />
+
+      <TextBlock x:Name="DelimiterLabel" Style="{StaticResource SettingLabel}" Text="Values separated by" />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV's are separated by commas; some exports separate them with tabs, semicolons or pipes. Wrong, its columns read wrong below." />
+      <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Delimiters}" SelectedItem="{Binding ProductsDelimiter}"
+               AutomationProperties.LabeledBy="{Binding ElementName=DelimiterLabel}" />
     </StackPanel>
 
     <!-- A database -->
