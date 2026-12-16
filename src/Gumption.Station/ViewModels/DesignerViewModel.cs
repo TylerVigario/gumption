@@ -542,7 +542,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             string id = value.Trim();
             if (Config!.Stations.Any(s => s.Template.Equals(t.Id, StringComparison.OrdinalIgnoreCase) || s.TemplateCodes.ContainsValue(t.Id)))
             {
-                Status = $"Stations refer to \"{t.Id}\" -- change their design to \"{id}\" on the Station tab too, or validation will fail.";
+                Status = $"Stations refer to \"{t.Id}\" -- change their design to \"{id}\" on Stations too, or validation will fail.";
             }
 
             t.Id = id;

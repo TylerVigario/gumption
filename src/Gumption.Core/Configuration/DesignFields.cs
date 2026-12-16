@@ -4,7 +4,7 @@ namespace Gumption.Configuration;
 
 /// <summary>
 /// What a site's designs read from a station (D14): the product fields its list has to
-/// supply, and the station values they name. The Station tab offers these, so a station
+/// supply, and the station values they name. Stations offers these, so a station
 /// is set up for the designs it prints, whatever they are.
 /// </summary>
 public static partial class DesignFields

@@ -8,7 +8,7 @@ namespace Gumption.Tests;
 public class PreflightTests
 {
     private const string NoPacker =
-        "packer: this station has no packedBy, so this regulated line does not print; set it in the station's setup, Set up this station in its menu, or on the Design screen's Station tab";
+        "packer: this station has no packedBy, so this regulated line does not print; set it in the station's setup, Set up this station in its menu, or on Stations";
 
     [Theory]
     [InlineData(false)]

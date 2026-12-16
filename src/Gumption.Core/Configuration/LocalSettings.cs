@@ -47,7 +47,7 @@ public sealed class LocalSettings
     /// <summary>
     /// The password of the database user its station's item list is read as, encrypted for
     /// this computer by <see cref="SecretStore"/> (<see cref="SecretUse.Database"/>), or null.
-    /// Entered in the product list panel, in the guided setup or on the Station tab: the
+    /// Entered in the product list panel, in the guided setup or on Stations: the
     /// station's file, which every computer shares in plain text, names the user and never
     /// the password.
     /// </summary>

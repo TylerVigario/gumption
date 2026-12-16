@@ -294,7 +294,7 @@ whole list, rather than a connector for each grocery register:
     site carry; only a password is. **Reading inside a transaction always rolled
     back**, to undo a write that got past the check: drivers for files and some
     engines refuse transactions, and the read-only login does that job.
-  - *Built, 2026-12-15:* **the Design screen's Station tab sets a database list up.**
+  - *Built, 2026-12-15:* **the Design screen's Station tab, now Stations (D14), sets a database list up.**
     *Products come from* chooses a file or a database, each keeping its settings while
     the other is chosen. The connection and query are checked as they are typed, and
     read on **Test**, away from the screen. An edit never reads a database, unless it
@@ -306,7 +306,7 @@ whole list, rather than a connector for each grocery register:
     file.
   - *Built, 2026-12-15:* **a database user's password, kept by each station computer.**
     The connection names the user (`UID=reader`); the password is entered in the product
-    list panel, beside the connection, in the guided setup or on the Station tab (it was
+    list panel, beside the connection, in the guided setup or on Stations (it was
     Settings' until the panel took the list whole, D15), and kept in the computer's
     `settings.json` encrypted for the machine, for
     the reasons D8 gives for a shared site's. It reaches the source in memory only,

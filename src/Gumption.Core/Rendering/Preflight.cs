@@ -81,7 +81,7 @@ public static class Preflight
         return empty.Length == 0
             ? null
             : $"{zone.Id}: this station has no {string.Join(" or ", empty)}, so this regulated line does not print; " +
-              "set it in the station's setup, Set up this station in its menu, or on the Design screen's Station tab";
+              "set it in the station's setup, Set up this station in its menu, or on Stations";
     }
 
     public static IReadOnlyList<PreflightRow> Run(

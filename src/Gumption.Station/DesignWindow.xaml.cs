@@ -342,6 +342,20 @@ public partial class DesignWindow : Window
 
     private void OnAboutClick(object sender, RoutedEventArgs e) => new AboutWindow(this).ShowDialog();
 
+    /// <summary>
+    /// Stations, over this screen's working copy: a desk with the Design screen alone has no
+    /// menu, and changes made there are this screen's to save, with its designs.
+    /// </summary>
+    private void OnStations(object sender, RoutedEventArgs e)
+    {
+        if (TypingKeyboard.FocusedField(this) is TextBox box)
+        {
+            TypingKeyboard.Commit(box);
+        }
+
+        new StationsWindow(_vm, ownsWorkingCopy: false) { Owner = this }.ShowDialog();
+    }
+
     private void OnClosing(object? sender, CancelEventArgs e) => e.Cancel = !_vm.ConfirmClose();
 
     private void OnZoomIn(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Min(6, _vm.Zoom * 1.25);

@@ -67,7 +67,7 @@ yours:
 1. **Answer the guided setup**: the station, its product list and which of its columns
    holds what, what its labels say of your business, and the printer. It opens by itself
    until the station is ready, and again from **Set up this station...** in the
-   station's **☰ Menu**.
+   station's **☰ Menu**; **Stations**, in the same menu, changes any station after.
 2. **Make your designs and label sizes** on the **Design** screen: **Design** in the
    station's menu, or `Gumption.exe --design` at a desk.
 3. **Set `branding`** to put your business's name and logo on the station. A logo
@@ -194,8 +194,8 @@ What Gumption is told is kept at three levels, each changed in one place:
   kept), the designs and label sizes, and the stations.
 - **A station** is a place where labels are printed, such as one store's counter: its
   name, its default design, where its products come from and which column holds what,
-  and values such as the packer line. It is a file in the site (D14), written by the
-  Design screen's **Station** tab and the guided setup (D15). Every computer that is
+  and values such as the packer line. It is a file in the site (D14), written by
+  **Stations** and the guided setup (D15). Every computer that is
   that station reads the same list in the same way, so two stores can share designs and
   print their own products and prices.
 - **Each computer** keeps its own: which station it is, its printer and how labels sit
@@ -280,9 +280,13 @@ do is set regulated text below the 1/16" floor.
 
 Each station is a file of its own in the site, `stations/<id>.json` (D14); the
 starter's is `stations/station.json`, which names no product list and no packer line
-until its guided setup has them (D15). The **Design** screen's **Station** tab edits the
-station its preview is for, and Save writes it with the designs, publishing it to a
-shared site with them. A change shows on the label as it is made. The tab sets:
+until its guided setup has them (D15). **Stations**, in the station's menu behind the
+same PIN as Settings, edits each of them, listed beside the one shown, whichever
+computer it is opened on; at a desk, the Design screen's **Stations...** button opens
+it, beside *Preview for station*. Save writes the station as the Design screen writes a
+design, publishing it to a shared site. Opened from the Design screen, it edits that
+screen's working copy, and what is left unsaved there is saved with the designs.
+Stations sets:
 
 - the station's **name**;
 - the **design** a product prints with when it names none;
@@ -293,7 +297,7 @@ shared site with them. A change shows on the label as it is made. The tab sets:
   where a register saves its export, is read by each computer at the station there;
 - the **values** the designs name as `{station.…}`, such as the packer line.
 
-The product list is set in one panel, the same on the tab and in the guided setup's
+The product list is set in one panel, the same on Stations and in the guided setup's
 products step, so whichever a station is set up with, it asks the same questions and
 says the same of what it read. It holds what this computer keeps of the list too: the
 **database password**, for this computer's own station, which Save keeps in this
@@ -357,7 +361,7 @@ filter (column → regular expression) leaves out rows the counter should never 
 
 **From a database.** A station whose `products` has `"kind": "odbc"` reads its item list
 from a database, such as a register's back office, through ODBC and the driver the
-database's maker provides, installed on the station. The Design screen's Station tab sets
+database's maker provides, installed on the station. Stations, or the guided setup, sets
 it up: choose *A database* under *Products come from*, give the connection and the query,
 and press **Test**, which reads the list away from the screen and says how many items
 came back, with which columns, and what is not right. The screen reads a station's
@@ -370,8 +374,8 @@ preview and column choices show what was read. Its `odbc` section has:
   It may not hold a password: the configuration is plain text, and a shared site copies
   it to every station. Connect with Windows sign-in, or through a data source set up on
   the station, or as a database user named here (`UID=reader`) whose password each
-  station computer keeps: entered in the product list panel, in its guided setup or on its
-  Design screen's Station tab, and stored encrypted for that computer, as a shared site's
+  station computer keeps: entered in the product list panel, in its guided setup or on
+  Stations, and stored encrypted for that computer, as a shared site's
   password is. The password is added to the
   connection only to connect, and is never written to a station's file or named in the
   log. A password the computer cannot decrypt, as in a settings file copied from another,
@@ -519,7 +523,7 @@ the printer (picked from those installed, with the language and resolution
 detected), how to print, language, resolution, rotation, darkness and speed, a
 network printer's address on an on-screen keypad, **alignment per label stock** with
 arrow buttons. The station's product list, and the database password this computer keeps
-for it, are set in the guided setup and on the Design screen's Station tab, not here. The route it will take is shown
+for it, are set in the guided setup and on Stations, not here. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
 it off for this computer, or follow a shared `settingsPin` from the configuration. It
@@ -564,9 +568,10 @@ station's menu, behind the same PIN as Settings, opens it on the design and prod
 on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
 if that machine has one. **Preview for station** draws the label for any station in the
 configuration: its products, its values such as the packer line, and its printer's dpi;
-the **Station** tab changes that station ([Stations](#stations)).
-This machine's station is drawn as it prints, with its own Settings' printer and items
-file; another station's Settings are on that computer, so its preview takes the
+**Stations...** beside it changes the stations ([Stations](#stations)).
+This machine's station is drawn as it prints, with its own Settings' printer, and a
+product file of its own if an earlier Gumption's Settings named one; another station's
+Settings are on that computer, so its preview takes the
 configuration's. **Test print** sends one label of the design as it stands, saved or
 not, as this machine's station: its printer and alignment, its values, and the product
 chosen for the preview, whichever station that is for. It refuses one that does not fit
@@ -624,14 +629,14 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 |---|---|
 | `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copies of the items and the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Settings, Design, Reload, About, Close Gumption. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print; the Station tab, which names a station and sets its product list, columns and values (D14). The Sharing screen. About, with Gumption's updates, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Settings, Stations, Design, Reload, About, Close Gumption. Stations, each station's name, default design, product list, columns and values (D14), from the menu or the Design screen. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print. The Sharing screen. About, with Gumption's updates, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; `--products` checks a list in place of a station's own; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
 | `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |
 | `tools/audit` | the vulnerability audit, CI's and the release's: every known vulnerability in the packages Gumption restores fails it until the package is updated or `set-aside.jsonc` sets the advisory aside with a reason and a date; its README says why and what to do |
 | `tools/Gumption.Accessibility` | Microsoft's Axe.Windows rules, the automated checks of Accessibility Insights for Windows, run against a running Gumption's window; `tools/ui`'s README says how. A development tool: nothing of it ships |
 | `assets/mark`, `tools/mark` | Gumption's mark (D13): the SVGs, and the icon `Gumption.exe` and Setup carry, which `tools/mark/icon.ps1` makes from them; its README says what each file is |
-| `tests/` | the compliance guards; configuration validation; what makes a station ready to print (D15); the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; stations as files, and the one change Gumption makes to `gumption.jsonc` taking out only the station, its comments and a comma; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the menu and a Close Gumption that waits for a print, the guided setup step by step (what Next refuses, what Back and leaving keep, a new station, a site of several stations, a computer following a shared setup), the Design screen's Keep theirs and what it counts as unsaved, its Station tab moving a station out of `gumption.jsonc` and publishing it, Gumption's own log, its updates (when it looks, again while it runs, where, what the station screen says of a newer version, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
+| `tests/` | the compliance guards; configuration validation; what makes a station ready to print (D15); the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; stations as files, and the one change Gumption makes to `gumption.jsonc` taking out only the station, its comments and a comma; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the menu and a Close Gumption that waits for a print, the guided setup step by step (what Next refuses, what Back and leaving keep, a new station, a site of several stations, a computer following a shared setup), the Design screen's Keep theirs and what it counts as unsaved, Stations moving a station out of `gumption.jsonc` and publishing it, and the Design screen keeping to labels, Gumption's own log, its updates (when it looks, again while it runs, where, what the station screen says of a newer version, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, its station, designs, and made-up products in `sample/` that its setup offers. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |

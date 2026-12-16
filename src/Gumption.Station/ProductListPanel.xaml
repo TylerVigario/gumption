@@ -8,9 +8,9 @@
              d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
   <!--
     Where a station's products come from, and which of the list's columns holds what: one
-    panel, on the Design screen's Station tab (D14) and in the guided setup's products step
-    (D15), so the two ask the same and say the same. It edits the station the Design screen
-    has open, which its Save writes for every computer at the station, and what this computer
+    panel, on Stations (D14) and in the guided setup's products step (D15), so the two ask
+    the same and say the same. It edits the station shown, in the Design screen's working
+    copy, which Save writes for every computer at the station, and what this computer
     keeps of it, which Save writes to this computer's settings alone: its database user's
     password, encrypted for it. A file is read as it is chosen; a database only on Test, away
     from the screen, since one that does not answer would hold it until its timeout.

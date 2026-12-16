@@ -12,15 +12,17 @@ public partial class MainWindow : Window
     private readonly LabelSession _session;
     private readonly Func<DesignWindow> _designWindow;
     private readonly Func<SetupViewModel> _setup;
+    private readonly Func<DesignerViewModel> _designer;
     private readonly UpdatesViewModel _updates;
 
-    public MainWindow(MainViewModel viewModel, LabelSession session, Func<DesignWindow> designWindow, Func<SetupViewModel> setup, UpdatesViewModel updates)
+    public MainWindow(MainViewModel viewModel, LabelSession session, Func<DesignWindow> designWindow, Func<SetupViewModel> setup, Func<DesignerViewModel> designer, UpdatesViewModel updates)
     {
         InitializeComponent();
         _vm = viewModel;
         _session = session;
         _designWindow = designWindow;
         _setup = setup;
+        _designer = designer;
         _updates = updates;
         DataContext = viewModel;
         UpdateNotice.DataContext = updates;
@@ -242,6 +244,32 @@ public partial class MainWindow : Window
 
         // What was saved is what this station prints from now on.
         if (design.ViewModel.SavedAny)
+        {
+            _vm.ReloadCommand.Execute(null);
+        }
+    }
+
+    /// <summary>
+    /// Stations (D14), behind the settings PIN, on the station this computer is. It opens
+    /// when the configuration has errors, as the Design screen does, since a station's list
+    /// or values are often what needs fixing.
+    /// </summary>
+    private void OnStations(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        LabelConfig? config = _session.Config ?? ConfigLoader.Load(_session.ConfigPath).Config;
+        if (config is not null &&
+            !PinWindow.Allows(this, LocalSettings.Load(_session.LocalSettingsPath, out _), config, "Enter the settings PIN to change stations"))
+        {
+            return;
+        }
+
+        DesignerViewModel stations = _designer();
+        stations.Start(_session.Station is { } station ? new DesignContext(station.Id, _session.Products, _vm.SelectedTemplate?.Id, _vm.SelectedProduct?.Code) : null);
+        new StationsWindow(stations, ownsWorkingCopy: true) { Owner = this }.ShowDialog();
+
+        // What was saved is what this station prints from now on.
+        if (stations.SavedAny)
         {
             _vm.ReloadCommand.Execute(null);
         }

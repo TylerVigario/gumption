@@ -7,8 +7,8 @@ using Microsoft.Win32;
 namespace Gumption.Station;
 
 /// <summary>
-/// Where a station's products come from, on a <see cref="DesignerViewModel"/>: the Design
-/// screen's Station tab (D14) and the guided setup's products step (D15), one panel in both.
+/// Where a station's products come from, on a <see cref="DesignerViewModel"/>: Stations
+/// (D14) and the guided setup's products step (D15), one panel in both.
 /// </summary>
 public partial class ProductListPanel : UserControl
 {

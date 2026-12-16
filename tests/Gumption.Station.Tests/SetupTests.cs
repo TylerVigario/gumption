@@ -209,7 +209,7 @@ public sealed class SetupTests
     }
 
     /// <summary>
-    /// The products step is the Station tab's panel, so it offers a database as the tab does:
+    /// The products step is Stations' panel, so it offers a database as Stations does:
     /// nothing is read as the connection and query are typed, Next stays until Test has read
     /// products, and the station's file then names the database.
     /// </summary>

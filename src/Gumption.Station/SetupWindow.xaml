@@ -132,7 +132,7 @@
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Products}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
-          <!-- The same panel as the Design screen's Station tab: one place that sets where a station's products come from. -->
+          <!-- The same panel as Stations: one place that sets where a station's products come from. -->
           <local:ProductListPanel DataContext="{Binding Designer}" />
         </StackPanel>
       </ScrollViewer>

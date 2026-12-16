@@ -73,7 +73,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0" Text="A station, and where its products come from, is set up in the guided setup (Set up this station... in the menu) and on the Design screen's Station tab, and saved with the designs. Each computer at a station keeps its database password there too." />
+          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0" Text="A station's name, its products and what its labels say are changed on Stations, in the menu, for every computer at the station. If its products come from a database, this computer's password for it is entered there too, and kept on this computer alone." />
         </StackPanel>
       </ScrollViewer>
 

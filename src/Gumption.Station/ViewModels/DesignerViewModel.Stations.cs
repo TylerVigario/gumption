@@ -43,7 +43,7 @@ public sealed partial class StationValue(string key, string value, Action<Statio
     public override string ToString() => $"{Key}: {Value}";
 }
 
-/// <summary>The Design screen's Station tab (D14): the station the preview is for, as a file Gumption writes.</summary>
+/// <summary>Stations (D14): the station shown, which the Design screen's preview is for too, as a file Gumption writes.</summary>
 public sealed partial class DesignerViewModel
 {
     /// <summary>Stations still written in <c>gumption.jsonc</c>; Save moves one to its own file.</summary>
@@ -145,10 +145,10 @@ public sealed partial class DesignerViewModel
     /// <summary>Whether the station reads its list from a file, whose encoding is asked; a database's driver knows its own.</summary>
     public bool ProductsIsFile => SelectedStation?.Products.Kind != ProductSourceKind.Odbc;
 
-    /// <summary>Whether the station reads its list from a database, whose connection and query the tab shows.</summary>
+    /// <summary>Whether the station reads its list from a database, whose connection and query the panel shows.</summary>
     public bool ProductsIsDatabase => !ProductsIsFile;
 
-    /// <summary>Where a station's list can come from, as the tab offers them.</summary>
+    /// <summary>Where a station's list can come from, as the panel offers them.</summary>
     public IReadOnlyList<string> ListSources { get; } = [FromFile, FromDatabase];
 
     private const string FromFile = "A file";
@@ -181,7 +181,7 @@ public sealed partial class DesignerViewModel
     /// <summary>
     /// The database's ODBC connection string, taken as it is typed, and so checked as it is
     /// typed. Kept exactly as typed: trimmed, the field would lose a space as soon as it was
-    /// typed. Not read until Test: a database may keep the screen waiting. The tab is not
+    /// typed. Not read until Test: a database may keep the screen waiting. The panel is not
     /// filled again for it, as for a new file, since a database's columns are known only
     /// from Test.
     /// </summary>
@@ -497,7 +497,7 @@ public sealed partial class DesignerViewModel
 
     /// <summary>Said of another station's database, whose password its own computers keep.</summary>
     public string? DatabasePasswordNote => SelectedStation is { Products.Kind: ProductSourceKind.Odbc } s && !IsThisStation(s)
-        ? "If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on this tab there."
+        ? "If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on Stations there."
         : null;
 
     /// <summary>Forget the password this computer keeps, on Save; the panel empties its field.</summary>
@@ -593,7 +593,7 @@ public sealed partial class DesignerViewModel
         }
     }
 
-    /// <summary>Fills the tab for the station the preview is for.</summary>
+    /// <summary>Fills Stations for the station shown.</summary>
     private void ShowStation()
     {
         StationError = null;
@@ -711,7 +711,7 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// A change to where or how the products are read: they are read again for the preview,
-    /// and a new list or encoding refills the tab, since its columns may differ. A database
+    /// and a new list or encoding refills the panel, since its columns may differ. A database
     /// is not read on an edit, unless it was read with these settings before: it is read on
     /// Test, away from the screen, and the preview shows a stand-in product meanwhile.
     /// </summary>

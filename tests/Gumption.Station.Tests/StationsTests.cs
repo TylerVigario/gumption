@@ -9,10 +9,10 @@ using Xunit;
 namespace Gumption.Station.Tests;
 
 /// <summary>
-/// The Design screen's Station tab (D14): a station edited where its labels are previewed,
-/// saved as a file of its own, and moved out of <c>gumption.jsonc</c> the first time.
+/// Stations (D14): a station edited on the Design screen's working copy, which its preview
+/// is for too, saved as a file of its own, and moved out of <c>gumption.jsonc</c> the first time.
 /// </summary>
-public sealed class StationTabTests
+public sealed class StationsTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -77,7 +77,7 @@ public sealed class StationTabTests
         Assert.False(design.IsDirty, "a field left as it was is not a change");
 
         // The preview's choice of station is made again so it shows the new name, and
-        // nothing else follows from it: the product and the tab's rows stay as they were.
+        // nothing else follows from it: the product and the station's rows stay as they were.
         design.SelectedProduct = design.Products[2];
         Product? product = design.SelectedProduct;
         StationColumn row = design.StationColumns[0];
@@ -271,7 +271,7 @@ public sealed class StationTabTests
     }
 
     /// <summary>
-    /// A station's list comes from a file or a database, chosen on the tab, each keeping its
+    /// A station's list comes from a file or a database, chosen in the panel, each keeping its
     /// settings while the other is chosen. A database's are checked as they are typed and
     /// read only on Test, away from the screen: an edit never waits on it. Its data source
     /// here is one no computer has, which ODBC refuses at once.
@@ -347,7 +347,7 @@ public sealed class StationTabTests
         ProductSourceSpec saved = ConfigLoader.Load(configFile).Config!.FindStation("north")!.Products;
         Assert.Equal((ProductSourceKind.Odbc, "items/north.csv", "SELECT code, name FROM Inventory"), (saved.Kind, saved.Path, saved.Odbc!.Query));
 
-        // What a Test said is the station's: another station's tab does not show it.
+        // What a Test said is the station's: another station does not show it.
         design.SelectedStation = design.Stations.Single(s => s.Id == "south");
         Assert.Null(design.ListTest);
     }
@@ -452,14 +452,14 @@ public sealed class StationTabTests
     }
 
     /// <summary>
-    /// Everything about a station's products is set in one panel, the same on this tab and in
+    /// Everything about a station's products is set in one panel, the same on Stations and in
     /// the guided setup's products step, this computer's database password and a file of its
     /// own included: neither window asks for the list itself, and Settings holds none of it,
-    /// so no two places drift apart, as they did when the tab offered a database and the
-    /// setup did not, and as Settings did with a third way to choose a file.
+    /// so no two places drift apart, as they did when the Design screen's tab offered a
+    /// database and the setup did not, and as Settings did with a third way to choose a file.
     /// </summary>
     [Fact]
-    public void TheTabAndTheSetupSetTheListInOnePanel()
+    public void StationsAndTheSetupSetTheListInOnePanel()
     {
         string folder = Path.Combine(Repo.Root, "src", "Gumption.Station");
         string panel = File.ReadAllText(Path.Combine(folder, "ProductListPanel.xaml"));
@@ -470,7 +470,7 @@ public sealed class StationTabTests
         ];
         Assert.All(asks, ask => Assert.Matches($@"\{{Binding {ask}\b", panel));
 
-        foreach (string window in new[] { "DesignWindow.xaml", "SetupWindow.xaml" })
+        foreach (string window in new[] { "StationsWindow.xaml", "SetupWindow.xaml" })
         {
             string text = File.ReadAllText(Path.Combine(folder, window));
             Assert.Contains("<local:ProductListPanel", text, StringComparison.Ordinal);
@@ -480,6 +480,39 @@ public sealed class StationTabTests
         string settings = File.ReadAllText(Path.Combine(folder, "SettingsWindow.xaml"));
         Assert.DoesNotMatch(@"Binding (ItemsPath|ListTest|TestListCommand|\w*DatabasePassword\w*)\b", settings);
         Assert.DoesNotContain("<PasswordBox", settings, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A station is edited on Stations, a screen of its own, and the Design screen keeps to
+    /// labels (D14, as amended). Both are ways into one working copy: from the menu Stations
+    /// has its own, and asks before closing with changes unsaved; from the Design screen it
+    /// shows that screen's, so the two never hold different unsaved changes to one site, and
+    /// what is left unsaved is the Design screen's to save. Settings says where stations are.
+    /// </summary>
+    [Fact]
+    public void AStationIsEditedOnStationsAndTheDesignScreenKeepsToLabels()
+    {
+        string folder = Path.Combine(Repo.Root, "src", "Gumption.Station");
+        string stations = File.ReadAllText(Path.Combine(folder, "StationsWindow.xaml"));
+        string design = File.ReadAllText(Path.Combine(folder, "DesignWindow.xaml"));
+        string[] edits = ["NewStationCommand", "CopyStationCommand", "DeleteStationCommand", "StationName", "StationIdNote", "StationTemplate", "StationValues", "StationSaveNote", "StationError"];
+
+        Assert.All(edits, edit => Assert.Matches($@"\{{Binding {edit}\b", stations));
+        Assert.Contains("ItemsSource=\"{Binding Stations}\" SelectedItem=\"{Binding SelectedStation}\"", stations, StringComparison.Ordinal);
+        Assert.Contains("{Binding SiteNote}", stations, StringComparison.Ordinal);
+        Assert.Contains("{Binding Status}", stations, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("<TabItem Header=\"Station\"", design, StringComparison.Ordinal);
+        Assert.DoesNotContain("<local:ProductListPanel", design, StringComparison.Ordinal);
+        Assert.All(edits, edit => Assert.DoesNotMatch($@"\{{Binding {edit}\b", design));
+        Assert.Contains("Content=\"Stations...\" Click=\"OnStations\"", design, StringComparison.Ordinal);
+
+        Assert.Contains("new StationsWindow(_vm, ownsWorkingCopy: false)", File.ReadAllText(Path.Combine(folder, "DesignWindow.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("new StationsWindow(stations, ownsWorkingCopy: true)", File.ReadAllText(Path.Combine(folder, "MainWindow.xaml.cs")), StringComparison.Ordinal);
+        string code = File.ReadAllText(Path.Combine(folder, "StationsWindow.xaml.cs"));
+        Assert.Matches(@"if \(_ownsWorkingCopy\)\s*\{\s*e\.Cancel = !_vm\.ConfirmClose\(\);", code);
+
+        Assert.Contains("are changed on Stations, in the menu", File.ReadAllText(Path.Combine(folder, "SettingsWindow.xaml")), StringComparison.Ordinal);
     }
 
     /// <summary>
