@@ -1049,9 +1049,9 @@ PIN, the default station, the shared-setup limits, updates, and where the design
   - The checks are unchanged, and name the station's file.
   - Branding is next under the same rule. It stays in `gumption.jsonc` until it has a
     screen.
-- **Reopen when:** a station needs to differ per computer beyond what Settings sets
-  (printer, alignment, product file); people who edit stations by hand want comments
-  back; or what a station holds outgrows a tab.
+- **Reopen when:** a station needs to differ per computer beyond what each computer
+  keeps (printer, alignment, its database password); people who edit stations by hand
+  want comments back; or what a station holds outgrows a tab.
 
 ## D15. A station is set up by a guided setup before it prints
 
