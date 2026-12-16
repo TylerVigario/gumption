@@ -12,7 +12,7 @@ public enum SetupStep
     /// <summary>Which of the site's stations this computer is, or a new one, named.</summary>
     Station,
 
-    /// <summary>The station's product list, its encoding, and which of its columns holds what.</summary>
+    /// <summary>The station's product list, how its file is saved, and which of its columns holds what.</summary>
     Products,
 
     /// <summary>What the station's labels say of the business: the values its designs name, such as the packer line.</summary>

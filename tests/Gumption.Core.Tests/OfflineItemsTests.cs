@@ -101,6 +101,28 @@ public sealed class OfflineItemsTests
         Assert.Equal(T0, store.LoadCurrent().State.Confirmed);
     }
 
+    /// <summary>
+    /// An export that changes its separator, read with the station's, is not a whole list:
+    /// the station prints from its copy, and says which separator the file looks to have.
+    /// </summary>
+    [Fact]
+    public void AListReadWithTheWrongSeparatorDoesNotReplaceAWholeCopy()
+    {
+        using TempFolder dir = Fixture.Temp();
+        (Switchable source, string list, ProductSourceSpec spec) = Source(dir);
+        var clock = new TestClock(T0);
+        var offline = new OfflineItemSource(source, spec, Store(dir), clock);
+        offline.Load();
+
+        File.WriteAllText(list, File.ReadAllText(list).Replace(',', '\t'));
+        clock.Now = T0.AddHours(2);
+        ItemsLoad load = offline.Load();
+
+        Assert.Equal(T0, load.CopyConfirmed);
+        Assert.Contains(load.NotTaken!, f => f.Contains("its header reads as one column holding tabs: the file looks separated by tabs, and is read as separated by commas", StringComparison.Ordinal));
+        Assert.Equal("7.99", ProductLoader.Load(spec, load, null).Products.Single(p => p.Code == "100001").Price);
+    }
+
     /// <summary>With no whole copy to fall back on, the newest read is all there is, and it is taken, faults and all.</summary>
     [Fact]
     public void WithNoWholeCopyTheNewestListIsTaken()

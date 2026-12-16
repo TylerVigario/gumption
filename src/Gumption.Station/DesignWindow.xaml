@@ -482,7 +482,12 @@
           <DockPanel x:Name="DesignsContent" Margin="8">
             <StackPanel x:Name="PreviewPickers" DockPanel.Dock="Bottom">
               <TextBlock x:Name="PreviewStationLabel" Style="{StaticResource FieldLabel}" Text="Preview for station" />
-              <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
+              <!-- The stations themselves are edited on Stations, over this working copy (D14). -->
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Stations..." Click="OnStations" Margin="6,0,0,0"
+                        ToolTip="Each station's name, products and what its labels say" />
+                <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
+              </DockPanel>
               <!-- Shown only while the preview is for another station than this machine's. -->
               <TextBlock Text="{Binding TestPrintNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
                 <TextBlock.Style>
@@ -867,47 +872,6 @@
                   <TextBlock x:Name="StockNotesLabel" Style="{StaticResource FieldLabel}" Text="Notes: supplier, die, how it was measured" />
                   <TextBox Text="{Binding StockNotes}" AcceptsReturn="True" TextWrapping="Wrap" Height="100" VerticalContentAlignment="Top" Padding="6,4" AutomationProperties.LabeledBy="{Binding ElementName=StockNotesLabel}"
                            VerticalScrollBarVisibility="Auto" />
-                </StackPanel>
-              </ScrollViewer>
-            </TabItem>
-
-            <!-- D14: the station the preview is for, saved as a file of its own with the designs. -->
-            <TabItem Header="Station">
-              <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-                <StackPanel Margin="4,4,8,4">
-                  <TextBlock Text="The station the preview is for: pick another under Preview for station." Style="{StaticResource FieldLabel}" Margin="0,4,0,3" />
-                  <UniformGrid Rows="1" Margin="-3,0,-3,0">
-                    <Button Content="New" Command="{Binding NewStationCommand}" AutomationProperties.Name="New station" />
-                    <Button Content="Copy" Command="{Binding CopyStationCommand}" AutomationProperties.Name="Copy station" />
-                    <Button Content="Delete" Command="{Binding DeleteStationCommand}" AutomationProperties.Name="Delete station" />
-                  </UniformGrid>
-                  <TextBlock Text="{Binding StationError}" Style="{StaticResource Refusal}" />
-                  <TextBlock x:Name="StationNameLabel" Style="{StaticResource FieldLabel}" Text="Name" />
-                  <TextBox Text="{Binding StationName}" AutomationProperties.LabeledBy="{Binding ElementName=StationNameLabel}" />
-                  <TextBlock Text="{Binding StationIdNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
-
-                  <TextBlock x:Name="StationDesignLabel" Style="{StaticResource FieldLabel}" Text="Design for a product that names none" />
-                  <ListBox ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}" Height="150"
-                           AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}" ScrollViewer.PanningMode="VerticalOnly" />
-
-                  <!-- Where its products come from: the same panel as the guided setup's products step. -->
-                  <local:ProductListPanel Margin="0,6,0,0" />
-
-                  <TextBlock Style="{StaticResource SectionHeader}" Text="Values the designs name" />
-                  <TextBlock Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
-                             Text="What {station.x} prints on this station's labels, such as the packer line: who packed it, and where." />
-                  <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <StackPanel>
-                          <TextBlock x:Name="ValueKey" Style="{StaticResource FieldLabel}" Text="{Binding Key}" />
-                          <TextBox Text="{Binding Value}" TextWrapping="Wrap" AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
-                        </StackPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-
-                  <TextBlock Text="{Binding StationSaveNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,14,0,6" />
                 </StackPanel>
               </ScrollViewer>
             </TabItem>

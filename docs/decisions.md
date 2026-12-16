@@ -950,28 +950,40 @@ neither. `assets/mark/` holds it, and its README says what each file is:
   program's at the same size and cannot be told apart; or the label printer's single
   colour has to print it smaller than its black version holds.
 
-## D14. A station is a file Gumption writes, edited on the Design screen
+## D14. A station is a file Gumption writes, edited on Stations
 
 *Decided 2026-12-14 by Tyler Vigario: "Stations as files the program writes: a Station
 screen edits them", after asking where a station's name is changed, and whether
 research showed a hand-edited file was the best shape. Where that screen goes is argued
 below. Amended 2026-12-14 by D15: a station is first set up by a guided setup, and the
-tab is where it is changed after.*
+tab is where it is changed after. Amended 2026-12-15, Tyler: asking what the point of
+a station's list on the Design screen was ("the need for it in the designer"), which
+felt to him like Settings', then whether there was a better way to handle all of it; the
+Design screen's tab became a screen of its own, Stations ("own screen is fine"),
+argued under "Why a screen of its own".*
 
 Each station is a file of its own in the site, `stations/<id>.json`, which Gumption
-writes, as the Design screen writes each design. The Design screen gets a **Station**
-tab, beside Element, Design, Stock and Checks, which edits the station it previews:
+writes, as the Design screen writes each design. **Stations**, a screen of its own,
+lists the site's stations, and edits the one picked, whichever computer it is opened on:
 
 - its name;
 - its default design;
 - its product list: the file, its encoding, and which column holds what;
 - its fixed values, such as the packer line.
 
-Save writes the station's file with the designs, and in a shared setup publishes it with
-them (D8). Settings → Station, where a computer picks which station it is, says where
+It also makes a new station, copies one and deletes one. It is in the station screen's
+menu, behind the settings PIN, and on the Design screen as **Stations...** beside
+*Preview for station*, since a desk running the Design screen alone (D6) has no menu.
+
+Stations saves through the Design screen's working copy (D8), as the guided setup does:
+Save writes the station's file, and in a shared setup publishes it with the designs.
+From the menu it has a working copy of its own, and closing with changes unsaved asks
+first. From the Design screen it shows that screen's own, so the two never hold
+different unsaved changes to one site; what is left unsaved there is saved with the
+designs. Settings → Station, where a computer picks which station it is, says where
 stations are changed.
 
-A station's file may still be written by hand, as a design's may. What the tab does not
+A station's file may still be written by hand, as a design's may. What Stations does not
 edit yet is written there:
 
 - the item codes that pick a design;
@@ -1006,20 +1018,56 @@ PIN, the default station, the shared-setup limits, updates, and where the design
   - Gumption already has that split everywhere else. Designs and label sizes are files
     the Design screen writes, which may also be written by hand, and each computer's
     settings are written by Settings. `gumption.jsonc` was the exception.
-  - On the Design screen, a change to the column mapping or the packer line shows on the
-    label as it is made. And that screen already writes the site (D8): a working copy,
-    Save, publishing to a shared setup, and Keep theirs when someone published since.
+  - The Design screen already writes the site (D8): a working copy, Save, publishing to a
+    shared setup, and Keep theirs when someone published since.
+- **Why a screen of its own** (2026-12-15):
+  - A station was edited on a tab of the Design screen, whose entry in the menu says
+    "Designs and label sizes"; below 1200 px wide that tab sat in a panel that stayed
+    hidden until it was opened (D15). Tyler, asking why it was there, expected a
+    station's list in Settings.
+  - Point-of-sale systems keep what a device is apart from what the business sells, each
+    on its own screen. Toast's device settings "are device-specific and can only be
+    configured on each individual device"
+    (doc.toasttab.com/doc/platformguide/adminConfigureDevice.html), and its printer setup
+    has a section "Receipt printer for this device"
+    (support.toasttab.com/en/article/Accessing-the-Printer-Setup). Its Device Hub shows
+    a device's settings read-only: "To change a setting, you'll still need to update it
+    directly on the device" (support.toasttab.com/en/article/Device-Hub-Overview). Menus
+    are edited in Toast Web, the back office. Clover says of one setting: "This setting
+    is device-specific, so you'll need to change this on other Clover devices if you want
+    them to work the same way" (clover.com/en-US/help/set-up-order-receipts). Square's
+    Dashboard sets devices up through modes
+    (squareup.com/help/article/8114-create-and-manage-device-profiles).
+  - Label and scale programs do the same. BarTender sets a database up in its Designer,
+    saved in the label, and may share it as a named connection
+    (help.seagullscientific.com/11.5/en/Content/DatabaseNamedConnectionAbout.htm).
+    Loftware lets each computer replace a label's connection string without changing the
+    label (help.loftware.com/cloud/Automation/Reference-and-Troubleshooting/Database-Connection-String-Replacement.html).
+    A Mettler Toledo scale changes only some of an item's numbers itself: "Quick Edits is
+    not for adding new records or deleting PLU's" (its UC Evo CT user's guide, 2016).
+    Item data reaches every scale from a central DistributionServer (its 2022 datasheet).
+  - None of them sets what a station sells on the device's own settings screen. So
+    Settings stays this computer's, and stations get a screen like a back office's: a
+    list of them, and what the one picked is.
 - **Ruled out:**
   - **editing `gumption.jsonc` in place**, value by value, keeping its comments: what VS
     Code and Windows Terminal show, above;
   - **stations written by hand only**, with the README saying where: a store's own
     person could not name their station, or point it at their product list, without a
     text editor;
-  - **a screen of its own for stations, or stations in Settings.** A second screen
-    writing the site would need its own working copy, Save, publish and Keep theirs. It
-    could also hold unsaved changes to files the Design screen has open. Settings saves
-    this computer's settings, not the site. D15's guided setup is a screen too, but it
-    saves through the Design screen's save: a second way in, not a second writer;
+  - **a screen of its own that writes the site itself**: it would need its own working
+    copy, Save, publish and Keep theirs, and could hold unsaved changes to files the
+    Design screen has open. Stations is a screen of its own, but writes as D15's guided
+    setup does, through the Design screen's working copy: a second way in, not a second
+    writer;
+  - **stations as a section of Settings** (proposed 2026-12-15): Settings is "Settings
+    for this machine", and every product above keeps a business's data off a device's
+    settings screen. A Settings saving some answers for this computer and others for
+    every computer at a station would need each field to say which;
+  - **the Design screen's tab kept beside Stations**: two places to change one station,
+    the drift D15 took out of the product list;
+  - **a switch to open Stations alone at a desk**, as `--design` opens the Design
+    screen: the Design screen's button reaches it, and a desk opens that already;
   - **one file for every station**: a design is a file of its own, and so is a station,
     so one station's change is one file's;
   - **configuration only the program reads and writes**, as Home Assistant keeps its
@@ -1032,7 +1080,7 @@ PIN, the default station, the shared-setup limits, updates, and where the design
 - **What follows:**
   - A station's id is fixed when it is made, from its name, made unique. Each computer's
     settings name it, its offline facts are kept under it (`facts\<id>\`), and the print
-    log records it. The tab changes a station's name, never its id.
+    log records it. Stations changes a station's name, never its id.
   - Paths in a station's file are relative to the site, as in `gumption.jsonc` today,
     not to the file's own folder.
   - Stations written in `gumption.jsonc` still load: existing sites, and the tests'
@@ -1042,16 +1090,20 @@ PIN, the default station, the shared-setup limits, updates, and where the design
     removal is the one change Gumption ever makes to `gumption.jsonc`; the rest stays as
     written, comments included.
   - Deleting a station stops every computer that chose it until its Settings picks
-    another, as when a computer asks for a station the configuration does not have. The
-    tab says so before it deletes.
+    another, as when a computer asks for a station the configuration does not have.
+    Stations says so before it deletes.
   - The starter's station moves to `stations/station.json`. What its comments said goes
     into the README, beside the rest of what the site's files hold.
   - The checks are unchanged, and name the station's file.
   - Branding is next under the same rule. It stays in `gumption.jsonc` until it has a
     screen.
+  - A column changed on Stations is not seen on a label beside it, as it was on the tab.
+    Test shows the first products as they are read, and the Design screen's preview the
+    label, once Stations is closed over it.
 - **Reopen when:** a station needs to differ per computer beyond what each computer
   keeps (printer, alignment, its database password); people who edit stations by hand
-  want comments back; or what a station holds outgrows a tab.
+  want comments back; or a station's columns are set wrong for want of seeing the label
+  beside them.
 
 ## D15. A station is set up by a guided setup before it prints
 
@@ -1070,8 +1122,8 @@ of the station screen, one step a page:
    computer publishes (D8), which is what the Sharing screen asks.
 2. **Which station it is**: one of the site's, or a new one, named here. Its id comes
    from the name and never changes (D14).
-3. **Its products**: the Design screen's Station tab's own product list panel, the
-   same in both: a file and its encoding, or a database's connection and query; which
+3. **Its products**: the product list panel of Stations (D14), the same in both, as it
+   was of the Design screen's tab before Stations: a file and its encoding, or a database's connection and query; which
    column holds what; Test; and the first products shown as they are read. Gumption's
    made-up sample products are offered too, named as such, to try it with.
    - **Why one panel:** the step was written apart from the tab, and when the tab
@@ -1221,7 +1273,7 @@ Settings' Sharing section, or the screen shown when the setup cannot load (amend
   - **a wizard for each design, as label programs have**: their user designs a label at
     a desk and connects its data; a station's user is at a counter and never sees a
     design. Gumption keeps their other half: after setup the answers are changed in
-    place, on the Station tab and in Settings, or by running the setup again;
+    place, on Stations and in Settings, or by running the setup again;
   - **printing the starter's labels out of the box**: the first label anyone printed
     with Gumption would name a business that does not exist;
   - **a record that setup was done**: it could disagree with the files. Read from them, a
@@ -1252,8 +1304,9 @@ Settings' Sharing section, or the screen shown when the setup cannot load (amend
     Gumption's own keyboards (touch first).
   - Gumption opened with `--design`, at a desk, has no setup: the Design screen opens as
     now.
-  - Settings → Station's note points at the menu's Set up this station.
-  - The Station tab stays, for changing a station later beside the label it changes.
+  - Settings → Station's note points at Stations, in the menu.
+  - A station is changed later on Stations, which took the Design screen's tab's place
+    (D14, amended 2026-12-15).
 - **Reopen when:** a business needs a step the setup does not have; setups are left half
   done at counters; labels are misprinted after a skipped test label (make it a
   condition); or the menu outgrows one panel.

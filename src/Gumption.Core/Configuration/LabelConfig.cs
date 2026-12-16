@@ -476,7 +476,7 @@ public sealed class SbplOptions
 /// <summary>What a station's item list is read from.</summary>
 public enum ProductSourceKind
 {
-    /// <summary>A CSV file, at <see cref="ProductSourceSpec.Path"/>.</summary>
+    /// <summary>A file of values separated by commas, or by <see cref="ProductSourceSpec.Delimiter"/>, at <see cref="ProductSourceSpec.Path"/>.</summary>
     Csv,
 
     /// <summary>A database, read through ODBC with one query the site writes (<see cref="ProductSourceSpec.Odbc"/>).</summary>
@@ -501,8 +501,16 @@ public sealed class ProductSourceSpec
 {
     public ProductSourceKind Kind { get; set; } = ProductSourceKind.Csv;
 
-    /// <summary>The site's item list, a CSV file, when <see cref="Kind"/> is <c>csv</c>. Empty until one is chosen.</summary>
+    /// <summary>The site's item list, a file of separated values, when <see cref="Kind"/> is <c>csv</c>. Empty until one is chosen.</summary>
     public string Path { get; set; } = string.Empty;
+
+    /// <summary>
+    /// What separates the values in the item list's file: "comma" (the default), "tab",
+    /// "semicolon" or "pipe" (<see cref="Gumption.Data.ListDelimiters"/>). Never guessed
+    /// from the file: a header read as one column holding another separator is a fault,
+    /// and the station keeps printing from its copy.
+    /// </summary>
+    public string Delimiter { get; set; } = Gumption.Data.ListDelimiters.Default;
 
     /// <summary>The database the item list is read from, when <see cref="Kind"/> is <c>odbc</c>.</summary>
     public OdbcSpec? Odbc { get; set; }

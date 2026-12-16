@@ -10,7 +10,7 @@ namespace Gumption.Station.Tests;
 /// <summary>
 /// What a computer keeps of its station's product list: the password of the database user
 /// the station's connection names. It is entered in the product list panel, in the guided
-/// setup or on the Station tab, and kept encrypted in this computer's own settings, never in
+/// setup or on Stations, and kept encrypted in this computer's own settings, never in
 /// the station's file, which every computer shares in plain text. Settings holds nothing of
 /// the list, and keeps what the panel saved.
 /// </summary>
@@ -95,7 +95,7 @@ public sealed class DatabasePasswordTests
 
         design.SelectedStation = design.Stations.Single(s => s.Id == "south");
         Assert.False(design.AsksDatabasePassword);
-        Assert.Equal("If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on this tab there.", design.DatabasePasswordNote);
+        Assert.Equal("If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on Stations there.", design.DatabasePasswordNote);
 
         design.SelectedStation = design.Stations.Single(s => s.Id == "north");
         design.ForgetDatabasePasswordCommand.Execute(null);

@@ -164,7 +164,7 @@ public sealed partial class SetupViewModel : ObservableObject
     // ---- step 3: products ----
 
     // The products step is the Design screen's product list panel (ProductListPanel), on
-    // Designer: the same panel as its Station tab, so the two never ask differently.
+    // Designer: the same panel as Stations, so the two never ask differently.
 
     // ---- moving between steps ----
 

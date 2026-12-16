@@ -11,7 +11,7 @@ public sealed record ItemListTestResult(ItemList? List, Exception? Failed, strin
 /// <summary>
 /// Reads a station's item list as its settings stand, away from the screen, for a Test
 /// button: a database that does not answer holds whoever waits for it until its timeout.
-/// The Design screen's Station tab and this computer's Settings both test with it.
+/// The product list panel tests with it, on Stations and in the guided setup.
 /// </summary>
 public static class ItemListTest
 {
