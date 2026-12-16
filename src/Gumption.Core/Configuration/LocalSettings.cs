@@ -4,8 +4,9 @@ namespace Gumption.Configuration;
 
 /// <summary>
 /// What belongs to one machine rather than to the business: which station this PC is,
-/// the printer attached to it, how labels sit in that printer, and where its product
-/// file lands. Set from the station app's settings screen.
+/// the printer attached to it, how labels sit in that printer, and the password of its
+/// station's database user. Set from the station app's settings screen, and the password
+/// from the product list panel.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -28,8 +29,11 @@ public sealed class LocalSettings
     public PrinterProfile? Printer { get; set; }
 
     /// <summary>
-    /// Where this machine's item list is, a file, if not where the shared configuration says.
-    /// It is read in place of a database the configuration names too.
+    /// A file this machine reads in place of its station's list, a database too, or null. Set
+    /// in Settings before 2026-12-15, which no longer offers it: a station's list is set in one
+    /// place, the product list panel, and a full path there is read by each computer where it
+    /// is. Still read, so a computer that has one prints as it did; the panel says so, and
+    /// drops it on request.
     /// </summary>
     public string? ItemsPath { get; set; }
 
@@ -43,8 +47,9 @@ public sealed class LocalSettings
     /// <summary>
     /// The password of the database user its station's item list is read as, encrypted for
     /// this computer by <see cref="SecretStore"/> (<see cref="SecretUse.Database"/>), or null.
-    /// Entered in Settings, under Product list: the station's file, which every station shares in
-    /// plain text, names the user and never the password.
+    /// Entered in the product list panel, in the guided setup or on the Station tab: the
+    /// station's file, which every computer shares in plain text, names the user and never
+    /// the password.
     /// </summary>
     public string? DatabasePassword { get; set; }
 

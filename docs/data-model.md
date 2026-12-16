@@ -305,24 +305,23 @@ whole list, rather than a connector for each grocery register:
     until Reload or Test, rather than once for each. The timeout stays in the station's
     file.
   - *Built, 2026-12-15:* **a database user's password, kept by each station computer.**
-    The connection names the user (`UID=reader`); the password is entered in Settings,
-    under Product list, and kept in the computer's `settings.json` encrypted for the machine, for
+    The connection names the user (`UID=reader`); the password is entered in the product
+    list panel, beside the connection, in the guided setup or on the Station tab (it was
+    Settings' until the panel took the list whole, D15), and kept in the computer's
+    `settings.json` encrypted for the machine, for
     the reasons D8 gives for a shared site's. It reaches the source in memory only,
     added to the connection as `PWD` in braces with each `}` doubled, so a `;` in it
     stays the password's. A password that cannot be decrypted is a database that cannot
     be read, so the station prints from its copy. A station whose list cannot be read,
-    with no copy, still opens Settings: before, it did not, and a password could not
-    have been entered.
+    with no copy, is a load error, as D15 has it, and its guided setup, from the menu,
+    says why on its products step and takes the password or another list there.
     - *Ruled out:* the password in the station's file, encrypted. The file is shared by
       every station, and Windows encrypts for one computer, so a shared site would need
       a key of its own to hand out, which is a password again. The whole connection
       string kept by the computer: the server, database and user are not secret, and
       belong with the rest of the station's setup.
-  - *Not yet:* the guided setup offers a database, since its products step is the
-    Station tab's panel, but does not ask for a database user's password: one entered
-    in Settings, under Product list, is used, and its Test says so when there is none.
-    The preflight tool reads no computer's settings, so it cannot read a database whose
-    user needs a password.
+  - *Not yet:* the preflight tool reads no computer's settings, so it cannot read a
+    database whose user needs a password.
 - **Square's catalog**, read with a token the merchant makes in their own account.
   Square's documentation: "For custom integrations that only access your own Square
   account, personal access tokens are suitable for production use." It also documents

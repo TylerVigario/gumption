@@ -76,7 +76,7 @@ public sealed class LocationTests
 
         string database = SecretStore.Protect("correct horse", SecretUse.Database);
         Assert.Equal("correct horse", SecretStore.Unprotect(database, SecretUse.Database));
-        Assert.EndsWith("enter it again in this computer's Settings, under Product list", Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect(stored, SecretUse.Database)).Message, StringComparison.Ordinal);
+        Assert.EndsWith("enter it again in this computer's guided setup, or on its Design screen's Station tab", Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect(stored, SecretUse.Database)).Message, StringComparison.Ordinal);
         Assert.Throws<InvalidDataException>(() => SecretStore.Unprotect(database, SecretUse.SharedSite));
     }
 }

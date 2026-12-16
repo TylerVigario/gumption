@@ -374,8 +374,8 @@ public sealed class StationTabTests
             await design.TestListCommand.ExecuteAsync(null);
             Assert.StartsWith("Not read: ", design.ListTest, StringComparison.Ordinal);
             Assert.EndsWith(id == "north"
-                ? "(SQLSTATE IM002) A station's database password is kept by its own computer: test this station there, in Settings, under Product list."
-                : "(SQLSTATE IM002) This computer keeps no password for its database user: enter it in Settings, under Product list.", design.ListTest, StringComparison.Ordinal);
+                ? "(SQLSTATE IM002) Its database user's password is kept by each of the station's own computers: test it on one of them."
+                : "(SQLSTATE IM002) This computer keeps no password for its database user: type it under Database password, and Test again.", design.ListTest, StringComparison.Ordinal);
         }
 
         // With a password kept, nothing more is said than what the driver said.
@@ -452,16 +452,22 @@ public sealed class StationTabTests
     }
 
     /// <summary>
-    /// Where a station's products come from is set in one panel, the same on this tab and in
-    /// the guided setup's products step: neither window asks for the list itself, so the two
-    /// cannot drift apart, as they did when the tab offered a database and the setup did not.
+    /// Everything about a station's products is set in one panel, the same on this tab and in
+    /// the guided setup's products step, this computer's database password and a file of its
+    /// own included: neither window asks for the list itself, and Settings holds none of it,
+    /// so no two places drift apart, as they did when the tab offered a database and the
+    /// setup did not, and as Settings did with a third way to choose a file.
     /// </summary>
     [Fact]
     public void TheTabAndTheSetupSetTheListInOnePanel()
     {
         string folder = Path.Combine(Repo.Root, "src", "Gumption.Station");
         string panel = File.ReadAllText(Path.Combine(folder, "ProductListPanel.xaml"));
-        string[] asks = ["ProductsSource", "ProductsPath", "ProductsEncoding", "ProductsConnection", "ProductsQuery", "StationColumns", "TestListCommand", "ListSummary", "UseSampleCommand", "ItemsNote"];
+        string[] asks =
+        [
+            "ProductsSource", "ProductsPath", "ProductsPathNote", "ProductsEncoding", "ProductsConnection", "ProductsQuery", "StationColumns",
+            "TestListCommand", "ListSummary", "UseSampleCommand", "ItemsNote", "UseStationListCommand", "AsksDatabasePassword", "ForgetDatabasePasswordCommand",
+        ];
         Assert.All(asks, ask => Assert.Matches($@"\{{Binding {ask}\b", panel));
 
         foreach (string window in new[] { "DesignWindow.xaml", "SetupWindow.xaml" })
@@ -470,5 +476,35 @@ public sealed class StationTabTests
             Assert.Contains("<local:ProductListPanel", text, StringComparison.Ordinal);
             Assert.All(asks, ask => Assert.DoesNotMatch($@"Binding (Designer\.)?{ask}\b", text));
         }
+
+        string settings = File.ReadAllText(Path.Combine(folder, "SettingsWindow.xaml"));
+        Assert.DoesNotMatch(@"Binding (ItemsPath|ListTest|TestListCommand|\w*DatabasePassword\w*)\b", settings);
+        Assert.DoesNotContain("<PasswordBox", settings, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What a file's path means for the station's computers: one in the setup's folder goes
+    /// with the setup; a full path elsewhere is read by each computer where it is, as a
+    /// register's export is; a full path into the setup's folder is one a shared setup will
+    /// not publish, and the relative name to give it instead is said.
+    /// </summary>
+    [Fact]
+    public void ThePathSaysWhereEachComputerReadsTheFile()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+
+        Assert.Equal("In the setup's folder, so the file goes with the setup: if the setup is shared, the computers following it read the file as it was when the setup was last saved.", design.ProductsPathNote);
+
+        design.ProductsPath = temp.File("exports\\items.csv");
+        Assert.Equal("A full path outside the setup: each computer at the station reads the file there, on its own disk or a share, such as where its register saves an export. The file does not go with the setup.", design.ProductsPathNote);
+
+        design.ProductsPath = Path.Combine(site, "items", "north.csv");
+        Assert.Equal("A full path into the setup's folder: name it from the folder instead, as items/north.csv, or a shared setup is not published.", design.ProductsPathNote);
+
+        design.ProductsSource = "A database";
+        Assert.Null(design.ProductsPathNote);
     }
 }

@@ -73,76 +73,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0" Text="Stations are named and set up on the Design screen's Station tab, and saved with the designs." />
-        </StackPanel>
-      </ScrollViewer>
-
-      <!-- Product list: the station's, set on the Design screen's Station tab for every computer at it (D14), and what this computer keeps apart from it -->
-      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
-        <ScrollViewer.Visibility>
-          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Product list" />
-        </ScrollViewer.Visibility>
-        <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Where the station's products come from" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding StationListNote}" FontWeight="SemiBold" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="Set for every computer at the station on the Design screen's Station tab, with which column holds what." />
-
-          <TextBlock Style="{StaticResource SettingLabel}" Text="A file on this computer instead" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding OwnFileHelp}" />
-          <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" MinHeight="56" Margin="0,4,0,0">
-            <TextBlock FontSize="16" VerticalAlignment="Center" Margin="12,0" TextWrapping="Wrap">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                  <Setter Property="Text" Value="{Binding ItemsPath}" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding ItemsPath}" Value="">
-                      <Setter Property="Text" Value="None: this computer reads the station's list" />
-                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-          </Border>
-          <WrapPanel Margin="0,8,0,0">
-            <Button Style="{StaticResource Wide}" Content="Choose file..." Click="OnBrowseItems" />
-            <Button Style="{StaticResource Wide}" Content="Use the station's list" Click="OnClearItems" Margin="12,3,3,3" />
-          </WrapPanel>
-
-          <!-- A database's user is named in the station's file, which every computer shares in plain text; its password is kept here, encrypted for this computer. -->
-          <StackPanel Visibility="{Binding ReadsDatabase, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock x:Name="DatabasePasswordLabel" Style="{StaticResource SettingLabel}" Text="Database password" />
-            <TextBlock Style="{StaticResource SettingHelp}"
-                       Text="The password of the database user the station names, if it needs one. It is kept here, encrypted for this computer; the station's file, which every computer shares, never holds it. Leave it empty when the station signs in with Windows, or through a data source that keeps its own." />
-            <PasswordBox x:Name="DatabasePasswordBox" Style="{StaticResource Secret}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320"
-                         PasswordChanged="OnDatabasePasswordChanged" AutomationProperties.LabeledBy="{Binding ElementName=DatabasePasswordLabel}" />
-            <TextBlock Text="{Binding DatabasePasswordHint}" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,2,0,0" />
-            <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasSavedDatabasePassword, Converter={StaticResource BoolToVisibility}}">
-              <Button Style="{StaticResource Wide}" Content="Forget the saved password" Click="OnForgetDatabasePassword" />
-            </WrapPanel>
-          </StackPanel>
-
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Test" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="Reads the product list as these settings would, before they are saved, and says what came back." />
-          <WrapPanel>
-            <Button Style="{StaticResource Wide}" Content="Test the product list" Command="{Binding TestListCommand}" />
-          </WrapPanel>
-          <TextBlock Text="{Binding ListTest}" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,0">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ListTest}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-
-          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,24,0,0">
-            <Run Text="These settings belong to this computer and are kept in" />
-            <Run Text="{Binding SettingsPath, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=", outside the program folder, so an update does not lose them." />
-          </TextBlock>
+          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0" Text="A station, and where its products come from, is set up in the guided setup (Set up this station... in the menu) and on the Design screen's Station tab, and saved with the designs. Each computer at a station keeps its database password there too." />
         </StackPanel>
       </ScrollViewer>
 

@@ -199,10 +199,10 @@ What Gumption is told is kept at three levels, each changed in one place:
   that station reads the same list in the same way, so two stores can share designs and
   print their own products and prices.
 - **Each computer** keeps its own: which station it is, its printer and how labels sit
-  in it, its PIN, the shared site it follows, a product file of its own in place of the
-  station's, and the password of the station's database, encrypted so that only it can
-  read it. They are in its `settings.json`, written by **Settings**, and no other
-  computer has them.
+  in it, its PIN, the shared site it follows, and the password of its station's database
+  user, encrypted so that only it can read it. They are in its `settings.json`, which no
+  other computer has: written by **Settings**, and the password by the product list
+  panel, where the rest of the list is set.
 
 A shop with one computer has all three on it; they part once a second computer, or a
 second store, prints the same designs.
@@ -288,12 +288,18 @@ shared site with them. A change shows on the label as it is made. The tab sets:
 - the **design** a product prints with when it names none;
 - its **product list**: a file and the encoding it is saved in, or a database; **which
   column holds what**, one row for each field the site's designs read, offering the
-  list's columns; **Test**, which reads it; and the first products as it reads;
+  list's columns; **Test**, which reads it; and the first products as it reads. A file
+  in the site's folder goes with the site; one named by a full path elsewhere, such as
+  where a register saves its export, is read by each computer at the station there;
 - the **values** the designs name as `{station.…}`, such as the packer line.
 
 The product list is set in one panel, the same on the tab and in the guided setup's
 products step, so whichever a station is set up with, it asks the same questions and
-says the same of what it read.
+says the same of what it read. It holds what this computer keeps of the list too: the
+**database password**, for this computer's own station, which Save keeps in this
+computer's settings and never in the station's file. A computer whose Settings once
+named a product file of its own, which earlier versions offered, still reads it; the
+panel says so, with **Use the station's list** to stop.
 
 It makes a **new** station, **copies** one, and **deletes** one. A deletion warns that
 every computer that chose the station stops until its Settings picks another. A site
@@ -364,8 +370,9 @@ preview and column choices show what was read. Its `odbc` section has:
   It may not hold a password: the configuration is plain text, and a shared site copies
   it to every station. Connect with Windows sign-in, or through a data source set up on
   the station, or as a database user named here (`UID=reader`) whose password each
-  station computer keeps: entered in its Settings, under **Product list**, and stored encrypted
-  for that computer, as a shared site's password is. The password is added to the
+  station computer keeps: entered in the product list panel, in its guided setup or on its
+  Design screen's Station tab, and stored encrypted for that computer, as a shared site's
+  password is. The password is added to the
   connection only to connect, and is never written to a station's file or named in the
   log. A password the computer cannot decrypt, as in a settings file copied from another,
   is a database it cannot read: the station prints from its copy and says to enter it
@@ -380,15 +387,15 @@ preview and column choices show what was read. Its `odbc` section has:
   long, then prints from its copy.
 
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
-which a design's price format prints as `8.49`. A file named in a station's Settings is
-read in place of its database.
+which a design's price format prints as `8.49`. A file a computer's Settings named in an
+earlier version is read in place of its database.
 
-A station that cannot read its list, with no copy to print from, is not ready, but its
-Settings still open, so what reads the list on that computer can be corrected: the
-file's path, or the database's password. Settings' **Test the product list** reads the
-list as the settings stand, before they are saved. The Design screen's Test reads this
-computer's own station with this computer's password; a login that fails without one
-is said to be tested on the station's own computer.
+A station that cannot read its list, with no copy to print from, is not ready. Its
+guided setup, from the menu, says why on its products step, where the list is put right:
+the file's path, or this computer's database password. **Test the product list** reads
+the list as the panel stands, before it is saved, with the password as typed. Test reads
+this computer's own station with this computer's password; a login that fails without
+one is said to be tested on one of the station's own computers.
 
 A CSV is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
 for the item list, `products.facts.encoding` for the facts table and keys file. Many
@@ -511,9 +518,8 @@ settings, sized for a finger on a touchscreen: which station this PC is,
 the printer (picked from those installed, with the language and resolution
 detected), how to print, language, resolution, rotation, darkness and speed, a
 network printer's address on an on-screen keypad, **alignment per label stock** with
-arrow buttons, and, under **Product list**, where the station's products come from, which
-the Design screen sets, with what this computer keeps apart from it: a file of its own in
-their place, and the password of the database the station reads, with a test of the list. The route it will take is shown
+arrow buttons. The station's product list, and the database password this computer keeps
+for it, are set in the guided setup and on the Design screen's Station tab, not here. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
 it off for this computer, or follow a shared `settingsPin` from the configuration. It

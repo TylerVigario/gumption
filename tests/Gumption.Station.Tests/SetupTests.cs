@@ -245,12 +245,14 @@ public sealed class SetupTests
     }
 
     /// <summary>
-    /// A computer whose Settings name a product file of its own prints from that, whatever
-    /// list its station names; the products step says so where the list is chosen, or a
-    /// list chosen there would be read and shown while the computer printed from the other.
+    /// A computer whose settings name a product file of its own, as an earlier Settings could
+    /// set, prints from that, whatever list its station names. The products step says so
+    /// where the list is chosen, or a list chosen there would be read and shown while the
+    /// computer printed from the other; and it drops the file on request, kept on Next, so
+    /// the computer reads the station's list as its others do. The rest of its settings stay.
     /// </summary>
     [Fact]
-    public async Task TheProductsStepSaysWhenThisComputerPrintsFromAFileOfItsOwn()
+    public async Task TheProductsStepSaysWhenThisComputerReadsAFileOfItsOwnAndDropsIt()
     {
         using var temp = new TempFolder();
         string site = Sites.CopyStarter(temp.File("site"));
@@ -267,12 +269,23 @@ public sealed class SetupTests
         setup = Setup(mine);
         await Through(setup, SetupStep.Products);
         Assert.Equal(
-            $"This computer prints from a product file of its own, {own}, as its Settings say under Product list, and its label preview shows that file's products. The list here, and the products read from it below, are for the station's other computers.",
+            $"This computer reads a product file of its own in place of the list here, {own}, as an earlier Gumption's Settings set it: its labels and its preview show that file's products. The station's other computers read the list here.",
             setup.Designer.ItemsNote);
         Assert.Equal(own, mine.Session.Station!.Products.Path); // as the note says
         Assert.Contains(
             System.Xml.Linq.XDocument.Load(Path.Combine(Repo.Root, "src", "Gumption.Station", "ProductListPanel.xaml")).Descendants(),
             e => e.Name.LocalName == "TextBlock" && (string?)e.Attribute("Text") == "{Binding ItemsNote}");
+
+        setup.Designer.UseStationListCommand.Execute(null);
+        Assert.Null(setup.Designer.ItemsNote);
+        Assert.True(setup.Designer.HasLocalChanges);
+        Assert.Equal(own, LocalSettings.Load(mine.SettingsPath, out _).ItemsPath); // not until Next
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+        LocalSettings kept = LocalSettings.Load(mine.SettingsPath, out _);
+        Assert.Equal((null, PrinterOutput.Png), (kept.ItemsPath, kept.Printer!.Output));
+        Assert.Equal(SampleProducts.ListPath, mine.Session.Station!.Products.Path);
     }
 
     [Fact]

@@ -54,6 +54,7 @@ public sealed partial class SetupViewModel : ObservableObject
 
         // Opened on this computer's station, when it has one, and naming it as who published.
         Designer.Start(session.Station is { } station ? new DesignContext(station.Id, [], null, null) : null);
+        Designer.CanChangeList = !IsFollowing;
         Step = SetupStep.Source;
         ListSteps();
         Problem = LoadProblem();
@@ -66,7 +67,11 @@ public sealed partial class SetupViewModel : ObservableObject
     [ObservableProperty]
     public partial SettingsViewModel? Settings { get; set; }
 
-    /// <summary>The steps this computer answers: one following a shared setup skips the products and values, which are the shared setup's.</summary>
+    /// <summary>
+    /// The steps this computer answers. One following a shared setup skips the values, which
+    /// are the shared setup's, and the products too, unless its station reads a database whose
+    /// user this computer keeps the password of.
+    /// </summary>
     public ObservableCollection<SetupStepRow> Steps { get; } = [];
 
     [ObservableProperty]
@@ -104,6 +109,13 @@ public sealed partial class SetupViewModel : ObservableObject
     /// <summary>Whether this computer follows a shared setup (D8): its station's products and statements are changed where it is published.</summary>
     public bool IsFollowing => _session.Following is not null;
 
+    /// <summary>
+    /// Whether the station this computer follows reads a database as a user named in its
+    /// connection, whose password each computer keeps: the products step asks for it.
+    /// </summary>
+    private bool FollowedListNeedsPassword =>
+        Designer.SelectedStation?.Products is { Kind: ProductSourceKind.Odbc, Odbc: { } database } && OdbcChecks.NamesUser(database.Connection);
+
     /// <summary>Whether this computer has a setup of its own, so it can add a station here.</summary>
     public bool CanAddStation => !IsFollowing;
 
@@ -115,6 +127,7 @@ public sealed partial class SetupViewModel : ObservableObject
     public void SourceChanged()
     {
         Designer.Reload();
+        Designer.CanChangeList = !IsFollowing;
         ListSteps();
         OnPropertyChanged(nameof(SourceText));
         OnPropertyChanged(nameof(IsFollowing));
@@ -257,7 +270,12 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         Steps.Clear();
         int number = 1;
-        foreach ((SetupStep step, string title) in AllSteps.Where(s => !IsFollowing || s.Step is not (SetupStep.Products or SetupStep.Values)))
+        foreach ((SetupStep step, string title) in AllSteps.Where(s => !IsFollowing || s.Step switch
+                 {
+                     SetupStep.Values => false,
+                     SetupStep.Products => FollowedListNeedsPassword,
+                     _ => true,
+                 }))
         {
             Steps.Add(new SetupStepRow(step, number++, title) { IsCurrent = step == Step });
         }
@@ -311,11 +329,13 @@ public sealed partial class SetupViewModel : ObservableObject
                         }
 
                         Designer.LocalSettingsChanged();
+                        ListSteps();
                         return true;
                     }
                 }
 
                 _session.Load(refresh: false);
+                ListSteps();
                 return true;
 
             case SetupStep.Products or SetupStep.Values:
@@ -343,13 +363,13 @@ public sealed partial class SetupViewModel : ObservableObject
 
     private async Task<bool> SaveDesignerAsync()
     {
-        if (!Designer.IsDirty)
+        if (!Designer.IsDirty && !Designer.HasLocalChanges)
         {
             return true;
         }
 
         await Designer.SaveCommand.ExecuteAsync(null);
-        if (Designer.IsDirty)
+        if (Designer.IsDirty || Designer.HasLocalChanges)
         {
             Problem = Designer.Status;
             return false;
