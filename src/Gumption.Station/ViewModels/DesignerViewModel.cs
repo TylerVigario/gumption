@@ -456,8 +456,11 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             try
             {
+                // A station with no list yet shows a made-up product, without reading.
                 StationProfile printed = AsPrinted(station);
-                list = ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), ProductSources.Facts(Config, printed.Products)).Products;
+                list = printed.Products.HasList
+                    ? ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), ProductSources.Facts(Config, printed.Products)).Products
+                    : [];
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
             {

@@ -380,7 +380,32 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         StationProfile station = Station();
         PrintRoute route = LabelSinks.Resolve(_config, station, _catalog);
-        IReadOnlyList<Product> products = _session.Products.Count > 0 ? _session.Products : ProductLoader.Load(_config, station).Products;
+
+        // A station in its guided setup has no list yet, and one whose list cannot be read
+        // is aligned all the same: the pattern prints an item number and nothing else of a
+        // product.
+        IReadOnlyList<Product> products = _session.Products;
+        string? unread = null;
+        if (products.Count == 0 && station.Products.HasList)
+        {
+            try
+            {
+                products = ProductLoader.Load(_config, station).Products;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+            {
+                unread = ex.Message;
+            }
+        }
+
+        if (products.Count == 0 && !pattern)
+        {
+            Status = unread is not null ? $"Not printed: the product list could not be read ({unread}); a test pattern prints without one."
+                : station.Products.HasList ? "Not printed: the product list gave no products to print; a test pattern prints without one."
+                : "Not printed: this station has no product list yet, so there is no product to print; a test pattern prints without one.";
+            return;
+        }
+
         Product product = products.FirstOrDefault() ?? Product.FromFields("000000", new Dictionary<string, string> { ["name"] = "Test" });
         TemplateSpec design = TemplateSelection.For(_config, station, product);
         if (SelectedStock is { } stock && pattern)

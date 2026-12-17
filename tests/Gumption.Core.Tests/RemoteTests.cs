@@ -105,6 +105,17 @@ internal sealed class StandInServer : IDisposable
         lock (_gate)
         {
             Authorizations.Add(request.Headers["Authorization"] ?? string.Empty);
+
+            // As S3 does: a request signed more than 15 minutes from the server's clock is refused.
+            if (_s3 && DateTimeOffset.TryParseExact(request.Headers["x-amz-date"], "yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset signed)
+                && (signed - DateTimeOffset.UtcNow).Duration() > TimeSpan.FromMinutes(15))
+            {
+                response.StatusCode = 403;
+                response.OutputStream.Write("<Error><Code>RequestTimeTooSkewed</Code><Message>The difference between the request time and the server&#39;s time is too large.</Message></Error>"u8);
+                return;
+            }
+
             if (_s3 && request.Headers["x-amz-content-sha256"] != Convert.ToHexStringLower(SHA256.HashData(content)))
             {
                 response.StatusCode = 400; // what a real service says to a payload hash that does not match
@@ -349,6 +360,26 @@ public sealed class RemoteTests
         Assert.Contains("s3:ListBucket", ex.Message, StringComparison.Ordinal);
         Assert.Contains("AccessDenied", ex.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task S3RefusingThisComputersClockSaysSoAndByHowMuch()
+    {
+        using var server = new StandInServer(s3: true);
+        server.Put("/labels/gumption/" + SitePointer.FileName, "{}"u8.ToArray());
+        var spec = new RemoteSpec { Location = "s3://labels/gumption", User = "AKIDEXAMPLE", Region = "auto", Endpoint = $"http://localhost:{server.Port}", AllowUnencrypted = true };
+        using var remote = (S3Remote)SiteRemotes.Open(spec, "secret");
+
+        // A computer whose clock runs 41 minutes slow, which nothing else on it notices.
+        remote.Clock = new TestClock(DateTimeOffset.UtcNow - TimeSpan.FromMinutes(41));
+        SiteRemoteException ex = await Assert.ThrowsAsync<SiteRemoteException>(() => remote.ReadAsync(SitePointer.FileName, Ct));
+        Assert.Contains("refused this computer because its clock is 41 minutes behind the server's (RequestTimeTooSkewed: The difference between the request time and the server's time is too large)", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("set this computer's date, time and time zone right", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("check the access key", ex.Message, StringComparison.Ordinal);
+
+        // Its clock set right, the same keys read.
+        remote.Clock = TimeProvider.System;
+        Assert.NotNull(await remote.ReadAsync(SitePointer.FileName, Ct));
+    }
 }
 
 /// <summary>
@@ -405,6 +436,18 @@ public sealed class RealServerTests
 
                 await RemoteTests.PublishFollowAndConflict(spec, s.Password, temp.File("station"), temp.File("desk"));
                 TestContext.Current.SendDiagnosticMessage($"{s.Location}: publish, follow and conflict all worked");
+
+                if (s.Location.StartsWith("s3://", StringComparison.OrdinalIgnoreCase))
+                {
+                    // A computer whose clock runs 41 minutes slow is told so, by the service's
+                    // own clock, not sent to check its keys.
+                    using var slow = (S3Remote)SiteRemotes.Open(spec, s.Password);
+                    slow.Clock = new TestClock(DateTimeOffset.UtcNow - TimeSpan.FromMinutes(41));
+                    var skewed = await Assert.ThrowsAsync<SiteRemoteException>(() => slow.ReadAsync(SitePointer.FileName, TestContext.Current.CancellationToken));
+                    Assert.Matches(@"its clock is 4[012] minutes behind the server's \(RequestTimeTooSkewed", skewed.Message);
+                    Assert.DoesNotContain("&#", skewed.Message, StringComparison.Ordinal);
+                    TestContext.Current.SendDiagnosticMessage($"{s.Location}: {skewed.Message}");
+                }
             }
             catch (Exception ex)
             {

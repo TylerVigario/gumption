@@ -220,7 +220,7 @@ errors.
 | a folder | `\\server\labels\site`, `G:\labels\site` | a file share, a mapped drive, or a folder a sync client keeps |
 | a web address or CDN | `https://labels.example.com/site/` | read only; publish to the server or bucket behind it, set as **Publish → Somewhere else** |
 | WebDAV | `davs://cloud.example.com/remote.php/dav/files/labels/site` | Nextcloud, IIS, Apache, many NAS boxes |
-| S3 | `s3://bucket/site` | Amazon S3, or any S3-compatible service with its address set (Cloudflare R2, Backblaze B2, MinIO). The user name is the access key |
+| S3 | `s3://bucket/site` | Amazon S3, or any S3-compatible service with its address set (Cloudflare R2, Backblaze B2, MinIO). The user name is the access key. S3 refuses a computer whose clock is more than 15 minutes out; Gumption says so, and by how much |
 | SFTP | `sftp://files.example.com/labels/site` | a password or a private key file; the server's host key must be trusted |
 | FTP | `ftp://files.example.com/site` (TLS required), `ftps://…` (implicit TLS) | plain FTP only with **Allow unencrypted** |
 
@@ -538,8 +538,11 @@ arrow buttons. The station's product list, and the database password this comput
 for it, are set in the guided setup and on Stations, not here. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
-it off for this computer, or follow a shared `settingsPin` from the configuration. It
-is stored hashed. These settings are the machine's own: kept in
+it off for this computer, or follow a shared `settingsPin` from the configuration. This
+computer's own is stored salted and slowly hashed (PBKDF2 with SHA-256, 600,000
+iterations), so the settings file does not give it away. It keeps settings from being
+changed by accident; it is not security, since a few digits can all be tried by someone
+who has the file. These settings are the machine's own: kept in
 `C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
 outside the program folder, so an update or a new design never loses them.
 
@@ -561,8 +564,10 @@ and prominently visible feature".
 **Gumption's log.** What Gumption did and what went wrong, errors on any thread
 included, one file a day in `logs\` beside the settings file:
 `C:\ProgramData\Gumption\logs\gumption-<yyyymmdd>.log`, where a site's print log usually
-is too. Each day's file is kept for 90 days. A station and a Design screen open at once
-on one computer both write to it. `--Logging:LogLevel:Default=Debug` logs more. The log
+is too. Each day's file is kept for 90 days. Each time the station loads, every problem
+its configuration has is written there in words, with where it is, so a configuration
+that stops a station can be read from somewhere else. A station and a Design screen open
+at once on one computer both write to it. `--Logging:LogLevel:Default=Debug` logs more. The log
 is Serilog's file sink behind .NET's standard `ILogger`.
 
 **Which build.** Each run's log starts with the build, as the bottom of the Settings
@@ -782,6 +787,9 @@ and skips without it.
       `If-Match` and by `If-None-Match`.
     - Gumption 0.2.0 then published a site there from its shared-setup screen.
     - The same computer's installed Gumption followed the site and loaded it.
+    - On 2026-12-16 the same test, signing with a clock 41 minutes slow, was refused
+      `RequestTimeTooSkewed`, and Gumption said the clock was 41 minutes behind the
+      server's, by the server's `Date`.
   - Not yet tried:
     - a real Windows file share between two machines;
     - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,

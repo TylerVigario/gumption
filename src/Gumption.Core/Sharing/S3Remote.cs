@@ -76,6 +76,9 @@ internal sealed partial class S3Remote : SiteRemote
     /// <summary>How long a transfer may go without moving before it is given up; shorter in the tests.</summary>
     internal TimeSpan Idle { get; set; } = WebTransfer.DefaultIdle;
 
+    /// <summary>The clock each request is signed with: this computer's, or one a test sets.</summary>
+    internal TimeProvider Clock { get; set; } = TimeProvider.System;
+
     public override async Task<RemoteObject?> ReadAsync(string name, CancellationToken ct)
     {
         WebAnswer answer = await SendAsync(HttpMethod.Get, name, null, [], ct).ConfigureAwait(false);
@@ -134,7 +137,7 @@ internal sealed partial class S3Remote : SiteRemote
     private Task<WebAnswer> SendAsync(HttpMethod method, string name, byte[]? body, IReadOnlyList<KeyValuePair<string, string>> extra, CancellationToken ct)
     {
         Uri uri = UriOf(name);
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = Clock.GetUtcNow();
         string amzDate = S3Signer.AmzDate(now);
         string payloadHash = S3Signer.Hex(SHA256.HashData(body ?? []));
         var headers = new List<KeyValuePair<string, string>>
@@ -163,11 +166,17 @@ internal sealed partial class S3Remote : SiteRemote
             return;
         }
 
-        // S3 says what went wrong in an XML body: <Error><Code>...</Code><Message>...</Message>.
+        // S3 says what went wrong in an XML body: <Error><Code>...</Code><Message>...</Message>,
+        // escaped as XML is: MinIO and its forks write "server&#39;s".
         string body = Encoding.UTF8.GetString(answer.Body);
-        string? code = ErrorCode().Match(body) is { Success: true } m ? m.Groups[1].Value : null;
-        string? message = ErrorMessage().Match(body) is { Success: true } mm ? mm.Groups[1].Value : null;
+        string? code = ErrorCode().Match(body) is { Success: true } m ? WebUtility.HtmlDecode(m.Groups[1].Value) : null;
+        string? message = ErrorMessage().Match(body) is { Success: true } mm ? WebUtility.HtmlDecode(mm.Groups[1].Value).TrimEnd().TrimEnd('.') : null;
         string why = code is null ? $"{(int)answer.Status} {answer.Reason}" : $"{code}{(message is null ? string.Empty : ": " + message)}";
+        if (code == "RequestTimeTooSkewed")
+        {
+            throw new SiteRemoteException(ClockIsWrong(answer.Date, why));
+        }
+
         if (answer.Status != HttpStatusCode.Forbidden)
         {
             throw new SiteRemoteException($"{_display}/{name}: {why}");
@@ -180,6 +189,36 @@ internal sealed partial class S3Remote : SiteRemote
             ? $"{_display} refused to read {name} ({why}). Either these keys may not read the bucket, or {name} is not there yet and they may not list the bucket, which S3 answers the same way: give them s3:ListBucket on the bucket as well as s3:GetObject (and s3:PutObject to publish), and check the keys and the region"
             : $"{_display} refused this computer ({why}): check the access key, the secret key and the region");
     }
+
+    /// <summary>
+    /// What to say when the service refused a request for its time. A request is signed with
+    /// the time it was sent, and S3 refuses one more than 15 minutes from its own clock, so
+    /// that a request overheard cannot be sent again later. The keys are not at fault, and
+    /// the message says so, with how far off this computer's clock is when the service's
+    /// answer said its own time.
+    /// </summary>
+    private string ClockIsWrong(DateTimeOffset? server, string why)
+    {
+        string off = "more than 15 minutes from";
+        if (server is { } at)
+        {
+            TimeSpan by = Clock.GetUtcNow() - at;
+            off = $"{Span(by.Duration())} {(by < TimeSpan.Zero ? "behind" : "ahead of")}";
+        }
+
+        return $"{_display} refused this computer because its clock is {off} the server's ({why}). " +
+            "S3 refuses a request whose time is more than 15 minutes out. The keys are not at fault: set this computer's date, time and time zone right " +
+            "(Windows: Settings, Time & language, Date & time, Sync now), then check again";
+    }
+
+    private static string Span(TimeSpan by) => by.TotalMinutes switch
+    {
+        < 120 => Plural((int)Math.Round(by.TotalMinutes), "minute"),
+        < 48 * 60 => Plural((int)Math.Round(by.TotalHours), "hour"),
+        _ => Plural((int)Math.Round(by.TotalDays), "day"),
+    };
+
+    private static string Plural(int n, string unit) => string.Create(CultureInfo.InvariantCulture, $"{n} {unit}{(n == 1 ? string.Empty : "s")}");
 
     [GeneratedRegex("<Code>([^<]*)</Code>")]
     private static partial Regex ErrorCode();

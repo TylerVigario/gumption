@@ -210,6 +210,18 @@ public sealed class ProductLoaderTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void AStationWithNoListIsToldSoNotReadAsTheSiteFolder(string path)
+    {
+        // An empty path resolves to the site's own folder, which a read refuses as "access
+        // denied": a message that sends whoever reads it looking at the wrong thing.
+        var spec = new ProductSourceSpec { Path = path };
+        InvalidDataException ex = Assert.Throws<InvalidDataException>(() => ProductSources.Items(new LabelConfig(), spec));
+        Assert.Equal("the station has no product list yet: its guided setup, or Stations, names one", ex.Message);
+    }
+
+    [Theory]
     [InlineData(7, "198")]   // 198.45 g
     [InlineData(14, "396")]  // 396.89 g: rounds down, never overstates
     [InlineData(12, "340")]

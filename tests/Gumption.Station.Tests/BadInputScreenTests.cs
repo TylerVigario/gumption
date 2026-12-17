@@ -122,4 +122,27 @@ public sealed class BadInputScreenTests
         Assert.StartsWith("Not printed: ", settings.Status, StringComparison.Ordinal);
         Assert.Contains("7 days", settings.Status, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void ThePrinterCanBeAlignedBeforeTheStationHasAList()
+    {
+        // A station in its guided setup, its list not yet named: Settings opens, as the
+        // setup's printer page does, to choose the printer and align it.
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"), setUp: false);
+        LoadResult loaded = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc"));
+        StationProfile unlisted = loaded.Config!.Stations.Single();
+        unlisted.Products.Path = string.Empty;
+        StationStore.Save(loaded.Config, unlisted);
+        TestStation station = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png } });
+        station.View.Initialize();
+        Assert.False(station.Session.Station?.Products.HasList ?? true);
+
+        var settings = new SettingsViewModel(station.Session);
+        settings.PrintTestPatternCommand.Execute(null);
+        Assert.StartsWith("Test pattern: ", settings.Status, StringComparison.Ordinal);
+
+        settings.PrintTestLabelCommand.Execute(null);
+        Assert.Equal("Not printed: this station has no product list yet, so there is no product to print; a test pattern prints without one.", settings.Status);
+    }
 }

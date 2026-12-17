@@ -359,6 +359,25 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// </param>
     public void Load(bool refresh = true)
     {
+        Reload(refresh);
+        LogIssues();
+    }
+
+    /// <summary>
+    /// Each problem the load found, in words, in the log: what a technician reads from
+    /// somewhere else, when the screen that shows them is at a counter they cannot see.
+    /// </summary>
+    private void LogIssues()
+    {
+        foreach (ConfigIssue issue in Issues)
+        {
+            logger.Log(issue.Severity == IssueSeverity.Error ? LogLevel.Error : LogLevel.Warning,
+                "Configuration {Severity} at {Where}: {Message}", issue.Severity == IssueSeverity.Error ? "error" : "warning", issue.Where, issue.Message);
+        }
+    }
+
+    private void Reload(bool refresh)
+    {
         Config = null;
         Station = null;
         Renderer = null;
@@ -397,7 +416,6 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             Issues = [.. early, new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
             SiteStatus = Following is null ? string.Empty : problem;
             SiteNeedsAttention = Following is not null;
-            logger.LogError("{Problem}", problem);
             return;
         }
 
@@ -407,7 +425,6 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Issues = [.. early, .. result.Issues];
         if (!result.Ok)
         {
-            logger.LogError("Configuration has {Count} error(s)", result.Issues.Count(i => i.Severity == IssueSeverity.Error));
             return;
         }
 
