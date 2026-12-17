@@ -969,6 +969,8 @@ lists the site's stations, and edits the one picked, whichever computer it is op
 - its name;
 - its default design;
 - its product list: the file, its encoding, and which column holds what;
+- which design each product gets: the list's column that says which kind each product
+  is, and a design for each of its values (`templateCodes`), added 2026-12-16;
 - its fixed values, such as the packer line.
 
 It also makes a new station, copies one and deletes one. It is in the station screen's
@@ -986,7 +988,6 @@ stations are changed.
 A station's file may still be written by hand, as a design's may. What Stations does not
 edit yet is written there:
 
-- the item codes that pick a design;
 - the printer a computer uses until its Settings picks one;
 - the product filters, the facts join and the offline copy's limits;
 - the print log.

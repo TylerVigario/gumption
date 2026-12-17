@@ -17,6 +17,14 @@
     when the setup is shared. What only this computer keeps is in Settings, but for its
     database password, which is asked for beside the database it opens.
   -->
+  <Window.Resources>
+    <!-- A drop-down's open list is touched too: each choice a finger's height. -->
+    <Style TargetType="ComboBoxItem" x:Key="TouchChoice">
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </Window.Resources>
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
@@ -118,6 +126,41 @@
 
           <!-- Where its products come from: the same panel as the guided setup's products step. -->
           <local:ProductListPanel Margin="0,8,0,0" />
+
+          <!-- Which design each product gets: the list's column that says which kind each is, and a design per value. -->
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Which design each product gets" Margin="0,18,0,0" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHelp}"
+                     Text="A product prints with the station's design unless the list says otherwise: choose the column that says which kind each product is, such as a department, then a design for each kind. Staff can still choose another design at the counter." />
+          <TextBlock x:Name="DesignColumnLabel" Style="{StaticResource SettingLabel}" Text="Column that says which kind" />
+          <ComboBox IsEditable="True" Text="{Binding DesignColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding ListColumns}"
+                    FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
+                    AutomationProperties.LabeledBy="{Binding ElementName=DesignColumnLabel}"
+                    ItemContainerStyle="{StaticResource TouchChoice}" />
+          <TextBlock Text="{Binding DesignCodesNote}" Margin="0,4,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource SettingHelp}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding DesignCodesNote}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <ItemsControl ItemsSource="{Binding DesignCodes}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:StationDesignCode}">
+                <StackPanel Margin="0,4">
+                  <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding DataContext.DesignChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            SelectedValuePath="Id" SelectedValue="{Binding DesignId}" DisplayMemberPath="Name"
+                            FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
+                            AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}"
+                            ItemContainerStyle="{StaticResource TouchChoice}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
           <TextBlock Style="{StaticResource SettingLabel}" Text="What its labels say" Margin="0,18,0,0" FontSize="19" />
           <TextBlock Style="{StaticResource SettingHelp}"
