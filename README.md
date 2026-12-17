@@ -448,6 +448,16 @@ the station's list as they read it: the held first, then those to check, each wi
 name as the list has it and why. Other rules are written in the station's file, and
 listed there.
 
+A site's patterns, here and in the facts' `include` and `expect`, run on every station
+that follows the site, so each runs in time proportional to the value it is matched
+against (.NET's `NonBacktracking`), whoever published it. The default engine backtracks:
+`^(a+)+$` took 2.8 s to fail on 26 characters, and more than five minutes on 41 (.NET 10,
+measured). So what needs backtracking is refused when the configuration loads, naming
+what in the pattern: a lookahead or lookbehind, a backreference, an atomic group, a
+conditional, or a pattern too big to build, such as `(a{0,1000}){1000}`. To leave rows
+out, match what to keep. A match that passes a second is a failed read naming the pattern,
+not a station held.
+
 **From a database.** A station whose `products` has `"kind": "odbc"` reads its item list
 from a database, such as a register's back office, through ODBC and the driver the
 database's maker provides, installed on the station. Stations, or the guided setup, sets
