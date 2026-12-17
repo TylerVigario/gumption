@@ -6,7 +6,13 @@ namespace Gumption.Data;
 /// <summary>The sources a station's configuration names.</summary>
 public static class ProductSources
 {
-    public static IItemSource Items(LabelConfig config, ProductSourceSpec spec) => spec.Kind switch
+    /// <summary>
+    /// The source of <paramref name="spec"/>'s item list. Throws <see cref="InvalidDataException"/>
+    /// for a station with no list named, rather than read an empty path as the site's folder.
+    /// </summary>
+    public static IItemSource Items(LabelConfig config, ProductSourceSpec spec) => !spec.HasList
+        ? throw new InvalidDataException("the station has no product list yet: its guided setup, or Stations, names one")
+        : spec.Kind switch
     {
         ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding"), Delimiter(spec.Delimiter)),
         ProductSourceKind.Odbc => new OdbcItemSource(spec.Odbc ?? throw new InvalidDataException("products.odbc: a database list needs its connection and query")),

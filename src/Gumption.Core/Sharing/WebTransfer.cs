@@ -5,8 +5,8 @@ using System.Net.Http.Headers;
 
 namespace Gumption.Sharing;
 
-/// <summary>What a web server answered, read whole.</summary>
-internal sealed record WebAnswer(HttpStatusCode Status, string? Reason, string? ETag, byte[] Body)
+/// <summary>What a web server answered, read whole, and the time its <c>Date</c> header gave, if any.</summary>
+internal sealed record WebAnswer(HttpStatusCode Status, string? Reason, string? ETag, byte[] Body, DateTimeOffset? Date = null)
 {
     public bool Ok => (int)Status is >= 200 and <= 299;
 }
@@ -72,7 +72,7 @@ internal static class WebTransfer
                 stall.Moved();
             }
 
-            return new WebAnswer(response.StatusCode, response.ReasonPhrase, response.Headers.ETag?.ToString(), read.ToArray());
+            return new WebAnswer(response.StatusCode, response.ReasonPhrase, response.Headers.ETag?.ToString(), read.ToArray(), response.Headers.Date);
         }
         catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
         {

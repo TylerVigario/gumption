@@ -118,7 +118,22 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
     [GeneratedRegex(@"(\d{3})\s*-?\s*dpi", RegexOptions.IgnoreCase)]
     private static partial Regex DpiPattern();
 
+    /// <summary>
+    /// Held while the print queues are listed. System.Printing's listing is not safe on two
+    /// threads at once: two catalogs read together, as the station's tests do in parallel,
+    /// have thrown a NullReferenceException from inside PrintSystemObjectFactory.Instantiate.
+    /// </summary>
+    private static readonly Lock Listing = new();
+
     private static IReadOnlyList<InstalledPrinter> Read()
+    {
+        lock (Listing)
+        {
+            return ReadOnce();
+        }
+    }
+
+    private static IReadOnlyList<InstalledPrinter> ReadOnce()
     {
         try
         {
