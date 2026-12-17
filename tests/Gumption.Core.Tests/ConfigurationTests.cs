@@ -261,16 +261,69 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void ARegulatedZoneCatchesAFamilyStringThatResolvesToAnotherFile()
+    public void ARegulatedZoneCatchesAFamilyStringThatResolvesToAnotherFace()
     {
         // WPF reads trailing words of a family string as style names: "Arial Bold" is
-        // the bold file, whatever weight the zone says. Bold has different metrics, so
-        // a different legal floor -- the loader says which file it actually got.
+        // the bold face, whatever weight the zone says. Bold has different metrics, so
+        // a different legal floor -- the loader says which family and face it got (D16).
         var issues = ValidateZone("""
             { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
-              "face": { "family": "Arial Bold", "expectFile": "arial.ttf" } }
+              "face": { "family": "Arial Bold" } }
             """);
-        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("arialbd.ttf", StringComparison.Ordinal));
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error &&
+            i.Message.Contains("WPF read its last words as a style of \"Arial\"", StringComparison.Ordinal) &&
+            i.Message.Contains("arialbd.ttf", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARegulatedZoneNamesNoFontFile()
+    {
+        // The face is known by what it says it is, and measured as it is (D16).
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "{ingredients}", "regulated": true,
+              "face": { "family": "Noto Sans", "source": "gumption" } }
+            """);
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void ARegulatedFaceFromAnotherFileOrVersionIsNotedNotRefused()
+    {
+        // Windows treats as Arial whatever file its registry names for it, and a font copied
+        // in from another computer is often registered as "Copy of arial.ttf". That face is
+        // what every program there prints; refusing it refused a correct label (D16).
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
+              "face": { "family": "Arial", "expectFile": "copy of arial.ttf", "expectVersion": "Version 2.90" } }
+            """);
+        Assert.DoesNotContain(issues, i => i.Severity == IssueSeverity.Error);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Warning && i.Where.EndsWith(".face.expectFile", StringComparison.Ordinal) &&
+            i.Message.Contains("arial.ttf, not copy of arial.ttf", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Warning && i.Where.EndsWith(".face.expectVersion", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AFaceFromGumptionMustBeOneGumptionShips()
+    {
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
+              "face": { "family": "Arial", "source": "gumption" } }
+            """);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error &&
+            i.Message.StartsWith("'Arial' is not one of Gumption's own fonts (Noto Sans)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheStarterPrintsInGumptionsOwnFontsAlone()
+    {
+        // The starter has to work for anyone, so it names no font a computer may lack or
+        // have in another version (D16).
+        (LabelConfig config, _) = Repo.LoadStarter();
+        FaceConfig[] faces = [.. config.Templates.SelectMany(t => t.Zones).Select(z => z.Face).OfType<FaceConfig>()];
+
+        Assert.NotEmpty(faces);
+        Assert.All(faces, face => Assert.Equal(Gumption.Typography.FontSource.Gumption, face.Source));
+        Assert.All(faces, face => Assert.Null(face.Fallback));
     }
 
     [Fact]

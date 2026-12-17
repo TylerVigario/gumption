@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Gumption.Typography;
 
 namespace Gumption.Configuration;
 
@@ -927,7 +928,8 @@ public sealed class ZoneSpec
 /// <remarks>
 /// Not a single family string, because WPF reads trailing words of one as style
 /// names: "Franklin Gothic Demi Cond" -- the name Windows displays -- resolves to the
-/// wider non-condensed file. <see cref="ExpectFile"/> lets the loader assert the resolution.
+/// wider non-condensed file. The loader checks that what resolves is the family, weight
+/// and stretch named, drawn as designed (<see cref="FaceIdentity"/>, D16).
 /// </remarks>
 public sealed class FaceConfig
 {
@@ -938,11 +940,23 @@ public sealed class FaceConfig
     public string Stretch { get; set; } = "Normal";
 
     /// <summary>
-    /// The font file this face must resolve to, e.g. <c>fradmcn.ttf</c>. Required on
-    /// regulated zones: a regulated face that silently resolves to another file has
-    /// different metrics, so a different legal floor.
+    /// Where the font comes from: <c>gumption</c>, Gumption's own fonts, the same file on
+    /// every computer; or <c>windows</c>, the default, the fonts installed on this one.
+    /// </summary>
+    public FontSource Source { get; set; } = FontSource.Windows;
+
+    /// <summary>
+    /// For a Windows font, the file it resolved to when the design was made, e.g.
+    /// <c>fradmcn.ttf</c>. Optional: a computer whose face comes from another file is
+    /// warned, not refused, since a file's name is no part of the face (D16).
     /// </summary>
     public string? ExpectFile { get; set; }
+
+    /// <summary>
+    /// For a Windows font, its version when the design was made, as the font states it,
+    /// e.g. <c>Version 7.07</c>. Optional: a computer with another version is warned.
+    /// </summary>
+    public string? ExpectVersion { get; set; }
 
     /// <summary>
     /// Used when this face is not installed. Allowed on unregulated zones only.
