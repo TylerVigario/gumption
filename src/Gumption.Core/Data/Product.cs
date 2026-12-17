@@ -116,13 +116,13 @@ public static class ProductLoader
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         var include = spec.Include
-            .Select(kv => (Column: kv.Key, Pattern: new System.Text.RegularExpressions.Regex(kv.Value, System.Text.RegularExpressions.RegexOptions.CultureInvariant)))
+            .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
             .ToList();
 
         int excluded = 0;
         foreach (string[] row in items.Rows)
         {
-            if (!include.All(f => f.Pattern.IsMatch(items.Get(row, f.Column))))
+            if (!include.All(f => SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"the include filter on {f.Column}")))
             {
                 excluded++;
                 continue;

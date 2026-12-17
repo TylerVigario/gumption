@@ -373,6 +373,16 @@ is next ([`docs/data-model.md`](docs/data-model.md#sources-and-snapshots)).
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
 filter (column → regular expression) leaves out rows the counter should never see.
 
+A site's patterns, here and in the facts' `include` and `expect`, run on every station
+that follows the site, so each runs in time proportional to the value it is matched
+against (.NET's `NonBacktracking`), whoever published it. The default engine backtracks:
+`^(a+)+$` took 2.8 s to fail on 26 characters, and more than five minutes on 41 (.NET 10,
+measured). So what needs backtracking is refused when the configuration loads, naming
+what in the pattern: a lookahead or lookbehind, a backreference, an atomic group, a
+conditional, or a pattern too big to build, such as `(a{0,1000}){1000}`. To leave rows
+out, match what to keep. A match that passes a second is a failed read naming the pattern,
+not a station held.
+
 **From a database.** A station whose `products` has `"kind": "odbc"` reads its item list
 from a database, such as a register's back office, through ODBC and the driver the
 database's maker provides, installed on the station. Stations, or the guided setup, sets

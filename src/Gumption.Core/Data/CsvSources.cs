@@ -156,7 +156,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
                 continue;
             }
 
-            if (!include.All(f => f.Pattern.IsMatch(table.Get(row, f.Column))))
+            if (!include.All(f => SitePattern.IsMatch(f.Pattern, table.Get(row, f.Column), $"the facts include filter on {f.Column}")))
             {
                 continue;
             }
@@ -194,7 +194,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             foreach ((string column, Regex pattern) in expect)
             {
                 string value = table.Get(row, column).Trim();
-                if (!pattern.IsMatch(value))
+                if (!SitePattern.IsMatch(pattern, value, $"the facts expect check on {column}"))
                 {
                     notes.Add($"the facts table's {column} for {product} is \"{value}\", not what this station expects ({pattern})");
                 }
@@ -224,7 +224,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
     }
 
     private static List<(string Column, Regex Pattern)> Patterns(Dictionary<string, string> patterns) =>
-        patterns.Select(kv => (kv.Key, new Regex(kv.Value, RegexOptions.CultureInvariant))).ToList();
+        patterns.Select(kv => (kv.Key, SitePattern.Create(kv.Value))).ToList();
 
     private sealed class SiteCodeComparer : IEqualityComparer<(string Site, string Code)>
     {

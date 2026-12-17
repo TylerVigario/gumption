@@ -151,6 +151,41 @@ public sealed class ConfigurationTests
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.expect[label]");
     }
 
+    /// <summary>
+    /// A site's patterns run on every station that follows it, so each is run so that it
+    /// cannot hold one: a pattern needing backtracking, or too big to build, is refused at
+    /// load, where it is published, and never reaches a station.
+    /// </summary>
+    [Theory]
+    [InlineData("^(?!discontinued)", "negative lookahead")]
+    [InlineData(@"^(a)\1$", "backreference")]
+    [InlineData("(a{0,1000}){1000}", "10000")]
+    public void AFilterAStationCouldNotRunInTimeIsALoadError(string pattern, string named)
+    {
+        LabelConfig config = Fixture.Load();
+        config.FindStation("north")!.Products.Include["status"] = pattern;
+        config.FindStation("north")!.Products.Facts!.Include["label"] = pattern;
+
+        IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
+        ConfigIssue issue = Assert.Single(issues, i => i.Where == "stations[north].products.include[status]");
+        Assert.Equal(IssueSeverity.Error, issue.Severity);
+        Assert.Contains(named, issue.Message, StringComparison.Ordinal);
+        Assert.Contains("match what to keep instead", issue.Message, StringComparison.Ordinal);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.include[label]");
+    }
+
+    /// <summary>The patterns sites write are the kind it runs: anchors, alternation, classes, counts and (?i).</summary>
+    [Theory]
+    [InlineData("^1 ")]
+    [InlineData("(?i)^(house)?$")]
+    [InlineData("^(bagged|fudge)")]
+    [InlineData(@"^\d{6}$")]
+    [InlineData("^(?:12|14)$")]
+    public void TheFiltersSitesWriteAreRun(string pattern)
+    {
+        Assert.Null(SitePattern.Problem(pattern));
+    }
+
     [Theory]
     [InlineData(null, false, true)]
     [InlineData("https://github.com/someone/gumption", false, true)]
