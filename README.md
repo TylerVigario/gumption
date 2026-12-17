@@ -194,7 +194,7 @@ What Gumption is told is kept at three levels, each changed in one place:
   kept), the designs and label sizes, and the stations.
 - **A station** is a place where labels are printed, such as one store's counter: its
   name, its default design, where its products come from and which column holds what,
-  and values such as the packer line. It is a file in the site (D14), written by
+  which design each kind of product gets, and values such as the packer line. It is a file in the site (D14), written by
   **Stations** and the guided setup (D15). Every computer that is
   that station reads the same list in the same way, so two stores can share designs and
   print their own products and prices.
@@ -298,6 +298,14 @@ Stations sets:
   list's columns; **Test**, which reads it; and the first products as it reads. A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
   where a register saves its export, is read by each computer at the station there;
+- **which design each product gets**: the list's column that says which kind each product
+  is, such as a department, and for each of its values a design, or the station's own.
+  Each value the list's products carry is a row, with how many carry it, and so is each
+  the station gives a design though no product carries it now, so it can be taken away.
+  A column of more than 40 different values, such as the item number, is not one of kinds
+  of product, and its rows are not offered. With no column chosen, one headed `template`
+  is read, as every field's own name is. Staff can still choose another design at the
+  counter;
 - the **values** the designs name as `{station.…}`, such as the packer line.
 
 The product list is set in one panel, the same on Stations and in the guided setup's
@@ -325,8 +333,9 @@ It holds:
 - `name`: the station screen's title, after the business's name, and what Settings →
   Station and the Design screen call it.
 - `template`: the design a product uses when it does not name one. `templateCodes` maps
-  a product's `template` column to a design, per station, because the same code can
-  mean different designs at two stores.
+  a product's `template` field to a design, per station, because the same code can
+  mean different designs at two stores; the list's column it is read from is
+  `products.columns.template`. Stations sets both, as *which design each product gets*.
 - `printer`: how the station prints until a computer's **Settings** saves a printer for
   it; from then that computer uses its own, every printer setting of it
   ([Any printer](#any-printer-set-up-on-the-station)). Until a printer, or pictures of the

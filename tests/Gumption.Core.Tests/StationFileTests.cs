@@ -291,7 +291,8 @@ public sealed class StationFileTests
 
         IReadOnlyList<string> fields = DesignFields.ProductFields(config, north);
 
-        Assert.Equal(["itemNumber", "name", "price", "template"], fields.Take(4));
+        Assert.Equal(["itemNumber", "name", "price"], fields.Take(3));
+        Assert.DoesNotContain("template", fields); // set beside the design each value gets
         Assert.Contains("ingredients", fields);
         Assert.Contains("uom", fields); // {weight}
         Assert.Contains("fixedWeight", fields); // {netQuantity}

@@ -43,9 +43,158 @@ public sealed partial class StationValue(string key, string value, Action<Statio
     public override string ToString() => $"{Key}: {Value}";
 }
 
+/// <summary>
+/// A value of the column that names a product's design, such as a department, and the
+/// design a product with it prints with at this station: empty for the station's own.
+/// </summary>
+public sealed partial class StationDesignCode(string code, int products, string designId, Action<StationDesignCode> changed) : ObservableObject
+{
+    public string Code { get; } = code;
+
+    /// <summary>How many of the list's products carry the value.</summary>
+    public int Products { get; } = products;
+
+    /// <summary>What the row is headed with: the value, and how many products have it.</summary>
+    public string Label => Products switch
+    {
+        0 => $"{Code}: no product in the list has it now",
+        1 => $"{Code}: 1 product",
+        _ => $"{Code}: {Products} products",
+    };
+
+    [ObservableProperty]
+    public partial string DesignId { get; set; } = designId;
+
+    // A drop-down whose choices are being replaced writes null; that is no choice.
+    partial void OnDesignIdChanged(string value)
+    {
+        if (value is not null)
+        {
+            changed(this);
+        }
+    }
+
+    /// <summary>What the list shows, and so what UI Automation, and a screen reader, names the row.</summary>
+    public override string ToString() => Label;
+}
+
+/// <summary>A design to choose for a value: one of the site's, or, with no id, the station's own.</summary>
+public sealed record DesignChoice(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
 /// <summary>Stations (D14): the station shown, which the Design screen's preview is for too, as a file Gumption writes.</summary>
 public sealed partial class DesignerViewModel
 {
+    /// <summary>More different values than this, and the column is not one of kinds of product; its rows are not offered.</summary>
+    private const int MostDesignCodes = 40;
+
+    /// <summary>Each value of the column that names a product's design, and the design it gets here.</summary>
+    public ObservableCollection<StationDesignCode> DesignCodes { get; } = [];
+
+    /// <summary>The designs a value may be given: the station's own first, then the site's.</summary>
+    public ObservableCollection<DesignChoice> DesignChoices { get; } = [];
+
+    /// <summary>What the rows below the column say, or why there are none.</summary>
+    [ObservableProperty]
+    public partial string DesignCodesNote { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The list's column whose value chooses a product's design, such as a department: the
+    /// station's <c>template</c> field. Empty for none, and every product prints with the
+    /// station's design unless it is switched at the counter.
+    /// </summary>
+    public string DesignColumn
+    {
+        get => SelectedStation?.Products.Columns.GetValueOrDefault(DesignFields.TemplateField) ?? string.Empty;
+        set
+        {
+            string column = value.Trim();
+            EditProducts(p =>
+            {
+                if (column.Length == 0)
+                {
+                    p.Columns.Remove(DesignFields.TemplateField);
+                }
+                else
+                {
+                    p.Columns[DesignFields.TemplateField] = column;
+                }
+            }, refill: false);
+            ShowDesignCodes();
+        }
+    }
+
+    /// <summary>
+    /// Fills the rows for the column that names a product's design: each value the list's
+    /// products carry, with how many do, and each the station gives a design though no
+    /// product carries it now, so it can be taken away.
+    /// </summary>
+    private void ShowDesignCodes()
+    {
+        // The rows go before their choices change, so no drop-down writes the change back.
+        DesignCodes.Clear();
+        DesignChoice[] choices = [new(string.Empty, "The station's design, above"), .. Templates.Select(t => new DesignChoice(t.Id, t.Name))];
+        if (!DesignChoices.SequenceEqual(choices))
+        {
+            DesignChoices.Clear();
+            foreach (DesignChoice choice in choices)
+            {
+                DesignChoices.Add(choice);
+            }
+        }
+
+        DesignCodesNote = string.Empty;
+        if (SelectedStation is not { } s)
+        {
+            return;
+        }
+
+        Dictionary<string, int> counts = Products
+            .Where(p => p.TemplateCode.Length > 0)
+            .GroupBy(p => p.TemplateCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+        // With none chosen, a column headed with the field's own name is read, as every field's is.
+        string column = DesignColumn.Length > 0 ? DesignColumn : DesignFields.TemplateField;
+        if (counts.Count > MostDesignCodes)
+        {
+            DesignCodesNote = $"{column} has {counts.Count} different values, too many to be kinds of product: choose a column such as a department or a category.";
+            counts.Clear();
+        }
+        else if (DesignColumn.Length == 0 && counts.Count == 0)
+        {
+            DesignCodesNote = "Every product prints with the station's design. To give some another, choose the column of the list that says which kind each is.";
+        }
+        else if (DesignColumn.Length == 0)
+        {
+            DesignCodesNote = $"Read from the list's {column} column, which has the name of the field.";
+        }
+        else if (counts.Count == 0)
+        {
+            DesignCodesNote = ListUnread
+                ? $"The list has not been read yet: Test it to see the values of {column}."
+                : $"No product in the list has a value in {column}.";
+        }
+
+        foreach (string code in counts.Keys.Union(s.TemplateCodes.Keys, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            DesignCodes.Add(new StationDesignCode(code, counts.GetValueOrDefault(code), s.TemplateCodes.GetValueOrDefault(code) ?? string.Empty, OnDesignCodeEdited));
+        }
+    }
+
+    private void OnDesignCodeEdited(StationDesignCode row) => EditStation(s =>
+    {
+        if (row.DesignId.Length == 0)
+        {
+            s.TemplateCodes.Remove(row.Code);
+        }
+        else
+        {
+            s.TemplateCodes[row.Code] = row.DesignId;
+        }
+    });
+
     /// <summary>Stations still written in <c>gumption.jsonc</c>; Save moves one to its own file.</summary>
     private readonly HashSet<StationProfile> _inConfigFile = new(ReferenceEqualityComparer.Instance);
 
@@ -649,6 +798,7 @@ public sealed partial class DesignerViewModel
         }
 
         ShowListRead();
+        ShowDesignCodes();
         OnStationPropertiesChanged();
     }
 
@@ -768,7 +918,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
         {
             OnPropertyChanged(p);
         }

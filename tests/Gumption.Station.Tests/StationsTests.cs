@@ -1,6 +1,7 @@
 using System.Reflection;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Rendering;
 using Gumption.Sharing;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
@@ -63,7 +64,7 @@ public sealed class StationsTests
         design.Start(null);
         Assert.Equal("Saved as stations\\station.json.", design.StationSaveNote);
 
-        HandBack(design, [nameof(design.StationName), nameof(design.StationTemplate), nameof(design.ProductsPath), nameof(design.ProductsEncoding), nameof(design.ProductsDelimiter)]);
+        HandBack(design, [nameof(design.StationName), nameof(design.StationTemplate), nameof(design.ProductsPath), nameof(design.ProductsEncoding), nameof(design.ProductsDelimiter), nameof(design.DesignColumn)]);
         foreach (StationColumn column in design.StationColumns)
         {
             column.Column = column.Column;
@@ -72,6 +73,11 @@ public sealed class StationsTests
         foreach (StationValue value in design.StationValues)
         {
             value.Value = value.Value;
+        }
+
+        foreach (StationDesignCode code in design.DesignCodes)
+        {
+            code.DesignId = code.DesignId;
         }
 
         Assert.False(design.IsDirty, "a field left as it was is not a change");
@@ -121,6 +127,71 @@ public sealed class StationsTests
 
         design.StationValues.Single(v => v.Key == "packedBy").Value = string.Empty;
         Assert.False(design.Config.FindStation("station")!.Values.ContainsKey("packedBy"));
+    }
+
+    /// <summary>
+    /// Which design each product gets: the list's column that says which kind each is, each
+    /// of its values with how many products carry it, and a design for each, the station's
+    /// own unless another is chosen. It is what prints, and Save writes it.
+    /// </summary>
+    [Fact]
+    public async Task EachKindOfProductInTheListIsGivenADesign()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string configFile = Path.Combine(site, "gumption.jsonc");
+        DesignerViewModel design = TestStation.Own(temp.File("station"), configFile, new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        StationProfile north = design.SelectedStation!;
+
+        // The fixture's north store maps A and B; every product in its list is A.
+        Assert.Equal("template", design.DesignColumn);
+        Assert.DoesNotContain(design.StationColumns, c => c.Field == "template");
+        Assert.Equal(["A: 5 products", "B: no product in the list has it now"], design.DesignCodes.Select(c => c.ToString()));
+        Assert.Equal(["standard", "small-footer"], design.DesignCodes.Select(c => c.DesignId));
+        Assert.Equal(new DesignChoice(string.Empty, "The station's design, above"), design.DesignChoices[0]);
+        Assert.Equal(design.Templates.Select(t => t.Id), design.DesignChoices.Skip(1).Select(c => c.Id));
+        Assert.Equal(string.Empty, design.DesignCodesNote);
+
+        design.DesignCodes.Single(c => c.Code == "A").DesignId = "roomy";
+        Assert.True(design.IsDirty);
+        Assert.Equal("roomy", north.TemplateCodes["A"]);
+        Assert.Equal("roomy", TemplateSelection.For(design.Config!, north, design.Products[0]).Id);
+
+        // The station's own design takes the value out of the map.
+        design.DesignCodes.Single(c => c.Code == "B").DesignId = string.Empty;
+        Assert.False(north.TemplateCodes.ContainsKey("B"));
+
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        StationProfile saved = ConfigLoader.Load(configFile).Config!.FindStation("north")!;
+        Assert.Equal(new Dictionary<string, string> { ["A"] = "roomy" }, saved.TemplateCodes);
+
+        // Another column: each of its values is a row, and one the station still maps stays to be taken away.
+        design.DesignColumn = "uom";
+        Assert.Equal("uom", north.Products.Columns["template"]);
+        Assert.Equal(["A: no product in the list has it now", "EA: 1 product", "FW: 4 products"], design.DesignCodes.Select(c => c.ToString()));
+        design.DesignCodes.Single(c => c.Code == "EA").DesignId = "small-footer";
+        Product tin = design.Products.Single(p => p.Code == "100005");
+        Assert.Equal("small-footer", TemplateSelection.For(design.Config!, north, tin).Id);
+        Assert.Equal("standard", TemplateSelection.For(design.Config!, north, design.Products[0]).Id);
+
+        // None chosen: a column headed with the field's own name is read, as for every field, and said so.
+        design.DesignColumn = string.Empty;
+        Assert.False(north.Products.Columns.ContainsKey("template"));
+        Assert.Equal("Read from the list's template column, which has the name of the field.", design.DesignCodesNote);
+        Assert.Equal(["A: 5 products", "EA: no product in the list has it now"], design.DesignCodes.Select(c => c.ToString()));
+        Assert.Equal("roomy", TemplateSelection.For(design.Config!, north, design.Products.Single(p => p.Code == "100005")).Id);
+
+        // A list without one: every product prints with the station's design. And a column of a
+        // value for each product is not one of kinds of product.
+        File.WriteAllLines(Path.Combine(site, "items", "many.csv"), ["code,name,price,uom,net_wt", .. Enumerable.Range(1, 41).Select(i => $"{200000 + i},Item {i},1.00,EA,0")]);
+        design.ProductsPath = "items/many.csv";
+        Assert.Equal("Every product prints with the station's design. To give some another, choose the column of the list that says which kind each is.", design.DesignCodesNote);
+        Assert.Equal("standard", TemplateSelection.For(design.Config!, north, design.Products[0]).Id);
+        design.DesignColumn = "code";
+        Assert.Equal("code has 41 different values, too many to be kinds of product: choose a column such as a department or a category.", design.DesignCodesNote);
+        Assert.Equal(["A", "EA"], design.DesignCodes.Select(c => c.Code));
     }
 
     [Fact]
