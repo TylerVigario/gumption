@@ -83,6 +83,21 @@ public static class ConfigLoader
         return new LoadResult(config, issues);
     }
 
+    /// <summary>
+    /// What is wrong with one station, as the whole configuration's check finds it: for a
+    /// screen that edits it and says which of its parts each problem is in (D18).
+    /// </summary>
+    public static IReadOnlyList<ConfigIssue> ValidateStation(LabelConfig config, StationProfile station)
+    {
+        var issues = new List<ConfigIssue>();
+        ValidateStation(
+            config,
+            station,
+            (where, message) => issues.Add(new(IssueSeverity.Error, where, message)),
+            (where, message) => issues.Add(new(IssueSeverity.Warning, where, message)));
+        return issues;
+    }
+
     public static IReadOnlyList<ConfigIssue> Validate(LabelConfig config)
     {
         var issues = new List<ConfigIssue>();

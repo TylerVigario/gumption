@@ -195,9 +195,6 @@ public sealed partial class DesignerViewModel
     /// <summary>The station's other rules, written in its file, each as a line.</summary>
     public ObservableCollection<string> OtherRules { get; } = [];
 
-    /// <summary>What is wrong with the rules or their examples, as the configuration's check says it.</summary>
-    public ObservableCollection<string> RuleProblems { get; } = [];
-
     /// <summary>The products as the rules read them, as <see cref="SelectedRuleView"/> picks.</summary>
     public ObservableCollection<RuleRow> RuleRows { get; } = [];
 
@@ -206,7 +203,20 @@ public sealed partial class DesignerViewModel
     [ObservableProperty]
     public partial RuleView? SelectedRuleView { get; set; }
 
-    partial void OnSelectedRuleViewChanged(RuleView? value) => ShowRuleRows();
+    partial void OnSelectedRuleViewChanged(RuleView? value)
+    {
+        if (!_showingRuleViews)
+        {
+            _ruleViewChosen = value?.Name;
+        }
+
+        ShowRuleRows();
+    }
+
+    /// <summary>The view the person chose, kept as the products are read again; until then, the held, or what is to check, or all.</summary>
+    private string? _ruleViewChosen;
+
+    private bool _showingRuleViews;
 
     [ObservableProperty]
     public partial string RulesSummary { get; set; } = string.Empty;
@@ -736,17 +746,15 @@ public sealed partial class DesignerViewModel
     private void ShowRulePreview()
     {
         ShowColumnNotes();
-        RuleProblems.Clear();
         RuleViews.Clear();
         RuleRows.Clear();
         RulesSummary = string.Empty;
         OnPropertyChanged(nameof(HasRules));
-        if (Config is null || SelectedStation is not { } s || !HasRules)
+        if (Config is null || SelectedStation is not { } s)
         {
+            ShowSections();
             return;
         }
-
-        ItemRuleCheck.Validate(s.Products, "products", (where, message) => RuleProblems.Add($"{where["products.".Length..]}: {message}"));
 
         string[] names = [.. s.Products.Rules.Select((r, i) => r.NameAt(i) + ": ")];
         IReadOnlyList<Product> products = _listRead;
@@ -755,9 +763,12 @@ public sealed partial class DesignerViewModel
         int fromRules = products.Count(p => p.Sources.TryGetValue("fixedWeight", out string? src) && src.StartsWith("rule ", StringComparison.Ordinal));
         int fromValues = products.Count(p => p.Sources.TryGetValue("fixedWeight", out string? src) && src.StartsWith("item values", StringComparison.Ordinal));
 
-        RulesSummary = products.Count == 0
-            ? "No products have been read from the list: once they are, they are shown here as the rules read them."
-            : $"{products.Count} products: a weight read by the rules for {fromRules}, given by the item values for {fromValues}; {held} held, {check} to check.";
+        RulesSummary = (products.Count, HasRules) switch
+        {
+            (0, _) => "No products have been read from the list: once they are, they are shown here as the rules read them.",
+            (_, false) => $"{products.Count} products, each read as the list gives it: the station has no rules or item values.",
+            _ => $"{products.Count} products: a weight read by the rules for {fromRules}, given by the item values for {fromValues}; {held} held, {check} to check.",
+        };
 
         var views = new[] { new RuleView("Held", held), new RuleView("To check", check), new RuleView("All", products.Count) };
         foreach (RuleView view in views)
@@ -766,9 +777,19 @@ public sealed partial class DesignerViewModel
         }
 
         // Keep the view chosen; start on the held, or what is to check, or all.
-        string keep = SelectedRuleView?.Name ?? (held > 0 ? "Held" : check > 0 ? "To check" : "All");
-        SelectedRuleView = RuleViews.First(v => v.Name == keep);
+        string keep = _ruleViewChosen ?? (held > 0 ? "Held" : check > 0 ? "To check" : "All");
+        _showingRuleViews = true;
+        try
+        {
+            SelectedRuleView = RuleViews.First(v => v.Name == keep);
+        }
+        finally
+        {
+            _showingRuleViews = false;
+        }
+
         ShowRuleRows();
+        ShowSections();
     }
 
     private void ShowRuleRows()

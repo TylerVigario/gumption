@@ -68,13 +68,14 @@ public sealed class ItemRulesStationTests
         Assert.Equal(["oz", "lb", "lbs", "#"], design.WeightUnits.Select(u => u.Unit));
         Assert.StartsWith("Choose the units its names use", design.WeightNote, StringComparison.Ordinal);
         Assert.True(design.HasRules);
-        Assert.Contains(design.RuleProblems, p => p.StartsWith("rules[0].units: names no unit", StringComparison.Ordinal));
+        Assert.Contains(design.Problems, p => p.Section == StationSection.Rules && p.Blocks && p.Text.StartsWith("rules[0].units: names no unit", StringComparison.Ordinal));
+        Assert.Equal("Rules, 1 problem, changed", design.Sections[(int)StationSection.Rules].ToString());
 
         design.WeightUnits.Single(u => u.Unit == "oz").Chosen = true;
         design.WeightUnits.Single(u => u.Unit == "lb").Chosen = true;
         Assert.Equal(["oz", "lb"], rule.Units);
         Assert.Empty(design.WeightNote);
-        Assert.Empty(design.RuleProblems);
+        Assert.DoesNotContain(design.Problems, p => p.Section == StationSection.Rules);
         design.WeightCutAt = "21";
         Assert.Equal(21, rule.CutAt);
         design.WeightCutAt = "twenty";

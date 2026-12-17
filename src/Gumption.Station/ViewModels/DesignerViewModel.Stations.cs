@@ -931,6 +931,8 @@ public sealed partial class DesignerViewModel
         {
             OnPropertyChanged(p);
         }
+
+        ShowSections();
     }
 
     // ---- commands: stations ----
