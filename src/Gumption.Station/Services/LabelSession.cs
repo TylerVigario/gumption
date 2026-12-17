@@ -529,7 +529,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// offline copy: kept on every read, printed from when the source cannot be read.
     /// </summary>
     private ProductLoadResult LoadProducts(LabelConfig config, StationProfile station) =>
-        ProductLoader.Load(station.Products, OfflineItems(config, station).Load(), OfflineFacts(config, station));
+        ProductLoader.Load(station.Products, OfflineItems(config, station).Load(), OfflineFacts(config, station), ProductSources.ItemValues(config, station.Products));
 
     private Kept Track(string name, DateTimeOffset? copyConfirmed, string? hold, IReadOnlyList<string>? notTaken, IReadOnlyList<string> problems, byte[] json)
     {

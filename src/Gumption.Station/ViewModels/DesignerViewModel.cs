@@ -459,10 +459,11 @@ public sealed partial class DesignerViewModel : ObservableObject
                 // A station with no list yet shows a made-up product, without reading.
                 StationProfile printed = AsPrinted(station);
                 list = printed.Products.HasList
-                    ? ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), ProductSources.Facts(Config, printed.Products)).Products
+                    ? ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), ProductSources.Facts(Config, printed.Products), ProductSources.ItemValues(Config, printed.Products)).Products
                     : [];
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+            // ArgumentException: a pattern typed in this working copy that does not parse yet.
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
             {
                 _logger.LogWarning(ex, "Products for {Station} could not be read", station.Id);
                 list = [];

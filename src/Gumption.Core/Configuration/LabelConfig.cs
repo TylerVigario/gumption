@@ -549,6 +549,32 @@ public sealed class ProductSourceSpec
     /// </summary>
     public Dictionary<string, string> Include { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Rows to leave out: column to a regular expression, any of which matching drops the
+    /// row. Says "not" where <see cref="Include"/> cannot, since a site's patterns have no
+    /// lookarounds (<see cref="SitePattern"/>). E.g. <c>{ "status": "^discontinued$" }</c>.
+    /// </summary>
+    public Dictionary<string, string> Exclude { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Changes to each product's fields after the columns are mapped, in order (D17): such as
+    /// a weight read off the end of the name, for a list that has it nowhere else.
+    /// </summary>
+    public List<ItemRule> Rules { get; set; } = [];
+
+    /// <summary>Examples the rules must agree with, run when the configuration loads.</summary>
+    public List<RuleCase> Cases { get; set; } = [];
+
+    /// <summary>
+    /// A CSV file of values for single items, relative to the site: an <c>itemNumber</c>
+    /// column, and a column for each field it gives, such as <c>fixedWeight</c> or
+    /// <c>name</c>. An empty cell gives nothing. It is read after the rules, for what a list
+    /// lacks and no rule can find, such as a weight the name does not carry; a weight it
+    /// gives that differs from one a rule found holds the product until they agree. UTF-8,
+    /// separated by commas. In the site's folder, it goes with the site.
+    /// </summary>
+    public string? ItemValues { get; set; }
+
     public FactsSpec? Facts { get; set; }
 
     /// <summary>The station's offline copies of its items and its facts, and how old they may be.</summary>

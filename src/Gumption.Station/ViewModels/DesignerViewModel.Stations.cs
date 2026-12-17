@@ -18,6 +18,10 @@ public sealed partial class StationColumn(string field, string column, Action<St
 
     partial void OnColumnChanged(string value) => changed(this);
 
+    /// <summary>What a rule does to the field, if one gives it (D17); empty if none.</summary>
+    [ObservableProperty]
+    public partial string Note { get; set; } = string.Empty;
+
     /// <summary>What the list shows, and so what UI Automation, and a screen reader, names the row.</summary>
     public override string ToString() => Column.Length == 0 ? Field : $"{Field}: {Column}";
 }
@@ -427,6 +431,7 @@ public sealed partial class DesignerViewModel
     private void ShowListRead()
     {
         ListProducts.Clear();
+        _listRead = [];
         ListUnread = false;
         ListSummary = string.Empty;
         if (Config is not { } config || SelectedStation is not { } station || !station.Products.HasList)
@@ -445,7 +450,8 @@ public sealed partial class DesignerViewModel
 
         try
         {
-            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), ProductSources.Facts(config, spec));
+            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), ProductSources.Facts(config, spec), ProductSources.ItemValues(config, spec));
+            _listRead = read.Products;
             foreach (Product p in read.Products.Take(5))
             {
                 ListProducts.Add(p);
@@ -462,7 +468,7 @@ public sealed partial class DesignerViewModel
                 ? $"No products were read from it.{problems}"
                 : $"{read.Products.Count} product(s) read; the first {ListProducts.Count} are below.{problems}";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
         {
             ListUnread = true;
             ListSummary = $"It cannot be read: {ex.Message}";
@@ -799,6 +805,8 @@ public sealed partial class DesignerViewModel
 
         ShowListRead();
         ShowDesignCodes();
+        ShowRuleEditors();
+        ShowRulePreview();
         OnStationPropertiesChanged();
     }
 
@@ -913,6 +921,7 @@ public sealed partial class DesignerViewModel
         else
         {
             ShowListRead();
+            ShowRulePreview();
         }
     }
 

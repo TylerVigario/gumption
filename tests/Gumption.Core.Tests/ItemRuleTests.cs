@@ -1,0 +1,416 @@
+using Gumption.Configuration;
+using Gumption.Data;
+using Xunit;
+
+namespace Gumption.Tests;
+
+/// <summary>
+/// Item rules (D17): a station's changes to its products' fields, as data, run the same on a
+/// file or a database. A rule that cannot give a value refuses the product rather than guess.
+/// </summary>
+public sealed class ItemRuleTests
+{
+    private static ItemRule WeightFromName(params string[] units) => new()
+    {
+        Step = RuleStep.Quantity,
+        Tag = "weight-from-name",
+        From = "name",
+        Rest = "name",
+        Units = [.. units.Length == 0 ? ["oz", "lb"] : units],
+    };
+
+    private static (Dictionary<string, string> Fields, RuleOutcome Outcome) Run(ItemRule rule, string name)
+    {
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["name"] = name };
+        RuleOutcome outcome = ItemRuleSet.Compile([rule]).Apply(fields, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+        return (fields, outcome);
+    }
+
+    [Theory]
+    [InlineData("Raw Almonds 28oz", "28", "Raw Almonds")]
+    [InlineData("Raw Almonds 28 OZ", "28", "Raw Almonds")]
+    [InlineData("Raw Almonds 28oz.", "28", "Raw Almonds")]
+    [InlineData("Cashews 1.5lb", "24", "Cashews")]
+    [InlineData("Cashews 1 lb.", "16", "Cashews")]
+    [InlineData("Cashews 2LBS", "32", "Cashews")]
+    [InlineData("Pecans .5lb", "8", "Pecans")]
+    [InlineData("Pecans - 12oz", "12", "Pecans")]
+    [InlineData("8oz", "8", "")]
+    public void AWeightAtTheEndOfTheNameIsReadInOuncesAndTakenOff(string name, string ounces, string rest)
+    {
+        (Dictionary<string, string> fields, RuleOutcome outcome) = Run(WeightFromName("oz", "lb", "lbs"), name);
+
+        Assert.Empty(outcome.Misses);
+        Assert.Equal(ounces, fields["fixedWeight"]);
+        Assert.Equal(rest, fields["name"]);
+        Assert.Equal(name, outcome.Before["name"]);
+    }
+
+    /// <summary>Whatever the rule cannot read without guessing, it refuses, and says why.</summary>
+    [Theory]
+    [InlineData("Dry Roasted No Salt Almonds 14", "has no weight in oz or lb at the end")]
+    [InlineData("Dry Roasted No Salt Almonds 7o", "has no weight in oz or lb at the end")]
+    [InlineData("Rock Candy", "has no weight in oz or lb at the end")]
+    [InlineData("Almonds28oz", "has no weight in oz or lb at the end")]
+    [InlineData("Party Mix 8oz 2pk", "has no weight in oz or lb at the end")]
+    [InlineData("Gummy Worms 2/8oz", "ends in a pack or a fraction")]
+    [InlineData("Gummy Worms 2x8oz", "ends in a pack or a fraction")]
+    [InlineData("Trail Mix 2 x 8oz", "ends in a pack or a fraction")]
+    [InlineData("Pistachios 1 1/2 lb", "ends in a pack or a fraction")]
+    [InlineData("Peanuts 1,000oz", "ends in a number with a comma")]
+    [InlineData("Lemonade 12 fl oz", "a measure of volume, not of weight")]
+    [InlineData("Fudge 1#", "ends in a weight in #, and this rule reads oz or lb")]
+    [InlineData("Almonds 0oz", "ends in a weight of 0")]
+    [InlineData("", "name is empty")]
+    public void WhatTheRuleCannotReadWithoutGuessingIsRefused(string name, string why)
+    {
+        (Dictionary<string, string> fields, RuleOutcome outcome) = Run(WeightFromName(), name);
+
+        RuleMiss miss = Assert.Single(outcome.Misses);
+        Assert.Equal("weight-from-name", miss.Rule);
+        Assert.Equal(["fixedWeight"], miss.Fields);
+        Assert.Contains(why, miss.Reason, StringComparison.Ordinal);
+        Assert.EndsWith("give its fixedWeight in the item values", miss.Reason, StringComparison.Ordinal);
+        Assert.False(fields.ContainsKey("fixedWeight"));
+        Assert.Equal(name, fields["name"]);
+    }
+
+    [Fact]
+    public void APoundSignIsReadOnlyWhereTheRuleSaysTheNamesUseIt()
+    {
+        (Dictionary<string, string> fields, RuleOutcome outcome) = Run(WeightFromName("oz", "#"), "Fudge 1#");
+        Assert.Empty(outcome.Misses);
+        Assert.Equal("16", fields["fixedWeight"]);
+    }
+
+    /// <summary>
+    /// A name as long as its source keeps may have lost its end: a weight read from one is
+    /// flagged to check, and a refusal says the end may have been cut.
+    /// </summary>
+    [Fact]
+    public void ANameAtItsSourcesLimitIsFlaggedOrSaidToBeCut()
+    {
+        ItemRule rule = WeightFromName();
+        rule.CutAt = 30;
+
+        (Dictionary<string, string> whole, RuleOutcome read) = Run(rule, "Roasted Salted Pistachios 28oz");
+        Assert.Empty(read.Misses);
+        Assert.Equal("28", whole["fixedWeight"]);
+        Assert.Equal(["weight-from-name: name \"Roasted Salted Pistachios 28oz\" is 30 characters, the most its source keeps; check its weight, 28 oz, is the whole of it"], read.Notes);
+
+        (_, RuleOutcome cut) = Run(rule, "Dry Roasted No Salt Almonds 14");
+        Assert.Contains("it is 30 characters, the most its source keeps, so its end may have been cut off", Assert.Single(cut.Misses).Reason, StringComparison.Ordinal);
+
+        (_, RuleOutcome shorter) = Run(rule, "Raw Almonds 28oz");
+        Assert.Empty(shorter.Notes);
+    }
+
+    [Fact]
+    public void ExtractReplaceTrimAndLookupChangeTheFieldsTheyName()
+    {
+        ItemRule[] rules =
+        [
+            new() { Step = RuleStep.Extract, From = "name", Pattern = @"^(?<name>.*?)\s+(?<count>\d+)ct$" },
+            new() { Step = RuleStep.Replace, From = "name", Pattern = @"\s+", With = " " },
+            new() { Step = RuleStep.Trim, From = "name" },
+            new() { Step = RuleStep.Lookup, From = "dept", Into = "template", Table = new(StringComparer.OrdinalIgnoreCase) { ["12"] = "bagged", ["14"] = "fudge" } },
+        ];
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["name"] = "Mint   Patties 24ct", ["dept"] = "14" };
+        var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        RuleOutcome outcome = ItemRuleSet.Compile(rules).Apply(fields, sources);
+
+        Assert.Empty(outcome.Misses);
+        Assert.Equal("Mint Patties", fields["name"]);
+        Assert.Equal("24", fields["count"]);
+        Assert.Equal("fudge", fields["template"]);
+        Assert.Equal("rule rules[3]", sources["template"]);
+        Assert.Equal("Mint   Patties 24ct", outcome.Before["name"]);
+    }
+
+    [Fact]
+    public void ARuleIsOnlyForTheProductsItsWhereMatches()
+    {
+        ItemRule rule = WeightFromName();
+        rule.Where["dept"] = "^Bagged$";
+        var fudge = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["name"] = "Fudge Vanilla", ["dept"] = "Fudge" };
+
+        RuleOutcome outcome = ItemRuleSet.Compile([rule]).Apply(fudge, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+
+        Assert.Empty(outcome.Misses);
+        Assert.False(fudge.ContainsKey("fixedWeight"));
+    }
+
+    [Fact]
+    public void ALookupThatKeepsOnFailureFlagsTheProductAndLeavesTheField()
+    {
+        var rule = new ItemRule { Step = RuleStep.Lookup, Tag = "kind", From = "dept", Into = "template", OnFailure = RuleFailure.Keep, Table = new(StringComparer.OrdinalIgnoreCase) { ["12"] = "bagged" } };
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["dept"] = "99", ["template"] = "A" };
+
+        RuleOutcome outcome = ItemRuleSet.Compile([rule]).Apply(fields, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+
+        Assert.Empty(outcome.Misses);
+        Assert.Equal(["kind: dept \"99\" is not in its table; kept as it was"], outcome.Notes);
+        Assert.Equal("A", fields["template"]);
+    }
+}
+
+/// <summary>Rules, the item values and the exclude filter, as a station's list is read (D17).</summary>
+public sealed class ItemRuleLoadTests
+{
+    /// <summary>
+    /// The weight comes from the name where it is there, from the item values where it is
+    /// not, and a product with neither is held, naming the rule and the name. A weight the
+    /// item values give that differs from the name's holds the product until they agree.
+    /// </summary>
+    [Fact]
+    public void TheNameTheItemValuesAndAHoldGiveEachProductItsWeight()
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"),
+            "code,description,dept\r\n" +
+            "101,Raw Almonds 28oz,Bagged\r\n" +
+            "102,Dry Roasted No Salt Almonds 14,Bagged\r\n" +
+            "103,Yogurt Covered Pretzels,Bagged\r\n" +
+            "104,Smoked Almonds 7oz,Bagged\r\n" +
+            "105,Rock Candy,Bagged\r\n" +
+            "106,Old Stock 8oz,Discontinued\r\n");
+        File.WriteAllText(dir.File("values.csv"),
+            "itemNumber,fixedWeight,name\r\n" +
+            "102,14,Dry Roasted No Salt Almonds\r\n" +
+            "103,10,\r\n" +
+            "104,8,\r\n");
+        var config = new LabelConfig { BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["name"] = "description" },
+                Exclude = new(StringComparer.OrdinalIgnoreCase) { ["dept"] = "^Discontinued$" },
+                Rules = [new ItemRule { Step = RuleStep.Quantity, Tag = "weight-from-name", From = "name", Rest = "name", Units = ["oz", "lb"], CutAt = 30 }],
+                ItemValues = "values.csv",
+            },
+        };
+
+        ProductLoadResult result = ProductLoader.Load(config, station);
+        Dictionary<string, Product> by = result.Products.ToDictionary(p => p.Code);
+
+        Assert.Equal(["101", "102", "103", "104", "105"], by.Keys);
+        Assert.Contains(result.Problems, p => p.Contains("1 row(s) left out by the exclude filter", StringComparison.Ordinal));
+
+        // From the name.
+        Assert.Empty(by["101"].Holds);
+        Assert.Equal("28", by["101"].Get("fixedWeight"));
+        Assert.Equal("Raw Almonds", by["101"].Name);
+        Assert.Equal("rule weight-from-name", by["101"].Sources["fixedWeight"]);
+        Assert.Equal("Raw Almonds 28oz", by["101"].Before["name"]);
+        Assert.Equal("793", by["101"].Get("fixedWeightGrams")); // worked out after the rules
+
+        // Cut off by the register: the item values give the weight and the whole name.
+        Assert.Empty(by["102"].Holds);
+        Assert.Equal("14", by["102"].Get("fixedWeight"));
+        Assert.Equal("Dry Roasted No Salt Almonds", by["102"].Name);
+        Assert.Equal("item values (values.csv)", by["102"].Sources["fixedWeight"]);
+
+        // No weight in the name: the item values give it.
+        Assert.Empty(by["103"].Holds);
+        Assert.Equal("10", by["103"].Get("fixedWeight"));
+
+        // The two disagree: held, naming both.
+        Assert.Equal(["the item values give fixedWeight 8, and rule weight-from-name found 7: correct the one that is wrong, or take the item out of the rule's where"], by["104"].Holds);
+
+        // Neither: held, naming the rule and the name.
+        Assert.Equal(["weight-from-name: name \"Rock Candy\" has no weight in oz or lb at the end: give its fixedWeight in the item values"], by["105"].Holds);
+    }
+
+    [Fact]
+    public void ItemValuesThatCannotBeReadGiveNothingAndSaySo()
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"), "code,name\r\n1,Rock Candy\r\n");
+        var config = new LabelConfig { BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code" },
+                Rules = [new ItemRule { Step = RuleStep.Quantity, From = "name", Units = ["oz"] }],
+                ItemValues = "missing.csv",
+            },
+        };
+
+        ProductLoadResult result = ProductLoader.Load(config, station);
+
+        Assert.Contains(result.Problems, p => p.StartsWith("missing.csv: the item values could not be read", StringComparison.Ordinal));
+        Assert.Equal(["rules[0]: name \"Rock Candy\" has no weight in oz at the end: give its fixedWeight in the item values"], Assert.Single(result.Products).Holds);
+    }
+
+    [Fact]
+    public void ARuleReadingAFieldTheListLacksIsAColumnFault()
+    {
+        var items = new ItemList("items.csv", ["code", "name"], [["1", "A"]], []);
+        var spec = new ProductSourceSpec
+        {
+            Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code" },
+            Rules = [new ItemRule { Step = RuleStep.Lookup, From = "dept", Into = "template", Table = new() { ["1"] = "a" } }],
+            Exclude = new(StringComparer.OrdinalIgnoreCase) { ["status"] = "^gone$" },
+        };
+
+        IReadOnlyList<string> faults = ProductLoader.ColumnFaults(items, spec);
+
+        Assert.Contains(faults, f => f.Contains("\"status\", which the exclude filter names", StringComparison.Ordinal));
+        Assert.Contains(faults, f => f.Contains("\"dept\", which rule rules[0] reads", StringComparison.Ordinal));
+    }
+}
+
+/// <summary>The configuration's check of rules and their examples (D17).</summary>
+public sealed class ItemRuleCheckTests
+{
+    private static List<ConfigIssue> Check(ProductSourceSpec spec)
+    {
+        var issues = new List<ConfigIssue>();
+        ItemRuleCheck.Validate(spec, "products", (w, m) => issues.Add(new ConfigIssue(IssueSeverity.Error, w, m)));
+        return issues;
+    }
+
+    [Fact]
+    public void ARuleWritingTheWeightCannotKeepAGuessWhenItFails()
+    {
+        var spec = new ProductSourceSpec { Rules = [new ItemRule { Step = RuleStep.Quantity, From = "name", Units = ["oz"], OnFailure = RuleFailure.Keep }] };
+
+        ConfigIssue issue = Assert.Single(Check(spec));
+        Assert.Equal("products.rules[0].onFailure", issue.Where);
+        Assert.StartsWith("writes fixedWeight, a statement the law requires", issue.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EachStepNeedsWhatItReadsAndWrites()
+    {
+        var spec = new ProductSourceSpec
+        {
+            Rules =
+            [
+                new ItemRule { Step = RuleStep.Quantity, Tag = "a", From = "name" },
+                new ItemRule { Step = RuleStep.Quantity, Tag = "a", From = "name", Units = ["kg"] },
+                new ItemRule { Step = RuleStep.Extract, From = "name", Pattern = @"(\d+)oz$" },
+                new ItemRule { Step = RuleStep.Replace, From = "", Pattern = "^(?!x)" },
+                new ItemRule { Step = RuleStep.Lookup, From = "dept" },
+                new ItemRule { Step = RuleStep.Extract, From = "name", Pattern = "^(?<itemNumber>\\d+)" },
+            ],
+        };
+
+        List<ConfigIssue> issues = Check(spec);
+
+        Assert.Contains(issues, i => i.Where == "products.rules[0].units" && i.Message.StartsWith("names no unit", StringComparison.Ordinal));
+        Assert.Contains(issues, i => i.Where == "products.rules[1].tag");
+        Assert.Contains(issues, i => i.Where == "products.rules[1].units" && i.Message.StartsWith("\"kg\" is not a weight", StringComparison.Ordinal));
+        Assert.Contains(issues, i => i.Where == "products.rules[2].pattern" && i.Message.StartsWith("names no group", StringComparison.Ordinal));
+        Assert.Contains(issues, i => i.Where == "products.rules[3].from");
+        Assert.Contains(issues, i => i.Where == "products.rules[3].pattern" && i.Message.Contains("negative lookahead", StringComparison.Ordinal));
+        Assert.Contains(issues, i => i.Where == "products.rules[4].table");
+        Assert.Contains(issues, i => i.Where == "products.rules[4].into");
+        Assert.Contains(issues, i => i.Where == "products.rules[5]" && i.Message.StartsWith("writes itemNumber", StringComparison.Ordinal));
+    }
+
+    /// <summary>The examples run when the configuration loads: one the rules read otherwise is an error, saying how.</summary>
+    [Fact]
+    public void AnExampleTheRulesDoNotAgreeWithIsAnError()
+    {
+        var spec = new ProductSourceSpec
+        {
+            Rules = [new ItemRule { Step = RuleStep.Quantity, Tag = "weight-from-name", From = "name", Rest = "name", Units = ["oz", "lb"] }],
+            Cases =
+            [
+                new RuleCase { Given = new() { ["name"] = "Smoked Almonds 7oz" }, Expect = new() { ["name"] = "Smoked Almonds", ["fixedWeight"] = "7" } },
+                new RuleCase { Given = new() { ["name"] = "Smoked Almonds 7o" }, Refused = true },
+                new RuleCase { Given = new() { ["name"] = "Cashews 1.5lb" }, Expect = new() { ["fixedWeight"] = "24.0" } },
+                new RuleCase { Given = new() { ["name"] = "Cashews 1lb" }, Expect = new() { ["fixedWeight"] = "1" } },
+                new RuleCase { Given = new() { ["name"] = "Cashews 1lb" }, Refused = true },
+                new RuleCase { Given = new() { ["name"] = "Rock Candy" }, Expect = new() { ["name"] = "Rock Candy" } },
+                new RuleCase { Given = new() { ["name"] = "Rock Candy" } },
+            ],
+        };
+
+        List<ConfigIssue> issues = Check(spec);
+
+        Assert.Equal(["products.cases[3]", "products.cases[4]", "products.cases[5]", "products.cases[6]"], issues.Select(i => i.Where));
+        Assert.Equal("fixedWeight is to be \"1\", and the rules give \"16\"", issues[0].Message);
+        Assert.Equal("is to be refused, and the rules give fixedWeight \"16\", name \"Cashews\"", issues[1].Message);
+        Assert.Equal("the rules refuse it: weight-from-name: name \"Rock Candy\" has no weight in oz or lb at the end: give its fixedWeight in the item values", issues[2].Message);
+        Assert.Equal("the rules refuse it: weight-from-name: name \"Rock Candy\" has no weight in oz or lb at the end: give its fixedWeight in the item values", issues[3].Message);
+    }
+
+    /// <summary>
+    /// The README's example of rules and their cases, as written there, loads clean in a
+    /// station's products; and with an example the rules read otherwise, it is refused.
+    /// </summary>
+    [Fact]
+    public void TheReadmesExampleLoadsAndAWrongCaseIsRefused()
+    {
+        string readme = File.ReadAllText(Path.Combine(Repo.Root, "README.md")).ReplaceLineEndings("\n");
+        int section = readme.IndexOf("### Rules and item values", StringComparison.Ordinal);
+        int start = readme.IndexOf("```jsonc\n", section, StringComparison.Ordinal) + "```jsonc\n".Length;
+        string example = readme[start..readme.IndexOf("```", start, StringComparison.Ordinal)];
+        Assert.StartsWith("\"rules\": [", example, StringComparison.Ordinal);
+
+        using TempFolder dir = Fixture.Temp();
+        foreach (string file in Directory.EnumerateFiles(Fixture.Folder, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(dir.Path, Path.GetRelativePath(Fixture.Folder, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        string config = dir.File("gumption.jsonc");
+        string text = File.ReadAllText(config);
+        text = text.Replace("\"path\": \"items/north.csv\",", "\"path\": \"items/north.csv\",\n" + example + ",", StringComparison.Ordinal);
+        File.WriteAllText(config, text);
+        LoadResult loaded = ConfigLoader.Load(config);
+        Assert.True(loaded.Ok, string.Join(Environment.NewLine, loaded.Issues));
+        StationProfile north = loaded.Config!.FindStation("north")!;
+        Assert.Equal(["weight-from-name"], north.Products.Rules.Select(r => r.Tag));
+        Assert.Equal(2, north.Products.Cases.Count);
+
+        File.WriteAllText(config, text.Replace("\"fixedWeight\": \"28\"", "\"fixedWeight\": \"27\"", StringComparison.Ordinal));
+        ConfigIssue wrong = Assert.Single(ConfigLoader.Load(config).Issues, i => i.Severity == IssueSeverity.Error);
+        Assert.EndsWith("products.cases[0]", wrong.Where, StringComparison.Ordinal);
+        Assert.Equal("fixedWeight is to be \"27\", and the rules give \"28\"", wrong.Message);
+    }
+
+    /// <summary>A station's file names a rule's step always, and leaves out what is not set.</summary>
+    [Fact]
+    public void ARuleIsWrittenWithItsStepAndWhatIsSetOnly()
+    {
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Rules = [new ItemRule { Step = RuleStep.Quantity, From = "name", Units = ["oz"] }],
+            },
+        };
+
+        string json = StationStore.Serialize(station);
+
+        Assert.Contains("\"rules\": [", json, StringComparison.Ordinal);
+        Assert.Contains("\"step\": \"quantity\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("onFailure", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"where\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"cases\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"exclude\"", json, StringComparison.Ordinal);
+    }
+}

@@ -301,6 +301,16 @@ public static class ConfigLoader
         }
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
+        ValidatePatterns(station.Products.Exclude, $"{at}.products.exclude", error);
+        ItemRuleCheck.Validate(station.Products, $"{at}.products", error);
+
+        // A warning, not an error: a product that needed one of its values is held by the
+        // rule that could not find it until the file can be read.
+        if (!string.IsNullOrWhiteSpace(station.Products.ItemValues) && !File.Exists(config.ResolvePath(station.Products.ItemValues)))
+        {
+            warn($"{at}.products.itemValues", $"\"{config.ResolvePath(station.Products.ItemValues)}\" cannot be found; a product that needs one of its values is held until it can be read");
+        }
+
         ValidateEncoding(station.Products.Encoding, $"{at}.products.encoding", error);
         if (ListDelimiters.Find(station.Products.Delimiter) is null)
         {

@@ -343,8 +343,9 @@ It holds:
   in `outputFolder`.
 - `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
   e.g. `"windows-1252"`), its `delimiter` (`"comma"` unless set, or `"tab"`,
-  `"semicolon"` or `"pipe"`), its `columns`, `include` filter, `facts` join and `offline`
-  copy ([Product data](#product-data)).
+  `"semicolon"` or `"pipe"`), its `columns`, `include` and `exclude` filters, `rules`,
+  their `cases` and `itemValues` ([Rules and item values](#rules-and-item-values)), its
+  `facts` join and `offline` copy ([Product data](#product-data)).
 - `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
   packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose
   values are all empty hides itself, so a station that leaves empty a value a design
@@ -371,7 +372,81 @@ database; the facts from CSV. **Larder**, the facts server,
 is next ([`docs/data-model.md`](docs/data-model.md#sources-and-snapshots)).
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
-filter (column → regular expression) leaves out rows the counter should never see.
+filter (column → regular expression) leaves out rows the counter should never see, and an
+`exclude` filter of the same shape leaves out the rows it matches: a row is read when it
+matches every `include` and no `exclude`. Stations sets both, choosing from the values each
+column has in the list, which it writes as a pattern matching exactly them, such as
+`^(?:Bagged|Gifts)$`; a column of more than 40 values takes a pattern typed.
+
+A site's patterns, here and in the facts' `include` and `expect`, run on every station
+that follows the site, so each runs in time proportional to the value it is matched
+against (.NET's `NonBacktracking`), whoever published it. The default engine backtracks:
+`^(a+)+$` took 2.8 s to fail on 26 characters, and more than five minutes on 41 (.NET 10,
+measured). So what needs backtracking is refused when the configuration loads, naming
+what in the pattern: a lookahead or lookbehind, a backreference, an atomic group, a
+conditional, or a pattern too big to build, such as `(a{0,1000}){1000}`. To leave rows
+out, match what to keep. A match that passes a second is a failed read naming the pattern,
+not a station held.
+
+### Rules and item values
+
+Some lists hold a value inside another: a register whose names end in the weight, `Raw
+Almonds 28oz`, with no weight column, and names cut off at the register's length. A
+station's `rules` work such values out after its `columns`, in the order written, as data:
+Gumption runs no site's script (D17). Each rule has a `step`, the field it reads `from`, an
+optional `tag` to name it by, and, if it is for some products only, a `where` (column →
+pattern, as `include`):
+
+| `step` | What it does |
+|---|---|
+| `quantity` | reads a weight at the end of `from`, in the `units` it names, into `fixedWeight` in ounces (or `into`); `rest` names the field that takes what is left, such as `name`, and `cutAt` the most characters the source keeps |
+| `extract` | the named groups of a `pattern` matched against `from`, into fields of those names |
+| `replace` | each match of a `pattern` in `from` replaced `with` a text |
+| `trim` | the spaces off the ends of `from` |
+| `lookup` | `from`'s value looked up in a `table`, `into` a field |
+
+`quantity` reads `oz`, `lb` and `lbs` as the rule names them, and `#` for pounds only where
+a rule names it, since the abbreviations the labeling rules list do not include it (D17).
+`1.5lb` is 24 oz. It refuses what it could only guess at: a pack or a fraction
+(`2/8oz`, `2 x 8oz`, `1 1/2 lb`), a number with a comma, a volume (`12 fl oz`), a unit the
+rule does not name, a weight of 0, a name with no weight at its end, and a name as long as
+`cutAt` whose end does not read as a weight, which it says may have been cut off. A weight
+read from a name as long as `cutAt` prints, and is listed to check.
+
+A rule that cannot give a value **holds its product**: it is not printed, and the station
+says which rule and why, until the item values give the value. A rule may keep what was
+there instead (`"onFailure": "keep"`), but not one that writes a statement the law requires
+(`fixedWeight`, `uom`, `ingredients`, `allergens` or `warnings`): that is a load error.
+
+`cases` are examples the rules must agree with, run each time the configuration loads:
+
+```jsonc
+"rules": [
+  { "step": "quantity", "tag": "weight-from-name", "from": "name", "rest": "name",
+    "units": ["oz", "lb"], "cutAt": 30, "where": { "dept": "^(?:Bagged)$" } }
+],
+"cases": [
+  { "given": { "name": "Raw Almonds 28oz", "dept": "Bagged" },
+    "expect": { "name": "Raw Almonds", "fixedWeight": "28" } },
+  { "given": { "name": "Gummy Worms 2/8oz", "dept": "Bagged" }, "refused": true }
+]
+```
+
+One the rules read otherwise is a load error saying how, so a shared site whose rules
+were changed to read one wrongly is not installed at any station that follows it (D8).
+
+`itemValues` names a CSV of values given item by item, in the site's folder so a shared
+site carries it: a column `itemNumber`, and one for each field it gives, such as
+`fixedWeight` in ounces, or `name`. A value it gives takes the place of the list's and of a
+rule's, for what the list lacks or gets wrong: the weight of a product whose name has
+none, or the whole of a name cut short. Where it gives a statement the law requires that a
+rule read differently, the product is held until one of them is corrected. A file that is
+missing is warned of when the configuration loads.
+
+Stations sets the filters, the weight rule and the item values, and shows every product of
+the station's list as they read it: the held first, then those to check, each with the
+name as the list has it and why. Other rules are written in the station's file, and
+listed there.
 
 A site's patterns, here and in the facts' `include` and `expect`, run on every station
 that follows the site, so each runs in time proportional to the value it is matched
@@ -406,7 +481,7 @@ preview and column choices show what was read. Its `odbc` section has:
   is a database it cannot read: the station prints from its copy and says to enter it
   again.
 - **`query`**, one `SELECT` returning a row for each item. Its columns are the list's,
-  mapped by `columns` and filtered by `include` as a file's are; name a worked-out one
+  mapped by `columns`, filtered and worked out by its rules as a file's are; name a worked-out one
   with `AS`. The configuration refuses a query that is not one statement that reads:
   connect as a database user that can only read all the same, since a check of the text
   is not a lock.

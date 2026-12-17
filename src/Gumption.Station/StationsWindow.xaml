@@ -127,6 +127,9 @@
           <!-- Where its products come from: the same panel as the guided setup's products step. -->
           <local:ProductListPanel Margin="0,8,0,0" />
 
+          <!-- Which of its rows it reads, and the rules and item values that give its products' values (D17). -->
+          <local:ItemRulesPanel />
+
           <!-- Which design each product gets: the list's column that says which kind each is, and a design per value. -->
           <TextBlock Style="{StaticResource SettingLabel}" Text="Which design each product gets" Margin="0,18,0,0" FontSize="19" />
           <TextBlock Style="{StaticResource SettingHelp}"

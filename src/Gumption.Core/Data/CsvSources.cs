@@ -24,6 +24,10 @@ public static class ProductSources
             ? new CsvFactsSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"))
             : null;
 
+    /// <summary>The station's item values, read now; null when it names none (D17).</summary>
+    public static ItemValueTable? ItemValues(LabelConfig config, ProductSourceSpec spec) =>
+        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValues);
+
     // The configuration's checks refuse an unknown name; this is for a source made without them.
     private static System.Text.Encoding Encoding(string? name, string at) =>
         TextEncodings.Find(name) ?? throw new InvalidDataException($"{at}: \"{name}\" is not an encoding this computer knows");

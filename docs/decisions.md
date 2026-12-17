@@ -1394,3 +1394,85 @@ specification and Windows identify a font.*
 - **Reopen when:** a site needs a face Gumption does not ship and may license for every
   computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
   fails first); or WPF gains a way to say it found no such face.
+
+## D17. A station's changes to its list are data, and a value they cannot read holds its product
+
+*Decided 2026-12-16 by Tyler Vigario, who asked for "a way to filter/query the database as
+well as a scriptable transforms for data that way things remain universal for other
+applications", and said yes to building the steps below as one change, after research
+into how label programs, data tools and expression languages do it.*
+
+A register's list is not always the list a label needs. At one shop, every bagged product
+was in one department, its names ended in the weight (`Raw Almonds 28oz`), the list had no
+weight column, and the register cut names at 30 characters. None of that was going to
+change.
+
+- **What a station has** (README, "Rules and item values"):
+  - an `exclude` filter beside `include`;
+  - `rules`: typed steps run in order after `columns`: `quantity`, `extract`, `replace`,
+    `trim`, `lookup`, each for every product or for those its `where` matches;
+  - `cases`: examples the rules must agree with, run when the configuration loads;
+  - `itemValues`: a file of values given item by item.
+
+  Stations sets the filters, the weight rule and the item values, and shows the whole list
+  as they read it, the held first.
+- **The weight and the name come from one match.** `quantity` returns the weight, in exact
+  ounces, and what is left of the name, so the two cannot disagree. It reads a number and
+  a unit the rule names at the end of a field, after a space. It refuses what it could only
+  guess at, such as a pack (`2/8oz`, `2 x 8oz`), a fraction (`1 1/2 lb`), a comma, a volume
+  (`fl oz`) or a weight of 0. `#` for pounds is read only where a rule names it: the
+  abbreviations in the federal labeling rules and in NIST Handbook 130 do not include it
+  (research, read from the sources).
+- **A value a rule cannot read holds its product; it is never guessed.** A rule that
+  writes a statement the law requires (`fixedWeight`, `uom`, `ingredients`, `allergens`,
+  `warnings`) cannot keep what was there when it fails: that is a load error. Measured on
+  that shop's list of 328 products:
+  - a weight at the end of the name was found in 288;
+  - 287 of those agreed with the weight its earlier label program held, and the last had
+    nothing to compare with;
+  - 4 names were cut at the register's limit inside the weight (`…Almonds 14`, `…7o`);
+  - 36 had no weight in the name at all.
+
+  No rule recovers a number that is not in the data, so those 40 take theirs from the
+  item values, once someone who knows them writes them there, and the rule reads the
+  rest. The 8 names of exactly 30 characters that ended in a whole
+  weight all agreed, so a weight read from a name at the limit prints and is listed to
+  check, rather than held. Where the item values give a regulated value that differs from
+  one a rule read, the product is held until one of them is corrected: neither is taken
+  over the other.
+- **The examples run on every station.** A station following a shared site installs a
+  snapshot only once its configuration loads without an error (D8). An example the rules
+  read otherwise is an error, so a rule changed at one shop that reads a known name wrongly
+  never replaces a working site at another.
+- **Ruled out:**
+  - **a site's scripts** (Jint, ClearScript, Roslyn, IronPython, Lua). Several shops may
+    publish a shared site, and every station that follows it runs what it downloads. In
+    2026, a critical advisory against Jint let a script "call any .NET method in the host
+    process, for example reading files or starting processes", under its documented
+    hardened setups; it was fixed in 4.18.2 (GHSA-w2w8-h26g-7qx3). Microsoft says
+    sandboxing "isn't supported on .NET Framework and therefore is also not supported on
+    .NET 6+" ([.NET Framework technologies unavailable on .NET 6+](https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable)).
+    The label programs that offer scripts (VBScript and IronPython in NiceLabel, VBScript
+    in BarTender, JavaScript in Loftware Spectrum) are not portable between programs
+    either;
+  - **an expression language now** (CEL, NCalc, DynamicExpresso): a department filter
+    and a weight from a name need none. DynamicExpresso's reflection block was escaped
+    twice in 2026 (GHSA-5jx8-p6q2-455g, GHSA-v37m-7mgv-vwv9), NCalc had a CPU
+    denial-of-service advisory (GHSA-3w5p-95mh-gq75), and the .NET ports of CEL are
+    young;
+  - **a filter written as the database's own query** (a SQL `WHERE`) as the way to
+    filter: it serves a database and not a file, and a station's list may be either. A
+    station reading a database may still filter in its `query`;
+  - **a default for a weight not found**, or printing the name's text as the weight: a
+    net quantity is a statement the law requires to be accurate.
+- **What follows:**
+  - Patterns, here as in `include`, run in linear time (the README's "Product data").
+  - Not built: the other steps on screen; Stations lists them, and they are written in
+    the station's file. A filter is one pattern a column, every column's together; OR
+    across columns is not built.
+- **Reopen when:**
+  - a site needs a change the steps cannot express. Then a bounded expression language
+    (CEL, pinned, its conformance suite in CI), or a script run out of process, with a
+    switch each computer sets for itself.
+  - a register writes weights in a form `quantity` refuses but a person reads without
+    guessing.
