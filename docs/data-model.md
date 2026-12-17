@@ -276,8 +276,9 @@ whole list, rather than a connector for each grocery register:
   preset for it.
   - A station's `products` names `"kind": "odbc"` and an `odbc` section: the
     `connection` string, one `query`, and `timeoutSeconds` (default 15, the time ODBC
-    gives a connection). The query's columns are the list's, mapped by `columns` and
-    filtered by `include` as a file's are, and the station keeps a copy of what it read.
+    gives a connection). The query's columns are the list's, mapped by `columns`,
+    filtered and worked out by its rules (D17) as a file's are, and the station keeps a
+    copy of what it read.
   - The query must be one statement that reads: it begins with `SELECT` or `WITH`,
     holds no second statement, and names no word that writes (`INSERT`, `UPDATE`,
     `DELETE`, `MERGE`, `INTO`, `DROP`, `EXEC` and the like) outside its quotes and
@@ -465,7 +466,7 @@ counter only when someone pressed Reload. Reading a register's database (above) 
 have tied every label to a back-office computer being on.
 - **The station keeps the whole list it read** (`ItemList`, format
   `gumption.items-copy/1`): its header, every row, and what was wrong with it, before
-  the `include` filter and the column map, which apply to the copy as to the list. It
+  the filters, the column map and the rules, which apply to the copy as to the list. It
   lives beside the machine's settings in `items\<station>`, or in the `items` folder of
   `products.offline.folder`. It does what the facts' copy does: the station prints from
   it when the list cannot be read or is not whole, its age counts from its last

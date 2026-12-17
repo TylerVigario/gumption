@@ -11,13 +11,15 @@ public sealed class Product
         Dictionary<string, string> fields,
         Dictionary<string, string> sources,
         List<string> notes,
-        IReadOnlyList<string>? holds = null)
+        IReadOnlyList<string>? holds = null,
+        IReadOnlyDictionary<string, string>? before = null)
     {
         Code = code;
         Fields = fields;
         Sources = sources;
         Notes = notes;
         Holds = holds ?? [];
+        Before = before ?? new Dictionary<string, string>();
     }
 
     /// <summary>The item number: the till system's code for the product.</summary>
@@ -43,6 +45,9 @@ public sealed class Product
     /// come from an offline copy older than the site allows. Empty for a product that may print.
     /// </summary>
     public IReadOnlyList<string> Holds { get; }
+
+    /// <summary>Each field the station's rules or item values changed, and its value as the list gave it (D17).</summary>
+    public IReadOnlyDictionary<string, string> Before { get; }
 
     public string Get(string field) => Fields.TryGetValue(field, out string? v) ? v : string.Empty;
 
@@ -79,18 +84,24 @@ public static class ProductLoader
 
     /// <summary>The station's products, from the sources its configuration names.</summary>
     public static ProductLoadResult Load(LabelConfig config, StationProfile station) =>
-        Load(station.Products, ProductSources.Items(config, station.Products), ProductSources.Facts(config, station.Products));
+        Load(station.Products, ProductSources.Items(config, station.Products), ProductSources.Facts(config, station.Products), ProductSources.ItemValues(config, station.Products));
 
     /// <summary>
     /// The products from these sources, with <paramref name="spec"/>'s column map and
     /// include filter. The spec's own paths and facts settings are not read here; they
     /// are the sources' business.
     /// </summary>
-    public static ProductLoadResult Load(ProductSourceSpec spec, IItemSource itemSource, IFactsSource? factsSource) =>
-        Load(spec, ItemsLoad.Read(itemSource.Load()), factsSource);
+    public static ProductLoadResult Load(ProductSourceSpec spec, IItemSource itemSource, IFactsSource? factsSource, ItemValueTable? values = null) =>
+        Load(spec, ItemsLoad.Read(itemSource.Load()), factsSource, values);
 
     /// <summary>The products from items already read, from their source or a station's offline copy (<see cref="OfflineItemSource"/>).</summary>
-    public static ProductLoadResult Load(ProductSourceSpec spec, ItemsLoad itemsLoad, IFactsSource? factsSource)
+    /// <remarks>
+    /// After the columns are mapped, the spec's rules run on each product's fields, then the
+    /// item values give what they give (D17). A rule that could not give its value holds the
+    /// product, unless the item values give that value; a weight the item values give that
+    /// differs from one a rule found holds it too, until the two agree.
+    /// </remarks>
+    public static ProductLoadResult Load(ProductSourceSpec spec, ItemsLoad itemsLoad, IFactsSource? factsSource, ItemValueTable? values = null)
     {
         var problems = new List<string>(itemsLoad.Problems);
         ItemList items = itemsLoad.Items;
@@ -118,13 +129,27 @@ public static class ProductLoader
         var include = spec.Include
             .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
             .ToList();
+        var exclude = spec.Exclude
+            .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
+            .ToList();
+        ItemRuleSet rules = ItemRuleSet.Compile(spec.Rules);
+        if (values is not null)
+        {
+            problems.AddRange(values.Problems);
+        }
 
-        int excluded = 0;
+        int excluded = 0, leftOut = 0;
         foreach (string[] row in items.Rows)
         {
             if (!include.All(f => SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"the include filter on {f.Column}")))
             {
                 excluded++;
+                continue;
+            }
+
+            if (exclude.Any(f => SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"the exclude filter on {f.Column}")))
+            {
+                leftOut++;
                 continue;
             }
 
@@ -176,9 +201,13 @@ public static class ProductLoader
             }
 
             fields["itemNumber"] = code;
+            RuleOutcome outcome = rules.Apply(fields, sources);
+            notes.AddRange(outcome.Notes);
+            List<string> own = Given(code, values, fields, sources, outcome);
+            fields["itemNumber"] = code;
             AddComputed(fields);
 
-            products.Add(new Product(code, fields, sources, notes, holds));
+            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before));
         }
 
         if (excluded > 0)
@@ -186,12 +215,64 @@ public static class ProductLoader
             problems.Add($"{items.Source}: {excluded} row(s) left out by the include filter");
         }
 
+        if (leftOut > 0)
+        {
+            problems.Add($"{items.Source}: {leftOut} row(s) left out by the exclude filter");
+        }
+
         return new ProductLoadResult(products, problems, load, itemsLoad);
     }
 
     /// <summary>
+    /// The item values for <paramref name="code"/>, given after the rules: each field they
+    /// give replaces what was there, but for a statement the law requires that a rule found
+    /// otherwise, which holds the product. What holds it: those disagreements, and each rule
+    /// that could not give its value and whose fields the item values do not give.
+    /// </summary>
+    private static List<string> Given(string code, ItemValueTable? values, Dictionary<string, string> fields, Dictionary<string, string> sources, RuleOutcome outcome)
+    {
+        var holds = new List<string>();
+        IReadOnlyDictionary<string, string>? given = values?.For(code);
+        foreach ((string field, string value) in given ?? new Dictionary<string, string>())
+        {
+            string current = fields.TryGetValue(field, out string? v) ? v : string.Empty;
+            if (outcome.Written.TryGetValue(field, out string? rule) && ItemRule.Regulated.Contains(field) && !Same(current, value))
+            {
+                holds.Add($"the item values give {field} {value}, and rule {rule} found {current}: correct the one that is wrong, or take the item out of the rule's where");
+                continue;
+            }
+
+            if (!outcome.Before.ContainsKey(field) && current != value)
+            {
+                outcome.Before[field] = current;
+            }
+
+            fields[field] = value;
+            sources[field] = $"item values ({values!.Source})";
+        }
+
+        foreach (RuleMiss miss in outcome.Misses)
+        {
+            if (!miss.Fields.All(f => given?.ContainsKey(f) == true))
+            {
+                holds.Add($"{miss.Rule}: {miss.Reason}");
+            }
+        }
+
+        return holds;
+    }
+
+    /// <summary>Two values of a field the same: as numbers where both are numbers, so "7" and "7.0" agree.</summary>
+    private static bool Same(string a, string b) =>
+        decimal.TryParse(a, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal x) &&
+        decimal.TryParse(b, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal y)
+            ? x == y
+            : string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// The columns this station is set up to read that <paramref name="items"/> lacks: the
-    /// item number's, each mapped field's, and each the include filter names. Each is
+    /// item number's, each mapped field's, each the include and exclude filters name, and
+    /// each a rule reads that neither the map nor an earlier rule gives (D17). Each is
     /// reported rather than read as blanks, and makes the list not a whole one, so a station
     /// that has one prints from its copy (<see cref="OfflineItemSource"/>). A field mapped
     /// to several columns needs one of them. One that names a facts column is not checked
@@ -223,6 +304,24 @@ public static class ProductLoader
         foreach (string column in spec.Include.Keys)
         {
             Need(column, "which the include filter names; no rows match it");
+        }
+
+        foreach (string column in spec.Exclude.Keys)
+        {
+            Need(column, "which the exclude filter names");
+        }
+
+        // A rule reads a field the columns map, a column by its header, or what an earlier rule wrote.
+        var known = new HashSet<string>(spec.Columns.Keys, StringComparer.OrdinalIgnoreCase) { "itemNumber" };
+        for (int i = 0; i < spec.Rules.Count; i++)
+        {
+            ItemRule rule = spec.Rules[i];
+            foreach (string field in rule.Where.Keys.Append(rule.From).Where(f => f.Length > 0 && !known.Contains(f)))
+            {
+                Need(field, $"which rule {rule.NameAt(i)} reads, and no column or earlier rule gives that field");
+            }
+
+            known.UnionWith(ItemRuleSet.Writes(rule));
         }
 
         return faults;
