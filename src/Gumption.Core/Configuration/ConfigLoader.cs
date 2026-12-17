@@ -415,18 +415,14 @@ public static class ConfigLoader
         return issues;
     }
 
-    /// <summary>Each value must be a regular expression .NET accepts, or loading the products would throw at the station.</summary>
+    /// <summary>Each value must be a pattern a station can run (<see cref="SitePattern"/>), or loading the products would throw at the station.</summary>
     private static void ValidatePatterns(Dictionary<string, string> patterns, string at, Action<string, string> error)
     {
         foreach ((string column, string pattern) in patterns)
         {
-            try
+            if (SitePattern.Problem(pattern) is { } problem)
             {
-                _ = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-            }
-            catch (ArgumentException ex)
-            {
-                error($"{at}[{column}]", $"\"{pattern}\" is not a valid regular expression: {ex.Message}");
+                error($"{at}[{column}]", problem);
             }
         }
     }

@@ -312,4 +312,37 @@ public sealed class IncludeFilterTests
         Assert.Equal(["Kept"], result.Products.Select(p => p.Name));
         Assert.Contains(result.Problems, p => p.Contains("2 row(s) left out", StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// A pattern that takes exponential time to fail under the default engine, on a value
+    /// that nearly matches, is read in linear time: the read finishes, and the row is left out.
+    /// </summary>
+    [Fact]
+    public void AFilterThatWouldBacktrackForMinutesReadsAtOnce()
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"),
+            "code,name,status\r\n" +
+            "1,Kept,aaaa\r\n" +
+            $"2,Left out,{new string('a', 5000)}!\r\n");
+        var config = new LabelConfig { BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["name"] = "name" },
+                Include = new(StringComparer.OrdinalIgnoreCase) { ["status"] = "^(a+)+$" },
+            },
+        };
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        ProductLoadResult result = ProductLoader.Load(config, station);
+        Assert.Equal(["Kept"], result.Products.Select(p => p.Name));
+        Assert.True(clock.Elapsed < SitePattern.MatchTimeout, $"took {clock.Elapsed}");
+    }
 }
