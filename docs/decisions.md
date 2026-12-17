@@ -1385,8 +1385,11 @@ specification and Windows identify a font.*
     Narrow"` with a normal stretch), is refused in a regulated zone until it names the
     family, weight and stretch it means; the message says which.
   - Not built: a site's own fonts carried in its configuration and published with its
-    shared setup, under the site's licence, the same folder mechanism; and counting the
-    o in the printer dots sent, which the face's measurement stands in for now.
+    shared setup, under the site's licence, the same folder mechanism.
+  - Built after (2026-12-16): the o counted in printer dots. Hinted Windows faces were
+    found to draw it a row short of its outline at the floor, and the floor is raised
+    until it is not (`DrawnLetter`, and the README's "How the legal type size binds the
+    build"). Gumption's own unhinted Noto Sans needed no raise at any resolution tried.
 - **Reopen when:** a site needs a face Gumption does not ship and may license for every
   computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
   fails first); or WPF gains a way to say it found no such face.

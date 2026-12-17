@@ -337,8 +337,10 @@ public sealed class LabelRenderer
             requested = fromProduct.ToPoints();
         }
 
-        Points letterHeight = ComplianceRule.LetterHeightAtResolution(requested, dpi);
+        // The floor in whole printer dots, raised where the face's hinting would draw its
+        // letter a row short of it (DrawnLetter).
         LetterCase letterCase = ComplianceRule.LetterCaseOf(text);
+        Points letterHeight = ComplianceRule.LetterHeightAsDrawn(face.Metrics!, letterCase, requested, dpi);
 
         var fitter = new TextFitter { MaximumSize = zone.MaxSize?.ToPoints() ?? new Points(72) };
         FitResult result = fitter.Fit(text, face.Metrics!, letterCase, new Diu(box.Width), new Diu(box.Height), letterHeight);

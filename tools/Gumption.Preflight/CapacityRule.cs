@@ -56,7 +56,8 @@ internal static class CapacityRule
                 var cases = new Dictionary<string, object>();
                 foreach ((string name, LetterCase letterCase) in new[] { ("mixed", LetterCase.Mixed), ("caps", LetterCase.AllCaps) })
                 {
-                    Points floor = ComplianceRule.MinimumPointSize(metrics, letterCase, minHeight);
+                    // As the renderer fits it: raised where hinting draws the letter a row short.
+                    Points floor = ComplianceRule.MinimumPointSize(metrics, letterCase, ComplianceRule.LetterHeightAsDrawn(metrics, letterCase, minHeight, dpi));
                     (double first, double line) = LineHeights(face.Spec.Typeface, floor);
                     cases[name] = new
                     {

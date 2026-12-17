@@ -629,6 +629,16 @@ fits a zone marked `regulated` from the floor **up**; and **refuses the label ra
 than shrink it** if the text does not fit. A refusal shows in the preflight report, per
 product and design, before anyone is at the counter.
 
+The floor is then checked in the dots that will be sent. WPF runs a font's hinting as it
+draws, and many hinted faces flatten the o's overshoot at small sizes, drawing it a row of
+dots shorter than its outline: Arial's o at its floor at 300 dpi is 18 dots, 0.060 in. So
+Gumption draws the measured letter (the o, or H for text in capitals) as the label is
+drawn, at the printer's resolution and at 16 positions within a dot, and raises the floor
+a fifth of a percent at a time until it covers the rows 1/16 in needs (`DrawnLetter`).
+Measured on 2026-12-16 with Windows 11's fonts, the raise was up to 3.4% (Georgia), and
+none for Gumption's own unhinted Noto Sans, Franklin Gothic, Verdana or Arial Bold; once a
+size drew enough rows, every larger size tried did too.
+
 Configuration cannot set a regulated `minSize` and cannot give a regulated zone a
 fallback face, since a different face is a different floor. A regulated face must be the
 face named, by what its font says it is (D16): the family as written, not a shorter one
@@ -703,10 +713,13 @@ and skips without it.
   allows 16 dots for it.
 - **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
   are drawn into the label's picture as any face is, and that picture is what every route
-  sends. On this development machine (Windows 11), Noto Sans' o at the legal floor was
-  exactly the floor's dots at 203, 300 and 600 dpi, at one position (2026-12-16). Whether
-  WPF ever draws an o a dot short of the floor elsewhere on a label is not known: Gumption
-  measures the face, and does not count the o in the dots it sends.
+  sends.
+- **The o is counted in the dots sent, not on the label.** The floor is raised until the
+  measured letter, drawn alone, covers 1/16 in of dots at 16 positions within a dot, and a
+  test counts the o's rows on a whole label at 203, 300 and 305 dpi. What the printer makes
+  of those dots on the stock, such as how far its ink spreads, is outside what Gumption
+  checks. The hinting measured is Windows 11's; a Windows 10 station's older fonts are
+  checked the same way as it runs, but none was measured here.
 - **ZPL, EPL, TSPL, EZPL and DPL have not run on a printer.** Their encoders follow
   each vendor's manual; what the manuals leave open (EPL, TSPL, EZPL and DPL polarity)
   is a setting, settled by the first test pattern on each make. Every starter label
