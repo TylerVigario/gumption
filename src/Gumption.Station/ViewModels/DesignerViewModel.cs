@@ -10,6 +10,7 @@ using Gumption.Printing;
 using Gumption.Rendering;
 using Gumption.Sharing;
 using Gumption.Station.Services;
+using Gumption.Typography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -140,6 +141,9 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     public static IReadOnlyList<string> FontFamilies { get; } =
         [.. Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>Where a face's font comes from, Gumption's own first: the same on every computer (D16).</summary>
+    public static IReadOnlyList<FontSource> FontSources { get; } = [FontSource.Gumption, FontSource.Windows];
 
     public IReadOnlyList<string> Fields => KnownFields;
 
@@ -829,7 +833,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             case ZoneType.Text:
                 zone.Text = "{name}";
-                zone.Face = new FaceConfig { Family = "Arial", ExpectFile = "arial.ttf" };
+                zone.Face = ZoneViewModel.NewFace();
                 zone.MinSize = Length.FromPoints(6);
                 zone.MaxSize = Length.FromPoints(24);
                 zone.Align = HorizontalAlign.Center;

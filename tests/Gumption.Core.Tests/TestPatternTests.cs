@@ -1,7 +1,6 @@
 using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Rendering;
-using Gumption.Typography;
 using Xunit;
 
 namespace Gumption.Tests;
@@ -52,10 +51,7 @@ public sealed class TestPatternTests
     [InlineData(2.0, 1.0, 300)]
     public void ThePatternPrintsWithItsRegulatedLineAtTheFloor(double w, double h, int dpi)
     {
-        // Its regulated line is Franklin Gothic, which comes with Office, not Windows.
-        Assert.SkipUnless(FaceSpec.Raw("Franklin Gothic Cond Demi", "fradmcn.ttf").ResolvesAsExpected,
-            "Franklin Gothic Demi Cond (fradmcn.ttf) is not installed");
-
+        // Set in Gumption's own Noto Sans (D16), it prints on any computer, Office or not.
         LabelConfig config = Fixture.Load();
         StationProfile station = config.FindStation("north")!;
         station.Printer.Dpi = dpi;

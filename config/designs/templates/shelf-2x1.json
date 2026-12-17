@@ -10,7 +10,7 @@
       "width": "180diu",
       "height": "28diu",
       "text": "{name}",
-      "face": { "family": "Arial", "weight": "Bold", "expectFile": "arialbd.ttf" },
+      "face": { "family": "Noto Sans", "weight": "Bold", "source": "gumption" },
       "minSize": "6pt",
       "maxSize": "14pt",
       "align": "center",
@@ -34,7 +34,7 @@
       "width": "180diu",
       "height": "20diu",
       "text": "{itemNumber}    ${price:0.00}",
-      "face": { "family": "Arial", "expectFile": "arial.ttf" },
+      "face": { "family": "Noto Sans", "source": "gumption" },
       "size": "9pt",
       "wrap": false,
       "align": "center"

@@ -52,11 +52,51 @@ public sealed class BadInputScreenTests
     {
         Assert.SkipUnless(Fonts.SystemFontFamilies.Any(f => f.Source == "Segoe MDL2 Assets"), "Segoe MDL2 Assets is not installed");
         var zone = new ZoneViewModel(new ZoneSpec { Id = "icon", X = Length.Zero, Y = Length.Zero, Width = Length.FromInches(1), Height = Length.FromInches(0.25), Face = new FaceConfig { Family = "Arial" } });
-        Assert.StartsWith("resolves to arial.ttf", zone.FaceResolution, StringComparison.Ordinal);
+        Assert.StartsWith("Resolves to arial.ttf", zone.FaceResolution, StringComparison.Ordinal);
 
         zone.FaceFamily = "Segoe MDL2 Assets";
         Assert.Contains("has no lowercase o", zone.FaceResolution, StringComparison.Ordinal);
         zone.PinFaceFile(); // nothing to pin, and no fault
+    }
+
+    [Fact]
+    public void ChoosingGumptionsFontsTakesItsFamilyAndDropsTheWindowsNotes()
+    {
+        // A Windows font's file and version are noted so a computer that differs is warned;
+        // they mean nothing for a font Gumption ships, the same file everywhere (D16).
+        var zone = new ZoneViewModel(new ZoneSpec
+        {
+            Id = "name", X = Length.Zero, Y = Length.Zero, Width = Length.FromInches(1), Height = Length.FromInches(0.25),
+            Face = new FaceConfig { Family = "Arial", Weight = "Bold" },
+        });
+        zone.PinFaceFile();
+        Assert.Equal("arialbd.ttf", zone.FaceExpectFile);
+        Assert.StartsWith("Version ", zone.FaceExpectVersion, StringComparison.Ordinal);
+        Assert.True(zone.IsWindowsFont);
+        Assert.Contains("Arial", zone.FaceFamilies);
+
+        zone.FaceSource = Typography.FontSource.Gumption;
+
+        Assert.Equal("Noto Sans", zone.FaceFamily);
+        Assert.Equal(string.Empty, zone.FaceExpectFile);
+        Assert.Equal(string.Empty, zone.FaceExpectVersion);
+        Assert.False(zone.IsWindowsFont);
+        Assert.Equal(["Noto Sans"], zone.FaceFamilies);
+        Assert.Equal("Resolves to notosans-bold.ttf, Version 2.015, Gumption's own.", zone.FaceResolution);
+
+        zone.FaceWeight = "Black";
+        Assert.StartsWith("Resolves to notosans-bold.ttf, Version 2.015, Gumption's own. Not the face named: Noto Sans has no Black face here", zone.FaceResolution, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANewTextElementIsSetInGumptionsOwnFont()
+    {
+        var zone = new ZoneViewModel(new ZoneSpec { Id = "box", Type = ZoneType.Box, X = Length.Zero, Y = Length.Zero, Width = Length.FromInches(1), Height = Length.FromInches(0.25) });
+
+        zone.Type = ZoneType.Text;
+
+        Assert.Equal("Noto Sans", zone.FaceFamily);
+        Assert.Equal(Typography.FontSource.Gumption, zone.FaceSource);
     }
 
     [Fact]

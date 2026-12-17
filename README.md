@@ -624,10 +624,22 @@ fits a zone marked `regulated` from the floor **up**; and **refuses the label ra
 than shrink it** if the text does not fit. A refusal shows in the preflight report, per
 product and design, before anyone is at the counter.
 
-Configuration cannot set a regulated `minSize`, cannot give a regulated zone a
-fallback face, and must name the font file the face resolves to — because WPF reads
-trailing words of a family name as styles (`"Arial Bold"` is the bold file whatever
-weight is set), and a different file is a different floor. A zone's minimum can be
+Configuration cannot set a regulated `minSize` and cannot give a regulated zone a
+fallback face, since a different face is a different floor. A regulated face must be the
+face named, by what its font says it is (D16): the family as written, not a shorter one
+WPF found by reading the last words as a style (`"Arial Bold"` is Arial's bold face
+whatever weight is set); the weight and width set, as the face was designed; and drawn as
+designed, not thickened or slanted to stand in for a face the computer lacks. Its file's
+name is no part of it: Windows takes as Arial Bold whatever file its registry names, such
+as a `Copy of arialbd.ttf` brought from another computer. A design may note the file and
+version a Windows font had when it was made (`expectFile`, `expectVersion`), and a
+computer that differs is warned; the face is measured as it is.
+
+Gumption ships its own fonts, **Noto Sans** Regular and Bold, in `fonts\` beside
+`Gumption.exe`. A face takes them with `"source": "gumption"`: looked up there alone, the
+same file on every computer, and refused if the file has changed. The starter's designs,
+the test pattern and a new text element use them, so the starter prints on any computer
+whatever fonts it has. A face without a source is Windows'. A zone's minimum can be
 *raised*, per zone or per product, for the net-quantity statement, whose minimum grows
 with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
 product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product
@@ -639,7 +651,7 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 
 | Project | What |
 |---|---|
-| `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
+| `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; whether a face is the one named, and Gumption's own fonts with the hash of each (D16); and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copies of the items and the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
 | `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Settings, Stations, Design, Reload, About, Close Gumption. Stations, each station's name, default design, product list, columns and values (D14), from the menu or the Design screen. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print. The Sharing screen. About, with Gumption's updates, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; `--products` checks a list in place of a station's own; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
@@ -652,10 +664,12 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, its station, designs, and made-up products in `sample/` that its setup offers. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |
-| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack, and the WiX Toolset's dialogs in the MSI): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from and of WiX's parts of the MSI, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, and Velopack's notices to its version |
+| `third_party/noto-sans` | Gumption's own fonts (D16): Noto Sans 2.015 Regular and Bold, unhinted and unmodified, and their licence. The build puts them in `fonts\` beside `Gumption.exe`; its README says from where, and why those files |
+| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack, the WiX Toolset's dialogs in the MSI, and Noto Sans): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from and of WiX's parts of the MSI, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, Velopack's notices to its version, and Gumption's fonts to the files that ship and their hashes |
 
-The tests use only fonts that ship with Windows. One — the word-order case of the
-font-naming trap — needs Franklin Gothic, which comes with Office, and skips without it.
+The tests use only fonts that ship with Windows, and Gumption's own. One — the
+word-order case of the font-naming trap — needs Franklin Gothic, which comes with Office,
+and skips without it.
 
 ### What is not proven
 
@@ -682,6 +696,12 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   face's measurements, not counted in dots, so the legal floor does not depend on it, but
   a label and its preview may differ by that much. The test that a save changes nothing
   allows 16 dots for it.
+- **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
+  are drawn into the label's picture as any face is, and that picture is what every route
+  sends. On this development machine (Windows 11), Noto Sans' o at the legal floor was
+  exactly the floor's dots at 203, 300 and 600 dpi, at one position (2026-12-16). Whether
+  WPF ever draws an o a dot short of the floor elsewhere on a label is not known: Gumption
+  measures the face, and does not count the o in the dots it sends.
 - **ZPL, EPL, TSPL, EZPL and DPL have not run on a printer.** Their encoders follow
   each vendor's manual; what the manuals leave open (EPL, TSPL, EZPL and DPL polarity)
   is a setting, settled by the first test pattern on each make. Every starter label

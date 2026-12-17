@@ -11,4 +11,11 @@
     <EmbeddedResource Include="Rules\us-fda.json" LogicalName="Gumption.Typography.Rules.us-fda.json" />
   </ItemGroup>
 
+  <!-- Gumption's own fonts (D16), in fonts beside whatever is built on this project, so
+       the program, its tests and its tools all find them where GumptionFonts looks.
+       They ship unmodified, as their licence asks; third_party/noto-sans says from where. -->
+  <ItemGroup>
+    <None Include="..\..\third_party\noto-sans\*.ttf" LinkBase="fonts" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

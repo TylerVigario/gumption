@@ -1310,3 +1310,83 @@ Settings' Sharing section, or the screen shown when the setup cannot load (amend
 - **Reopen when:** a business needs a step the setup does not have; setups are left half
   done at counters; labels are misprinted after a skipped test label (make it a
   condition); or the menu outgrows one panel.
+
+## D16. Gumption ships its own fonts, and a face is known by what it says it is
+
+*Decided 2026-12-16 by Tyler Vigario: "why dont we provide our own fonts? like noto
+sans?", and yes to building it, after the starter was refused on every start at the first
+site's two stores, and after research into how label and prepress programs, the OpenType
+specification and Windows identify a font.*
+
+- **Gumption's own fonts.** Noto Sans 2.015, Regular and Bold, ship unmodified in
+  `fonts\` beside `Gumption.exe`; `third_party/noto-sans` says from where. A face takes
+  them with `"source": "gumption"`. They are looked up in that folder alone, never in
+  Windows', and the program holds each file's SHA-256: a file that differs is refused, so
+  the face measured is the face printed. The starter's designs, the test pattern and a new
+  text element on the Design screen use them.
+- **Windows' fonts** (`"source": "windows"`, the default) are whatever the computer has.
+  A regulated face is printed only when it is the face named, judged by what its font
+  says of itself (`FaceIdentity`):
+  - the family WPF found is the family written, not a shorter one it reached by reading
+    the last words as a style;
+  - Windows draws the face as designed, not thickened or slanted to stand in for a bold
+    or italic the family lacks;
+  - its designed weight, width and style are those set.
+
+  Otherwise the zone is refused, saying what was found and what to write to print in it;
+  an unregulated zone is warned.
+- **A file's name is no part of a face.** `expectFile`, which every regulated zone had to
+  give, is now a note, with `expectVersion`: a computer whose face is another file or
+  version is warned, never refused. What holds a label to the law is unchanged: the o is
+  measured on the face that resolved, and the label is refused below the floor.
+- **Why:**
+  - At the first site, each computer's Windows Fonts registry named `Copy of arialbd.ttf`,
+    an older Arial Bold copied in from another computer, as Arial Bold. Every program
+    there prints Arial Bold from it. The rule that a regulated face resolve to
+    `arialbd.ttf` refused the starter's net weight line, so the whole starter, on every
+    start. In the same folder, `Copy of arial.ttf` is Arial Narrow Bold: a file's name
+    says nothing of what is in it. The OpenType specification has software tell even what
+    kind of font a file holds "from the contents of the file", not from its name.
+  - What a font says of itself held across every Arial measured, 3.00 to 7.07: its
+    family, face, full and PostScript names, and its weight and width classes. So did the
+    o: 1110 units of 2048 in Arial, Arial Bold and Arial Narrow alike.
+  - The three checks are what WPF does in place of saying no, each seen on .NET 10:
+    `"Franklin Gothic Demi Cond"` finds the family Franklin Gothic and its wider face;
+    a bold asked of a family with none is the regular face thickened, and its glyph
+    typeface then reports the weight asked for, so simulation is checked before weight;
+    a width or weight the family lacks takes the nearest.
+  - Windows' fonts cannot be shipped (Microsoft: "you may not redistribute the Windows
+    fonts"), differ between computers, and change with Windows updates, which have no way
+    back. A font that ships with Gumption is the same file everywhere, so the starter
+    works for anyone, and its bytes can be checked.
+  - Noto Sans: the SIL Open Font License 1.1 lets it ship with any software, and reserves
+    no name; it covers the Latin, Greek and Cyrillic alphabets; its o is 2.6% taller than
+    Arial's at a size. Its letters are wider, and the starter's designs fit unchanged:
+    every sample product has the same preflight result in it as in Arial.
+  - The unhinted files: WPF runs a font's hinting even as Gumption draws, and 5 to 22% of
+    the dots differed between the hinted and unhinted files at label sizes. The unhinted
+    leave nothing between the outline measured and the dots drawn.
+- **Ruled out:**
+  - **the file-name rule**: it refused the face every program on a computer used, and
+    would pass any face saved under the expected name;
+  - **refusing a Windows font of another version or hash**: Windows ships builds of one
+    face that differ in bytes with every outline the same (Arial Bold 7.03 and 7.07), and
+    a refusal after an update could not be undone. A design's note warns instead;
+  - **comparing the font's own family names with the family written**: the face WPF
+    finds in the family Franklin Gothic names itself "Franklin Gothic Demi Cond", so a
+    correct design would be refused. WPF's `FontFamily.FamilyNames` names the family it
+    found, and that is compared;
+  - **Liberation Sans or Arimo**, which have Arial's widths: an Arial design would not
+    reflow, but their heights differ anyway (an o 1.1% taller, capitals 3.9% shorter),
+    and no starter design needs Arial's widths;
+  - **shipping Arial**: its licence forbids it.
+- **What follows:**
+  - A design that named a style in its family string, or a width by the family (`"Arial
+    Narrow"` with a normal stretch), is refused in a regulated zone until it names the
+    family, weight and stretch it means; the message says which.
+  - Not built: a site's own fonts carried in its configuration and published with its
+    shared setup, under the site's licence, the same folder mechanism; and counting the
+    o in the printer dots sent, which the face's measurement stands in for now.
+- **Reopen when:** a site needs a face Gumption does not ship and may license for every
+  computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
+  fails first); or WPF gains a way to say it found no such face.
