@@ -73,6 +73,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _refresh.Stop();
             Refresh();
         };
+        SelectedSection = Sections[0];
     }
 
     /// <summary>Raised when the label's size on the canvas changes, so the view can fit it to the window.</summary>
@@ -351,6 +352,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             Templates.Clear();
             Stocks.Clear();
             Stations.Clear();
+            ForgetStatuses();
             Zones.Clear();
             PreflightLines.Clear();
             PreflightSummary = string.Empty;
@@ -431,6 +433,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         ListTest = null;
         NewDatabasePassword = string.Empty;
+        StationListOpen = false;
         ShowProducts(value);
         SelectedProduct = Products.FirstOrDefault();
         ShowStation();
@@ -988,6 +991,12 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        if (UnloadableStation() is { } refused)
+        {
+            Status = $"Not saved: {refused}";
+            return;
+        }
+
         try
         {
             int files = 0;
@@ -1020,6 +1029,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                     : ", and this computer's own settings";
             }
 
+            ForgetStatuses();
             OnStationPropertiesChanged();
             _dirty.Clear();
             _pendingDeletes.Clear();

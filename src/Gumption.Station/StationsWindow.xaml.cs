@@ -1,8 +1,12 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
+using Gumption.Configuration;
 using Gumption.Station.ViewModels;
 
 namespace Gumption.Station;
@@ -12,6 +16,8 @@ namespace Gumption.Station;
 /// menu it has a working copy of its own, and closing with changes unsaved asks first. From
 /// the Design screen it shows that screen's, so the two never hold different changes to one
 /// site: what is left unsaved here stays there, for its Save, or its question on closing.
+/// A station is shown in five sections (D18); Ctrl+Tab and Ctrl+PageDown go to the next,
+/// with Shift, or Ctrl+PageUp, the one before.
 /// </summary>
 public partial class StationsWindow : Window
 {
@@ -47,6 +53,17 @@ public partial class StationsWindow : Window
         PreviewTouchUp += OnPreviewTouchUp;
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
+
+        // A field's text is committed when it loses focus; a section put away keeps its
+        // focus, so whatever changes the section commits the field first, as Save does.
+        viewModel.PropertyChanging += OnViewModelChanging;
+        viewModel.SectionOpened += OnSectionOpened;
+        SizeChanged += (_, _) => viewModel.FitTo(ActualWidth);
+        Closed += (_, _) =>
+        {
+            viewModel.PropertyChanging -= OnViewModelChanging;
+            viewModel.SectionOpened -= OnSectionOpened;
+        };
     }
 
     public DesignerViewModel ViewModel => _vm;
@@ -74,6 +91,44 @@ public partial class StationsWindow : Window
         {
             await _vm.SaveCommand.ExecuteAsync(null);
         }
+
+        // Saved, but not ready: the problems are said where focus, and so a screen reader, goes.
+        if (_vm.BlockingCount > 0)
+        {
+            FrameworkElement said = _vm.Section == StationSection.Station ? ProblemsHeading : BarHeadingText;
+            _ = Dispatcher.BeginInvoke(() => said.Focus(), DispatcherPriority.Loaded);
+        }
+    }
+
+    private void OnViewModelChanging(object? sender, PropertyChangingEventArgs e)
+    {
+        if (e.PropertyName is nameof(DesignerViewModel.SelectedSection) or nameof(DesignerViewModel.SelectedStation) or nameof(DesignerViewModel.StationListOpen))
+        {
+            CommitField();
+        }
+    }
+
+    /// <summary>A section opened from a button is shown from its top, where its problems are said.</summary>
+    private void OnSectionOpened(object? sender, StationSection section)
+    {
+        ScrollViewer page = section switch
+        {
+            StationSection.List => ListPage,
+            StationSection.Rules => RulesPage,
+            StationSection.Review => ReviewPage,
+            StationSection.Labels => LabelsPage,
+            _ => StationPage,
+        };
+        page.ScrollToTop();
+    }
+
+    /// <summary>On a narrow window, a station tapped in the list is opened, even the one already chosen.</summary>
+    private void OnStationTapped(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && FindAncestor<ListBoxItem>(source) is not null)
+        {
+            _vm.StationListOpen = false;
+        }
     }
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
@@ -92,6 +147,16 @@ public partial class StationsWindow : Window
         if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
         {
             OnSave(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if ((e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Control) || (e.Key == Key.PageDown && Keyboard.Modifiers == ModifierKeys.Control))
+        {
+            _vm.NextSectionCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if ((e.Key == Key.Tab && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) || (e.Key == Key.PageUp && Keyboard.Modifiers == ModifierKeys.Control))
+        {
+            _vm.PreviousSectionCommand.Execute(null);
             e.Handled = true;
         }
     }
@@ -130,4 +195,28 @@ public partial class StationsWindow : Window
 
         return null;
     }
+}
+
+/// <summary>
+/// A station's status in the station list: its problems and unsaved changes, from
+/// <see cref="DesignerViewModel.StationStatuses"/>. With "named", its name first, for what UI
+/// Automation, and so a screen reader, names its row.
+/// </summary>
+public sealed class StationStatusText : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length < 2 || values[0] is not StationProfile station)
+        {
+            return string.Empty;
+        }
+
+        string status = values[1] is IReadOnlyDictionary<StationProfile, string> statuses && statuses.TryGetValue(station, out string? s) ? s : string.Empty;
+        return parameter as string == "named"
+            ? status.Length == 0 ? station.Name : $"{station.Name}, {status}"
+            : status;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
 }

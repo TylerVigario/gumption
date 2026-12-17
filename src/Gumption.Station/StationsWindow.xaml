@@ -7,15 +7,19 @@
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
-        Title="Stations" Width="1024" Height="768" MinWidth="720" MinHeight="480" WindowState="Maximized"
+        Title="Stations" Width="1024" Height="768" MinWidth="560" MinHeight="480" WindowState="Maximized"
         ShowInTaskbar="False" Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
   <!--
-    Stations (D14): each station of the setup, whichever computer this is. The stations are
-    listed beside the one shown, as Settings lists its sections; what a station is lies on
-    the right: its name, its default design, its products, and what its labels say. It is
-    saved as the Design screen saves, through the same working copy, and published with it
-    when the setup is shared. What only this computer keeps is in Settings, but for its
-    database password, which is asked for beside the database it opens.
+    Stations (D14, D18): each station of the setup, whichever computer this is. The stations
+    are listed beside the one shown, as Settings lists its sections. What a station is lies
+    on the right, in five sections chosen from the strip above it: Station, its name and how
+    each part stands; List, where its products come from; Rules, which rows it reads and how
+    it reads their values; Review, its products as the rules read them; Labels, what its
+    labels print. Each says its problems and its unsaved changes in words, and one Save
+    saves them all, as the Design screen saves, through the same working copy, published
+    with it when the setup is shared. On a window too narrow for both, the station list is a
+    page of its own. What only this computer keeps is in Settings, but for its database
+    password, which is asked for beside the database it opens.
   -->
   <Window.Resources>
     <!-- A drop-down's open list is touched too: each choice a finger's height. -->
@@ -24,6 +28,151 @@
       <Setter Property="Padding" Value="10,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+
+    <!-- A section in the strip: its name, and under it its problems and changes, in words. -->
+    <Style TargetType="ListBoxItem" x:Key="SectionItem">
+      <Setter Property="MinHeight" Value="64" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Face" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" Padding="6,6,6,4">
+              <ContentPresenter VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                <Setter TargetName="Face" Property="BorderThickness" Value="1,1,1,4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- A section's problems and changes: red for a problem, amber for something to look at. -->
+    <Style TargetType="TextBlock" x:Key="SectionStatus">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding NoteKind}" Value="Problem">
+          <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding NoteKind}" Value="Caution">
+          <Setter Property="Foreground" Value="{StaticResource Caution}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Status}" Value="">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- A row that opens what it names: a finger's height, the whole width, its text wrapped. -->
+    <Style TargetType="Button" x:Key="OpenRow" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="MinHeight" Value="56" />
+      <Setter Property="Margin" Value="0,3" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,6">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="›" FontSize="26" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <ContentPresenter VerticalAlignment="Center" />
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource Selected}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- A problem on Station, opening its section: what is wrong, in full. -->
+    <DataTemplate x:Key="ProblemRow" DataType="{x:Type vm:StationProblem}">
+      <Button Style="{StaticResource OpenRow}" AutomationProperties.Name="{Binding}"
+              Command="{Binding DataContext.OpenSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+        <StackPanel>
+          <TextBlock Text="{Binding Section}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{Binding Text}" TextWrapping="Wrap">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource Caution}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Blocks}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+
+    <!-- A section's own problems, at the top of its page: said, not a button, since they are here. -->
+    <DataTemplate x:Key="SectionProblem" DataType="{x:Type vm:StationProblem}">
+      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="15" Margin="0,3">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Caution}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Blocks}" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Danger}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+    </DataTemplate>
+
+    <!-- The station list: beside the page, or the whole width when the window is narrow. -->
+    <Style TargetType="Border" x:Key="StationListPane">
+      <Setter Property="Width" Value="230" />
+      <Setter Property="Background" Value="{StaticResource Panel}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,1,0" />
+      <Setter Property="Visibility" Value="{Binding ShowsStationList, Converter={StaticResource BoolToVisibility}}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsNarrow}" Value="True">
+          <Setter Property="Width" Value="Auto" />
+          <Setter Property="Grid.ColumnSpan" Value="2" />
+          <Setter Property="BorderThickness" Value="0" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="DockPanel" x:Key="StationPagePane">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Visibility" Value="{Binding ShowsStationPage, Converter={StaticResource BoolToVisibility}}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsNarrow}" Value="True">
+          <Setter Property="Grid.Column" Value="0" />
+          <Setter Property="Grid.ColumnSpan" Value="2" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- What says nothing takes no room. -->
+    <Style TargetType="TextBlock" x:Key="Note" BasedOn="{StaticResource SettingHelp}">
+      <Style.Triggers>
+        <Trigger Property="Text" Value="">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <local:StationStatusText x:Key="StationStatusText" />
   </Window.Resources>
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
@@ -70,12 +219,12 @@
 
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="230" />
+        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <!-- The stations, and New, Copy and Delete, which act on the one shown. -->
-      <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <!-- The stations, each with its problems and unsaved changes, and New, Copy and Delete, which act on the one shown. -->
+      <Border Style="{StaticResource StationListPane}">
         <DockPanel Margin="10,8">
           <TextBlock x:Name="StationListLabel" DockPanel.Dock="Top" Style="{StaticResource SettingLabel}" Text="The setup's stations" Margin="0,4,0,6" />
           <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -84,107 +233,268 @@
             <Button Style="{StaticResource Wide}" Content="Delete" Command="{Binding DeleteStationCommand}" HorizontalAlignment="Stretch" AutomationProperties.Name="Delete station" />
           </StackPanel>
           <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" FontSize="19"
-                   AutomationProperties.LabeledBy="{Binding ElementName=StationListLabel}">
+                   AutomationProperties.LabeledBy="{Binding ElementName=StationListLabel}" PreviewMouseLeftButtonUp="OnStationTapped">
+            <ListBox.ItemContainerStyle>
+              <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
+                <Setter Property="AutomationProperties.Name">
+                  <Setter.Value>
+                    <MultiBinding Converter="{StaticResource StationStatusText}" ConverterParameter="named">
+                      <Binding />
+                      <Binding Path="DataContext.StationStatuses" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                    </MultiBinding>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Style="{StaticResource Note}" FontSize="14" Margin="0,2,0,0">
+                    <TextBlock.Text>
+                      <MultiBinding Converter="{StaticResource StationStatusText}">
+                        <Binding />
+                        <Binding Path="DataContext.StationStatuses" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                      </MultiBinding>
+                    </TextBlock.Text>
+                  </TextBlock>
+                </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
       </Border>
 
-      <!-- The station shown. -->
-      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
-        <StackPanel>
-          <TextBlock Text="{Binding StationError}" Foreground="{StaticResource Danger}" FontSize="15" TextWrapping="Wrap">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding StationError}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
+      <!-- The station shown, in five sections (D18). -->
+      <DockPanel Style="{StaticResource StationPagePane}">
+        <!-- The sections, each saying its problems and changes; on a narrow window, the way back to the stations. -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,8,6,0">
+          <DockPanel>
+            <Button DockPanel.Dock="Left" Style="{StaticResource Wide}" Content="‹ Stations" MinHeight="64" FontSize="16" Padding="12,0" Margin="0,0,8,0"
+                    Command="{Binding OpenStationListCommand}" AutomationProperties.Name="Back to the stations"
+                    Visibility="{Binding IsNarrow, Converter={StaticResource BoolToVisibility}}" />
+            <!-- As wide as the page allows, up to five segments a hand wide each: on a large monitor they are not stretched across it. -->
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ListBox x:Name="SectionStrip" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}"
+                       ItemContainerStyle="{StaticResource SectionItem}" AutomationProperties.Name="Sections of the station">
+                <ListBox.Template>
+                  <ControlTemplate TargetType="ListBox">
+                    <ItemsPresenter />
+                  </ControlTemplate>
+                </ListBox.Template>
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:SectionEntry}">
+                    <StackPanel HorizontalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                      <TextBlock Text="{Binding Status}" Style="{StaticResource SectionStatus}" TextAlignment="Center" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </DockPanel>
+        </Border>
 
-          <TextBlock x:Name="StationNameLabel" Style="{StaticResource SettingLabel}" Text="Its name" />
-          <TextBox Text="{Binding StationName}" FontSize="20" MinHeight="52" VerticalContentAlignment="Center" Padding="8,0"
-                   AutomationProperties.LabeledBy="{Binding ElementName=StationNameLabel}" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding StationIdNote}" Margin="0,4,0,0" />
+        <!-- There is a problem: which sections have one, each opening its section, where it is said in full. Not on Station, which lists them all. -->
+        <Border DockPanel.Dock="Top" Background="#FBEAEA" BorderBrush="{StaticResource Danger}" BorderThickness="0,0,0,2" Padding="16,4"
+                Visibility="{Binding ShowsBar, Converter={StaticResource BoolToVisibility}}">
+          <WrapPanel>
+            <TextBlock x:Name="BarHeadingText" Text="{Binding BarHeading}" Foreground="{StaticResource Danger}" FontSize="17" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Margin="0,0,12,0" Focusable="True" AutomationProperties.LiveSetting="Assertive" />
+            <ItemsControl ItemsSource="{Binding BarSections}" Focusable="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:SectionEntry}">
+                  <Button Style="{StaticResource Wide}" MinHeight="48" FontSize="16" Padding="14,0" Margin="0,3,8,3" AutomationProperties.Name="{Binding Spoken}"
+                          Command="{Binding DataContext.OpenSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                    <TextBlock><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Note, Mode=OneWay}" /></TextBlock>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </WrapPanel>
+        </Border>
 
-          <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingLabel}" Text="Design for a product that names none" />
-          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}"
-                   FontSize="18" MaxHeight="230" AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
+        <Grid>
+          <!-- Station: its name, each other section with what it holds and how it stands, and every problem. -->
+          <ScrollViewer x:Name="StationPage" Style="{StaticResource Page}">
+            <ScrollViewer.Visibility>
+              <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Station" />
+            </ScrollViewer.Visibility>
+            <StackPanel>
+              <TextBlock Text="{Binding StationError}" Foreground="{StaticResource Danger}" FontSize="15" TextWrapping="Wrap">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding StationError}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
 
-          <!-- Where its products come from: the same panel as the guided setup's products step. -->
-          <local:ProductListPanel Margin="0,8,0,0" />
+              <TextBlock x:Name="StationNameLabel" Style="{StaticResource SettingLabel}" Text="Its name" />
+              <TextBox Text="{Binding StationName}" FontSize="20" MinHeight="52" VerticalContentAlignment="Center" Padding="8,0"
+                       AutomationProperties.LabeledBy="{Binding ElementName=StationNameLabel}" />
+              <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding StationIdNote}" Margin="0,4,0,0" />
 
-          <!-- Which of its rows it reads, and the rules and item values that give its products' values (D17). -->
-          <local:ItemRulesPanel />
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Its parts" Margin="0,18,0,2" FontSize="19" />
+              <ItemsControl ItemsSource="{Binding Parts}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:SectionEntry}">
+                    <Button Style="{StaticResource OpenRow}" AutomationProperties.Name="{Binding Spoken}"
+                            Command="{Binding DataContext.OpenSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Summary}" FontSize="14" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource SectionStatus}" FontSize="14" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
 
-          <!-- Which design each product gets: the list's column that says which kind each is, and a design per value. -->
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Which design each product gets" Margin="0,18,0,0" FontSize="19" />
-          <TextBlock Style="{StaticResource SettingHelp}"
-                     Text="A product prints with the station's design unless the list says otherwise: choose the column that says which kind each product is, such as a department, then a design for each kind. Staff can still choose another design at the counter." />
-          <TextBlock x:Name="DesignColumnLabel" Style="{StaticResource SettingLabel}" Text="Column that says which kind" />
-          <ComboBox IsEditable="True" Text="{Binding DesignColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding ListColumns}"
-                    FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
-                    AutomationProperties.LabeledBy="{Binding ElementName=DesignColumnLabel}"
-                    ItemContainerStyle="{StaticResource TouchChoice}" />
-          <TextBlock Text="{Binding DesignCodesNote}" Margin="0,4,0,0">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock" BasedOn="{StaticResource SettingHelp}">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding DesignCodesNote}" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
-          <ItemsControl ItemsSource="{Binding DesignCodes}" Focusable="False">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="{x:Type vm:StationDesignCode}">
-                <StackPanel Margin="0,4">
-                  <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
-                  <ComboBox ItemsSource="{Binding DataContext.DesignChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                            SelectedValuePath="Id" SelectedValue="{Binding DesignId}" DisplayMemberPath="Name"
-                            FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
-                            AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}"
-                            ItemContainerStyle="{StaticResource TouchChoice}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+              <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Problems.Count}" Value="0">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock x:Name="ProblemsHeading" Style="{StaticResource SettingLabel}" Text="What to put right, and what to check" Margin="0,18,0,2" FontSize="19"
+                           Focusable="True" />
+                <ItemsControl ItemsSource="{Binding Problems}" ItemTemplate="{StaticResource ProblemRow}" Focusable="False" />
+              </StackPanel>
 
-          <TextBlock Style="{StaticResource SettingLabel}" Text="What its labels say" Margin="0,18,0,0" FontSize="19" />
-          <TextBlock Style="{StaticResource SettingHelp}"
-                     Text="What {station.x} prints on this station's labels, such as the packer line: who made, packed or distributed the food, and where." />
-          <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="{x:Type vm:StationValue}">
-                <StackPanel Margin="0,4">
-                  <TextBlock x:Name="ValueKey" Style="{StaticResource SettingLabel}" Text="{Binding Key}" />
-                  <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{StaticResource Caution}" FontSize="13"
-                             Visibility="{Binding Regulated, Converter={StaticResource BoolToVisibility}}" />
-                  <TextBox Text="{Binding Value}" FontSize="18" MinHeight="52" VerticalContentAlignment="Center" Padding="8,4" TextWrapping="Wrap"
-                           AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+              <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding StationSaveNote}" Margin="0,16,0,6" />
+            </StackPanel>
+          </ScrollViewer>
 
-          <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding StationSaveNote}" Margin="0,16,0,6" />
-        </StackPanel>
-      </ScrollViewer>
+          <!-- List: where its products come from, the same panel as the guided setup's products step. -->
+          <ScrollViewer x:Name="ListPage" Style="{StaticResource Page}">
+            <ScrollViewer.Visibility>
+              <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="List" />
+            </ScrollViewer.Visibility>
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
+              <local:ProductListPanel Margin="0,8,0,0" />
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Rules: which of its rows it reads, and the rules and item values that give its products' values (D17). -->
+          <ScrollViewer x:Name="RulesPage" Style="{StaticResource Page}">
+            <ScrollViewer.Visibility>
+              <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Rules" />
+            </ScrollViewer.Visibility>
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
+              <local:ItemRulesPanel />
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Its products, as the rules read them" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource Note}" Text="{Binding RulesSummary}" FontSize="15" Foreground="{StaticResource Ink}" />
+              <Button Style="{StaticResource Wide}" Content="Review its products" HorizontalAlignment="Left" Margin="0,8,0,0"
+                      Command="{Binding OpenSectionCommand}" CommandParameter="Review" />
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Review: its products as the rules read them, the held first. -->
+          <ScrollViewer x:Name="ReviewPage" Style="{StaticResource Page}">
+            <ScrollViewer.Visibility>
+              <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Review" />
+            </ScrollViewer.Visibility>
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
+              <local:ReviewPanel />
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Labels: what its labels say, its design, and the design for each kind of product. -->
+          <ScrollViewer x:Name="LabelsPage" Style="{StaticResource Page}">
+            <ScrollViewer.Visibility>
+              <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Labels" />
+            </ScrollViewer.Visibility>
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
+
+              <TextBlock Style="{StaticResource SettingLabel}" Text="What its labels say" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHelp}"
+                         Text="What {station.x} prints on this station's labels, such as the packer line: who made, packed or distributed the food, and where." />
+              <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:StationValue}">
+                    <StackPanel Margin="0,4">
+                      <TextBlock x:Name="ValueKey" Style="{StaticResource SettingLabel}" Text="{Binding Key}" />
+                      <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{StaticResource Caution}" FontSize="13"
+                                 Visibility="{Binding Regulated, Converter={StaticResource BoolToVisibility}}" />
+                      <TextBox Text="{Binding Value}" FontSize="18" MinHeight="52" VerticalContentAlignment="Center" Padding="8,4" TextWrapping="Wrap"
+                               AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
+              <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingLabel}" Text="Design for a product that names none" Margin="0,18,0,2" FontSize="19" />
+              <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}"
+                       FontSize="18" AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}">
+                <ListBox.Template>
+                  <ControlTemplate TargetType="ListBox">
+                    <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                      <ItemsPresenter />
+                    </Border>
+                  </ControlTemplate>
+                </ListBox.Template>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+
+              <!-- Which design each product gets: the list's column that says which kind each is, and a design per value. -->
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Which design each product gets" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHelp}"
+                         Text="A product prints with the station's design unless the list says otherwise: choose the column that says which kind each product is, such as a department, then a design for each kind. Staff can still choose another design at the counter." />
+              <TextBlock x:Name="DesignColumnLabel" Style="{StaticResource SettingLabel}" Text="Column that says which kind" />
+              <ComboBox IsEditable="True" Text="{Binding DesignColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding ListColumns}"
+                        FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
+                        AutomationProperties.LabeledBy="{Binding ElementName=DesignColumnLabel}"
+                        ItemContainerStyle="{StaticResource TouchChoice}" />
+              <TextBlock Text="{Binding DesignCodesNote}" Margin="0,4,0,0" Style="{StaticResource Note}" />
+              <ItemsControl ItemsSource="{Binding DesignCodes}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:StationDesignCode}">
+                    <StackPanel Margin="0,4">
+                      <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
+                      <ComboBox ItemsSource="{Binding DataContext.DesignChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                SelectedValuePath="Id" SelectedValue="{Binding DesignId}" DisplayMemberPath="Name"
+                                FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
+                                AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}"
+                                ItemContainerStyle="{StaticResource TouchChoice}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </DockPanel>
     </Grid>
   </DockPanel>
 </Window>

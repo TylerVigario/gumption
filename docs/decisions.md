@@ -960,7 +960,8 @@ tab is where it is changed after. Amended 2026-12-15, Tyler: asking what the poi
 a station's list on the Design screen was ("the need for it in the designer"), which
 felt to him like Settings', then whether there was a better way to handle all of it; the
 Design screen's tab became a screen of its own, Stations ("own screen is fine"),
-argued under "Why a screen of its own".*
+argued under "Why a screen of its own". Amended 2026-12-17 by D18: Stations shows the
+station picked in five sections, each saying its problems.*
 
 Each station is a file of its own in the site, `stations/<id>.json`, which Gumption
 writes, as the Design screen writes each design. **Stations**, a screen of its own,
@@ -971,6 +972,8 @@ lists the site's stations, and edits the one picked, whichever computer it is op
 - its product list: the file, its encoding, and which column holds what;
 - which design each product gets: the list's column that says which kind each product
   is, and a design for each of its values (`templateCodes`), added 2026-12-16;
+- which of the list's rows it reads, the weight rule and the item values (D17), added
+  2026-12-16;
 - its fixed values, such as the packer line.
 
 It also makes a new station, copies one and deletes one. It is in the station screen's
@@ -989,7 +992,8 @@ A station's file may still be written by hand, as a design's may. What Stations 
 edit yet is written there:
 
 - the printer a computer uses until its Settings picks one;
-- the product filters, the facts join and the offline copy's limits;
+- the facts join and the offline copy's limits;
+- rules other than the weight rule, which it lists (D17);
 - the print log.
 
 `gumption.jsonc` keeps what whoever sets Gumption up writes once: branding, the shared
@@ -1476,3 +1480,144 @@ change.
     switch each computer sets for itself.
   - a register writes weights in a form `quantity` refuses but a person reads without
     guessing.
+
+## D18. Stations shows a station in five sections, each saying its problems
+
+*Decided 2026-12-17 by Tyler Vigario, who said "the station screen is getting lengthy and
+convulted. what about page tabs?", and said yes to the five sections below, with their
+problems said on each, after research into how platforms, label programs and point-of-sale
+systems split a long screen.*
+
+Stations shows the station picked in five sections, chosen from a strip of segments above
+its page. Each is a page of its own that scrolls, in the order a product's data goes from
+the list to the label:
+
+- **Station**: its name, each other section with what it holds and how it stands, and
+  every problem, each opening its section;
+- **List**: where its products come from, which column holds what, and the list as it
+  reads;
+- **Rules**: which of the list's rows it reads, the weight rule and the item values (D17);
+- **Review**: its products as the rules read them, the held first;
+- **Labels**: the values its labels print, such as the packer line, the design for a
+  product that names none, and the design for each kind of product.
+
+- **Each section says how it stands, in words.** Its segment reads, and a screen reader
+  names it, such as "Rules, 1 problem, changed", or "Review, 2 held". It is worked out
+  from the whole station whenever it changes, from the configuration's own check and the
+  guided setup's (D15), so a section says what the preflight and the setup say. Each
+  station in the list says the same of itself.
+- **Where the problems are.** A section's problems are listed at the top of its page.
+  Under the strip, a bar says "There is a problem" with a button for each section that
+  has one, and opens it at its top. Station lists every problem instead.
+- **Moving between sections asks nothing and loses nothing.** A field still being typed
+  in is committed first, and a section put away keeps its edits and where it was
+  scrolled to. The section shown stays as the stations change, so one part of each can be
+  compared. Ctrl+Tab and Ctrl+PageDown go to the next section; Ctrl+Shift+Tab and
+  Ctrl+PageUp, the one before.
+- **One Save saves every section**, as before, and moves the focus to the problems when
+  any remain.
+- **Save refuses a changed station the configuration would refuse to load**, naming the
+  error and its section. Before, Save wrote it, and the station screen on that computer
+  then said its configuration needs attention; on a shared site the working copy kept it,
+  and publishing refused the whole setup until it was put right. A station that only
+  lacks what its guided setup asks, such as its list or its packer line, is saved, and
+  said: a station half set up is worth keeping.
+- **On a narrow window** (below 760 DIPs), the station list is a page of its own, with a
+  **‹ Stations** button back to it. A station chosen there opens on the section last
+  shown. The window can be as narrow as 560, so a portrait screen 600 wide is served.
+
+- **Why:**
+  - **It was too long to scroll by finger.** Measured with UI Automation on 2026-12-17,
+    on a test site whose station had a filter, a weight rule and item values, the one
+    page was 12.6 screens tall at 800 x 552, 8.3 at 1024 x 720, and 4.8 on a
+    1920 x 1032 monitor. The packer line, which the law requires, started at screen 10.8
+    at 800 x 552. In NN/g's 2018 eyetracking study, the first three screenfuls of a page
+    drew 81% of viewing time ([Scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/)).
+    With the sections, at 800 x 552 the longest, List, is 5.9 screens, Rules 5.6, Labels
+    3.0, Station 1.7 and Review 1.3. At 1024 x 720 they are 3.7, 3.4, 1.9 and 1.0, and
+    Review fits.
+  - **Five is within every platform's limit for a strip.** Microsoft's NavigationView at
+    the top is for "5 or fewer" categories ([NavigationView](https://learn.microsoft.com/en-us/windows/apps/design/controls/navigationview)).
+    Apple limits a tab view to six, and a segmented control to about five to seven
+    ([Tab views](https://developer.apple.com/design/human-interface-guidelines/tab-views);
+    [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls)).
+    Material's navigation rail holds three to seven
+    ([Navigation rail](https://m3.material.io/components/navigation-rail/guidelines)). At
+    800 wide, the page beside the station list has about 530 DIPs: room for five segments
+    a finger's size with a word each, not eleven.
+  - **What a split hides is the risk, so each section says it.** The one controlled
+    comparison found had hospital staff fill in a form as one page and as seven tabbed
+    screens. The one page was faster (P<.001), scored 76 on the System Usability Scale
+    against the tabs' 67, and drew about 21 use errors against 35; of the tabs,
+    participants said "the entire information isn't available"
+    ([Iftikhar et al. 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8190652/)). That form
+    was filled once, top to bottom; Stations is opened to change one thing, which GOV.UK
+    says tabs "can work well for" ([Tabs](https://design-system.service.gov.uk/components/tabs/)).
+    So Station gives back the view of the whole that the one page had, and no problem is
+    in a section unsaid. WCAG asks for an error to be "described to the user in text", and
+    its technique G139 for a way to jump to each
+    ([Understanding 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html));
+    GOV.UK's error summary is that bar ([Error summary](https://design-system.service.gov.uk/components/error-summary/)).
+  - **Moving between parts of one page is not a reason to ask.** Cloudscape keeps its
+    unsaved-changes warning for actions that would discard data, and not "for controls
+    tied to progressive disclosure" ([Unsaved changes](https://cloudscape.design/patterns/general/unsaved-changes/)).
+    Closing with changes unsaved still asks.
+  - **Where to cut.** Apple: "Make sure the controls within a pane affect content only in
+    the same pane" ([Tab views](https://developer.apple.com/design/human-interface-guidelines/tab-views)).
+    Each section is one part of the station's file, as `products`, its rules, `values` and
+    `templateCodes` are. The one pair read together that is split, the rules and what
+    they read, is split because Rules alone is 5.6 screens at 800 x 552, and what they
+    read grows with the list. BarTender
+    and Loftware give a database's record preview a page of its own too
+    ([BarTender database setup](https://help.seagullscientific.com/2022/en/Content/Managed/DatabaseSetup.html);
+    [Loftware ODBC wizard](https://help.loftware.com/cloud/Designer/Dynamic-Data-Sources/Databases/Database-Wizard/ODBC-Data-Sources.html)).
+    Rules says what they read, in a line, with a button to Review, and Review has one
+    back.
+- **Ruled out:**
+  - **a tab for each of the eleven headings**: twice every platform's limit, and eleven
+    targets a finger's size do not fit across 530 DIPs;
+  - **WPF's TabControl**: it shows only the selected tab's content, so its view is rebuilt
+    on a switch; a field bound to commit when it loses focus may not be committed when the
+    tab changes; its strip wraps into rows rather than staying one; and its Fluent tabs
+    are 32 px high ([TabControl.cs](https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TabControl.cs)).
+    The sections are built as Settings builds its pages: each built once, and shown by
+    visibility;
+  - **expanders on the one page**: as long when opened, and what is folded away is not
+    seen. Microsoft keeps expanders for secondary content
+    ([Expander](https://learn.microsoft.com/en-us/windows/apps/design/controls/expander));
+  - **an index of links above the one page**, as SAP Fiori's object page has: it does not
+    shorten the page, and WPF brings a section below into view at the bottom of the
+    window, not the top;
+  - **a list of sections down the side, beside the list of stations**: at 800 wide two
+    lists and a page do not fit at a finger's size;
+  - **a section opened from Station and closed back to it, on every window**: two taps
+    for each section where the strip takes one. It is what a narrow window does with the
+    station list, which Microsoft keeps beside its details only from 641 wide
+    ([List/details](https://learn.microsoft.com/en-us/windows/apps/design/controls/list-details));
+  - **the guided setup as the editor**: a wizard answers what is unanswered, once; NN/g
+    says wizards are wrong for tasks that are repeated
+    ([Wizards](https://www.nngroup.com/articles/wizards/));
+  - **a Save for each section**, as Square's device modes have, and **saving as it is
+    typed**: a station's sections are one file, a change in one, such as a new list, may
+    need another, such as its columns, before it is right, and a shared site publishes on
+    each save;
+  - **Save refusing a station with any problem**: a station half set up would be lost
+    with its work, and the guided setup asks for what it lacks;
+  - **swiping between sections**: the pages scroll by finger, and Microsoft's successor to
+    Pivot keeps its navigation "minus the touch-swiping experience between content
+    sections" ([Pivot](https://learn.microsoft.com/en-us/windows/apps/design/controls/pivot));
+  - **a library of controls**: none was needed. One considered, iNKORE.UI.WPF.Modern,
+    forbids incorporating it "into commercial products without explicit written
+    permission" ([licence](https://github.com/iNKORE-NET/UI.WPF.Modern/blob/HEAD/LICENSE.md)),
+    a restriction AGPL-3.0 does not allow to be added;
+  - **WPF's Fluent theme in the same change**: it is still experimental in .NET 10
+    (WPF0001), and a change of look would hide what this change did.
+- **What follows:**
+  - A section's problems are listed at the top of its page, not yet beside the field each
+    is about.
+  - The strip is a list, so UI Automation reads it as list items, not tabs; Settings
+    makes the same trade.
+- **Reopen when:**
+  - a station gains a part that fits none of the five;
+  - people miss a problem the strip says a section has, or ask to see the rules beside
+    their products on a large monitor, where there is room for both.

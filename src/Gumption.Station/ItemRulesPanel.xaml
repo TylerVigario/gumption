@@ -7,10 +7,10 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
   <!--
-    Stations (D17): which of the list's rows a station reads, the rule that reads each
-    product's weight from the end of a field such as its name, the item values file, and
-    every product as the rules read them, the held first. A rule that cannot read a value
-    holds its product rather than guess. Other rules are written in the station's file by
+    Stations' Rules (D17, D18): which of the list's rows a station reads, the rule that reads
+    each product's weight from the end of a field such as its name, and the item values
+    file. A rule that cannot read a value holds its product rather than guess; the products
+    as the rules read them are on Review. Other rules are written in the station's file by
     hand; they are listed here and kept as they are.
   -->
   <UserControl.Resources>
@@ -183,13 +183,6 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </StackPanel>
-    <ItemsControl ItemsSource="{Binding RuleProblems}" Focusable="False">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <TextBlock Text="{Binding}" Foreground="{StaticResource Danger}" FontSize="14" TextWrapping="Wrap" Margin="0,3" />
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
 
     <!-- Item values -->
     <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingLabel}" Text="Item values" Margin="0,18,0,0" FontSize="19" />
@@ -202,51 +195,5 @@
     </DockPanel>
     <TextBlock Text="{Binding ItemValuesNote}" Style="{StaticResource Said}" />
 
-    <!-- The products as the rules read them -->
-    <StackPanel Visibility="{Binding HasRules, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock x:Name="ReadLabel" Style="{StaticResource SettingLabel}" Text="Its products, as the rules read them" Margin="0,18,0,0" FontSize="19" />
-      <TextBlock Text="{Binding RulesSummary}" Style="{StaticResource Said}" />
-      <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding RuleViews}" SelectedItem="{Binding SelectedRuleView}" Margin="0,8,0,4"
-               AutomationProperties.LabeledBy="{Binding ElementName=ReadLabel}" />
-      <ItemsControl ItemsSource="{Binding RuleRows}" Focusable="False">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate DataType="{x:Type vm:RuleRow}">
-            <Border BorderBrush="#ECEEF1" BorderThickness="0,0,0,1" Padding="0,6">
-              <StackPanel>
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{StaticResource Muted}" />
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Width="90" TextAlignment="Right" FontWeight="SemiBold">
-                    <TextBlock.Style>
-                      <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                          <DataTrigger Binding="{Binding Status}" Value="Held">
-                            <Setter Property="Foreground" Value="{StaticResource Danger}" />
-                          </DataTrigger>
-                          <DataTrigger Binding="{Binding Status}" Value="To check">
-                            <Setter Property="Foreground" Value="{StaticResource Caution}" />
-                          </DataTrigger>
-                          <DataTrigger Binding="{Binding Status}" Value="Read">
-                            <Setter Property="Foreground" Value="{StaticResource Go}" />
-                          </DataTrigger>
-                        </Style.Triggers>
-                      </Style>
-                    </TextBlock.Style>
-                  </TextBlock>
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" />
-                  <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                </DockPanel>
-                <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
-                           Visibility="{Binding HasBefore, Converter={StaticResource BoolToVisibility}}">
-                  <Run Text="In the list: " /><Run Text="{Binding Before, Mode=OneWay}" />
-                </TextBlock>
-                <TextBlock Margin="110,2,0,0" FontSize="13" Text="{Binding Reason}" TextWrapping="Wrap"
-                           Visibility="{Binding HasReason, Converter={StaticResource BoolToVisibility}}" />
-              </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <TextBlock Text="{Binding RuleRowsNote}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
-    </StackPanel>
   </StackPanel>
 </UserControl>
