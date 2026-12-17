@@ -423,9 +423,11 @@
             <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" AutomationProperties.Name="Set up this station..."
                     AutomationProperties.HelpText="Step by step: products, printer and PIN" />
             <Button Style="{StaticResource MenuEntry}" Content="⚙" Click="OnSettings" AutomationProperties.Name="Settings"
-                    AutomationProperties.HelpText="Printer, alignment, sharing and PIN" />
+                    AutomationProperties.HelpText="This computer: its printer, alignment, station, sharing and PIN" />
+            <Button Style="{StaticResource MenuEntry}" Content="▤" Click="OnStations" AutomationProperties.Name="Stations"
+                    AutomationProperties.HelpText="Each station's name, products and what its labels say" />
             <Button Style="{StaticResource MenuEntry}" Content="✎" Click="OnDesign" AutomationProperties.Name="Design"
-                    AutomationProperties.HelpText="Designs, label sizes and stations" />
+                    AutomationProperties.HelpText="Designs and label sizes" />
             <Button Style="{StaticResource MenuEntry}" Content="↻" Click="OnReload" AutomationProperties.Name="Reload"
                     AutomationProperties.HelpText="Read the setup and the products again" />
             <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />

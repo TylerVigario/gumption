@@ -67,7 +67,7 @@ yours:
 1. **Answer the guided setup**: the station, its product list and which of its columns
    holds what, what its labels say of your business, and the printer. It opens by itself
    until the station is ready, and again from **Set up this station...** in the
-   station's **☰ Menu**.
+   station's **☰ Menu**; **Stations**, in the same menu, changes any station after.
 2. **Make your designs and label sizes** on the **Design** screen: **Design** in the
    station's menu, or `Gumption.exe --design` at a desk.
 3. **Set `branding`** to put your business's name and logo on the station. A logo
@@ -185,10 +185,32 @@ it holds, because its builds treated a known vulnerability as an error; later on
 (`tools/audit/README.md` says why). To rebuild one of those, set `NuGetAudit=false` in the
 environment first. The digests it prints say whether its files still match.
 
+## A site, its stations, and each computer
+
+What Gumption is told is kept at three levels, each changed in one place:
+
+- **The site** is what the whole business shares: `gumption.jsonc`, written by hand once
+  (the branding, the shared PIN, the default station, updates, and how a shared site is
+  kept), the designs and label sizes, and the stations.
+- **A station** is a place where labels are printed, such as one store's counter: its
+  name, its default design, where its products come from and which column holds what,
+  which design each kind of product gets, and values such as the packer line. It is a file in the site (D14), written by
+  **Stations** and the guided setup (D15). Every computer that is
+  that station reads the same list in the same way, so two stores can share designs and
+  print their own products and prices.
+- **Each computer** keeps its own: which station it is, its printer and how labels sit
+  in it, its PIN, the shared site it follows, and the password of its station's database
+  user, encrypted so that only it can read it. They are in its `settings.json`, which no
+  other computer has: written by **Settings**, and the password by the product list
+  panel, where the rest of the list is set.
+
+A shop with one computer has all three on it; they part once a second computer, or a
+second store, prints the same designs.
+
 ## Several stations, one site
 
-Stations that should print the same designs **follow a shared site** (D8). One place
-holds it, and each station prints from its own checked copy, so it keeps printing when
+Computers that should print the same designs **follow a shared site** (D8). One place
+holds it, and each computer prints from its own checked copy, so it keeps printing when
 the network does not work. Set it on **Settings → Sharing**; the screens call a site a
 *setup* (D8). A station that cannot load anything offers the same screen beside its
 errors.
@@ -198,21 +220,23 @@ errors.
 | a folder | `\\server\labels\site`, `G:\labels\site` | a file share, a mapped drive, or a folder a sync client keeps |
 | a web address or CDN | `https://labels.example.com/site/` | read only; publish to the server or bucket behind it, set as **Publish → Somewhere else** |
 | WebDAV | `davs://cloud.example.com/remote.php/dav/files/labels/site` | Nextcloud, IIS, Apache, many NAS boxes |
-| S3 | `s3://bucket/site` | Amazon S3, or any S3-compatible service with its address set (Cloudflare R2, Backblaze B2, MinIO). The user name is the access key |
+| S3 | `s3://bucket/site` | Amazon S3, or any S3-compatible service with its address set (Cloudflare R2, Backblaze B2, MinIO). The user name is the access key. S3 refuses a computer whose clock is more than 15 minutes out; Gumption says so, and by how much |
 | SFTP | `sftp://files.example.com/labels/site` | a password or a private key file; the server's host key must be trusted |
 | FTP | `ftp://files.example.com/site` (TLS required), `ftps://…` (implicit TLS) | plain FTP only with **Allow unencrypted** |
 
 To start one, set the location on one computer and press **Publish this computer's
-designs there**. Then set every station to follow it. From then on:
-- **The Design screen edits a working copy, and Save publishes it** to every station
-  that follows the site. Each station checks between prints every
+designs there**. Then set every computer to follow it. One whose station the site does
+not have, such as a computer set up as the starter's station, stops once it follows it
+and says so, until its station is chosen in **Settings → Station**. From then on:
+- **The Design screen edits a working copy, and Save publishes it** to every computer
+  that follows the site. Each one checks between prints every
   `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
 - **If someone published after this copy was made**, Save asks whether to publish
   over theirs or keep theirs and discard the changes made here.
 - **If the location cannot be reached**, the change stays saved on this computer,
-  unpublished. Every station, this one too, prints the last published designs until a
+  unpublished. Every computer, this one too, prints the last published designs until a
   Save publishes it.
-- **Each station says on screen who published what it prints**, and since when it has
+- **Each computer says on screen who published what it prints**, and since when it has
   not been able to check. It warns after `siteCopy.warnAfterHours` (24) and stops
   printing after `siteCopy.refuseAfterDays` (7); either can be turned off.
 - **The print log's `site` column** names the snapshot each label came from.
@@ -258,15 +282,51 @@ do is set regulated text below the 1/16" floor.
 
 Each station is a file of its own in the site, `stations/<id>.json` (D14); the
 starter's is `stations/station.json`, which names no product list and no packer line
-until its guided setup has them (D15). The **Design** screen's **Station** tab edits the
-station its preview is for, and Save writes it with the designs, publishing it to a
-shared site with them. A change shows on the label as it is made. The tab sets:
+until its guided setup has them (D15). **Stations**, in the station's menu behind the
+same PIN as Settings, edits each of them, listed beside the one shown, whichever
+computer it is opened on; at a desk, the Design screen's **Stations...** button opens
+it, beside *Preview for station*. Save writes the station as the Design screen writes a
+design, publishing it to a shared site. Opened from the Design screen, it edits that
+screen's working copy, and what is left unsaved there is saved with the designs.
+
+The station picked is shown in five sections, chosen above its page (D18): **Station**,
+its name and how each other section stands; **List**, its product list; **Rules**, which
+rows it reads and how; **Review**, its products as the rules read them; and **Labels**,
+what its labels print. Each section, and each station in the list, says its problems and
+its unsaved changes in words, such as *Rules, 1 problem, changed*; a bar under the
+sections opens one with a problem. Moving between them asks nothing and loses nothing,
+and Ctrl+Tab goes to the next. Save saves them all; it refuses a station with an error
+the configuration could not load, and saves one that only lacks what its guided setup
+asks, saying so. On a window narrower than 760, the station list is a page of its own.
+Stations sets:
 
 - the station's **name**;
 - the **design** a product prints with when it names none;
-- its **product list**, the encoding it is saved in, and **which column holds what**:
-  one row for each field the site's designs read, offering the list's columns;
+- its **product list**: a file, the encoding it is saved in and what separates its
+  values, or a database; **which
+  column holds what**, one row for each field the site's designs read, offering the
+  list's columns; **Test**, which reads it; and the first products as it reads. A file
+  in the site's folder goes with the site; one named by a full path elsewhere, such as
+  where a register saves its export, is read by each computer at the station there;
+- **which design each product gets**: the list's column that says which kind each product
+  is, such as a department, and for each of its values a design, or the station's own.
+  Each value the list's products carry is a row, with how many carry it, and so is each
+  the station gives a design though no product carries it now, so it can be taken away.
+  A column of more than 40 different values, such as the item number, is not one of kinds
+  of product, and its rows are not offered. With no column chosen, one headed `template`
+  is read, as every field's own name is. Staff can still choose another design at the
+  counter;
+- which of the list's **rows** it reads, the **weight rule** and the **item values**
+  ([Rules and item values](#rules-and-item-values));
 - the **values** the designs name as `{station.…}`, such as the packer line.
+
+The product list is set in one panel, the same on Stations and in the guided setup's
+products step, so whichever a station is set up with, it asks the same questions and
+says the same of what it read. It holds what this computer keeps of the list too: the
+**database password**, for this computer's own station, which Save keeps in this
+computer's settings and never in the station's file. A computer whose Settings once
+named a product file of its own, which earlier versions offered, still reads it; the
+panel says so, with **Use the station's list** to stop.
 
 It makes a **new** station, **copies** one, and **deletes** one. A deletion warns that
 every computer that chose the station stops until its Settings picks another. A site
@@ -285,16 +345,19 @@ It holds:
 - `name`: the station screen's title, after the business's name, and what Settings →
   Station and the Design screen call it.
 - `template`: the design a product uses when it does not name one. `templateCodes` maps
-  a product's `template` column to a design, per station, because the same code can
-  mean different designs at two stores.
+  a product's `template` field to a design, per station, because the same code can
+  mean different designs at two stores; the list's column it is read from is
+  `products.columns.template`. Stations sets both, as *which design each product gets*.
 - `printer`: how the station prints until a computer's **Settings** saves a printer for
   it; from then that computer uses its own, every printer setting of it
   ([Any printer](#any-printer-set-up-on-the-station)). Until a printer, or pictures of the
   labels, is chosen, the station is not ready and its setup asks (D15); pictures are saved
   in `outputFolder`.
 - `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
-  e.g. `"windows-1252"`), its `columns`, `include` filter, `facts` join and `offline`
-  copy ([Product data](#product-data)).
+  e.g. `"windows-1252"`), its `delimiter` (`"comma"` unless set, or `"tab"`,
+  `"semicolon"` or `"pipe"`), its `columns`, `include` and `exclude` filters, `rules`,
+  their `cases` and `itemValues` ([Rules and item values](#rules-and-item-values)), its
+  `facts` join and `offline` copy ([Product data](#product-data)).
 - `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
   packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose
   values are all empty hides itself, so a station that leaves empty a value a design
@@ -316,23 +379,121 @@ its file, as `stations/station.json $.printer.dpi`.
 
 A station reads its products through two adapters: an **item source** (codes, names,
 prices) and a **facts source** (statements, and which product each code is). The items
-come from a CSV file or a database; the facts from CSV. **Larder**, the facts server,
+come from a file, CSV or text separated by tabs, semicolons or pipes, or from a
+database; the facts from CSV. **Larder**, the facts server,
 is next ([`docs/data-model.md`](docs/data-model.md#sources-and-snapshots)).
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
-filter (column → regular expression) leaves out rows the counter should never see.
+filter (column → regular expression) leaves out rows the counter should never see, and an
+`exclude` filter of the same shape leaves out the rows it matches: a row is read when it
+matches every `include` and no `exclude`. Stations sets both, choosing from the values each
+column has in the list, which it writes as a pattern matching exactly them, such as
+`^(?:Bagged|Gifts)$`; a column of more than 40 values takes a pattern typed.
+
+A site's patterns, here and in the facts' `include` and `expect`, run on every station
+that follows the site, so each runs in time proportional to the value it is matched
+against (.NET's `NonBacktracking`), whoever published it. The default engine backtracks:
+`^(a+)+$` took 2.8 s to fail on 26 characters, and more than five minutes on 41 (.NET 10,
+measured). So what needs backtracking is refused when the configuration loads, naming
+what in the pattern: a lookahead or lookbehind, a backreference, an atomic group, a
+conditional, or a pattern too big to build, such as `(a{0,1000}){1000}`. To leave rows
+out, match what to keep. A match that passes a second is a failed read naming the pattern,
+not a station held.
+
+### Rules and item values
+
+Some lists hold a value inside another: a register whose names end in the weight, `Raw
+Almonds 28oz`, with no weight column, and names cut off at the register's length. A
+station's `rules` work such values out after its `columns`, in the order written, as data:
+Gumption runs no site's script (D17). Each rule has a `step`, the field it reads `from`, an
+optional `tag` to name it by, and, if it is for some products only, a `where` (column →
+pattern, as `include`):
+
+| `step` | What it does |
+|---|---|
+| `quantity` | reads a weight at the end of `from`, in the `units` it names, into `fixedWeight` in ounces (or `into`); `rest` names the field that takes what is left, such as `name`, and `cutAt` the most characters the source keeps |
+| `extract` | the named groups of a `pattern` matched against `from`, into fields of those names |
+| `replace` | each match of a `pattern` in `from` replaced `with` a text |
+| `trim` | the spaces off the ends of `from` |
+| `lookup` | `from`'s value looked up in a `table`, `into` a field |
+
+`quantity` reads `oz`, `lb` and `lbs` as the rule names them, and `#` for pounds only where
+a rule names it, since the abbreviations the labeling rules list do not include it (D17).
+`1.5lb` is 24 oz. It refuses what it could only guess at: a pack or a fraction
+(`2/8oz`, `2 x 8oz`, `1 1/2 lb`), a number with a comma, a volume (`12 fl oz`), a unit the
+rule does not name, a weight of 0, a name with no weight at its end, and a name as long as
+`cutAt` whose end does not read as a weight, which it says may have been cut off. A weight
+read from a name as long as `cutAt` prints, and is listed to check.
+
+A rule that cannot give a value **holds its product**: it is not printed, and the station
+says which rule and why, until the item values give the value. A rule may keep what was
+there instead (`"onFailure": "keep"`), but not one that writes a statement the law requires
+(`fixedWeight`, `uom`, `ingredients`, `allergens` or `warnings`): that is a load error.
+
+`cases` are examples the rules must agree with, run each time the configuration loads:
+
+```jsonc
+"rules": [
+  { "step": "quantity", "tag": "weight-from-name", "from": "name", "rest": "name",
+    "units": ["oz", "lb"], "cutAt": 30, "where": { "dept": "^(?:Bagged)$" } }
+],
+"cases": [
+  { "given": { "name": "Raw Almonds 28oz", "dept": "Bagged" },
+    "expect": { "name": "Raw Almonds", "fixedWeight": "28" } },
+  { "given": { "name": "Gummy Worms 2/8oz", "dept": "Bagged" }, "refused": true }
+]
+```
+
+One the rules read otherwise is a load error saying how, so a shared site whose rules
+were changed to read one wrongly is not installed at any station that follows it (D8).
+
+`itemValues` names a CSV of values given item by item, in the site's folder so a shared
+site carries it: a column `itemNumber`, and one for each field it gives, such as
+`fixedWeight` in ounces, or `name`. A value it gives takes the place of the list's and of a
+rule's, for what the list lacks or gets wrong: the weight of a product whose name has
+none, or the whole of a name cut short. Where it gives a statement the law requires that a
+rule read differently, the product is held until one of them is corrected. A file that is
+missing is warned of when the configuration loads.
+
+Stations sets the filters, the weight rule and the item values, and shows every product of
+the station's list as they read it: the held first, then those to check, each with the
+name as the list has it and why. Other rules are written in the station's file, and
+listed there.
+
+A site's patterns, here and in the facts' `include` and `expect`, run on every station
+that follows the site, so each runs in time proportional to the value it is matched
+against (.NET's `NonBacktracking`), whoever published it. The default engine backtracks:
+`^(a+)+$` took 2.8 s to fail on 26 characters, and more than five minutes on 41 (.NET 10,
+measured). So what needs backtracking is refused when the configuration loads, naming
+what in the pattern: a lookahead or lookbehind, a backreference, an atomic group, a
+conditional, or a pattern too big to build, such as `(a{0,1000}){1000}`. To leave rows
+out, match what to keep. A match that passes a second is a failed read naming the pattern,
+not a station held.
 
 **From a database.** A station whose `products` has `"kind": "odbc"` reads its item list
 from a database, such as a register's back office, through ODBC and the driver the
-database's maker provides, installed on the station. Its `odbc` section has:
+database's maker provides, installed on the station. Stations, or the guided setup, sets
+it up: choose *A database* under *Products come from*, give the connection and the query,
+and press **Test**, which reads the list away from the screen and says how many items
+came back, with which columns, and what is not right. The screen reads a station's
+database once, when it first shows the station, and then only on Test or Reload: never
+on an edit, since one that does not answer would hold the screen until its timeout. Its
+preview and column choices show what was read. Its `odbc` section has:
 - **`connection`**, the ODBC connection string: a data source set up on the station
   (`DSN=Register`), or a driver and its settings
   (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
   It may not hold a password: the configuration is plain text, and a shared site copies
   it to every station. Connect with Windows sign-in, or through a data source set up on
-  the station. A password kept by the station is not built yet.
+  the station, or as a database user named here (`UID=reader`) whose password each
+  station computer keeps: entered in the product list panel, in its guided setup or on
+  Stations, and stored encrypted for that computer, as a shared site's
+  password is. The password is added to the
+  connection only to connect, and is never written to a station's file or named in the
+  log. A password the computer cannot decrypt, as in a settings file copied from another,
+  is a database it cannot read: the station prints from its copy and says to enter it
+  again.
 - **`query`**, one `SELECT` returning a row for each item. Its columns are the list's,
-  mapped by `columns` and filtered by `include` as a file's are; name a worked-out one
+  mapped by `columns`, filtered and worked out by its rules as a file's are; name a worked-out one
   with `AS`. The configuration refuses a query that is not one statement that reads:
   connect as a database user that can only read all the same, since a check of the text
   is not a lock.
@@ -341,10 +502,24 @@ database's maker provides, installed on the station. Its `odbc` section has:
   long, then prints from its copy.
 
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
-which a design's price format prints as `8.49`. A file named in a station's Settings is
-read in place of its database.
+which a design's price format prints as `8.49`. A file a computer's Settings named in an
+earlier version is read in place of its database.
 
-A CSV is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
+A station that cannot read its list, with no copy to print from, is not ready. Its
+guided setup, from the menu, says why on its products step, where the list is put right:
+the file's path, or this computer's database password. **Test the product list** reads
+the list as the panel stands, before it is saved, with the password as typed. Test reads
+this computer's own station with this computer's password; a login that fails without
+one is said to be tested on one of the station's own computers.
+
+A list file's values are separated by commas unless `products.delimiter` names
+`"tab"`, `"semicolon"` or `"pipe"`, for an export that separates them with one of those.
+A quoted value may hold the separator, as in a CSV. The separator is never guessed from the file: one
+whose header reads as one column holding another separator was read with the wrong one,
+and says which it looks to have; like any list that is not whole, it does not replace
+the station's copy. The facts table and its keys file are CSV.
+
+A file is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
 for the item list, `products.facts.encoding` for the facts table and keys file. Many
 registers export `"windows-1252"`. A byte-order mark in the file overrides the setting.
 Bytes that are not text in the encoding are never guessed at. The data's problems name
@@ -465,11 +640,15 @@ settings, sized for a finger on a touchscreen: which station this PC is,
 the printer (picked from those installed, with the language and resolution
 detected), how to print, language, resolution, rotation, darkness and speed, a
 network printer's address on an on-screen keypad, **alignment per label stock** with
-arrow buttons, and where the product file is. The route it will take is shown
+arrow buttons. The station's product list, and the database password this computer keeps
+for it, are set in the guided setup and on Stations, not here. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
-it off for this computer, or follow a shared `settingsPin` from the configuration. It
-is stored hashed. These settings are the machine's own: kept in
+it off for this computer, or follow a shared `settingsPin` from the configuration. This
+computer's own is stored salted and slowly hashed (PBKDF2 with SHA-256, 600,000
+iterations), so the settings file does not give it away. It keeps settings from being
+changed by accident; it is not security, since a few digits can all be tried by someone
+who has the file. These settings are the machine's own: kept in
 `C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
 outside the program folder, so an update or a new design never loses them.
 
@@ -491,8 +670,10 @@ and prominently visible feature".
 **Gumption's log.** What Gumption did and what went wrong, errors on any thread
 included, one file a day in `logs\` beside the settings file:
 `C:\ProgramData\Gumption\logs\gumption-<yyyymmdd>.log`, where a site's print log usually
-is too. Each day's file is kept for 90 days. A station and a Design screen open at once
-on one computer both write to it. `--Logging:LogLevel:Default=Debug` logs more. The log
+is too. Each day's file is kept for 90 days. Each time the station loads, every problem
+its configuration has is written there in words, with where it is, so a configuration
+that stops a station can be read from somewhere else. A station and a Design screen open
+at once on one computer both write to it. `--Logging:LogLevel:Default=Debug` logs more. The log
 is Serilog's file sink behind .NET's standard `ILogger`.
 
 **Which build.** Each run's log starts with the build, as the bottom of the Settings
@@ -510,9 +691,10 @@ station's menu, behind the same PIN as Settings, opens it on the design and prod
 on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
 if that machine has one. **Preview for station** draws the label for any station in the
 configuration: its products, its values such as the packer line, and its printer's dpi;
-the **Station** tab changes that station ([Stations](#stations)).
-This machine's station is drawn as it prints, with its own Settings' printer and items
-file; another station's Settings are on that computer, so its preview takes the
+**Stations...** beside it changes the stations ([Stations](#stations)).
+This machine's station is drawn as it prints, with its own Settings' printer, and a
+product file of its own if an earlier Gumption's Settings named one; another station's
+Settings are on that computer, so its preview takes the
 configuration's. **Test print** sends one label of the design as it stands, saved or
 not, as this machine's station: its printer and alignment, its values, and the product
 chosen for the preview, whichever station that is for. It refuses one that does not fit
@@ -553,10 +735,32 @@ fits a zone marked `regulated` from the floor **up**; and **refuses the label ra
 than shrink it** if the text does not fit. A refusal shows in the preflight report, per
 product and design, before anyone is at the counter.
 
-Configuration cannot set a regulated `minSize`, cannot give a regulated zone a
-fallback face, and must name the font file the face resolves to — because WPF reads
-trailing words of a family name as styles (`"Arial Bold"` is the bold file whatever
-weight is set), and a different file is a different floor. A zone's minimum can be
+The floor is then checked in the dots that will be sent. WPF runs a font's hinting as it
+draws, and many hinted faces flatten the o's overshoot at small sizes, drawing it a row of
+dots shorter than its outline: Arial's o at its floor at 300 dpi is 18 dots, 0.060 in. So
+Gumption draws the measured letter (the o, or H for text in capitals) as the label is
+drawn, at the printer's resolution and at 16 positions within a dot, and raises the floor
+a fifth of a percent at a time until it covers the rows 1/16 in needs (`DrawnLetter`).
+Measured on 2026-12-16 with Windows 11's fonts, the raise was up to 3.4% (Georgia), and
+none for Gumption's own unhinted Noto Sans, Franklin Gothic, Verdana or Arial Bold; once a
+size drew enough rows, every larger size tried did too.
+
+Configuration cannot set a regulated `minSize` and cannot give a regulated zone a
+fallback face, since a different face is a different floor. A regulated face must be the
+face named, by what its font says it is (D16): the family as written, not a shorter one
+WPF found by reading the last words as a style (`"Arial Bold"` is Arial's bold face
+whatever weight is set); the weight and width set, as the face was designed; and drawn as
+designed, not thickened or slanted to stand in for a face the computer lacks. Its file's
+name is no part of it: Windows takes as Arial Bold whatever file its registry names, such
+as a `Copy of arialbd.ttf` brought from another computer. A design may note the file and
+version a Windows font had when it was made (`expectFile`, `expectVersion`), and a
+computer that differs is warned; the face is measured as it is.
+
+Gumption ships its own fonts, **Noto Sans** Regular and Bold, in `fonts\` beside
+`Gumption.exe`. A face takes them with `"source": "gumption"`: looked up there alone, the
+same file on every computer, and refused if the file has changed. The starter's designs,
+the test pattern and a new text element use them, so the starter prints on any computer
+whatever fonts it has. A face without a source is Windows'. A zone's minimum can be
 *raised*, per zone or per product, for the net-quantity statement, whose minimum grows
 with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
 product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product
@@ -568,23 +772,25 @@ quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 
 | Project | What |
 |---|---|
-| `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
+| `src/Gumption.Typography` | the 21 CFR 101.2(c) type-size engine: per-face floors from the font files, refuse-don't-shrink fitting; whether a face is the one named, and Gumption's own fonts with the hash of each (D16); and the `us-fda` rule pack, the printing rules as cited data (`Rules/us-fda.json`) |
 | `src/Gumption.Core` | the design model (stocks, templates, elements) with unit-explicit lengths, its validator, and the design files; the item list and facts join, through item-source and facts-source interfaces; the station's offline copies of the items and the facts; field formatting; the WPF renderer to 1-bit printer dots at any size and resolution; barcodes in whole-dot modules; the preflight report; the printer languages and routes; the print log; shared sites (D8): snapshots, the station's copy, publishing, and the folder, web, WebDAV, S3, SFTP and FTP locations |
-| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Settings, Design, Reload, About, Close Gumption. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print; the Station tab, which names a station and sets its product list, columns and values (D14). The Sharing screen. About, with Gumption's updates, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
+| `src/Gumption.Station` | Gumption itself, `Gumption.exe`, one program (D6), for touch on any display from 800 x 552 DIPs (D9). The station screen: search with an on-screen keyboard, preflight status per product, design switch, preview over the stock artwork, quantity keypad, print, the guided setup that a station not yet ready opens into (D15), and the menu (D15): Set up this station, Settings, Stations, Design, Reload, About, Close Gumption. Stations, each station's name, default design, product list, columns, rules and values (D14, D17), in five sections that each say their problems (D18), from the menu or the Design screen. The Design screen: label sizes and designs; drag, resize and nudge elements; every property editable with units; live preview for any station, with its products and values, at its printer's dpi; validation as you go; a check of every product against the design; a test print. The Sharing screen. About, with Gumption's updates, which installs a newer Gumption through Velopack (D11), and the status bar's notice that one waits. Generic Host + MVVM Toolkit |
 | `tools/Gumption.Preflight` | every product against its design, as a CSV report, optionally a PNG and printer job per label; `--products` checks a list in place of a station's own; printer listing and test printing; `--export-rule` writes the fit rule as JSON for other tools |
 | `tools/ui` | PowerShell scripts that drive a running Gumption through UI Automation, read its screens, capture them, and audit a window's touch targets across screen sizes (D9); its README says how |
 | `tools/release` | how a release is made (D12): `build.ps1` builds a release's files from a commit, the same bytes on any machine; `msi.ps1` takes out what Velopack's MSI would take from the moment; `cliff.toml` is how the release decides its version and writes `CHANGELOG.md`. `.github/workflows/release.yml` runs them |
 | `tools/audit` | the vulnerability audit, CI's and the release's: every known vulnerability in the packages Gumption restores fails it until the package is updated or `set-aside.jsonc` sets the advisory aside with a reason and a date; its README says why and what to do |
 | `tools/Gumption.Accessibility` | Microsoft's Axe.Windows rules, the automated checks of Accessibility Insights for Windows, run against a running Gumption's window; `tools/ui`'s README says how. A development tool: nothing of it ships |
 | `assets/mark`, `tools/mark` | Gumption's mark (D13): the SVGs, and the icon `Gumption.exe` and Setup carry, which `tools/mark/icon.ps1` makes from them; its README says what each file is |
-| `tests/` | the compliance guards; configuration validation; what makes a station ready to print (D15); the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; stations as files, and the one change Gumption makes to `gumption.jsonc` taking out only the station, its comments and a comma; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the menu and a Close Gumption that waits for a print, the guided setup step by step (what Next refuses, what Back and leaving keep, a new station, a site of several stations, a computer following a shared setup), the Design screen's Keep theirs and what it counts as unsaved, its Station tab moving a station out of `gumption.jsonc` and publishing it, Gumption's own log, its updates (when it looks, again while it runs, where, what the station screen says of a newer version, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
+| `tests/` | the compliance guards; configuration validation; what makes a station ready to print (D15); the data join; formatting; rendering at other sizes and resolutions; every barcode symbology read back by an independent decoder; designs surviving a save byte for byte; stations as files, and the one change Gumption makes to `gumption.jsonc` taking out only the station, its comments and a comma; each printer language's byte layout; network and driver printing; publishing and following a shared site, conflicts, tampered snapshots, and each location against a stand-in server; the machine folder every account may change. `Gumption.Station.Tests` tests the station without a window: loading what another program installed, holding labels and letting them go, what the screen calls a hold, a print whose log cannot be written, the menu and a Close Gumption that waits for a print, the guided setup step by step (what Next refuses, what Back and leaving keep, a new station, a site of several stations, a computer following a shared setup), the Design screen's Keep theirs and what it counts as unsaved, Stations moving a station out of `gumption.jsonc` and publishing it, its sections saying their problems and changes, and Save refusing a station the configuration could not load, and the Design screen keeping to labels, Gumption's own log, its updates (when it looks, again while it runs, where, what the station screen says of a newer version, and that nothing installs during a print), that every tab's contents reach UI Automation, and that every field and list on the screens has a name for a screen reader |
 | `tests/Gumption.Core.Tests/Fixtures/two-stores` | the made-up data the tests run on: two stores sharing a facts table, three designs. Nobody's real data |
 | `config/` | the starter: a site's configuration, its station, designs, and made-up products in `sample/` that its setup offers. It ships beside `Gumption.exe` as `starter\`, and the first run copies it to `C:\ProgramData\Gumption\` (D7) |
 | `LICENSE` | AGPL-3.0, the official text. It ships beside `Gumption.exe` as `LICENSE.txt` |
-| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack, and the WiX Toolset's dialogs in the MSI): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from and of WiX's parts of the MSI, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, and Velopack's notices to its version |
+| `third_party/noto-sans` | Gumption's own fonts (D16): Noto Sans 2.015 Regular and Bold, unhinted and unmodified, and their licence. The build puts them in `fonts\` beside `Gumption.exe`; its README says from where, and why those files |
+| `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack, the WiX Toolset's dialogs in the MSI, and Noto Sans): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from and of WiX's parts of the MSI, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, Velopack's notices to its version, and Gumption's fonts to the files that ship and their hashes |
 
-The tests use only fonts that ship with Windows. One — the word-order case of the
-font-naming trap — needs Franklin Gothic, which comes with Office, and skips without it.
+The tests use only fonts that ship with Windows, and Gumption's own. One — the
+word-order case of the font-naming trap — needs Franklin Gothic, which comes with Office,
+and skips without it.
 
 ### What is not proven
 
@@ -611,6 +817,15 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   face's measurements, not counted in dots, so the legal floor does not depend on it, but
   a label and its preview may differ by that much. The test that a save changes nothing
   allows 16 dots for it.
+- **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
+  are drawn into the label's picture as any face is, and that picture is what every route
+  sends.
+- **The o is counted in the dots sent, not on the label.** The floor is raised until the
+  measured letter, drawn alone, covers 1/16 in of dots at 16 positions within a dot, and a
+  test counts the o's rows on a whole label at 203, 300 and 305 dpi. What the printer makes
+  of those dots on the stock, such as how far its ink spreads, is outside what Gumption
+  checks. The hinting measured is Windows 11's; a Windows 10 station's older fonts are
+  checked the same way as it runs, but none was measured here.
 - **ZPL, EPL, TSPL, EZPL and DPL have not run on a printer.** Their encoders follow
   each vendor's manual; what the manuals leave open (EPL, TSPL, EZPL and DPL polarity)
   is a setting, settled by the first test pattern on each make. Every starter label
@@ -664,7 +879,7 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   account made, as is what it logs when it may not give them. That Windows' default
   would have locked a second account out comes from reading ProgramData's permissions
   on this development machine, not from meeting it.
-- **Shared sites have run on one computer, not across a network.**
+- **Shared sites have been tried from one computer, never from two.**
   - Proven, on 2026-12-09: three copies of Gumption, each with its own machine folder,
     followed one folder, driven by UI automation at 1024x768. They covered:
     - starting a shared site;
@@ -685,11 +900,20 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
     Against each, the test publishes, follows, and refuses a stale replace, and an
     untrusted key is refused. To run those tests, set `GUMPTION_TEST_REMOTES` to a JSON
     file listing servers, as `RealServerTests` describes.
+  - Proven on 2026-12-16 against an S3-compatible service across the internet: Silo, the
+    maintained fork of MinIO's community edition, at its release of 2026-12-07.
+    - `RealServerTests` passed against it: the server refused a stale replace both by
+      `If-Match` and by `If-None-Match`.
+    - Gumption 0.2.0 then published a site there from its shared-setup screen.
+    - The same computer's installed Gumption followed the site and loaded it.
+    - On 2026-12-16 the same test, signing with a clock 41 minutes slow, was refused
+      `RequestTimeTooSkewed`, and Gumption said the clock was 41 minutes behind the
+      server's, by the server's `Date`.
   - Not yet tried:
     - a real Windows file share between two machines;
-    - Amazon S3 or another provider. Amazon's AccessDenied for a missing file, to keys
-      that may not list the bucket, has been answered only by a stand-in server in the
-      tests, as Amazon documents it;
+    - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,
+      to keys that may not list the bucket, has been answered only by a stand-in server
+      in the tests, as Amazon documents it;
     - an OpenSSH, IIS or Nextcloud server. A server that refuses to make the folders
       above the site's has been tried only as a stand-in;
     - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
@@ -767,7 +991,7 @@ font-naming trap — needs Franklin Gothic, which comes with Office, and skips w
   in a file. Not yet tried: a register's own database, another database engine,
   another driver, or a database on another computer. To run those
   tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
-  which the tests may make a database, as `SqlServerOdbcTests` describes.
+  which the tests may make a database, as `TestDatabase` in the tests describes.
 
 ## Decisions and design
 

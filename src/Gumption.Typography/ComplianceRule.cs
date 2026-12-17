@@ -106,6 +106,20 @@ public static class ComplianceRule
     }
 
     /// <summary>
+    /// The letter height to fit regulated text in <paramref name="metrics"/>' face to at
+    /// <paramref name="dpi"/>: <see cref="LetterHeightAtResolution"/>, raised where the face's
+    /// hinting draws its letter a row of dots short of that height, so that the letter in
+    /// the dots sent is at least as tall as the floor (<see cref="DrawnLetter"/>).
+    /// </summary>
+    public static Points LetterHeightAsDrawn(FaceMetrics metrics, LetterCase letterCase, Points letterHeight, int dpi)
+    {
+        Points atDots = LetterHeightAtResolution(letterHeight, dpi);
+        int rows = (int)Math.Round(atDots.Value / 72.0 * dpi);
+        double raise = DrawnLetter.Raise(metrics, letterCase, MinimumPointSize(metrics, letterCase, atDots), rows, dpi);
+        return new Points(atDots.Value * raise);
+    }
+
+    /// <summary>
     /// The letter case that governs <paramref name="text"/>: mixed if it contains any
     /// lowercase letter, all-caps otherwise. A property of the text, not a setting.
     /// </summary>

@@ -10,6 +10,7 @@ using Gumption.Printing;
 using Gumption.Rendering;
 using Gumption.Sharing;
 using Gumption.Station.Services;
+using Gumption.Typography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -50,6 +51,13 @@ public sealed partial class DesignerViewModel : ObservableObject
     private readonly Dictionary<object, string> _saved = new(ReferenceEqualityComparer.Instance);
     private readonly List<string> _pendingDeletes = [];
     private readonly Dictionary<string, IReadOnlyList<Product>> _products = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Each item list read, or why it could not be, by where it is read from
+    /// (<see cref="ListKey"/>): the preview and the column choices read a list once, and a
+    /// database that does not answer is waited for once, until Reload or Test.
+    /// </summary>
+    private readonly Dictionary<string, (ItemList? List, Exception? Failed)> _lists = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImageSource?> _art = new(StringComparer.OrdinalIgnoreCase);
     private LocalSettings _local = new();
     private DesignContext? _context;
@@ -65,6 +73,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _refresh.Stop();
             Refresh();
         };
+        SelectedSection = Sections[0];
     }
 
     /// <summary>Raised when the label's size on the canvas changes, so the view can fit it to the window.</summary>
@@ -133,6 +142,9 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     public static IReadOnlyList<string> FontFamilies { get; } =
         [.. Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>Where a face's font comes from, Gumption's own first: the same on every computer (D16).</summary>
+    public static IReadOnlyList<FontSource> FontSources { get; } = [FontSource.Gumption, FontSource.Windows];
 
     public IReadOnlyList<string> Fields => KnownFields;
 
@@ -254,6 +266,10 @@ public sealed partial class DesignerViewModel : ObservableObject
     private StationProfile AsPrinted(StationProfile station) =>
         ThisStation() is { } own && own.Id.Equals(station.Id, StringComparison.OrdinalIgnoreCase) ? own : station;
 
+    /// <summary>Whether <paramref name="station"/> is the one this computer prints as.</summary>
+    private bool IsThisStation(StationProfile station) =>
+        ThisStation() is { } own && own.Id.Equals(station.Id, StringComparison.OrdinalIgnoreCase);
+
     private string[] StationsUsing(string templateId) =>
     [
         .. Config!.Stations
@@ -287,6 +303,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             _local = LocalSettings.Load(_options.SettingsPath, out string? localError);
+            _localEdited = false;
+            NewDatabasePassword = string.Empty;
             if (localError is not null)
             {
                 _logger.LogWarning("{Error}", localError);
@@ -322,6 +340,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _inConfigFile.Clear();
             _deletedStations.Clear();
             _products.Clear();
+            _lists.Clear();
             _art.Clear();
 
             // At the counter the station's products are already loaded, and may have come
@@ -333,6 +352,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             Templates.Clear();
             Stocks.Clear();
             Stations.Clear();
+            ForgetStatuses();
             Zones.Clear();
             PreflightLines.Clear();
             PreflightSummary = string.Empty;
@@ -411,6 +431,9 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        ListTest = null;
+        NewDatabasePassword = string.Empty;
+        StationListOpen = false;
         ShowProducts(value);
         SelectedProduct = Products.FirstOrDefault();
         ShowStation();
@@ -436,9 +459,14 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             try
             {
-                list = ProductLoader.Load(Config, AsPrinted(station)).Products;
+                // A station with no list yet shows a made-up product, without reading.
+                StationProfile printed = AsPrinted(station);
+                list = printed.Products.HasList
+                    ? ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), ProductSources.Facts(Config, printed.Products), ProductSources.ItemValues(Config, printed.Products)).Products
+                    : [];
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+            // ArgumentException: a pattern typed in this working copy that does not parse yet.
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
             {
                 _logger.LogWarning(ex, "Products for {Station} could not be read", station.Id);
                 list = [];
@@ -525,7 +553,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             string id = value.Trim();
             if (Config!.Stations.Any(s => s.Template.Equals(t.Id, StringComparison.OrdinalIgnoreCase) || s.TemplateCodes.ContainsValue(t.Id)))
             {
-                Status = $"Stations refer to \"{t.Id}\" -- change their design to \"{id}\" on the Station tab too, or validation will fail.";
+                Status = $"Stations refer to \"{t.Id}\" -- change their design to \"{id}\" on Stations too, or validation will fail.";
             }
 
             t.Id = id;
@@ -812,7 +840,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             case ZoneType.Text:
                 zone.Text = "{name}";
-                zone.Face = new FaceConfig { Family = "Arial", ExpectFile = "arial.ttf" };
+                zone.Face = ZoneViewModel.NewFace();
                 zone.MinSize = Length.FromPoints(6);
                 zone.MaxSize = Length.FromPoints(24);
                 zone.Align = HorizontalAlign.Center;
@@ -930,6 +958,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        if (!IsDirty && HasLocalChanges)
+        {
+            Status = SaveLocal() is { } failed
+                ? $"Not saved: {failed}"
+                : $"Saved this computer's own settings in {_options.SettingsPath}.";
+            return;
+        }
+
         if (!IsDirty)
         {
             if (_shared is { Status.HasChanges: true })
@@ -952,6 +988,12 @@ public sealed partial class DesignerViewModel : ObservableObject
         if (SiteFolder.IsInside(Config.DesignFolderPath!, SiteFolder.ProgramFolder) || SiteFolder.IsInside(StationStore.FolderPath(Config), SiteFolder.ProgramFolder))
         {
             Status = $"Not saved: this site is inside Gumption's own folder, which an update replaces. Keep it elsewhere, such as {SiteFolder.DefaultRoot}.";
+            return;
+        }
+
+        if (UnloadableStation() is { } refused)
+        {
+            Status = $"Not saved: {refused}";
             return;
         }
 
@@ -980,6 +1022,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             int removed = _pendingDeletes.Count + _deletedStations.Count;
             files += SaveStations();
             Status = $"Saved {files} file(s){(removed > 0 ? $", removed {removed}" : string.Empty)} in {Config.BaseDirectory}";
+            if (HasLocalChanges)
+            {
+                Status += SaveLocal() is { } failed
+                    ? $". This computer's own settings were not saved: {failed}"
+                    : ", and this computer's own settings";
+            }
+
+            ForgetStatuses();
             OnStationPropertiesChanged();
             _dirty.Clear();
             _pendingDeletes.Clear();

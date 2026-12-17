@@ -18,6 +18,10 @@ public sealed partial class StationColumn(string field, string column, Action<St
 
     partial void OnColumnChanged(string value) => changed(this);
 
+    /// <summary>What a rule does to the field, if one gives it (D17); empty if none.</summary>
+    [ObservableProperty]
+    public partial string Note { get; set; } = string.Empty;
+
     /// <summary>What the list shows, and so what UI Automation, and a screen reader, names the row.</summary>
     public override string ToString() => Column.Length == 0 ? Field : $"{Field}: {Column}";
 }
@@ -43,9 +47,158 @@ public sealed partial class StationValue(string key, string value, Action<Statio
     public override string ToString() => $"{Key}: {Value}";
 }
 
-/// <summary>The Design screen's Station tab (D14): the station the preview is for, as a file Gumption writes.</summary>
+/// <summary>
+/// A value of the column that names a product's design, such as a department, and the
+/// design a product with it prints with at this station: empty for the station's own.
+/// </summary>
+public sealed partial class StationDesignCode(string code, int products, string designId, Action<StationDesignCode> changed) : ObservableObject
+{
+    public string Code { get; } = code;
+
+    /// <summary>How many of the list's products carry the value.</summary>
+    public int Products { get; } = products;
+
+    /// <summary>What the row is headed with: the value, and how many products have it.</summary>
+    public string Label => Products switch
+    {
+        0 => $"{Code}: no product in the list has it now",
+        1 => $"{Code}: 1 product",
+        _ => $"{Code}: {Products} products",
+    };
+
+    [ObservableProperty]
+    public partial string DesignId { get; set; } = designId;
+
+    // A drop-down whose choices are being replaced writes null; that is no choice.
+    partial void OnDesignIdChanged(string value)
+    {
+        if (value is not null)
+        {
+            changed(this);
+        }
+    }
+
+    /// <summary>What the list shows, and so what UI Automation, and a screen reader, names the row.</summary>
+    public override string ToString() => Label;
+}
+
+/// <summary>A design to choose for a value: one of the site's, or, with no id, the station's own.</summary>
+public sealed record DesignChoice(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>Stations (D14): the station shown, which the Design screen's preview is for too, as a file Gumption writes.</summary>
 public sealed partial class DesignerViewModel
 {
+    /// <summary>More different values than this, and the column is not one of kinds of product; its rows are not offered.</summary>
+    private const int MostDesignCodes = 40;
+
+    /// <summary>Each value of the column that names a product's design, and the design it gets here.</summary>
+    public ObservableCollection<StationDesignCode> DesignCodes { get; } = [];
+
+    /// <summary>The designs a value may be given: the station's own first, then the site's.</summary>
+    public ObservableCollection<DesignChoice> DesignChoices { get; } = [];
+
+    /// <summary>What the rows below the column say, or why there are none.</summary>
+    [ObservableProperty]
+    public partial string DesignCodesNote { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The list's column whose value chooses a product's design, such as a department: the
+    /// station's <c>template</c> field. Empty for none, and every product prints with the
+    /// station's design unless it is switched at the counter.
+    /// </summary>
+    public string DesignColumn
+    {
+        get => SelectedStation?.Products.Columns.GetValueOrDefault(DesignFields.TemplateField) ?? string.Empty;
+        set
+        {
+            string column = value.Trim();
+            EditProducts(p =>
+            {
+                if (column.Length == 0)
+                {
+                    p.Columns.Remove(DesignFields.TemplateField);
+                }
+                else
+                {
+                    p.Columns[DesignFields.TemplateField] = column;
+                }
+            }, refill: false);
+            ShowDesignCodes();
+        }
+    }
+
+    /// <summary>
+    /// Fills the rows for the column that names a product's design: each value the list's
+    /// products carry, with how many do, and each the station gives a design though no
+    /// product carries it now, so it can be taken away.
+    /// </summary>
+    private void ShowDesignCodes()
+    {
+        // The rows go before their choices change, so no drop-down writes the change back.
+        DesignCodes.Clear();
+        DesignChoice[] choices = [new(string.Empty, "The station's design, above"), .. Templates.Select(t => new DesignChoice(t.Id, t.Name))];
+        if (!DesignChoices.SequenceEqual(choices))
+        {
+            DesignChoices.Clear();
+            foreach (DesignChoice choice in choices)
+            {
+                DesignChoices.Add(choice);
+            }
+        }
+
+        DesignCodesNote = string.Empty;
+        if (SelectedStation is not { } s)
+        {
+            return;
+        }
+
+        Dictionary<string, int> counts = Products
+            .Where(p => p.TemplateCode.Length > 0)
+            .GroupBy(p => p.TemplateCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+        // With none chosen, a column headed with the field's own name is read, as every field's is.
+        string column = DesignColumn.Length > 0 ? DesignColumn : DesignFields.TemplateField;
+        if (counts.Count > MostDesignCodes)
+        {
+            DesignCodesNote = $"{column} has {counts.Count} different values, too many to be kinds of product: choose a column such as a department or a category.";
+            counts.Clear();
+        }
+        else if (DesignColumn.Length == 0 && counts.Count == 0)
+        {
+            DesignCodesNote = "Every product prints with the station's design. To give some another, choose the column of the list that says which kind each is.";
+        }
+        else if (DesignColumn.Length == 0)
+        {
+            DesignCodesNote = $"Read from the list's {column} column, which has the name of the field.";
+        }
+        else if (counts.Count == 0)
+        {
+            DesignCodesNote = ListUnread
+                ? $"The list has not been read yet: Test it to see the values of {column}."
+                : $"No product in the list has a value in {column}.";
+        }
+
+        foreach (string code in counts.Keys.Union(s.TemplateCodes.Keys, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            DesignCodes.Add(new StationDesignCode(code, counts.GetValueOrDefault(code), s.TemplateCodes.GetValueOrDefault(code) ?? string.Empty, OnDesignCodeEdited));
+        }
+    }
+
+    private void OnDesignCodeEdited(StationDesignCode row) => EditStation(s =>
+    {
+        if (row.DesignId.Length == 0)
+        {
+            s.TemplateCodes.Remove(row.Code);
+        }
+        else
+        {
+            s.TemplateCodes[row.Code] = row.DesignId;
+        }
+    });
+
     /// <summary>Stations still written in <c>gumption.jsonc</c>; Save moves one to its own file.</summary>
     private readonly HashSet<StationProfile> _inConfigFile = new(ReferenceEqualityComparer.Instance);
 
@@ -72,6 +225,9 @@ public sealed partial class DesignerViewModel
 
     /// <summary>The encodings to choose from: the common ones, and the station's own if it is another.</summary>
     public ObservableCollection<string> Encodings { get; } = [];
+
+    /// <summary>What may separate a list file's values: every one Gumption reads, since a name it does not read is a configuration error.</summary>
+    public IReadOnlyList<ListDelimiter> Delimiters => ListDelimiters.All;
 
     [ObservableProperty]
     public partial string? StationError { get; set; }
@@ -145,6 +301,268 @@ public sealed partial class DesignerViewModel
     /// <summary>Whether the station reads its list from a file, whose encoding is asked; a database's driver knows its own.</summary>
     public bool ProductsIsFile => SelectedStation?.Products.Kind != ProductSourceKind.Odbc;
 
+    /// <summary>Whether the station reads its list from a database, whose connection and query the panel shows.</summary>
+    public bool ProductsIsDatabase => !ProductsIsFile;
+
+    /// <summary>Where a station's list can come from, as the panel offers them.</summary>
+    public IReadOnlyList<string> ListSources { get; } = [FromFile, FromDatabase];
+
+    private const string FromFile = "A file";
+    private const string FromDatabase = "A database";
+
+    /// <summary>
+    /// Where the station's list comes from. Choosing a database keeps the file's path, and
+    /// choosing the file again keeps the database's settings, so either can be gone back to.
+    /// </summary>
+    public string ProductsSource
+    {
+        get => ProductsIsFile ? FromFile : FromDatabase;
+        set
+        {
+            if (value == FromDatabase && ProductsIsFile)
+            {
+                EditProducts(p =>
+                {
+                    p.Kind = ProductSourceKind.Odbc;
+                    p.Odbc ??= new OdbcSpec();
+                });
+            }
+            else if (value == FromFile && !ProductsIsFile)
+            {
+                EditProducts(p => p.Kind = ProductSourceKind.Csv);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The database's ODBC connection string, taken as it is typed, and so checked as it is
+    /// typed. Kept exactly as typed: trimmed, the field would lose a space as soon as it was
+    /// typed. Not read until Test: a database may keep the screen waiting. The panel is not
+    /// filled again for it, as for a new file, since a database's columns are known only
+    /// from Test.
+    /// </summary>
+    public string ProductsConnection
+    {
+        get => SelectedStation?.Products.Odbc?.Connection ?? string.Empty;
+        set => EditProducts(p => (p.Odbc ??= new OdbcSpec()).Connection = value, refill: false);
+    }
+
+    /// <summary>The database's query, one SELECT, taken as it is typed, as the connection is.</summary>
+    public string ProductsQuery
+    {
+        get => SelectedStation?.Products.Odbc?.Query ?? string.Empty;
+        set => EditProducts(p => (p.Odbc ??= new OdbcSpec()).Query = value, refill: false);
+    }
+
+    /// <summary>Why the connection cannot be used, or null; said as it is typed, before any Test.</summary>
+    public string? ConnectionProblem => ProductsIsFile || string.IsNullOrWhiteSpace(ProductsConnection) ? null : OdbcChecks.Connection(ProductsConnection);
+
+    /// <summary>Why the query is refused, or null; said as it is typed, before any Test.</summary>
+    public string? QueryProblem => ProductsIsFile || string.IsNullOrWhiteSpace(ProductsQuery) ? null : OdbcChecks.Query(ProductsQuery);
+
+    /// <summary>What Test read, or why it could not; null until Test is pressed for these settings.</summary>
+    [ObservableProperty]
+    public partial string? ListTest { get; set; }
+
+    /// <summary>
+    /// The first products the station's list gives, as this panel sets it: the station's own
+    /// list, which every computer at it reads, not a file this computer's Settings name instead.
+    /// </summary>
+    public ObservableCollection<Product> ListProducts { get; } = [];
+
+    /// <summary>How many products the station's list gave, or why none were read; empty while it names no list.</summary>
+    [ObservableProperty]
+    public partial string ListSummary { get; set; } = string.Empty;
+
+    /// <summary>Whether no product could be read from the station's list: the guided setup's Next stays until one can.</summary>
+    [ObservableProperty]
+    public partial bool ListUnread { get; set; }
+
+    /// <summary>Whether the site has Gumption's made-up sample products to offer, as one copied from the starter does.</summary>
+    public bool CanUseSample => Config is { } config && SampleProducts.In(config);
+
+    /// <summary>
+    /// Gumption's made-up sample products, to try the designs with: a file, read in its own
+    /// encoding, with no column of the station's mapped, since the sample's columns are
+    /// named as the designs read them.
+    /// </summary>
+    [RelayCommand]
+    private void UseSample()
+    {
+        ProductsSource = FromFile;
+        foreach (StationColumn column in StationColumns.ToList())
+        {
+            column.Column = string.Empty;
+        }
+
+        ProductsEncoding = TextEncodings.Default;
+        ProductsDelimiter = ListDelimiters.Find(ListDelimiters.Default);
+        ProductsPath = SampleProducts.ListPath;
+    }
+
+    /// <summary>A file chosen for the station's list, kept relative to the site when it is inside it.</summary>
+    public void ChooseList(string path) => ProductsPath = RelativeToConfig(path);
+
+    /// <summary>
+    /// After this computer's settings were saved elsewhere, as the guided setup saves which
+    /// station this computer is: they are read again, so this computer's station, its own
+    /// product file and its database password are the ones saved.
+    /// </summary>
+    public void LocalSettingsChanged()
+    {
+        _local = LocalSettings.Load(_options.SettingsPath, out _);
+        _localEdited = false;
+        NewDatabasePassword = string.Empty;
+        _products.Clear();
+        if (SelectedStation is { } s)
+        {
+            ShowProducts(s);
+            SelectedProduct = Products.FirstOrDefault();
+        }
+
+        ShowStation();
+    }
+
+    /// <summary>
+    /// Reads the station's list as set, for what the panel says it gave: a file at once, a
+    /// database only once Test has read it with these settings, since one that does not
+    /// answer would hold the screen until its timeout.
+    /// </summary>
+    private void ShowListRead()
+    {
+        ListProducts.Clear();
+        _listRead = [];
+        ListUnread = false;
+        ListSummary = string.Empty;
+        if (Config is not { } config || SelectedStation is not { } station || !station.Products.HasList)
+        {
+            return;
+        }
+
+        ProductSourceSpec spec = station.Products;
+        string key = ListKey(spec);
+        if (spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(key))
+        {
+            ListUnread = true;
+            ListSummary = "Not read with these settings yet: press Test.";
+            return;
+        }
+
+        try
+        {
+            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), ProductSources.Facts(config, spec), ProductSources.ItemValues(config, spec));
+            _listRead = read.Products;
+            foreach (Product p in read.Products.Take(5))
+            {
+                ListProducts.Add(p);
+            }
+
+            ListUnread = read.Products.Count == 0;
+            string problems = read.Problems.Count switch
+            {
+                0 => string.Empty,
+                1 => $" One problem: {read.Problems[0]}",
+                int n => $" {n} problems, the first: {read.Problems[0]}",
+            };
+            ListSummary = read.Products.Count == 0
+                ? $"No products were read from it.{problems}"
+                : $"{read.Products.Count} product(s) read; the first {ListProducts.Count} are below.{problems}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
+        {
+            ListUnread = true;
+            ListSummary = $"It cannot be read: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Read the station's list as this tab sets it, away from the screen, and say what came
+    /// back: how many items, their columns, and what is not right. What it read becomes the
+    /// preview's and the column choices'. This computer's own station is read with the
+    /// database password as typed, or as this computer keeps it; another station's password
+    /// is kept by its own computers, so a login that needs one is said to be tested there.
+    /// </summary>
+    [RelayCommand]
+    private async Task TestListAsync()
+    {
+        if (Config is null || SelectedStation is not { } s)
+        {
+            return;
+        }
+
+        ProductSourceSpec spec = DesignStore.Clone(s.Products);
+        bool own = IsThisStation(s);
+        if (own && spec.Odbc is { } odbc)
+        {
+            odbc.ProtectedPassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _local.DatabasePassword;
+        }
+
+        ListTest = "Reading the list...";
+        ItemListTestResult result = await ItemListTest.RunAsync(Config, spec);
+        string said = result.Said;
+        if (result.Failed is not null && spec.Odbc is { ProtectedPassword: null } database && OdbcChecks.NamesUser(database.Connection))
+        {
+            said += own
+                ? " This computer keeps no password for its database user: type it under Database password, and Test again."
+                : " Its database user's password is kept by each of the station's own computers: test it on one of them.";
+        }
+
+        ListTest = said;
+        if (result.List is null && result.Failed is null)
+        {
+            return;
+        }
+
+        _lists[ListKey(spec)] = (result.List, result.Failed);
+        if (ReferenceEquals(SelectedStation, s))
+        {
+            _products.Remove(s.Id);
+            string? keep = SelectedProduct?.Code;
+            ShowProducts(s);
+            SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
+            ShowStation();
+        }
+    }
+
+    /// <summary>A list as read before (by the preview, the column choices or Test), or read now.</summary>
+    private ItemList ReadList(ProductSourceSpec spec)
+    {
+        string key = ListKey(spec);
+        if (!_lists.TryGetValue(key, out (ItemList? List, Exception? Failed) read))
+        {
+            try
+            {
+                read = (ProductSources.Items(Config!, spec).Load(), null);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+            {
+                read = (null, ex);
+            }
+
+            _lists[key] = read;
+        }
+
+        return read.List ?? throw read.Failed!;
+    }
+
+    /// <summary>Where a list is read from, and how: what makes two reads the same read.</summary>
+    private string ListKey(ProductSourceSpec spec) => spec.Kind == ProductSourceKind.Odbc
+        ? $"odbc\n{spec.Odbc?.Connection}\n{spec.Odbc?.Query}\n{spec.Odbc?.TimeoutSeconds}"
+        : $"csv\n{Config!.ResolvePath(spec.Path)}\n{spec.Encoding}\n{spec.Delimiter}";
+
+    /// <summary>What separates the values in the station's list file, as its file names it.</summary>
+    public ListDelimiter? ProductsDelimiter
+    {
+        get => ListDelimiters.Find(SelectedStation?.Products.Delimiter);
+        set
+        {
+            if (value is not null)
+            {
+                EditProducts(p => p.Delimiter = value.Name);
+            }
+        }
+    }
+
     public string ProductsEncoding
     {
         get => SelectedStation?.Products.Encoding ?? string.Empty;
@@ -158,17 +576,172 @@ public sealed partial class DesignerViewModel
     }
 
     /// <summary>
-    /// Said while the station is this computer's and its Settings name a product file of its
-    /// own: the preview reads that, and the path here is for every other computer. Said too
-    /// of a station that reads a database, which this screen does not set up.
+    /// Said while the station is this computer's and its settings name a product file of its
+    /// own, as Settings could set before 2026-12-15: it takes the place of the station's list
+    /// on this computer, so its labels and its preview read that, and the list here is for
+    /// the station's other computers. <see cref="UseStationListCommand"/> drops it.
     /// </summary>
     public string? ItemsNote =>
-        SelectedStation is not { } s ? null
-        : ThisStation() is { } own && own.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
-            ? $"This computer reads its products from {_local.ItemsPath}, set in its Settings; the preview shows those. Other computers at this station read the file here."
-        : s.Products.Kind == ProductSourceKind.Odbc
-            ? $"This station reads its products from a database, {s.Products.Odbc?.Connection}, with the query in its file. A file named here is read instead."
+        SelectedStation is { } s && IsThisStation(s) && !string.IsNullOrWhiteSpace(_local.ItemsPath)
+            ? $"This computer reads a product file of its own in place of the list here, {_local.ItemsPath}, as an earlier Gumption's Settings set it: its labels and its preview show that file's products. The station's other computers read the list here."
             : null;
+
+    /// <summary>
+    /// Drops this computer's own product file, so it reads the station's list as its other
+    /// computers do. Kept in this computer's settings on Save.
+    /// </summary>
+    [RelayCommand]
+    private void UseStationList()
+    {
+        _local.ItemsPath = null;
+        _localEdited = true;
+        OnPropertyChanged(nameof(HasLocalChanges));
+        _products.Clear();
+        if (SelectedStation is { } s)
+        {
+            ShowProducts(s);
+            SelectedProduct = Products.FirstOrDefault();
+        }
+
+        ShowStation();
+    }
+
+    /// <summary>
+    /// What the file's path means for the station's computers. One in the setup's folder goes
+    /// with the setup; a full path elsewhere is read by each computer where it is, as a
+    /// register's export on each computer is; a full path into the setup's folder is refused
+    /// when a shared setup is published (D8), since each computer would look on its own disk.
+    /// </summary>
+    public string? ProductsPathNote
+    {
+        get
+        {
+            if (Config is null || !ProductsIsFile || SelectedStation?.Products.Path is not { Length: > 0 } path)
+            {
+                return null;
+            }
+
+            if (!Path.IsPathRooted(path))
+            {
+                return "In the setup's folder, so the file goes with the setup: if the setup is shared, the computers following it read the file as it was when the setup was last saved.";
+            }
+
+            return SiteFolder.IsInside(Path.GetFullPath(path), Path.GetFullPath(Config.BaseDirectory))
+                ? $"A full path into the setup's folder: name it from the folder instead, as {RelativeToConfig(path)}, or a shared setup is not published."
+                : "A full path outside the setup: each computer at the station reads the file there, on its own disk or a share, such as where its register saves an export. The file does not go with the setup.";
+        }
+    }
+
+    // ---- what this computer keeps of the list: its database password ----
+
+    /// <summary>Whether this computer's own settings were changed here, as by forgetting its password or dropping its own file: kept on Save.</summary>
+    private bool _localEdited;
+
+    /// <summary>
+    /// A database password typed to replace the one this computer keeps, set by the panel from
+    /// its password field; empty keeps the one saved. It is this computer's, encrypted for it
+    /// on Save into its own settings, never into the station's file, which every computer
+    /// shares in plain text. Test reads with it as typed.
+    /// </summary>
+    public string NewDatabasePassword
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasLocalChanges));
+        }
+    } = string.Empty;
+
+    /// <summary>Whether the station is this computer's and reads a database, whose user's password this computer keeps.</summary>
+    public bool AsksDatabasePassword => SelectedStation is { Products.Kind: ProductSourceKind.Odbc } s && IsThisStation(s);
+
+    /// <summary>Whether this computer keeps a database password, which it may be told to forget.</summary>
+    public bool HasSavedDatabasePassword => _local.DatabasePassword is not null;
+
+    public string DatabasePasswordHint => HasSavedDatabasePassword ? "Saved on this computer; type to replace it." : "None saved on this computer.";
+
+    /// <summary>Said of another station's database, whose password its own computers keep.</summary>
+    public string? DatabasePasswordNote => SelectedStation is { Products.Kind: ProductSourceKind.Odbc } s && !IsThisStation(s)
+        ? "If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on Stations there."
+        : null;
+
+    /// <summary>Forget the password this computer keeps, on Save; the panel empties its field.</summary>
+    [RelayCommand]
+    private void ForgetDatabasePassword()
+    {
+        _local.DatabasePassword = null;
+        _localEdited = true;
+        NewDatabasePassword = string.Empty;
+        foreach (string p in new[] { nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(HasLocalChanges) })
+        {
+            OnPropertyChanged(p);
+        }
+    }
+
+    /// <summary>Whether Save has something of this computer's own to keep: a password typed or forgotten, or its own file dropped.</summary>
+    public bool HasLocalChanges => _localEdited || NewDatabasePassword.Length > 0;
+
+    /// <summary>
+    /// Keeps what the panel changed of this computer's own settings: the database password,
+    /// encrypted for it, and its own file dropped. The rest are kept as they are on disk,
+    /// since Settings may have saved them since. Null when saved, or why not.
+    /// </summary>
+    private string? SaveLocal()
+    {
+        try
+        {
+            LocalSettings saved = LocalSettings.Load(_options.SettingsPath, out string? error);
+            if (error is not null)
+            {
+                return $"this computer's settings cannot be read, so they were not changed: {error}";
+            }
+
+            if (NewDatabasePassword.Length > 0)
+            {
+                _local.DatabasePassword = SecretStore.Protect(NewDatabasePassword, SecretUse.Database);
+            }
+
+            saved.DatabasePassword = _local.DatabasePassword;
+            saved.ItemsPath = _local.ItemsPath;
+            saved.Save(_options.SettingsPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            _logger.LogError(ex, "This computer's settings were not saved");
+            return ex.Message;
+        }
+
+        _localEdited = false;
+        NewDatabasePassword = string.Empty;
+        foreach (string p in new[] { nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(HasLocalChanges) })
+        {
+            OnPropertyChanged(p);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the panel changes the station's list. The guided setup on a computer following
+    /// a shared setup shows it as it is, since the list is changed where that setup is
+    /// published (D15), and asks only for what this computer keeps: its database password,
+    /// and a Test.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FollowedListNote))]
+    public partial bool CanChangeList { get; set; } = true;
+
+    /// <summary>Said while the panel only shows the station's list, for a computer following a shared setup.</summary>
+    public string? FollowedListNote => CanChangeList
+        ? null
+        : "The shared setup's list, changed where the shared setup is published. This computer keeps only the password of its database user: enter it below, then Test.";
 
     /// <summary>Where Save writes the station, and who it reaches.</summary>
     public string StationSaveNote
@@ -192,7 +765,7 @@ public sealed partial class DesignerViewModel
         }
     }
 
-    /// <summary>Fills the tab for the station the preview is for.</summary>
+    /// <summary>Fills Stations for the station shown.</summary>
     private void ShowStation()
     {
         StationError = null;
@@ -230,10 +803,17 @@ public sealed partial class DesignerViewModel
             }
         }
 
+        ShowListRead();
+        ShowDesignCodes();
+        ShowRuleEditors();
+        ShowRulePreview();
         OnStationPropertiesChanged();
     }
 
-    /// <summary>The columns the station's list has, and the facts columns its products were given.</summary>
+    /// <summary>
+    /// The columns the station's list has, and the facts columns its products were given. A
+    /// database's are those it gave when last read; settings not read yet wait for Test.
+    /// </summary>
     private void ShowListColumns()
     {
         ListColumns.Clear();
@@ -243,9 +823,13 @@ public sealed partial class DesignerViewModel
         }
 
         IEnumerable<string> header = [];
+        ProductSourceSpec spec = AsPrinted(s).Products;
         try
         {
-            header = ProductSources.Items(Config, AsPrinted(s).Products).Load().Header;
+            if (spec.Kind != ProductSourceKind.Odbc || _lists.ContainsKey(ListKey(spec)))
+            {
+                header = ReadList(spec).Header;
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
         {
@@ -302,7 +886,9 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// A change to where or how the products are read: they are read again for the preview,
-    /// and a new list or encoding refills the tab, since its columns may differ.
+    /// and a new list or encoding refills the panel, since its columns may differ. A database
+    /// is not read on an edit, unless it was read with these settings before: it is read on
+    /// Test, away from the screen, and the preview shows a stand-in product meanwhile.
     /// </summary>
     private void EditProducts(Action<ProductSourceSpec> edit, bool refill = true)
     {
@@ -318,7 +904,13 @@ public sealed partial class DesignerViewModel
             return;
         }
 
+        ListTest = null;
         _products.Remove(s.Id);
+        if (AsPrinted(s).Products is { Kind: ProductSourceKind.Odbc } database && !_lists.ContainsKey(ListKey(database)))
+        {
+            _products[s.Id] = [Placeholder()];
+        }
+
         string? keep = SelectedProduct?.Code;
         ShowProducts(s);
         SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
@@ -326,14 +918,21 @@ public sealed partial class DesignerViewModel
         {
             ShowStation();
         }
+        else
+        {
+            ShowListRead();
+            ShowRulePreview();
+        }
     }
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsEncoding), nameof(ItemsNote), nameof(StationSaveNote) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
         {
             OnPropertyChanged(p);
         }
+
+        ShowSections();
     }
 
     // ---- commands: stations ----

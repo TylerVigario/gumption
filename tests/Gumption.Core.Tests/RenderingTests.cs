@@ -106,6 +106,56 @@ public sealed class RendererTests
         }
     }
 
+    [Theory]
+    [InlineData(203)]
+    [InlineData(300)]
+    [InlineData(305)]
+    public void ARegulatedOAtItsFloorIsAtLeastASixteenthOfAnInchInTheDotsSent(int dpi)
+    {
+        // Arial's hinting draws its o a row short of its outline at the floor at 300 dpi
+        // (DrawnLetter): the label is counted here in the dots that would be sent.
+        var stock = new StockSpec { Id = "s", Width = Length.FromInches(2), Height = Length.FromInches(1) };
+        var zone = new ZoneSpec
+        {
+            Id = "statement",
+            Type = ZoneType.Text,
+            X = Length.FromInches(0.2),
+            Y = Length.FromInches(0.2),
+            Width = Length.FromInches(1.6),
+            Height = Length.FromInches(0.5),
+            Text = "oooooooo",
+            Face = new FaceConfig { Family = "Arial" },
+            Regulated = true,
+            MaxSize = Length.FromPoints(6), // under the floor, so it is drawn at the floor
+        };
+        var template = new TemplateSpec { Id = "t", Name = "t", StockId = "s", Zones = [zone] };
+        var station = new StationProfile { Id = "k", Name = "K", Template = "t", Printer = new PrinterProfile { Dpi = dpi }, Products = new ProductSourceSpec { Path = "unused.csv" } };
+        var config = new LabelConfig { Stocks = [stock], Templates = [template], Stations = [station], BaseDirectory = Path.GetTempPath() };
+        config.ResolveStocks();
+
+        LabelRender r = new LabelRenderer(config).Render(station, template, Product.FromFields("1", new Dictionary<string, string>()), DateTime.Today);
+
+        Assert.True(r.Printable, string.Join("; ", r.Problems.Select(p => p.Detail)));
+        ZoneOutcome drawn = r.Zones.Single();
+        Assert.Equal(drawn.Floor, drawn.Size);
+        int need = (int)Math.Ceiling((dpi / 16.0) - 1e-9);
+        int top = -1, bottom = -1;
+        for (int y = 0; y < r.Bitmap!.Height; y++)
+        {
+            for (int x = 0; x < r.Bitmap.Width; x++)
+            {
+                if (r.Bitmap[x, y])
+                {
+                    top = top < 0 ? y : top;
+                    bottom = y;
+                    break;
+                }
+            }
+        }
+
+        Assert.True(bottom - top + 1 >= need, $"the o is {bottom - top + 1} dots tall at {dpi} dpi, under 1/16 in ({need} dots), at {drawn.Size}");
+    }
+
     [Fact]
     public void APackerBoxTooSmallForTheFloorRefusesTheLabel()
     {

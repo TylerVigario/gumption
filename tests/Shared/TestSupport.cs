@@ -1,3 +1,4 @@
+using System.Data.Odbc;
 using Gumption.Configuration;
 using Gumption.Sharing;
 using Xunit;
@@ -129,5 +130,76 @@ internal static class Sites
         string text = File.ReadAllText(file);
         Assert.Contains(from, text, StringComparison.Ordinal);
         File.WriteAllText(file, text.Replace(from, to, StringComparison.Ordinal));
+    }
+}
+
+/// <summary>
+/// A database of its own for one test, on a real SQL Server such as LocalDB, dropped when it
+/// is done. <c>GUMPTION_TEST_SQLSERVER</c> is an ODBC connection string for a server where
+/// the tests may make databases; CI sets it to LocalDB's pipe, through the SQL Server driver
+/// every Windows has.
+/// </summary>
+internal sealed class TestDatabase : IDisposable
+{
+    private readonly string _server;
+    private readonly string _name = "gumption_test_" + Guid.NewGuid().ToString("N")[..12];
+    private string? _login;
+
+    /// <summary>A database on the server <c>GUMPTION_TEST_SQLSERVER</c> names; the test is skipped when it names none.</summary>
+    public TestDatabase()
+    {
+        string? server = Environment.GetEnvironmentVariable("GUMPTION_TEST_SQLSERVER");
+        if (string.IsNullOrWhiteSpace(server))
+        {
+            Assert.Skip("GUMPTION_TEST_SQLSERVER is not set: no SQL Server to test against");
+        }
+
+        _server = server;
+        Execute(_server, $"CREATE DATABASE [{_name}]");
+    }
+
+    public string Connection => $"{_server.TrimEnd(';')};Database={_name}";
+
+    public void Run(params string[] statements)
+    {
+        foreach (string statement in statements)
+        {
+            Execute(Connection, statement);
+        }
+    }
+
+    /// <summary>
+    /// A SQL Server login of its own, with <paramref name="password"/>, that may only read
+    /// this database: the connection string returned names it and holds no password, as a
+    /// station's file does. Dropped with the database.
+    /// </summary>
+    public string Reader(string password)
+    {
+        _login = "gumption_reader_" + Guid.NewGuid().ToString("N")[..12];
+        Execute(_server, $"CREATE LOGIN [{_login}] WITH PASSWORD = N'{password.Replace("'", "''", StringComparison.Ordinal)}', CHECK_POLICY = OFF");
+        Run($"CREATE USER [{_login}] FOR LOGIN [{_login}]", $"ALTER ROLE db_datareader ADD MEMBER [{_login}]");
+        var builder = new OdbcConnectionStringBuilder(Connection);
+        builder.Remove("Trusted_Connection");
+        builder["UID"] = _login;
+        return builder.ConnectionString;
+    }
+
+    public void Dispose()
+    {
+        // ODBC keeps connections in its pool; this ends them, so the drops can happen.
+        Execute(_server, $"ALTER DATABASE [{_name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_name}]");
+        if (_login is not null)
+        {
+            Execute(_server, $"DECLARE @end nvarchar(max) = N''; SELECT @end += N'KILL ' + CAST(session_id AS nvarchar(10)) + N';' FROM sys.dm_exec_sessions WHERE login_name = N'{_login}'; EXEC (@end); DROP LOGIN [{_login}]");
+        }
+    }
+
+    private static void Execute(string connection, string statement)
+    {
+        using var open = new OdbcConnection(connection);
+        open.Open();
+        using OdbcCommand command = open.CreateCommand();
+        command.CommandText = statement;
+        command.ExecuteNonQuery();
     }
 }

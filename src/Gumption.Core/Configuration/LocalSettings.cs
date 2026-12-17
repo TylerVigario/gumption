@@ -1,11 +1,15 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace Gumption.Configuration;
 
 /// <summary>
 /// What belongs to one machine rather than to the business: which station this PC is,
-/// the printer attached to it, how labels sit in that printer, and where its product
-/// file lands. Set from the station app's settings screen.
+/// the printer attached to it, how labels sit in that printer, and the password of its
+/// station's database user. Set from the station app's settings screen, and the password
+/// from the product list panel.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -28,8 +32,11 @@ public sealed class LocalSettings
     public PrinterProfile? Printer { get; set; }
 
     /// <summary>
-    /// Where this machine's item list is, a file, if not where the shared configuration says.
-    /// It is read in place of a database the configuration names too.
+    /// A file this machine reads in place of its station's list, a database too, or null. Set
+    /// in Settings before 2026-12-15, which no longer offers it: a station's list is set in one
+    /// place, the product list panel, and a full path there is read by each computer where it
+    /// is. Still read, so a computer that has one prints as it did; the panel says so, and
+    /// drops it on request.
     /// </summary>
     public string? ItemsPath { get; set; }
 
@@ -41,6 +48,15 @@ public sealed class LocalSettings
     public string? SettingsPin { get; set; }
 
     /// <summary>
+    /// The password of the database user its station's item list is read as, encrypted for
+    /// this computer by <see cref="SecretStore"/> (<see cref="SecretUse.Database"/>), or null.
+    /// Entered in the product list panel, in the guided setup or on Stations: the
+    /// station's file, which every computer shares in plain text, names the user and never
+    /// the password.
+    /// </summary>
+    public string? DatabasePassword { get; set; }
+
+    /// <summary>
     /// The shared site this machine follows (D8), or null when it has a site of its own.
     /// Set on the Sharing screen, which keeps its password protected.
     /// </summary>
@@ -50,12 +66,69 @@ public sealed class LocalSettings
 
     /// <summary>
     /// The settings PIN guards against changes by accident at the counter; it is not
-    /// security. It is still stored hashed, so the file does not show it.
+    /// security. It is still stored so that the file does not give it away: PBKDF2 with
+    /// SHA-256, a salt of this computer's own and 600,000 iterations, as
+    /// <c>pbkdf2-sha256:&lt;iterations&gt;:&lt;salt&gt;:&lt;hash&gt;</c>.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The settings file is readable by anyone signed in to the computer, and a PIN has
+    /// few digits. Hashed once and unsalted, as before 2026-12-16, every computer with the
+    /// same PIN stored the same text, and one table of every 4-to-12-digit PIN's hash read
+    /// them all at a glance. A salt makes each computer's text its own, and the iterations
+    /// make each guess cost time: about 60 ms on a current desktop, a fraction of a second
+    /// on a store's Celeron, once each time the PIN is entered. 600,000 is what OWASP's
+    /// password storage guidance gives for PBKDF2 with SHA-256.
+    /// </para>
+    /// <para>
+    /// It does not make a short PIN safe from someone who has the file and the time to try
+    /// every one; nothing stored on the computer could, which is why the PIN is not security.
+    /// </para>
+    /// </remarks>
     public static string HashPin(string pin)
     {
-        byte[] hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("gumption-settings:" + pin));
-        return "sha256:" + Convert.ToHexString(hash).ToLowerInvariant();
+        byte[] salt = RandomNumberGenerator.GetBytes(PinSaltBytes);
+        byte[] hash = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(pin), salt, PinIterations, HashAlgorithmName.SHA256, PinHashBytes);
+        return string.Create(CultureInfo.InvariantCulture, $"{PinScheme}:{PinIterations}:{Convert.ToHexStringLower(salt)}:{Convert.ToHexStringLower(hash)}");
+    }
+
+    /// <summary>Whether <paramref name="entered"/> is the PIN <paramref name="stored"/> was made from by <see cref="HashPin"/>.</summary>
+    public static bool IsPin(string stored, string entered)
+    {
+        string[] parts = stored.Split(':');
+        if (parts is [PinScheme, string count, string salt, string hash]
+            && int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out int iterations) && iterations is > 0 and <= 10_000_000
+            && Hex(salt) is { Length: > 0 } saltBytes && Hex(hash) is { Length: >= 16 and <= 64 } expected)
+        {
+            byte[] actual = Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(entered), saltBytes, iterations, HashAlgorithmName.SHA256, expected.Length);
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+
+        // Stored before 2026-12-16: one SHA-256, unsalted. Still accepted, so a PIN set then
+        // opens settings as it did; set again, it is stored as above.
+        if (parts is ["sha256", string old] && Hex(old) is { Length: 32 } oldHash)
+        {
+            return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes("gumption-settings:" + entered)), oldHash);
+        }
+
+        return false;
+    }
+
+    private const string PinScheme = "pbkdf2-sha256";
+    private const int PinIterations = 600_000;
+    private const int PinSaltBytes = 16;
+    private const int PinHashBytes = 32;
+
+    private static byte[]? Hex(string text)
+    {
+        try
+        {
+            return Convert.FromHexString(text);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Whether opening settings on this machine needs a PIN.</summary>
@@ -71,7 +144,7 @@ public sealed class LocalSettings
     {
         NoPin => true,
         null => string.IsNullOrEmpty(config.SettingsPin) || string.Equals(config.SettingsPin, entered, StringComparison.Ordinal),
-        _ => string.Equals(SettingsPin, HashPin(entered), StringComparison.Ordinal),
+        _ => IsPin(SettingsPin, entered),
     };
 
     public static string DefaultPath { get; } = Path.Combine(SiteFolder.DefaultRoot, "settings.json");
@@ -126,6 +199,11 @@ public sealed class LocalSettings
         {
             station.Products.Kind = ProductSourceKind.Csv;
             station.Products.Path = ItemsPath;
+        }
+
+        if (station.Products.Odbc is { } odbc && !string.IsNullOrEmpty(DatabasePassword))
+        {
+            odbc.ProtectedPassword = DatabasePassword;
         }
 
         return station;

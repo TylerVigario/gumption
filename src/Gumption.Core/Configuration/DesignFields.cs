@@ -4,15 +4,21 @@ namespace Gumption.Configuration;
 
 /// <summary>
 /// What a site's designs read from a station (D14): the product fields its list has to
-/// supply, and the station values they name. The Station tab offers these, so a station
+/// supply, and the station values they name. Stations offers these, so a station
 /// is set up for the designs it prints, whatever they are.
 /// </summary>
 public static partial class DesignFields
 {
+        /// <summary>
+    /// The product field whose value chooses a design, through a station's <c>templateCodes</c>.
+    /// Stations sets its column beside the design each of its values gets.
+    /// </summary>
+    public const string TemplateField = "template";
+
     /// <summary>
     /// The product fields a station maps to its list's columns: the item number, name and
-    /// price every station shows; <c>template</c> when the station maps template codes;
-    /// each field the designs name; and any the station maps already.
+    /// price every station shows; each field the designs name; and any the station maps
+    /// already. Never <see cref="TemplateField"/>, which chooses a design rather than printing.
     /// </summary>
     /// <remarks>
     /// A design's <c>{bestBy}</c> reads <c>shelfLifeDays</c>, <c>{netQuantity}</c> and
@@ -23,10 +29,6 @@ public static partial class DesignFields
     public static IReadOnlyList<string> ProductFields(LabelConfig config, StationProfile station)
     {
         var fields = new List<string> { "itemNumber", "name", "price" };
-        if (station.TemplateCodes.Count > 0)
-        {
-            fields.Add("template");
-        }
 
         foreach (string name in Names(config))
         {
@@ -55,7 +57,7 @@ public static partial class DesignFields
         }
 
         fields.AddRange(station.Products.Columns.Keys);
-        return [.. fields.Distinct(StringComparer.OrdinalIgnoreCase)];
+        return [.. fields.Distinct(StringComparer.OrdinalIgnoreCase).Where(f => !f.Equals(TemplateField, StringComparison.OrdinalIgnoreCase))];
     }
 
     /// <summary>The station values the designs name as <c>{station.&lt;key&gt;}</c>, and any the station has already.</summary>

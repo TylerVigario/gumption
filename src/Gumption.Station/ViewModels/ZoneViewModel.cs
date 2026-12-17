@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gumption.Configuration;
+using Gumption.Typography;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Gumption.Station.ViewModels;
@@ -144,7 +145,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         Zone.Type = type;
         if (type == ZoneType.Text && Zone.Face is null)
         {
-            Zone.Face = new FaceConfig { Family = "Arial", ExpectFile = "arial.ttf" };
+            Zone.Face = NewFace();
             Zone.MinSize ??= Length.FromPoints(6);
             Zone.MaxSize ??= Length.FromPoints(24);
         }
@@ -229,10 +230,57 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         set => Edit(value, FaceStretch, () => Face().Stretch = value, nameof(FaceStretch), nameof(FaceResolution));
     }
 
+    /// <summary>
+    /// Where the face's font comes from (D16). Choosing Gumption's takes its first family
+    /// when the one named is not Gumption's, and drops the Windows file and version noted,
+    /// which mean nothing for a font Gumption ships.
+    /// </summary>
+    public FontSource FaceSource
+    {
+        get => Zone.Face?.Source ?? FontSource.Windows;
+        set => Edit(
+            value,
+            FaceSource,
+            () =>
+            {
+                FaceConfig face = Face();
+                face.Source = value;
+                if (value == FontSource.Gumption)
+                {
+                    if (!GumptionFonts.Families.Contains(face.Family, StringComparer.OrdinalIgnoreCase))
+                    {
+                        face.Family = GumptionFonts.Families[0];
+                    }
+
+                    face.ExpectFile = null;
+                    face.ExpectVersion = null;
+                }
+            },
+            nameof(FaceSource),
+            nameof(FaceFamily),
+            nameof(FaceFamilies),
+            nameof(IsWindowsFont),
+            nameof(FaceExpectFile),
+            nameof(FaceExpectVersion),
+            nameof(FaceResolution));
+    }
+
+    public bool IsWindowsFont => FaceSource == FontSource.Windows;
+
+    /// <summary>The families the face can name from its source.</summary>
+    public IReadOnlyList<string> FaceFamilies =>
+        FaceSource == FontSource.Gumption ? GumptionFonts.Families : DesignerViewModel.FontFamilies;
+
     public string FaceExpectFile
     {
         get => Zone.Face?.ExpectFile ?? string.Empty;
         set => Edit(value, FaceExpectFile, () => Face().ExpectFile = Blank(value), nameof(FaceExpectFile), nameof(FaceResolution));
+    }
+
+    public string FaceExpectVersion
+    {
+        get => Zone.Face?.ExpectVersion ?? string.Empty;
+        set => Edit(value, FaceExpectVersion, () => Face().ExpectVersion = Blank(value), nameof(FaceExpectVersion), nameof(FaceResolution));
     }
 
     /// <summary>The fallback's family. Handed back as it was, the fallback keeps whatever else its file gives it.</summary>
@@ -247,7 +295,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
             nameof(FaceResolution));
     }
 
-    /// <summary>Which font file the face resolves to on this machine -- the check that catches naming traps.</summary>
+    /// <summary>
+    /// What the face resolves to on this computer, its file and version, and whether it is
+    /// the face named (D16): the check that catches naming traps.
+    /// </summary>
     public string FaceResolution
     {
         get
@@ -263,18 +314,26 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
                 return error ?? "cannot be built";
             }
 
-            return resolved.Metrics is { } metrics
-                ? $"resolves to {metrics.FontFile}{(resolved.UsedFallback ? " (fallback)" : string.Empty)}"
-                : resolved.Unmeasurable ?? resolved.Note ?? "not installed";
+            if (resolved.Metrics is not { } metrics)
+            {
+                return resolved.Unmeasurable ?? resolved.Note ?? "not installed";
+            }
+
+            string found = $"{(resolved.UsedFallback ? "Falls back to" : "Resolves to")} {metrics.FontFile}" +
+                $"{(metrics.FontVersion is { } version ? $", {version}" : string.Empty)}" +
+                $"{(resolved.Spec.Source == FontSource.Gumption ? ", Gumption's own" : string.Empty)}";
+            return resolved.Mismatch is { } mismatch ? $"{found}. Not the face named: {mismatch}." : $"{found}.";
         }
     }
 
-    /// <summary>Fill the expected file from what the face resolves to now.</summary>
+    /// <summary>Note the file and version the face resolves to now, so a computer that differs is warned.</summary>
     public void PinFaceFile()
     {
-        if (Zone.Face is { } face && FaceResolver.Resolve(new FaceConfig { Family = face.Family, Weight = face.Weight, Stretch = face.Stretch }, out _) is { Metrics: { } metrics })
+        if (Zone.Face is { Source: FontSource.Windows } face &&
+            FaceResolver.Resolve(new FaceConfig { Family = face.Family, Weight = face.Weight, Stretch = face.Stretch }, out _) is { Metrics: { } metrics })
         {
             FaceExpectFile = metrics.FontFile;
+            FaceExpectVersion = metrics.FontVersion ?? string.Empty;
         }
     }
 
@@ -336,7 +395,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     // ---- plumbing ----
 
-    private FaceConfig Face() => Zone.Face ??= new FaceConfig { Family = "Arial" };
+    private FaceConfig Face() => Zone.Face ??= NewFace();
+
+    /// <summary>A new text element's face: Gumption's own, which every computer has (D16).</summary>
+    internal static FaceConfig NewFace() => new() { Family = GumptionFonts.Families[0], Source = FontSource.Gumption };
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 

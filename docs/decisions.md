@@ -950,33 +950,50 @@ neither. `assets/mark/` holds it, and its README says what each file is:
   program's at the same size and cannot be told apart; or the label printer's single
   colour has to print it smaller than its black version holds.
 
-## D14. A station is a file Gumption writes, edited on the Design screen
+## D14. A station is a file Gumption writes, edited on Stations
 
 *Decided 2026-12-14 by Tyler Vigario: "Stations as files the program writes: a Station
 screen edits them", after asking where a station's name is changed, and whether
 research showed a hand-edited file was the best shape. Where that screen goes is argued
 below. Amended 2026-12-14 by D15: a station is first set up by a guided setup, and the
-tab is where it is changed after.*
+tab is where it is changed after. Amended 2026-12-15, Tyler: asking what the point of
+a station's list on the Design screen was ("the need for it in the designer"), which
+felt to him like Settings', then whether there was a better way to handle all of it; the
+Design screen's tab became a screen of its own, Stations ("own screen is fine"),
+argued under "Why a screen of its own". Amended 2026-12-17 by D18: Stations shows the
+station picked in five sections, each saying its problems.*
 
 Each station is a file of its own in the site, `stations/<id>.json`, which Gumption
-writes, as the Design screen writes each design. The Design screen gets a **Station**
-tab, beside Element, Design, Stock and Checks, which edits the station it previews:
+writes, as the Design screen writes each design. **Stations**, a screen of its own,
+lists the site's stations, and edits the one picked, whichever computer it is opened on:
 
 - its name;
 - its default design;
 - its product list: the file, its encoding, and which column holds what;
+- which design each product gets: the list's column that says which kind each product
+  is, and a design for each of its values (`templateCodes`), added 2026-12-16;
+- which of the list's rows it reads, the weight rule and the item values (D17), added
+  2026-12-16;
 - its fixed values, such as the packer line.
 
-Save writes the station's file with the designs, and in a shared setup publishes it with
-them (D8). Settings → Station, where a computer picks which station it is, says where
+It also makes a new station, copies one and deletes one. It is in the station screen's
+menu, behind the settings PIN, and on the Design screen as **Stations...** beside
+*Preview for station*, since a desk running the Design screen alone (D6) has no menu.
+
+Stations saves through the Design screen's working copy (D8), as the guided setup does:
+Save writes the station's file, and in a shared setup publishes it with the designs.
+From the menu it has a working copy of its own, and closing with changes unsaved asks
+first. From the Design screen it shows that screen's own, so the two never hold
+different unsaved changes to one site; what is left unsaved there is saved with the
+designs. Settings → Station, where a computer picks which station it is, says where
 stations are changed.
 
-A station's file may still be written by hand, as a design's may. What the tab does not
+A station's file may still be written by hand, as a design's may. What Stations does not
 edit yet is written there:
 
-- the item codes that pick a design;
 - the printer a computer uses until its Settings picks one;
-- the product filters, the facts join and the offline copy's limits;
+- the facts join and the offline copy's limits;
+- rules other than the weight rule, which it lists (D17);
 - the print log.
 
 `gumption.jsonc` keeps what whoever sets Gumption up writes once: branding, the shared
@@ -1006,20 +1023,56 @@ PIN, the default station, the shared-setup limits, updates, and where the design
   - Gumption already has that split everywhere else. Designs and label sizes are files
     the Design screen writes, which may also be written by hand, and each computer's
     settings are written by Settings. `gumption.jsonc` was the exception.
-  - On the Design screen, a change to the column mapping or the packer line shows on the
-    label as it is made. And that screen already writes the site (D8): a working copy,
-    Save, publishing to a shared setup, and Keep theirs when someone published since.
+  - The Design screen already writes the site (D8): a working copy, Save, publishing to a
+    shared setup, and Keep theirs when someone published since.
+- **Why a screen of its own** (2026-12-15):
+  - A station was edited on a tab of the Design screen, whose entry in the menu says
+    "Designs and label sizes"; below 1200 px wide that tab sat in a panel that stayed
+    hidden until it was opened (D15). Tyler, asking why it was there, expected a
+    station's list in Settings.
+  - Point-of-sale systems keep what a device is apart from what the business sells, each
+    on its own screen. Toast's device settings "are device-specific and can only be
+    configured on each individual device"
+    (doc.toasttab.com/doc/platformguide/adminConfigureDevice.html), and its printer setup
+    has a section "Receipt printer for this device"
+    (support.toasttab.com/en/article/Accessing-the-Printer-Setup). Its Device Hub shows
+    a device's settings read-only: "To change a setting, you'll still need to update it
+    directly on the device" (support.toasttab.com/en/article/Device-Hub-Overview). Menus
+    are edited in Toast Web, the back office. Clover says of one setting: "This setting
+    is device-specific, so you'll need to change this on other Clover devices if you want
+    them to work the same way" (clover.com/en-US/help/set-up-order-receipts). Square's
+    Dashboard sets devices up through modes
+    (squareup.com/help/article/8114-create-and-manage-device-profiles).
+  - Label and scale programs do the same. BarTender sets a database up in its Designer,
+    saved in the label, and may share it as a named connection
+    (help.seagullscientific.com/11.5/en/Content/DatabaseNamedConnectionAbout.htm).
+    Loftware lets each computer replace a label's connection string without changing the
+    label (help.loftware.com/cloud/Automation/Reference-and-Troubleshooting/Database-Connection-String-Replacement.html).
+    A Mettler Toledo scale changes only some of an item's numbers itself: "Quick Edits is
+    not for adding new records or deleting PLU's" (its UC Evo CT user's guide, 2016).
+    Item data reaches every scale from a central DistributionServer (its 2022 datasheet).
+  - None of them sets what a station sells on the device's own settings screen. So
+    Settings stays this computer's, and stations get a screen like a back office's: a
+    list of them, and what the one picked is.
 - **Ruled out:**
   - **editing `gumption.jsonc` in place**, value by value, keeping its comments: what VS
     Code and Windows Terminal show, above;
   - **stations written by hand only**, with the README saying where: a store's own
     person could not name their station, or point it at their product list, without a
     text editor;
-  - **a screen of its own for stations, or stations in Settings.** A second screen
-    writing the site would need its own working copy, Save, publish and Keep theirs. It
-    could also hold unsaved changes to files the Design screen has open. Settings saves
-    this computer's settings, not the site. D15's guided setup is a screen too, but it
-    saves through the Design screen's save: a second way in, not a second writer;
+  - **a screen of its own that writes the site itself**: it would need its own working
+    copy, Save, publish and Keep theirs, and could hold unsaved changes to files the
+    Design screen has open. Stations is a screen of its own, but writes as D15's guided
+    setup does, through the Design screen's working copy: a second way in, not a second
+    writer;
+  - **stations as a section of Settings** (proposed 2026-12-15): Settings is "Settings
+    for this machine", and every product above keeps a business's data off a device's
+    settings screen. A Settings saving some answers for this computer and others for
+    every computer at a station would need each field to say which;
+  - **the Design screen's tab kept beside Stations**: two places to change one station,
+    the drift D15 took out of the product list;
+  - **a switch to open Stations alone at a desk**, as `--design` opens the Design
+    screen: the Design screen's button reaches it, and a desk opens that already;
   - **one file for every station**: a design is a file of its own, and so is a station,
     so one station's change is one file's;
   - **configuration only the program reads and writes**, as Home Assistant keeps its
@@ -1032,7 +1085,7 @@ PIN, the default station, the shared-setup limits, updates, and where the design
 - **What follows:**
   - A station's id is fixed when it is made, from its name, made unique. Each computer's
     settings name it, its offline facts are kept under it (`facts\<id>\`), and the print
-    log records it. The tab changes a station's name, never its id.
+    log records it. Stations changes a station's name, never its id.
   - Paths in a station's file are relative to the site, as in `gumption.jsonc` today,
     not to the file's own folder.
   - Stations written in `gumption.jsonc` still load: existing sites, and the tests'
@@ -1042,22 +1095,30 @@ PIN, the default station, the shared-setup limits, updates, and where the design
     removal is the one change Gumption ever makes to `gumption.jsonc`; the rest stays as
     written, comments included.
   - Deleting a station stops every computer that chose it until its Settings picks
-    another, as when a computer asks for a station the configuration does not have. The
-    tab says so before it deletes.
+    another, as when a computer asks for a station the configuration does not have.
+    Stations says so before it deletes.
   - The starter's station moves to `stations/station.json`. What its comments said goes
     into the README, beside the rest of what the site's files hold.
   - The checks are unchanged, and name the station's file.
   - Branding is next under the same rule. It stays in `gumption.jsonc` until it has a
     screen.
-- **Reopen when:** a station needs to differ per computer beyond what Settings sets
-  (printer, alignment, product file); people who edit stations by hand want comments
-  back; or what a station holds outgrows a tab.
+  - A column changed on Stations is not seen on a label beside it, as it was on the tab.
+    Test shows the first products as they are read, and the Design screen's preview the
+    label, once Stations is closed over it.
+- **Reopen when:** a station needs to differ per computer beyond what each computer
+  keeps (printer, alignment, its database password); people who edit stations by hand
+  want comments back; or a station's columns are set wrong for want of seeing the label
+  beside them.
 
 ## D15. A station is set up by a guided setup before it prints
 
 *Decided 2026-12-14 by Tyler Vigario: "there should be a guided setup", and a menu to
 reach it again ("file menu?"), after asking why a station, set up once before it prints,
-is set up on the Design screen. The shape below is argued from the research.*
+is set up on the Design screen. The shape below is argued from the research. Amended
+2026-12-15, Tyler: the products step and the Station tab were "two places to set this and
+one is more advanced than the other"; they are now one panel (step 3). Then, of Settings'
+product list: "why we combined the setup and the designer station product lists but left
+this one out"; the panel holds that too, and Settings none of it.*
 
 Until a station is ready to print its own labels, Gumption shows a guided setup in place
 of the station screen, one step a page:
@@ -1066,9 +1127,33 @@ of the station screen, one step a page:
    computer publishes (D8), which is what the Sharing screen asks.
 2. **Which station it is**: one of the site's, or a new one, named here. Its id comes
    from the name and never changes (D14).
-3. **Its products**: the product list and its encoding, then which column holds what,
-   with the first products shown as they are read. Gumption's made-up sample products
-   are offered too, named as such, to try it with.
+3. **Its products**: the product list panel of Stations (D14), the same in both, as it
+   was of the Design screen's tab before Stations: a file and its encoding, or a database's connection and query; which
+   column holds what; Test; and the first products shown as they are read. Gumption's
+   made-up sample products are offered too, named as such, to try it with.
+   - **Why one panel:** the step was written apart from the tab, and when the tab
+     learned to read a database the step did not. A station set up by the setup could
+     not be given a database there, and someone who met both saw two places setting one
+     thing, one of them more able. Both write the same station file, through the Design
+     screen's save, so they now show the same panel; anything a list learns reaches both.
+   - **Ruled out:** the setup alone setting the list, the tab showing a summary and a
+     way back into it, since a column changed on the tab shows on the label as it is
+     made (D14); and the tab alone, the setup sending a new station to the Design
+     screen, which is not a walk-through.
+   - **This computer's part is in the panel too.** Settings had a third place: a file of
+     this computer's own in place of the station's list, and the database user's
+     password. The password stays this computer's, encrypted for it, since the station's
+     file is shared in plain text; but it is asked beside the connection it is for, on
+     this computer's own station, and Save keeps it in this computer's settings. The own
+     file was older than stations in the site, and its one use, a list each computer
+     receives, is a full path in the station's list: publishing leaves a full path
+     outside the site alone (D8), and each computer reads the file there. The panel says
+     what a path means. A computer that has an own file still reads it, and the panel
+     offers to drop it, rather than change what it prints unseen.
+   - **Ruled out:** a third choice beside a file and a database, "a file on each
+     computer", which a full path already is; Settings keeping the password alone, which
+     leaves a second place to look; and dropping an own file on update, which changes
+     what a station prints without anyone seeing why.
 4. **What its labels say of the business**: the values the designs name, such as the
    packer line. None has a default: the law requires the name and place of business of
    the manufacturer, packer or distributor (21 CFR 101.5), and only the business knows
@@ -1081,7 +1166,10 @@ of the station screen, one step a page:
 
 Then the station screen. A computer that follows a shared setup answers 1, 2, 5, 6 and
 7. Its station's products and statements are the shared setup's, changed where it is
-published; if one is missing, the setup says what and where, as a load error does.
+published; if one is missing, the setup says what and where, as a load error does. It
+answers 3 as well when its station reads a database as a user the connection names: the
+step shows the shared list as it is, unchanged, and asks for what this computer keeps,
+the user's password, and a Test.
 
 **Ready** is read from the files, never recorded. A station is ready when:
 
@@ -1190,7 +1278,7 @@ Settings' Sharing section, or the screen shown when the setup cannot load (amend
   - **a wizard for each design, as label programs have**: their user designs a label at
     a desk and connects its data; a station's user is at a counter and never sees a
     design. Gumption keeps their other half: after setup the answers are changed in
-    place, on the Station tab and in Settings, or by running the setup again;
+    place, on Stations and in Settings, or by running the setup again;
   - **printing the starter's labels out of the box**: the first label anyone printed
     with Gumption would name a business that does not exist;
   - **a record that setup was done**: it could disagree with the files. Read from them, a
@@ -1221,8 +1309,315 @@ Settings' Sharing section, or the screen shown when the setup cannot load (amend
     Gumption's own keyboards (touch first).
   - Gumption opened with `--design`, at a desk, has no setup: the Design screen opens as
     now.
-  - Settings → Station's note points at the menu's Set up this station.
-  - The Station tab stays, for changing a station later beside the label it changes.
+  - Settings → Station's note points at Stations, in the menu.
+  - A station is changed later on Stations, which took the Design screen's tab's place
+    (D14, amended 2026-12-15).
 - **Reopen when:** a business needs a step the setup does not have; setups are left half
   done at counters; labels are misprinted after a skipped test label (make it a
   condition); or the menu outgrows one panel.
+
+## D16. Gumption ships its own fonts, and a face is known by what it says it is
+
+*Decided 2026-12-16 by Tyler Vigario: "why dont we provide our own fonts? like noto
+sans?", and yes to building it, after the starter was refused on every start at the first
+site's two stores, and after research into how label and prepress programs, the OpenType
+specification and Windows identify a font.*
+
+- **Gumption's own fonts.** Noto Sans 2.015, Regular and Bold, ship unmodified in
+  `fonts\` beside `Gumption.exe`; `third_party/noto-sans` says from where. A face takes
+  them with `"source": "gumption"`. They are looked up in that folder alone, never in
+  Windows', and the program holds each file's SHA-256: a file that differs is refused, so
+  the face measured is the face printed. The starter's designs, the test pattern and a new
+  text element on the Design screen use them.
+- **Windows' fonts** (`"source": "windows"`, the default) are whatever the computer has.
+  A regulated face is printed only when it is the face named, judged by what its font
+  says of itself (`FaceIdentity`):
+  - the family WPF found is the family written, not a shorter one it reached by reading
+    the last words as a style;
+  - Windows draws the face as designed, not thickened or slanted to stand in for a bold
+    or italic the family lacks;
+  - its designed weight, width and style are those set.
+
+  Otherwise the zone is refused, saying what was found and what to write to print in it;
+  an unregulated zone is warned.
+- **A file's name is no part of a face.** `expectFile`, which every regulated zone had to
+  give, is now a note, with `expectVersion`: a computer whose face is another file or
+  version is warned, never refused. What holds a label to the law is unchanged: the o is
+  measured on the face that resolved, and the label is refused below the floor.
+- **Why:**
+  - At the first site, each computer's Windows Fonts registry named `Copy of arialbd.ttf`,
+    an older Arial Bold copied in from another computer, as Arial Bold. Every program
+    there prints Arial Bold from it. The rule that a regulated face resolve to
+    `arialbd.ttf` refused the starter's net weight line, so the whole starter, on every
+    start. In the same folder, `Copy of arial.ttf` is Arial Narrow Bold: a file's name
+    says nothing of what is in it. The OpenType specification has software tell even what
+    kind of font a file holds "from the contents of the file", not from its name.
+  - What a font says of itself held across every Arial measured, 3.00 to 7.07: its
+    family, face, full and PostScript names, and its weight and width classes. So did the
+    o: 1110 units of 2048 in Arial, Arial Bold and Arial Narrow alike.
+  - The three checks are what WPF does in place of saying no, each seen on .NET 10:
+    `"Franklin Gothic Demi Cond"` finds the family Franklin Gothic and its wider face;
+    a bold asked of a family with none is the regular face thickened, and its glyph
+    typeface then reports the weight asked for, so simulation is checked before weight;
+    a width or weight the family lacks takes the nearest.
+  - Windows' fonts cannot be shipped (Microsoft: "you may not redistribute the Windows
+    fonts"), differ between computers, and change with Windows updates, which have no way
+    back. A font that ships with Gumption is the same file everywhere, so the starter
+    works for anyone, and its bytes can be checked.
+  - Noto Sans: the SIL Open Font License 1.1 lets it ship with any software, and reserves
+    no name; it covers the Latin, Greek and Cyrillic alphabets; its o is 2.6% taller than
+    Arial's at a size. Its letters are wider, and the starter's designs fit unchanged:
+    every sample product has the same preflight result in it as in Arial.
+  - The unhinted files: WPF runs a font's hinting even as Gumption draws, and 5 to 22% of
+    the dots differed between the hinted and unhinted files at label sizes. The unhinted
+    leave nothing between the outline measured and the dots drawn.
+- **Ruled out:**
+  - **the file-name rule**: it refused the face every program on a computer used, and
+    would pass any face saved under the expected name;
+  - **refusing a Windows font of another version or hash**: Windows ships builds of one
+    face that differ in bytes with every outline the same (Arial Bold 7.03 and 7.07), and
+    a refusal after an update could not be undone. A design's note warns instead;
+  - **comparing the font's own family names with the family written**: the face WPF
+    finds in the family Franklin Gothic names itself "Franklin Gothic Demi Cond", so a
+    correct design would be refused. WPF's `FontFamily.FamilyNames` names the family it
+    found, and that is compared;
+  - **Liberation Sans or Arimo**, which have Arial's widths: an Arial design would not
+    reflow, but their heights differ anyway (an o 1.1% taller, capitals 3.9% shorter),
+    and no starter design needs Arial's widths;
+  - **shipping Arial**: its licence forbids it.
+- **What follows:**
+  - A design that named a style in its family string, or a width by the family (`"Arial
+    Narrow"` with a normal stretch), is refused in a regulated zone until it names the
+    family, weight and stretch it means; the message says which.
+  - Not built: a site's own fonts carried in its configuration and published with its
+    shared setup, under the site's licence, the same folder mechanism.
+  - Built after (2026-12-16): the o counted in printer dots. Hinted Windows faces were
+    found to draw it a row short of its outline at the floor, and the floor is raised
+    until it is not (`DrawnLetter`, and the README's "How the legal type size binds the
+    build"). Gumption's own unhinted Noto Sans needed no raise at any resolution tried.
+- **Reopen when:** a site needs a face Gumption does not ship and may license for every
+  computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
+  fails first); or WPF gains a way to say it found no such face.
+
+## D17. A station's changes to its list are data, and a value they cannot read holds its product
+
+*Decided 2026-12-16 by Tyler Vigario, who asked for "a way to filter/query the database as
+well as a scriptable transforms for data that way things remain universal for other
+applications", and said yes to building the steps below as one change, after research
+into how label programs, data tools and expression languages do it.*
+
+A register's list is not always the list a label needs. At one shop, every bagged product
+was in one department, its names ended in the weight (`Raw Almonds 28oz`), the list had no
+weight column, and the register cut names at 30 characters. None of that was going to
+change.
+
+- **What a station has** (README, "Rules and item values"):
+  - an `exclude` filter beside `include`;
+  - `rules`: typed steps run in order after `columns`: `quantity`, `extract`, `replace`,
+    `trim`, `lookup`, each for every product or for those its `where` matches;
+  - `cases`: examples the rules must agree with, run when the configuration loads;
+  - `itemValues`: a file of values given item by item.
+
+  Stations sets the filters, the weight rule and the item values, and shows the whole list
+  as they read it, the held first.
+- **The weight and the name come from one match.** `quantity` returns the weight, in exact
+  ounces, and what is left of the name, so the two cannot disagree. It reads a number and
+  a unit the rule names at the end of a field, after a space. It refuses what it could only
+  guess at, such as a pack (`2/8oz`, `2 x 8oz`), a fraction (`1 1/2 lb`), a comma, a volume
+  (`fl oz`) or a weight of 0. `#` for pounds is read only where a rule names it: the
+  abbreviations in the federal labeling rules and in NIST Handbook 130 do not include it
+  (research, read from the sources).
+- **A value a rule cannot read holds its product; it is never guessed.** A rule that
+  writes a statement the law requires (`fixedWeight`, `uom`, `ingredients`, `allergens`,
+  `warnings`) cannot keep what was there when it fails: that is a load error. Measured on
+  that shop's list of 328 products:
+  - a weight at the end of the name was found in 288;
+  - 287 of those agreed with the weight its earlier label program held, and the last had
+    nothing to compare with;
+  - 4 names were cut at the register's limit inside the weight (`…Almonds 14`, `…7o`);
+  - 36 had no weight in the name at all.
+
+  No rule recovers a number that is not in the data, so those 40 take theirs from the
+  item values, once someone who knows them writes them there, and the rule reads the
+  rest. The 8 names of exactly 30 characters that ended in a whole
+  weight all agreed, so a weight read from a name at the limit prints and is listed to
+  check, rather than held. Where the item values give a regulated value that differs from
+  one a rule read, the product is held until one of them is corrected: neither is taken
+  over the other.
+- **The examples run on every station.** A station following a shared site installs a
+  snapshot only once its configuration loads without an error (D8). An example the rules
+  read otherwise is an error, so a rule changed at one shop that reads a known name wrongly
+  never replaces a working site at another.
+- **Ruled out:**
+  - **a site's scripts** (Jint, ClearScript, Roslyn, IronPython, Lua). Several shops may
+    publish a shared site, and every station that follows it runs what it downloads. In
+    2026, a critical advisory against Jint let a script "call any .NET method in the host
+    process, for example reading files or starting processes", under its documented
+    hardened setups; it was fixed in 4.18.2 (GHSA-w2w8-h26g-7qx3). Microsoft says
+    sandboxing "isn't supported on .NET Framework and therefore is also not supported on
+    .NET 6+" ([.NET Framework technologies unavailable on .NET 6+](https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable)).
+    The label programs that offer scripts (VBScript and IronPython in NiceLabel, VBScript
+    in BarTender, JavaScript in Loftware Spectrum) are not portable between programs
+    either;
+  - **an expression language now** (CEL, NCalc, DynamicExpresso): a department filter
+    and a weight from a name need none. DynamicExpresso's reflection block was escaped
+    twice in 2026 (GHSA-5jx8-p6q2-455g, GHSA-v37m-7mgv-vwv9), NCalc had a CPU
+    denial-of-service advisory (GHSA-3w5p-95mh-gq75), and the .NET ports of CEL are
+    young;
+  - **a filter written as the database's own query** (a SQL `WHERE`) as the way to
+    filter: it serves a database and not a file, and a station's list may be either. A
+    station reading a database may still filter in its `query`;
+  - **a default for a weight not found**, or printing the name's text as the weight: a
+    net quantity is a statement the law requires to be accurate.
+- **What follows:**
+  - Patterns, here as in `include`, run in linear time (the README's "Product data").
+  - Not built: the other steps on screen; Stations lists them, and they are written in
+    the station's file. A filter is one pattern a column, every column's together; OR
+    across columns is not built.
+- **Reopen when:**
+  - a site needs a change the steps cannot express. Then a bounded expression language
+    (CEL, pinned, its conformance suite in CI), or a script run out of process, with a
+    switch each computer sets for itself.
+  - a register writes weights in a form `quantity` refuses but a person reads without
+    guessing.
+
+## D18. Stations shows a station in five sections, each saying its problems
+
+*Decided 2026-12-17 by Tyler Vigario, who said "the station screen is getting lengthy and
+convulted. what about page tabs?", and said yes to the five sections below, with their
+problems said on each, after research into how platforms, label programs and point-of-sale
+systems split a long screen.*
+
+Stations shows the station picked in five sections, chosen from a strip of segments above
+its page. Each is a page of its own that scrolls, in the order a product's data goes from
+the list to the label:
+
+- **Station**: its name, each other section with what it holds and how it stands, and
+  every problem, each opening its section;
+- **List**: where its products come from, which column holds what, and the list as it
+  reads;
+- **Rules**: which of the list's rows it reads, the weight rule and the item values (D17);
+- **Review**: its products as the rules read them, the held first;
+- **Labels**: the values its labels print, such as the packer line, the design for a
+  product that names none, and the design for each kind of product.
+
+- **Each section says how it stands, in words.** Its segment reads, and a screen reader
+  names it, such as "Rules, 1 problem, changed", or "Review, 2 held". It is worked out
+  from the whole station whenever it changes, from the configuration's own check and the
+  guided setup's (D15), so a section says what the preflight and the setup say. Each
+  station in the list says the same of itself.
+- **Where the problems are.** A section's problems are listed at the top of its page.
+  Under the strip, a bar says "There is a problem" with a button for each section that
+  has one, and opens it at its top. Station lists every problem instead.
+- **Moving between sections asks nothing and loses nothing.** A field still being typed
+  in is committed first, and a section put away keeps its edits and where it was
+  scrolled to. The section shown stays as the stations change, so one part of each can be
+  compared. Ctrl+Tab and Ctrl+PageDown go to the next section; Ctrl+Shift+Tab and
+  Ctrl+PageUp, the one before.
+- **One Save saves every section**, as before, and moves the focus to the problems when
+  any remain.
+- **Save refuses a changed station the configuration would refuse to load**, naming the
+  error and its section. Before, Save wrote it, and the station screen on that computer
+  then said its configuration needs attention; on a shared site the working copy kept it,
+  and publishing refused the whole setup until it was put right. A station that only
+  lacks what its guided setup asks, such as its list or its packer line, is saved, and
+  said: a station half set up is worth keeping.
+- **On a narrow window** (below 760 DIPs), the station list is a page of its own, with a
+  **‹ Stations** button back to it. A station chosen there opens on the section last
+  shown. The window can be as narrow as 560, so a portrait screen 600 wide is served.
+
+- **Why:**
+  - **It was too long to scroll by finger.** Measured with UI Automation on 2026-12-17,
+    on a test site whose station had a filter, a weight rule and item values, the one
+    page was 12.6 screens tall at 800 x 552, 8.3 at 1024 x 720, and 4.8 on a
+    1920 x 1032 monitor. The packer line, which the law requires, started at screen 10.8
+    at 800 x 552. In NN/g's 2018 eyetracking study, the first three screenfuls of a page
+    drew 81% of viewing time ([Scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/)).
+    With the sections, at 800 x 552 the longest, List, is 5.9 screens, Rules 5.6, Labels
+    3.0, Station 1.7 and Review 1.3. At 1024 x 720 they are 3.7, 3.4, 1.9 and 1.0, and
+    Review fits.
+  - **Five is within every platform's limit for a strip.** Microsoft's NavigationView at
+    the top is for "5 or fewer" categories ([NavigationView](https://learn.microsoft.com/en-us/windows/apps/design/controls/navigationview)).
+    Apple limits a tab view to six, and a segmented control to about five to seven
+    ([Tab views](https://developer.apple.com/design/human-interface-guidelines/tab-views);
+    [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls)).
+    Material's navigation rail holds three to seven
+    ([Navigation rail](https://m3.material.io/components/navigation-rail/guidelines)). At
+    800 wide, the page beside the station list has about 530 DIPs: room for five segments
+    a finger's size with a word each, not eleven.
+  - **What a split hides is the risk, so each section says it.** The one controlled
+    comparison found had hospital staff fill in a form as one page and as seven tabbed
+    screens. The one page was faster (P<.001), scored 76 on the System Usability Scale
+    against the tabs' 67, and drew about 21 use errors against 35; of the tabs,
+    participants said "the entire information isn't available"
+    ([Iftikhar et al. 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8190652/)). That form
+    was filled once, top to bottom; Stations is opened to change one thing, which GOV.UK
+    says tabs "can work well for" ([Tabs](https://design-system.service.gov.uk/components/tabs/)).
+    So Station gives back the view of the whole that the one page had, and no problem is
+    in a section unsaid. WCAG asks for an error to be "described to the user in text", and
+    its technique G139 for a way to jump to each
+    ([Understanding 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html));
+    GOV.UK's error summary is that bar ([Error summary](https://design-system.service.gov.uk/components/error-summary/)).
+  - **Moving between parts of one page is not a reason to ask.** Cloudscape keeps its
+    unsaved-changes warning for actions that would discard data, and not "for controls
+    tied to progressive disclosure" ([Unsaved changes](https://cloudscape.design/patterns/general/unsaved-changes/)).
+    Closing with changes unsaved still asks.
+  - **Where to cut.** Apple: "Make sure the controls within a pane affect content only in
+    the same pane" ([Tab views](https://developer.apple.com/design/human-interface-guidelines/tab-views)).
+    Each section is one part of the station's file, as `products`, its rules, `values` and
+    `templateCodes` are. The one pair read together that is split, the rules and what
+    they read, is split because Rules alone is 5.6 screens at 800 x 552, and what they
+    read grows with the list. BarTender
+    and Loftware give a database's record preview a page of its own too
+    ([BarTender database setup](https://help.seagullscientific.com/2022/en/Content/Managed/DatabaseSetup.html);
+    [Loftware ODBC wizard](https://help.loftware.com/cloud/Designer/Dynamic-Data-Sources/Databases/Database-Wizard/ODBC-Data-Sources.html)).
+    Rules says what they read, in a line, with a button to Review, and Review has one
+    back.
+- **Ruled out:**
+  - **a tab for each of the eleven headings**: twice every platform's limit, and eleven
+    targets a finger's size do not fit across 530 DIPs;
+  - **WPF's TabControl**: it shows only the selected tab's content, so its view is rebuilt
+    on a switch; a field bound to commit when it loses focus may not be committed when the
+    tab changes; its strip wraps into rows rather than staying one; and its Fluent tabs
+    are 32 px high ([TabControl.cs](https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/TabControl.cs)).
+    The sections are built as Settings builds its pages: each built once, and shown by
+    visibility;
+  - **expanders on the one page**: as long when opened, and what is folded away is not
+    seen. Microsoft keeps expanders for secondary content
+    ([Expander](https://learn.microsoft.com/en-us/windows/apps/design/controls/expander));
+  - **an index of links above the one page**, as SAP Fiori's object page has: it does not
+    shorten the page, and WPF brings a section below into view at the bottom of the
+    window, not the top;
+  - **a list of sections down the side, beside the list of stations**: at 800 wide two
+    lists and a page do not fit at a finger's size;
+  - **a section opened from Station and closed back to it, on every window**: two taps
+    for each section where the strip takes one. It is what a narrow window does with the
+    station list, which Microsoft keeps beside its details only from 641 wide
+    ([List/details](https://learn.microsoft.com/en-us/windows/apps/design/controls/list-details));
+  - **the guided setup as the editor**: a wizard answers what is unanswered, once; NN/g
+    says wizards are wrong for tasks that are repeated
+    ([Wizards](https://www.nngroup.com/articles/wizards/));
+  - **a Save for each section**, as Square's device modes have, and **saving as it is
+    typed**: a station's sections are one file, a change in one, such as a new list, may
+    need another, such as its columns, before it is right, and a shared site publishes on
+    each save;
+  - **Save refusing a station with any problem**: a station half set up would be lost
+    with its work, and the guided setup asks for what it lacks;
+  - **swiping between sections**: the pages scroll by finger, and Microsoft's successor to
+    Pivot keeps its navigation "minus the touch-swiping experience between content
+    sections" ([Pivot](https://learn.microsoft.com/en-us/windows/apps/design/controls/pivot));
+  - **a library of controls**: none was needed. One considered, iNKORE.UI.WPF.Modern,
+    forbids incorporating it "into commercial products without explicit written
+    permission" ([licence](https://github.com/iNKORE-NET/UI.WPF.Modern/blob/HEAD/LICENSE.md)),
+    a restriction AGPL-3.0 does not allow to be added;
+  - **WPF's Fluent theme in the same change**: it is still experimental in .NET 10
+    (WPF0001), and a change of look would hide what this change did.
+- **What follows:**
+  - A section's problems are listed at the top of its page, not yet beside the field each
+    is about.
+  - The strip is a list, so UI Automation reads it as list items, not tabs; Settings
+    makes the same trade.
+- **Reopen when:**
+  - a station gains a part that fits none of the five;
+  - people miss a problem the strip says a section has, or ask to see the rules beside
+    their products on a large monitor, where there is room for both.

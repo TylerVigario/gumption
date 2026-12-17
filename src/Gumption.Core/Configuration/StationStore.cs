@@ -50,6 +50,8 @@ public static class StationStore
         [typeof(OdbcSpec)] = new OdbcSpec(),
         [typeof(OfflineSpec)] = new OfflineSpec(),
         [typeof(FactsSpec)] = new FactsSpec { Table = string.Empty },
+        [typeof(ItemRule)] = new ItemRule { Step = RuleStep.Quantity },
+        [typeof(RuleCase)] = new RuleCase(),
     };
 
     /// <summary>A station as its file holds it.</summary>

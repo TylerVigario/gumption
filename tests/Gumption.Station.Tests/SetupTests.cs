@@ -69,9 +69,9 @@ public sealed class SetupTests
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Products, setup.Step);
-        Assert.Equal(4, setup.ListProducts.Count);
-        Assert.Equal("4 product(s) read; the first 4 are below.", setup.ListSummary);
-        Assert.False(setup.ListUnread);
+        Assert.Equal(4, setup.Designer.ListProducts.Count);
+        Assert.Equal("4 product(s) read; the first 4 are below.", setup.Designer.ListSummary);
+        Assert.False(setup.Designer.ListUnread);
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Values, setup.Step);
@@ -184,37 +184,75 @@ public sealed class SetupTests
         await Through(setup, SetupStep.Products);
 
         setup.Designer.ProductsPath = string.Empty;
-        Assert.Empty(setup.ListProducts);
+        Assert.Empty(setup.Designer.ListProducts);
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Products, setup.Step);
         Assert.Equal("\"Label station\" has no product list.", setup.Problem);
 
         string empty = Path.Combine(site, "sample", "empty.csv");
         File.WriteAllText(empty, "itemNumber,name\n");
-        setup.ChooseList(empty);
+        setup.Designer.ChooseList(empty);
         Assert.Equal("sample/empty.csv", setup.Designer.ProductsPath);
-        Assert.True(setup.ListUnread);
-        Assert.StartsWith("No products were read from it.", setup.ListSummary, StringComparison.Ordinal);
+        Assert.True(setup.Designer.ListUnread);
+        Assert.StartsWith("No products were read from it.", setup.Designer.ListSummary, StringComparison.Ordinal);
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Products, setup.Step);
         Assert.StartsWith("No products could be read from the list.", setup.Problem, StringComparison.Ordinal);
 
         string other = Path.Combine(site, "sample", "other.csv");
         File.WriteAllText(other, "itemNumber,name,price,uom,fixedWeight\n200001,Plain Oats,3.49,FW,16\n200002,Rolled Oats,3.99,FW,32\n");
-        setup.ChooseList(other);
-        Assert.False(setup.ListUnread);
-        Assert.Equal(["Plain Oats", "Rolled Oats"], setup.ListProducts.Select(p => p.Name));
+        setup.Designer.ChooseList(other);
+        Assert.False(setup.Designer.ListUnread);
+        Assert.Equal(["Plain Oats", "Rolled Oats"], setup.Designer.ListProducts.Select(p => p.Name));
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Values, setup.Step);
     }
 
     /// <summary>
-    /// A computer whose Settings name a product file of its own prints from that, whatever
-    /// list its station names; the products step says so where the list is chosen, or a
-    /// list chosen there would be read and shown while the computer printed from the other.
+    /// The products step is Stations' panel, so it offers a database as Stations does:
+    /// nothing is read as the connection and query are typed, Next stays until Test has read
+    /// products, and the station's file then names the database.
     /// </summary>
     [Fact]
-    public async Task TheProductsStepSaysWhenThisComputerPrintsFromAFileOfItsOwn()
+    public async Task ADatabaseListIsChosenInTheSetupAndReadOnTest()
+    {
+        using var database = new TestDatabase();
+        database.Run(
+            "CREATE TABLE Inventory (code varchar(10) NOT NULL, name nvarchar(60) NOT NULL, price decimal(6,2) NOT NULL, uom varchar(4) NOT NULL, net_wt varchar(10) NOT NULL)",
+            "INSERT INTO Inventory VALUES ('300001', N'Spelt Flour', 6.49, 'FW', '32'), ('300002', N'Rye Flour', 5.99, 'FW', '32')");
+        using var temp = new TempFolder();
+        TestStation station = Starter(temp, printer: true);
+        station.View.Initialize();
+        SetupViewModel setup = Setup(station);
+        await Through(setup, SetupStep.Products);
+
+        setup.Designer.ProductsSource = "A database";
+        setup.Designer.ProductsConnection = database.Connection;
+        setup.Designer.ProductsQuery = "SELECT code AS itemNumber, name, price, uom, net_wt AS fixedWeight FROM Inventory ORDER BY code";
+        Assert.True(setup.Designer.ListUnread);
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.Equal("No products could be read from the list. Not read with these settings yet: press Test.", setup.Problem);
+
+        await setup.Designer.TestListCommand.ExecuteAsync(null);
+        Assert.Equal("Read 2 item(s), with the columns itemNumber, name, price, uom, fixedWeight.", setup.Designer.ListTest);
+        Assert.Equal(["Spelt Flour", "Rye Flour"], setup.Designer.ListProducts.Select(p => p.Name));
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+
+        ProductSourceSpec saved = ConfigLoader.Load(Path.Combine(temp.File("site"), "gumption.jsonc")).Config!.Stations.Single().Products;
+        Assert.Equal((ProductSourceKind.Odbc, database.Connection), (saved.Kind, saved.Odbc!.Connection));
+    }
+
+    /// <summary>
+    /// A computer whose settings name a product file of its own, as an earlier Settings could
+    /// set, prints from that, whatever list its station names. The products step says so
+    /// where the list is chosen, or a list chosen there would be read and shown while the
+    /// computer printed from the other; and it drops the file on request, kept on Next, so
+    /// the computer reads the station's list as its others do. The rest of its settings stay.
+    /// </summary>
+    [Fact]
+    public async Task TheProductsStepSaysWhenThisComputerReadsAFileOfItsOwnAndDropsIt()
     {
         using var temp = new TempFolder();
         string site = Sites.CopyStarter(temp.File("site"));
@@ -224,19 +262,30 @@ public sealed class SetupTests
         plain.View.Initialize();
         SetupViewModel setup = Setup(plain);
         await Through(setup, SetupStep.Products);
-        Assert.Null(setup.LocalListNote);
+        Assert.Null(setup.Designer.ItemsNote);
 
         TestStation mine = TestStation.Own(temp.File("mine"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png }, ItemsPath = own });
         mine.View.Initialize();
         setup = Setup(mine);
         await Through(setup, SetupStep.Products);
         Assert.Equal(
-            $"This computer prints from a product file of its own, {own}, as its Settings say under Data. The list here, and the products read from it below, are for the station's other computers.",
-            setup.LocalListNote);
+            $"This computer reads a product file of its own in place of the list here, {own}, as an earlier Gumption's Settings set it: its labels and its preview show that file's products. The station's other computers read the list here.",
+            setup.Designer.ItemsNote);
         Assert.Equal(own, mine.Session.Station!.Products.Path); // as the note says
         Assert.Contains(
-            System.Xml.Linq.XDocument.Load(Path.Combine(Repo.Root, "src", "Gumption.Station", "SetupWindow.xaml")).Descendants(),
-            e => e.Name.LocalName == "TextBlock" && (string?)e.Attribute("Text") == "{Binding LocalListNote}");
+            System.Xml.Linq.XDocument.Load(Path.Combine(Repo.Root, "src", "Gumption.Station", "ProductListPanel.xaml")).Descendants(),
+            e => e.Name.LocalName == "TextBlock" && (string?)e.Attribute("Text") == "{Binding ItemsNote}");
+
+        setup.Designer.UseStationListCommand.Execute(null);
+        Assert.Null(setup.Designer.ItemsNote);
+        Assert.True(setup.Designer.HasLocalChanges);
+        Assert.Equal(own, LocalSettings.Load(mine.SettingsPath, out _).ItemsPath); // not until Next
+
+        await setup.NextCommand.ExecuteAsync(null);
+        Assert.Equal(SetupStep.Values, setup.Step);
+        LocalSettings kept = LocalSettings.Load(mine.SettingsPath, out _);
+        Assert.Equal((null, PrinterOutput.Png), (kept.ItemsPath, kept.Printer!.Output));
+        Assert.Equal(SampleProducts.ListPath, mine.Session.Station!.Products.Path);
     }
 
     [Fact]
@@ -251,8 +300,8 @@ public sealed class SetupTests
 
         SetupViewModel setup = Setup(station);
         await Through(setup, SetupStep.Products);
-        Assert.True(setup.CanUseSample);
-        Assert.Empty(setup.ListProducts);
+        Assert.True(setup.Designer.CanUseSample);
+        Assert.Empty(setup.Designer.ListProducts);
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal("\"Label station\" has no product list.", setup.Problem);
 
@@ -260,12 +309,12 @@ public sealed class SetupTests
         setup.Designer.StationColumns.Single(c => c.Field == "name").Column = "title";
         int remade = 0;
         setup.Designer.Encodings.CollectionChanged += (_, _) => remade++;
-        setup.UseSampleCommand.Execute(null);
+        setup.Designer.UseSampleCommand.Execute(null);
         Assert.Equal(0, remade); // made again, the encoding chosen in it is lost on screen
         Assert.Equal("utf-8", setup.Designer.ProductsEncoding);
         Assert.Equal(SampleProducts.ListPath, setup.Designer.ProductsPath);
         Assert.All(setup.Designer.StationColumns, c => Assert.Equal(string.Empty, c.Column));
-        Assert.Equal(["Roasted Salted Almonds", "Trail Mix", "Dark Chocolate Pretzels", "Gift Box"], setup.ListProducts.Select(p => p.Name));
+        Assert.Equal(["Roasted Salted Almonds", "Trail Mix", "Dark Chocolate Pretzels", "Gift Box"], setup.Designer.ListProducts.Select(p => p.Name));
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Values, setup.Step);
@@ -294,7 +343,7 @@ public sealed class SetupTests
 
         await Through(setup, SetupStep.Products);
 
-        Assert.False(setup.CanUseSample);
+        Assert.False(setup.Designer.CanUseSample);
     }
 
     [Fact]
@@ -335,7 +384,8 @@ public sealed class SetupTests
         string site = Copy(TwoStores, temp.File("site"));
         string config = Path.Combine(site, "gumption.jsonc");
         Sites.Edit(config, "\"defaultStation\": \"north\",", string.Empty);
-        var station = TestStation.Own(temp.File("station"), config);
+        string own = Path.Combine(site, "items", "south.csv");
+        var station = TestStation.Own(temp.File("station"), config, new LocalSettings { ItemsPath = own });
         station.View.Initialize();
         Assert.Equal(["This computer has not chosen which of the site's 2 stations it is."], station.View.SetupGaps);
         Assert.Null(station.Session.Station);
@@ -350,6 +400,10 @@ public sealed class SetupTests
         Assert.Equal(SetupStep.Products, setup.Step);
         Assert.Equal("south", LocalSettings.Load(station.SettingsPath, out _).Station);
         Assert.True(station.Session.Ready, string.Join(" ", station.Session.SetupGaps));
+
+        // The products step reads this computer's settings as just saved: south is its
+        // station now, so the panel says it prints from the file of its own.
+        Assert.Contains(own, setup.Designer.ItemsNote, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -36,9 +36,10 @@ public sealed record PrinterRow(InstalledPrinter Printer)
 }
 
 /// <summary>
-/// This machine's settings: which station it is, its printer, how labels sit in it,
-/// and where its product file is. Edits a copy; nothing changes until Save, and the
-/// test prints use the settings as edited, so a change can be proved first.
+/// This machine's settings: which station it is, its printer, how labels sit in it, and
+/// its PIN. Its station's product list, and the database password it keeps for it, are the
+/// product list panel's. Edits a copy; nothing changes until Save, and the test prints use
+/// the settings as edited, so a change can be proved first.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -53,7 +54,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _session = session;
         _config = session.Config ?? throw new InvalidOperationException("settings need a loaded configuration");
-        _printer = DesignStore.Clone(session.Station?.Printer ?? new PrinterProfile());
+        // With no station, as when the one this computer chose is gone, this computer's own
+        // printer, or else the station first offered's. Save writes the printer, and a blank
+        // one would replace the printer this computer had.
+        _printer = DesignStore.Clone(session.Station?.Printer ?? session.Local.Printer ?? _config.Stations.FirstOrDefault()?.Printer ?? new PrinterProfile());
         SharedSite = SharedSiteViewModel.Describe(session);
 
         foreach (StationProfile s in _config.Stations)
@@ -85,8 +89,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         ];
 
         SelectedStation = Stations.FirstOrDefault(s => s.Id.Equals(session.Station?.Id, StringComparison.OrdinalIgnoreCase)) ?? Stations.FirstOrDefault();
+        if (session.Station is null)
+        {
+            Section = "Station"; // what this computer has to answer first
+        }
+
         SelectedStock = Stocks.FirstOrDefault();
-        ItemsPath = session.Local.ItemsPath ?? string.Empty;
         _pin = session.Local.SettingsPin;
         LoadPrinters();
         _ready = true;
@@ -110,7 +118,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// settings but news about this build and what is done about it: the menu's About shows
     /// them, to anyone (D11).
     /// </summary>
-    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Data", "Sharing", "PIN"];
+    public IReadOnlyList<string> Sections { get; } = ["Printer", "Alignment", "Station", "Sharing", "PIN"];
 
     /// <summary>Which Gumption this is, for whoever is asked what a station runs.</summary>
     public string Build => BuildInfo.Description;
@@ -139,9 +147,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int Step { get; set; } = 1;
-
-    [ObservableProperty]
-    public partial string ItemsPath { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string RouteDescription { get; set; } = string.Empty;
@@ -227,8 +232,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnSelectedStationChanged(StationProfile? value) => Refresh();
 
     partial void OnSelectedStockChanged(StockSpec? value) => OnPropertyChanged(nameof(OffsetText));
-
-    partial void OnItemsPathChanged(string value) => Refresh();
 
     [RelayCommand]
     private void RefreshPrinters() => LoadPrinters();
@@ -377,7 +380,32 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         StationProfile station = Station();
         PrintRoute route = LabelSinks.Resolve(_config, station, _catalog);
-        IReadOnlyList<Product> products = _session.Products.Count > 0 ? _session.Products : ProductLoader.Load(_config, station).Products;
+
+        // A station in its guided setup has no list yet, and one whose list cannot be read
+        // is aligned all the same: the pattern prints an item number and nothing else of a
+        // product.
+        IReadOnlyList<Product> products = _session.Products;
+        string? unread = null;
+        if (products.Count == 0 && station.Products.HasList)
+        {
+            try
+            {
+                products = ProductLoader.Load(_config, station).Products;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+            {
+                unread = ex.Message;
+            }
+        }
+
+        if (products.Count == 0 && !pattern)
+        {
+            Status = unread is not null ? $"Not printed: the product list could not be read ({unread}); a test pattern prints without one."
+                : station.Products.HasList ? "Not printed: the product list gave no products to print; a test pattern prints without one."
+                : "Not printed: this station has no product list yet, so there is no product to print; a test pattern prints without one.";
+            return;
+        }
+
         Product product = products.FirstOrDefault() ?? Product.FromFields("000000", new Dictionary<string, string> { ["name"] = "Test" });
         TemplateSpec design = TemplateSelection.For(_config, station, product);
         if (SelectedStock is { } stock && pattern)
@@ -453,15 +481,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             return false;
         }
 
+        // Set elsewhere, not here: kept as they are on disk. Where this computer's setup comes
+        // from is the Sharing screen's; its database password, and a file of its own an earlier
+        // Settings named, the product list panel's.
+        LocalSettings onDisk = LocalSettings.Load(SettingsPath, out _);
         var settings = new LocalSettings
         {
             Station = SelectedStation?.Id,
             Printer = DesignStore.Clone(_printer),
-            ItemsPath = string.IsNullOrWhiteSpace(ItemsPath) ? null : ItemsPath,
+            ItemsPath = onDisk.ItemsPath,
+            DatabasePassword = onDisk.DatabasePassword,
             SettingsPin = _pin,
-
-            // Set on the Sharing screen, not here: kept as it is on disk.
-            Shared = LocalSettings.Load(SettingsPath, out _).Shared,
+            Shared = onDisk.Shared,
         };
 
         try
@@ -486,12 +517,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         StationProfile shared = SelectedStation ?? _config.Stations[0];
         StationProfile station = DesignStore.Clone(shared);
         station.Printer = DesignStore.Clone(_printer);
-        if (!string.IsNullOrWhiteSpace(ItemsPath))
-        {
-            station.Products.Kind = ProductSourceKind.Csv;
-            station.Products.Path = ItemsPath;
-        }
-
         return station;
     }
 

@@ -8,7 +8,11 @@ namespace Gumption.Configuration;
 /// Why a face that is installed cannot be measured, as an icon font with no lowercase o
 /// cannot; null for one that can. Text in it can be drawn, but not regulated text.
 /// </param>
-public sealed record ResolvedFace(FaceSpec Spec, FaceMetrics? Metrics, bool UsedFallback, string? Note, string? Unmeasurable = null)
+/// <param name="Mismatch">
+/// Why the face that resolved is not the one named, by what the font says of itself
+/// (<see cref="FaceIdentity"/>), or null when it is (D16). Regulated text is refused in it.
+/// </param>
+public sealed record ResolvedFace(FaceSpec Spec, FaceMetrics? Metrics, bool UsedFallback, string? Note, string? Unmeasurable = null, string? Mismatch = null)
 {
     /// <summary>True when the face has a glyph typeface on this machine, measurable or not.</summary>
     public bool Installed => Metrics is not null || Unmeasurable is not null;
@@ -50,8 +54,17 @@ public static class FaceResolver
             return false;
         }
 
-        string label = $"{config.Family} {config.Weight} {config.Stretch}";
-        spec = FaceSpec.Explicit(label, config.Family, stretch, weight, config.ExpectFile?.ToLowerInvariant() ?? string.Empty);
+        if (!Enum.IsDefined(config.Source))
+        {
+            error = $"font source {(int)config.Source} is neither gumption nor windows";
+            return false;
+        }
+
+        string label = config.Source == FontSource.Gumption
+            ? $"{config.Family} {config.Weight} {config.Stretch} (Gumption's)"
+            : $"{config.Family} {config.Weight} {config.Stretch}";
+        FontFolder? folder = config.Source == FontSource.Gumption ? GumptionFonts.Folder : null;
+        spec = FaceSpec.Explicit(label, config.Family, stretch, weight, config.ExpectFile?.ToLowerInvariant() ?? string.Empty, folder);
         return true;
     }
 
@@ -69,13 +82,19 @@ public static class FaceResolver
 
         if (FaceMetrics.TryRead(spec, out FaceMetrics? metrics, out string? unmeasurable))
         {
-            return new ResolvedFace(spec, metrics, UsedFallback: false, Note: null);
+            return new ResolvedFace(spec, metrics, UsedFallback: false, Note: null, Mismatch: FaceIdentity.Check(spec));
         }
 
         if (unmeasurable is not null)
         {
-            return new ResolvedFace(spec, null, UsedFallback: false, Note: null, Unmeasurable: unmeasurable);
+            return new ResolvedFace(spec, null, UsedFallback: false, Note: null, Unmeasurable: unmeasurable, Mismatch: FaceIdentity.Check(spec));
         }
+
+        string missing = config.Source == FontSource.Gumption
+            ? GumptionFonts.Families.Contains(config.Family, StringComparer.OrdinalIgnoreCase)
+                ? $"'{config.Family}' is missing from {GumptionFonts.Folder.Name} in {GumptionFonts.Folder.Path}; install Gumption again"
+                : $"'{config.Family}' is not one of {GumptionFonts.Folder.Name} ({string.Join(", ", GumptionFonts.Families)})"
+            : $"'{config.Family}' is not installed";
 
         if (config.Fallback is not null)
         {
@@ -85,11 +104,11 @@ public static class FaceResolver
                 return fallback with
                 {
                     UsedFallback = true,
-                    Note = $"'{config.Family}' is not installed; using '{config.Fallback.Family}'",
+                    Note = $"{missing}; using '{config.Fallback.Family}'",
                 };
             }
         }
 
-        return new ResolvedFace(spec, null, UsedFallback: false, Note: $"'{config.Family}' is not installed");
+        return new ResolvedFace(spec, null, UsedFallback: false, Note: missing);
     }
 }

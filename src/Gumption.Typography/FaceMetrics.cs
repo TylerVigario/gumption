@@ -16,7 +16,9 @@ public sealed class FaceMetrics
     private FaceMetrics(FaceSpec face, GlyphTypeface gt)
     {
         Face = face;
+        FontPath = gt.FontUri.LocalPath;
         FontFile = System.IO.Path.GetFileName(gt.FontUri.LocalPath).ToLowerInvariant();
+        FontVersion = FaceIdentity.Version(gt);
         XHeight = gt.XHeight;
         CapsHeight = gt.CapsHeight;
 
@@ -28,8 +30,14 @@ public sealed class FaceMetrics
 
     public FaceSpec Face { get; }
 
-    /// <summary>The file WPF resolved to. Recorded so a wrong resolution is visible.</summary>
+    /// <summary>The file WPF resolved to, lower-cased. Recorded so what printed can be traced.</summary>
     public string FontFile { get; }
+
+    /// <summary>The resolved file's full path.</summary>
+    public string FontPath { get; }
+
+    /// <summary>The face's version as the font states it, e.g. "Version 7.07", or null.</summary>
+    public string? FontVersion { get; }
 
     public double XHeight { get; }
 

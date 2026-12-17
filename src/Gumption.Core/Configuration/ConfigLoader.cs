@@ -83,6 +83,21 @@ public static class ConfigLoader
         return new LoadResult(config, issues);
     }
 
+    /// <summary>
+    /// What is wrong with one station, as the whole configuration's check finds it: for a
+    /// screen that edits it and says which of its parts each problem is in (D18).
+    /// </summary>
+    public static IReadOnlyList<ConfigIssue> ValidateStation(LabelConfig config, StationProfile station)
+    {
+        var issues = new List<ConfigIssue>();
+        ValidateStation(
+            config,
+            station,
+            (where, message) => issues.Add(new(IssueSeverity.Error, where, message)),
+            (where, message) => issues.Add(new(IssueSeverity.Warning, where, message)));
+        return issues;
+    }
+
     public static IReadOnlyList<ConfigIssue> Validate(LabelConfig config)
     {
         var issues = new List<ConfigIssue>();
@@ -301,7 +316,21 @@ public static class ConfigLoader
         }
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
+        ValidatePatterns(station.Products.Exclude, $"{at}.products.exclude", error);
+        ItemRuleCheck.Validate(station.Products, $"{at}.products", error);
+
+        // A warning, not an error: a product that needed one of its values is held by the
+        // rule that could not find it until the file can be read.
+        if (!string.IsNullOrWhiteSpace(station.Products.ItemValues) && !File.Exists(config.ResolvePath(station.Products.ItemValues)))
+        {
+            warn($"{at}.products.itemValues", $"\"{config.ResolvePath(station.Products.ItemValues)}\" cannot be found; a product that needs one of its values is held until it can be read");
+        }
+
         ValidateEncoding(station.Products.Encoding, $"{at}.products.encoding", error);
+        if (ListDelimiters.Find(station.Products.Delimiter) is null)
+        {
+            error($"{at}.products.delimiter", $"\"{station.Products.Delimiter}\" is not a separator Gumption reads; use {ListDelimiters.Names}");
+        }
 
         if (station.Products.Facts is { } facts)
         {
@@ -411,18 +440,14 @@ public static class ConfigLoader
         return issues;
     }
 
-    /// <summary>Each value must be a regular expression .NET accepts, or loading the products would throw at the station.</summary>
+    /// <summary>Each value must be a pattern a station can run (<see cref="SitePattern"/>), or loading the products would throw at the station.</summary>
     private static void ValidatePatterns(Dictionary<string, string> patterns, string at, Action<string, string> error)
     {
         foreach ((string column, string pattern) in patterns)
         {
-            try
+            if (SitePattern.Problem(pattern) is { } problem)
             {
-                _ = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-            }
-            catch (ArgumentException ex)
-            {
-                error($"{at}[{column}]", $"\"{pattern}\" is not a valid regular expression: {ex.Message}");
+                error($"{at}[{column}]", problem);
             }
         }
     }
@@ -684,7 +709,7 @@ public static class ConfigLoader
 
         if (zone.Regulated)
         {
-            ValidateRegulated(zone, face, at, error);
+            ValidateRegulated(zone, face, at, error, warn);
             return;
         }
 
@@ -706,13 +731,46 @@ public static class ConfigLoader
         {
             warn($"{at}.face", face.Note!);
         }
-        else if (!string.IsNullOrEmpty(face.Spec.ExpectedFile) && !face.Spec.ResolvesAsExpected)
+        else
         {
-            warn($"{at}.face", $"resolves to {face.Spec.ResolvedFile}, not the expected {face.Spec.ExpectedFile}");
+            if (face.Mismatch is { } mismatch)
+            {
+                warn($"{at}.face", $"{mismatch}; the label will not look as designed");
+            }
+
+            WarnIfDifferent(zone.Face, face, at, warn);
         }
     }
 
-    private static void ValidateRegulated(ZoneSpec zone, ResolvedFace face, string at, Action<string, string> error)
+    /// <summary>
+    /// A Windows font that is not the file or version the design was made with is noted,
+    /// never refused: the face is known by what it says it is, and measured as it is (D16).
+    /// </summary>
+    private static void WarnIfDifferent(FaceConfig config, ResolvedFace face, string at, Action<string, string> warn)
+    {
+        if (face.Metrics is not { } metrics || config.Source != FontSource.Windows)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(config.ExpectFile) &&
+            !string.Equals(metrics.FontFile, config.ExpectFile.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            warn($"{at}.face.expectFile",
+                $"this computer's {config.Family} {config.Weight} is {metrics.FontPath}, not {config.ExpectFile.Trim()} as when the design was made; " +
+                "it is the same face by what it says it is, and is measured as it is");
+        }
+
+        if (!string.IsNullOrWhiteSpace(config.ExpectVersion) &&
+            !string.Equals(metrics.FontVersion, config.ExpectVersion.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            warn($"{at}.face.expectVersion",
+                $"this computer's {config.Family} {config.Weight} is {metrics.FontVersion ?? "of no stated version"}, not {config.ExpectVersion.Trim()} as when the design was made; " +
+                "it is measured as it is");
+        }
+    }
+
+    private static void ValidateRegulated(ZoneSpec zone, ResolvedFace face, string at, Action<string, string> error, Action<string, string> warn)
     {
         FaceConfig config = zone.Face!;
 
@@ -723,25 +781,18 @@ public static class ConfigLoader
                 "so a different legal floor. Install the face, or configure the replacement explicitly.");
         }
 
-        if (string.IsNullOrWhiteSpace(config.ExpectFile))
-        {
-            error($"{at}.face.expectFile",
-                "a regulated zone must name the font file its face resolves to, so a wrong resolution " +
-                "is caught here instead of on the label");
-        }
-
         if (face.UsedFallback || !face.Measurable)
         {
             error($"{at}.face", $"{face.Unmeasurable ?? face.Note ?? "face is not installed"} -- regulated text cannot be measured, so it cannot be printed");
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(config.ExpectFile) && !face.Spec.ResolvesAsExpected)
+        if (face.Mismatch is { } mismatch)
         {
-            error($"{at}.face",
-                $"resolves to {face.Spec.ResolvedFile}, not {face.Spec.ExpectedFile}. " +
-                "Name the face by family, weight and stretch rather than one family string.");
+            error($"{at}.face", $"{mismatch} -- regulated text prints only in the face named, as it was designed");
         }
+
+        WarnIfDifferent(config, face, at, warn);
 
         FaceMetrics metrics = face.Metrics!;
         if (!ComplianceRule.SatisfiesAspectRule(metrics))

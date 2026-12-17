@@ -151,6 +151,41 @@ public sealed class ConfigurationTests
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.expect[label]");
     }
 
+    /// <summary>
+    /// A site's patterns run on every station that follows it, so each is run so that it
+    /// cannot hold one: a pattern needing backtracking, or too big to build, is refused at
+    /// load, where it is published, and never reaches a station.
+    /// </summary>
+    [Theory]
+    [InlineData("^(?!discontinued)", "negative lookahead")]
+    [InlineData(@"^(a)\1$", "backreference")]
+    [InlineData("(a{0,1000}){1000}", "10000")]
+    public void AFilterAStationCouldNotRunInTimeIsALoadError(string pattern, string named)
+    {
+        LabelConfig config = Fixture.Load();
+        config.FindStation("north")!.Products.Include["status"] = pattern;
+        config.FindStation("north")!.Products.Facts!.Include["label"] = pattern;
+
+        IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
+        ConfigIssue issue = Assert.Single(issues, i => i.Where == "stations[north].products.include[status]");
+        Assert.Equal(IssueSeverity.Error, issue.Severity);
+        Assert.Contains(named, issue.Message, StringComparison.Ordinal);
+        Assert.Contains("match what to keep instead", issue.Message, StringComparison.Ordinal);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.include[label]");
+    }
+
+    /// <summary>The patterns sites write are the kind it runs: anchors, alternation, classes, counts and (?i).</summary>
+    [Theory]
+    [InlineData("^1 ")]
+    [InlineData("(?i)^(house)?$")]
+    [InlineData("^(bagged|fudge)")]
+    [InlineData(@"^\d{6}$")]
+    [InlineData("^(?:12|14)$")]
+    public void TheFiltersSitesWriteAreRun(string pattern)
+    {
+        Assert.Null(SitePattern.Problem(pattern));
+    }
+
     [Theory]
     [InlineData(null, false, true)]
     [InlineData("https://github.com/someone/gumption", false, true)]
@@ -261,16 +296,69 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void ARegulatedZoneCatchesAFamilyStringThatResolvesToAnotherFile()
+    public void ARegulatedZoneCatchesAFamilyStringThatResolvesToAnotherFace()
     {
         // WPF reads trailing words of a family string as style names: "Arial Bold" is
-        // the bold file, whatever weight the zone says. Bold has different metrics, so
-        // a different legal floor -- the loader says which file it actually got.
+        // the bold face, whatever weight the zone says. Bold has different metrics, so
+        // a different legal floor -- the loader says which family and face it got (D16).
         var issues = ValidateZone("""
             { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
-              "face": { "family": "Arial Bold", "expectFile": "arial.ttf" } }
+              "face": { "family": "Arial Bold" } }
             """);
-        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("arialbd.ttf", StringComparison.Ordinal));
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error &&
+            i.Message.Contains("WPF read its last words as a style of \"Arial\"", StringComparison.Ordinal) &&
+            i.Message.Contains("arialbd.ttf", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARegulatedZoneNamesNoFontFile()
+    {
+        // The face is known by what it says it is, and measured as it is (D16).
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "{ingredients}", "regulated": true,
+              "face": { "family": "Noto Sans", "source": "gumption" } }
+            """);
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void ARegulatedFaceFromAnotherFileOrVersionIsNotedNotRefused()
+    {
+        // Windows treats as Arial whatever file its registry names for it, and a font copied
+        // in from another computer is often registered as "Copy of arial.ttf". That face is
+        // what every program there prints; refusing it refused a correct label (D16).
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
+              "face": { "family": "Arial", "expectFile": "copy of arial.ttf", "expectVersion": "Version 2.90" } }
+            """);
+        Assert.DoesNotContain(issues, i => i.Severity == IssueSeverity.Error);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Warning && i.Where.EndsWith(".face.expectFile", StringComparison.Ordinal) &&
+            i.Message.Contains("arial.ttf, not copy of arial.ttf", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Warning && i.Where.EndsWith(".face.expectVersion", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AFaceFromGumptionMustBeOneGumptionShips()
+    {
+        var issues = ValidateZone("""
+            { "id": "i", "x": "0in", "y": "0in", "width": "2in", "height": "1in", "text": "x", "regulated": true,
+              "face": { "family": "Arial", "source": "gumption" } }
+            """);
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error &&
+            i.Message.StartsWith("'Arial' is not one of Gumption's own fonts (Noto Sans)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheStarterPrintsInGumptionsOwnFontsAlone()
+    {
+        // The starter has to work for anyone, so it names no font a computer may lack or
+        // have in another version (D16).
+        (LabelConfig config, _) = Repo.LoadStarter();
+        FaceConfig[] faces = [.. config.Templates.SelectMany(t => t.Zones).Select(z => z.Face).OfType<FaceConfig>()];
+
+        Assert.NotEmpty(faces);
+        Assert.All(faces, face => Assert.Equal(Gumption.Typography.FontSource.Gumption, face.Source));
+        Assert.All(faces, face => Assert.Null(face.Fallback));
     }
 
     [Fact]

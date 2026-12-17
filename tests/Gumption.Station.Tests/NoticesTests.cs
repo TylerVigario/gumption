@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Windows.Media;
 using System.Xml.Linq;
 using Gumption.Tests;
+using Gumption.Typography;
 using Xunit;
 
 namespace Gumption.Station.Tests;
@@ -106,6 +108,38 @@ public sealed partial class NoticesTests
             Assert.True(file.Exists && file.Length > 1000, $"{notice.Groups[1].Value.Trim()} is not beside Gumption");
         }
     }
+
+    /// <summary>
+    /// Gumption's own fonts (D16): each file beside Gumption is the one third_party/noto-sans
+    /// holds, named in the notices at the version it states, and has the hash GumptionFonts
+    /// refuses any other by. Moving to another release fails here until all of them agree.
+    /// </summary>
+    [Fact]
+    public void GumptionsOwnFontsShipWithTheirNoticeAndTheirHashes()
+    {
+        string beside = Path.Combine(AppContext.BaseDirectory, "fonts");
+        string vendored = Path.Combine(Repo.Root, "third_party", "noto-sans");
+        string[] shipped = [.. Directory.GetFiles(beside).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal)];
+        string[] named = [.. FontsLine().Matches(Notices).SelectMany(m => m.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries)).Order(StringComparer.Ordinal)];
+        string version = Assert.Single(VersionLine().Matches(Notices)).Groups[1].Value;
+
+        Assert.NotEmpty(shipped);
+        Assert.Equal(Directory.GetFiles(vendored, "*.ttf").Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal), shipped);
+        Assert.Equal(shipped, named);
+        Assert.Equal(shipped, GumptionFonts.Folder.Files.Keys.Order(StringComparer.Ordinal));
+        foreach (string file in shipped)
+        {
+            Assert.Equal(GumptionFonts.Folder.Files[file], FontFolder.Sha256(Path.Combine(vendored, file)));
+            Assert.Null(GumptionFonts.Folder.Check(Path.Combine(beside, file)));
+            Assert.Equal($"Version {version}", FaceIdentity.Version(new GlyphTypeface(new Uri(Path.Combine(beside, file)))));
+        }
+    }
+
+    [GeneratedRegex(@"^\s+Fonts:\s+(.+?)\s*$", RegexOptions.Multiline)]
+    private static partial Regex FontsLine();
+
+    [GeneratedRegex(@"^\s+Version:\s+(.+?)\s*$", RegexOptions.Multiline)]
+    private static partial Regex VersionLine();
 
     [GeneratedRegex(@"^\s+Packages:\s+(.+?)\s*$", RegexOptions.Multiline)]
     private static partial Regex PackagesLine();

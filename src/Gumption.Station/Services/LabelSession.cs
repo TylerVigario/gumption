@@ -359,6 +359,25 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// </param>
     public void Load(bool refresh = true)
     {
+        Reload(refresh);
+        LogIssues();
+    }
+
+    /// <summary>
+    /// Each problem the load found, in words, in the log: what a technician reads from
+    /// somewhere else, when the screen that shows them is at a counter they cannot see.
+    /// </summary>
+    private void LogIssues()
+    {
+        foreach (ConfigIssue issue in Issues)
+        {
+            logger.Log(issue.Severity == IssueSeverity.Error ? LogLevel.Error : LogLevel.Warning,
+                "Configuration {Severity} at {Where}: {Message}", issue.Severity == IssueSeverity.Error ? "error" : "warning", issue.Where, issue.Message);
+        }
+    }
+
+    private void Reload(bool refresh)
+    {
         Config = null;
         Station = null;
         Renderer = null;
@@ -397,7 +416,6 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             Issues = [.. early, new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
             SiteStatus = Following is null ? string.Empty : problem;
             SiteNeedsAttention = Following is not null;
-            logger.LogError("{Problem}", problem);
             return;
         }
 
@@ -407,7 +425,6 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         Issues = [.. early, .. result.Issues];
         if (!result.Ok)
         {
-            logger.LogError("Configuration has {Count} error(s)", result.Issues.Count(i => i.Severity == IssueSeverity.Error));
             return;
         }
 
@@ -431,7 +448,20 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         string? asked = options.Value.Station ?? Local.Station ?? config.DefaultStation;
         if (station is null && asked is not null)
         {
-            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "station", $"no station \"{asked}\" in the configuration")];
+            // Something set that stopped working (D15): the station this computer chose was
+            // deleted, or the shared site it now follows does not have it. An error, not a
+            // setup; but the configuration loaded, so it is kept and Settings can open to
+            // choose another (D14). Named on the command line instead, Settings cannot
+            // overrule it, so the command line is what to change.
+            if (options.Value.Station is null)
+            {
+                Config = config;
+            }
+
+            string remedy = options.Value.Station is not null
+                ? "; --station names it, so start Gumption with one the configuration has, or without --station"
+                : "; choose this computer's station in Settings";
+            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "station", $"no station \"{asked}\" in the configuration{remedy}")];
             return;
         }
 
@@ -457,6 +487,12 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         {
             Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", ex.Message)];
             logger.LogError(ex, "Products could not be loaded");
+
+            // The configuration loaded; only the list could not be read, and there is no copy.
+            // Kept, though the station is not ready, so Settings can open to correct what
+            // reads the list on this computer: its file's path, or its database's password.
+            Config = config;
+            Station = station;
             return;
         }
 
@@ -493,7 +529,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// offline copy: kept on every read, printed from when the source cannot be read.
     /// </summary>
     private ProductLoadResult LoadProducts(LabelConfig config, StationProfile station) =>
-        ProductLoader.Load(station.Products, OfflineItems(config, station).Load(), OfflineFacts(config, station));
+        ProductLoader.Load(station.Products, OfflineItems(config, station).Load(), OfflineFacts(config, station), ProductSources.ItemValues(config, station.Products));
 
     private Kept Track(string name, DateTimeOffset? copyConfirmed, string? hold, IReadOnlyList<string>? notTaken, IReadOnlyList<string> problems, byte[] json)
     {

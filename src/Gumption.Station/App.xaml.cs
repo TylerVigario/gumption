@@ -68,6 +68,9 @@ public partial class App : Application
         builder.Services.AddTransient<DesignWindow>();
         builder.Services.AddSingleton<Func<DesignWindow>>(services => services.GetRequiredService<DesignWindow>);
 
+        // Stations (D14): from the menu, a fresh working copy each time, as the Design screen's.
+        builder.Services.AddSingleton<Func<DesignerViewModel>>(services => services.GetRequiredService<DesignerViewModel>);
+
         // The guided setup (D15): a fresh one each time, with the Design screen's working copy of its own.
         builder.Services.AddTransient<SetupViewModel>();
         builder.Services.AddSingleton<Func<SetupViewModel>>(services => services.GetRequiredService<SetupViewModel>);

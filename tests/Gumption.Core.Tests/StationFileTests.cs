@@ -60,6 +60,7 @@ public sealed class StationFileTests
         north.Products.Offline.WarnAfterHours = null; // never warn that the copy is old
         north.Products.Offline.RefuseAfterDays = null;
         north.PrintLog = "logs/north.csv";
+        north.Products.Delimiter = "semicolon";
         string written = StationStore.Serialize(north);
 
         RemoveStations(site);
@@ -71,6 +72,7 @@ public sealed class StationFileTests
         Assert.Null(copy.Products.Facts!.StatusColumn);
         Assert.Null(copy.Products.Offline.WarnAfterHours);
         Assert.Null(copy.Products.Offline.RefuseAfterDays);
+        Assert.Equal("semicolon", copy.Products.Delimiter);
         Assert.Equal("B", Assert.Single(copy.TemplateCodes, c => c.Value == "small-footer").Key);
         Assert.Equal(180, copy.Printer.Rotation);
         Assert.Equal("facts.ingredients|ingredients", copy.Products.Columns["ingredients"]);
@@ -289,7 +291,8 @@ public sealed class StationFileTests
 
         IReadOnlyList<string> fields = DesignFields.ProductFields(config, north);
 
-        Assert.Equal(["itemNumber", "name", "price", "template"], fields.Take(4));
+        Assert.Equal(["itemNumber", "name", "price"], fields.Take(3));
+        Assert.DoesNotContain("template", fields); // set beside the design each value gets
         Assert.Contains("ingredients", fields);
         Assert.Contains("uom", fields); // {weight}
         Assert.Contains("fixedWeight", fields); // {netQuantity}

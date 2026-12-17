@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Gumption.Configuration;
 
 namespace Gumption.Sharing;
 
@@ -78,7 +79,7 @@ public static class SiteRemotes
         string? secret;
         try
         {
-            secret = SecretStore.Unprotect(spec.Secret);
+            secret = SecretStore.Unprotect(spec.Secret, SecretUse.SharedSite);
         }
         catch (InvalidDataException ex)
         {

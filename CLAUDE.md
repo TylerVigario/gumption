@@ -106,18 +106,19 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `.github/` | how to contribute and report a vulnerability, the issue and pull request templates, CI and its `actions.lock`, Dependabot, and the git hooks the build switches on |
 | `.github/rulesets/` | what protects `main` and the tags, as the payloads applied with `gh api`; its README says how to apply, compare and prove them, and which settings are set by hand |
 | `config/gumption.jsonc` | the starter configuration: what the whole site shares, set once (branding, the PIN, the default station, sharing, updates) -- hand-edited, comments kept |
-| `config/stations/` | the starter's station: its printer, product list and values, one JSON file per station, written by the Design screen's Station tab (D14) |
+| `config/stations/` | the starter's station: its printer, product list and values, one JSON file per station, written by Stations and the guided setup (D14, D15) |
 | `config/designs/` | the starter's stocks and designs, one JSON file each, written by the Design screen |
 | `assets/mark/` | Gumption's own mark (D13), and its icon, `gumption.ico`, made from the SVGs by `tools/mark/icon.ps1`, never by hand; a site's `branding` does not replace it |
 | `starter\` beside `Gumption.exe` | the starter as shipped; nothing edits it there (D7) |
 | `%LocalAppData%\Gumption\` | Gumption installed for one account (D11): the program in `current\`, which an update replaces whole, Velopack's `Update.exe`, and the packages it downloaded. Installed by the MSI for the whole computer, the same under Program Files |
 | `C:\ProgramData\Gumption\gumption.jsonc`, `stations\`, `designs\` | a machine's site, copied from the starter on first run; what the station and Design screen use without `--config` |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
-| `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN, the shared site it follows with its password encrypted for the machine), written by its Settings and Shared setup screens |
+| `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN, the shared site it follows, and its item database's password; passwords encrypted for the machine), written by its Settings and Sharing screens, and the database password by the product list panel |
 | `C:\ProgramData\Gumption\shared\` | a station following a shared site (D8): `sites\` its installed copy and the one before, never edited; `state.json` what it has and when it last checked; `work\` and `work.json` the Design screen's working copy, published on Save |
 | `C:\ProgramData\Gumption\items\<station>\`, `facts\<station>\` | a station's offline copies of its item list and of its facts: the current file and the one before, and `current.json` |
 | `C:\ProgramData\Gumption\logs\` | Gumption's own log, `gumption-<yyyymmdd>.log`, a file a day kept 90 days, each run starting with its build; beside the settings file wherever `--settings` puts it. A site's print log is often here too |
 | `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
+| `third_party/noto-sans/`, `fonts\` beside `Gumption.exe` | Gumption's own fonts (D16), Noto Sans at a release, unmodified: its README says from where. The program holds each file's hash and refuses a file that differs, so moving to another release means changing the hashes in `GumptionFonts` too; a test fails until they agree |
 | `third_party/velopack/` | the notices of what Velopack's executables are built from, and of the WiX Toolset's parts of the MSI (D11), written by `tools/notices/velopack.ps1` when Velopack's version moves, never by hand |
 | `CHANGELOG.md`, `ReleasedVersion` in `Directory.Build.props` | what each release changed, and the last release's version, written by the release workflow when it records a release (D12), never by hand |
 | `out\site\` | what a run of Gumption from this source tree uses: a copy of the starter, made the first time, so trying Gumption never changes `config\` (D7); delete it to start again; git-ignored |

@@ -6,9 +6,15 @@ namespace Gumption.Data;
 /// <summary>The sources a station's configuration names.</summary>
 public static class ProductSources
 {
-    public static IItemSource Items(LabelConfig config, ProductSourceSpec spec) => spec.Kind switch
+    /// <summary>
+    /// The source of <paramref name="spec"/>'s item list. Throws <see cref="InvalidDataException"/>
+    /// for a station with no list named, rather than read an empty path as the site's folder.
+    /// </summary>
+    public static IItemSource Items(LabelConfig config, ProductSourceSpec spec) => !spec.HasList
+        ? throw new InvalidDataException("the station has no product list yet: its guided setup, or Stations, names one")
+        : spec.Kind switch
     {
-        ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding")),
+        ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding"), Delimiter(spec.Delimiter)),
         ProductSourceKind.Odbc => new OdbcItemSource(spec.Odbc ?? throw new InvalidDataException("products.odbc: a database list needs its connection and query")),
         _ => throw new NotSupportedException($"item source {spec.Kind}"),
     };
@@ -18,24 +24,34 @@ public static class ProductSources
             ? new CsvFactsSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"))
             : null;
 
+    /// <summary>The station's item values, read now; null when it names none (D17).</summary>
+    public static ItemValueTable? ItemValues(LabelConfig config, ProductSourceSpec spec) =>
+        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValues);
+
     // The configuration's checks refuse an unknown name; this is for a source made without them.
     private static System.Text.Encoding Encoding(string? name, string at) =>
         TextEncodings.Find(name) ?? throw new InvalidDataException($"{at}: \"{name}\" is not an encoding this computer knows");
+
+    private static ListDelimiter Delimiter(string? name) =>
+        ListDelimiters.Find(name) ?? throw new InvalidDataException($"products.delimiter: \"{name}\" is not a separator Gumption reads; use {ListDelimiters.Names}");
 }
 
-/// <summary>An item list in a CSV file, in <paramref name="encoding"/> unless a byte-order mark says otherwise.</summary>
+/// <summary>
+/// An item list in a CSV file, in <paramref name="encoding"/> unless a byte-order mark says
+/// otherwise, its values separated by <paramref name="delimiter"/> (commas when null).
+/// </summary>
 /// <remarks>
 /// What makes the file not a whole list -- empty, cut short inside a quoted field, a
-/// record of the wrong length, a doubled column, text not in its encoding -- is a fault
-/// (<see cref="ItemList.Faults"/>).
+/// record of the wrong length, a doubled column, text not in its encoding, a header that
+/// holds another separator -- is a fault (<see cref="ItemList.Faults"/>).
 /// </remarks>
-public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = null) : IItemSource
+public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = null, ListDelimiter? delimiter = null) : IItemSource
 {
     public string Source => path;
 
     public ItemList Load()
     {
-        CsvTable table = CsvTable.Load(path, encoding);
+        CsvTable table = CsvTable.Load(path, encoding, delimiter);
         return new ItemList(table.Source, table.Header, table.Rows, table.Problems) { Faults = table.Problems };
     }
 }
@@ -144,7 +160,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
                 continue;
             }
 
-            if (!include.All(f => f.Pattern.IsMatch(table.Get(row, f.Column))))
+            if (!include.All(f => SitePattern.IsMatch(f.Pattern, table.Get(row, f.Column), $"the facts include filter on {f.Column}")))
             {
                 continue;
             }
@@ -182,7 +198,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             foreach ((string column, Regex pattern) in expect)
             {
                 string value = table.Get(row, column).Trim();
-                if (!pattern.IsMatch(value))
+                if (!SitePattern.IsMatch(pattern, value, $"the facts expect check on {column}"))
                 {
                     notes.Add($"the facts table's {column} for {product} is \"{value}\", not what this station expects ({pattern})");
                 }
@@ -212,7 +228,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
     }
 
     private static List<(string Column, Regex Pattern)> Patterns(Dictionary<string, string> patterns) =>
-        patterns.Select(kv => (kv.Key, new Regex(kv.Value, RegexOptions.CultureInvariant))).ToList();
+        patterns.Select(kv => (kv.Key, SitePattern.Create(kv.Value))).ToList();
 
     private sealed class SiteCodeComparer : IEqualityComparer<(string Site, string Code)>
     {

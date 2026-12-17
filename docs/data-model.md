@@ -252,11 +252,21 @@ research read it.* No survey found counts which registers small US food retailer
 and one grocers' association page names about 30 register vendors serving grocers, none
 shown to hold most of them. So Gumption reads through generic adapters, each reading the
 whole list, rather than a connector for each grocery register:
-- **A file**, its columns matched by header: built, for CSV. Every kind of shop can
+- **A file**, its columns matched by header: built, for CSV, and since 2026-12-15 for
+  text separated by tabs, semicolons or pipes, as the station's `delimiter` names. Every kind of shop can
   make one: a spreadsheet, the manual item export of each cloud register whose export
   was documented, and scale-management software's export. No register was found that
   exports on a schedule, so a file is as current as the last export; the station shows
-  how old its copy is. Tab-delimited text, Excel and a watched folder are next.
+  how old its copy is. Excel and a watched folder are next.
+  - The separator is the site's to set, as the encoding is, never guessed from the
+    file. A guess from the first lines, as a sniffer makes, takes a header that holds
+    more semicolons than commas for a semicolon list without a word, and reads the
+    list differently when a register's export changes. Set, a file read with the wrong
+    one reads as one column, a fault that names the separator it looks to have, or as
+    columns the station does not read, also a fault; either way the station prints
+    from its copy.
+  - Fixed-width text, which BarTender also reads, is not built: each column's place
+    would be set by hand, and no site has needed it yet.
 - **A read-only ODBC query**, for a register's own database: built 2026-12-15, through
   `System.Data.Odbc` (part of .NET, MIT) and whichever ODBC driver the site installs.
   The on-premises back offices researched mostly keep their items in Microsoft SQL
@@ -266,8 +276,9 @@ whole list, rather than a connector for each grocery register:
   preset for it.
   - A station's `products` names `"kind": "odbc"` and an `odbc` section: the
     `connection` string, one `query`, and `timeoutSeconds` (default 15, the time ODBC
-    gives a connection). The query's columns are the list's, mapped by `columns` and
-    filtered by `include` as a file's are, and the station keeps a copy of what it read.
+    gives a connection). The query's columns are the list's, mapped by `columns`,
+    filtered and worked out by its rules (D17) as a file's are, and the station keeps a
+    copy of what it read.
   - The query must be one statement that reads: it begins with `SELECT` or `WITH`,
     holds no second statement, and names no word that writes (`INSERT`, `UPDATE`,
     `DELETE`, `MERGE`, `INTO`, `DROP`, `EXEC` and the like) outside its quotes and
@@ -294,9 +305,34 @@ whole list, rather than a connector for each grocery register:
     site carry; only a password is. **Reading inside a transaction always rolled
     back**, to undo a write that got past the check: drivers for files and some
     engines refuse transactions, and the read-only login does that job.
-  - *Not yet:* a password the station computer keeps, encrypted for it as a shared
-    site's is; setting a database list up on the Design screen, with a test of the
-    connection and query.
+  - *Built, 2026-12-15:* **the Design screen's Station tab, now Stations (D14), sets a database list up.**
+    *Products come from* chooses a file or a database, each keeping its settings while
+    the other is chosen. The connection and query are checked as they are typed, and
+    read on **Test**, away from the screen. An edit never reads a database, unless it
+    was read with those settings before, since one that does not answer would hold the
+    screen until its timeout. The screen still reads a station's database once, on the
+    screen, when it first shows the station, as it reads a file; that wait is the one
+    left. The preview and the column choices show what was read, and a list is read once
+    until Reload or Test, rather than once for each. The timeout stays in the station's
+    file.
+  - *Built, 2026-12-15:* **a database user's password, kept by each station computer.**
+    The connection names the user (`UID=reader`); the password is entered in the product
+    list panel, beside the connection, in the guided setup or on Stations (it was
+    Settings' until the panel took the list whole, D15), and kept in the computer's
+    `settings.json` encrypted for the machine, for
+    the reasons D8 gives for a shared site's. It reaches the source in memory only,
+    added to the connection as `PWD` in braces with each `}` doubled, so a `;` in it
+    stays the password's. A password that cannot be decrypted is a database that cannot
+    be read, so the station prints from its copy. A station whose list cannot be read,
+    with no copy, is a load error, as D15 has it, and its guided setup, from the menu,
+    says why on its products step and takes the password or another list there.
+    - *Ruled out:* the password in the station's file, encrypted. The file is shared by
+      every station, and Windows encrypts for one computer, so a shared site would need
+      a key of its own to hand out, which is a password again. The whole connection
+      string kept by the computer: the server, database and user are not secret, and
+      belong with the rest of the station's setup.
+  - *Not yet:* the preflight tool reads no computer's settings, so it cannot read a
+    database whose user needs a password.
 - **Square's catalog**, read with a token the merchant makes in their own account.
   Square's documentation: "For custom integrations that only access your own Square
   account, personal access tokens are suitable for production use." It also documents
@@ -430,7 +466,7 @@ counter only when someone pressed Reload. Reading a register's database (above) 
 have tied every label to a back-office computer being on.
 - **The station keeps the whole list it read** (`ItemList`, format
   `gumption.items-copy/1`): its header, every row, and what was wrong with it, before
-  the `include` filter and the column map, which apply to the copy as to the list. It
+  the filters, the column map and the rules, which apply to the copy as to the list. It
   lives beside the machine's settings in `items\<station>`, or in the `items` folder of
   `products.offline.folder`. It does what the facts' copy does: the station prints from
   it when the list cannot be read or is not whole, its age counts from its last

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Gumption.Typography;
 
 namespace Gumption.Configuration;
 
@@ -476,7 +477,7 @@ public sealed class SbplOptions
 /// <summary>What a station's item list is read from.</summary>
 public enum ProductSourceKind
 {
-    /// <summary>A CSV file, at <see cref="ProductSourceSpec.Path"/>.</summary>
+    /// <summary>A file of values separated by commas, or by <see cref="ProductSourceSpec.Delimiter"/>, at <see cref="ProductSourceSpec.Path"/>.</summary>
     Csv,
 
     /// <summary>A database, read through ODBC with one query the site writes (<see cref="ProductSourceSpec.Odbc"/>).</summary>
@@ -501,8 +502,16 @@ public sealed class ProductSourceSpec
 {
     public ProductSourceKind Kind { get; set; } = ProductSourceKind.Csv;
 
-    /// <summary>The site's item list, a CSV file, when <see cref="Kind"/> is <c>csv</c>. Empty until one is chosen.</summary>
+    /// <summary>The site's item list, a file of separated values, when <see cref="Kind"/> is <c>csv</c>. Empty until one is chosen.</summary>
     public string Path { get; set; } = string.Empty;
+
+    /// <summary>
+    /// What separates the values in the item list's file: "comma" (the default), "tab",
+    /// "semicolon" or "pipe" (<see cref="Gumption.Data.ListDelimiters"/>). Never guessed
+    /// from the file: a header read as one column holding another separator is a fault,
+    /// and the station keeps printing from its copy.
+    /// </summary>
+    public string Delimiter { get; set; } = Gumption.Data.ListDelimiters.Default;
 
     /// <summary>The database the item list is read from, when <see cref="Kind"/> is <c>odbc</c>.</summary>
     public OdbcSpec? Odbc { get; set; }
@@ -540,6 +549,32 @@ public sealed class ProductSourceSpec
     /// </summary>
     public Dictionary<string, string> Include { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Rows to leave out: column to a regular expression, any of which matching drops the
+    /// row. Says "not" where <see cref="Include"/> cannot, since a site's patterns have no
+    /// lookarounds (<see cref="SitePattern"/>). E.g. <c>{ "status": "^discontinued$" }</c>.
+    /// </summary>
+    public Dictionary<string, string> Exclude { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Changes to each product's fields after the columns are mapped, in order (D17): such as
+    /// a weight read off the end of the name, for a list that has it nowhere else.
+    /// </summary>
+    public List<ItemRule> Rules { get; set; } = [];
+
+    /// <summary>Examples the rules must agree with, run when the configuration loads.</summary>
+    public List<RuleCase> Cases { get; set; } = [];
+
+    /// <summary>
+    /// A CSV file of values for single items, relative to the site: an <c>itemNumber</c>
+    /// column, and a column for each field it gives, such as <c>fixedWeight</c> or
+    /// <c>name</c>. An empty cell gives nothing. It is read after the rules, for what a list
+    /// lacks and no rule can find, such as a weight the name does not carry; a weight it
+    /// gives that differs from one a rule found holds the product until they agree. UTF-8,
+    /// separated by commas. In the site's folder, it goes with the site.
+    /// </summary>
+    public string? ItemValues { get; set; }
+
     public FactsSpec? Facts { get; set; }
 
     /// <summary>The station's offline copies of its items and its facts, and how old they may be.</summary>
@@ -563,9 +598,20 @@ public sealed class OdbcSpec
     /// (<c>DSN=Register</c>), or a driver and its settings
     /// (<c>Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes</c>).
     /// It may not hold a password: the site's configuration is kept in plain text, and a
-    /// shared site copies it to every station.
+    /// shared site copies it to every station. A database user's name may be here
+    /// (<c>UID=reader</c>), and its password in each station computer's settings
+    /// (<see cref="ProtectedPassword"/>).
     /// </summary>
     public string Connection { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The database user's password, as <see cref="SecretStore"/> keeps it encrypted for this
+    /// computer: from this computer's settings (<see cref="LocalSettings.DatabasePassword"/>),
+    /// never from the station's file, and never written to one. Decrypted only to connect,
+    /// and given to the driver as <c>PWD</c>.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ProtectedPassword { get; set; }
 
     /// <summary>
     /// One <c>SELECT</c> (or <c>WITH ... SELECT</c>) returning a row for each item. Name
@@ -908,7 +954,8 @@ public sealed class ZoneSpec
 /// <remarks>
 /// Not a single family string, because WPF reads trailing words of one as style
 /// names: "Franklin Gothic Demi Cond" -- the name Windows displays -- resolves to the
-/// wider non-condensed file. <see cref="ExpectFile"/> lets the loader assert the resolution.
+/// wider non-condensed file. The loader checks that what resolves is the family, weight
+/// and stretch named, drawn as designed (<see cref="FaceIdentity"/>, D16).
 /// </remarks>
 public sealed class FaceConfig
 {
@@ -919,11 +966,23 @@ public sealed class FaceConfig
     public string Stretch { get; set; } = "Normal";
 
     /// <summary>
-    /// The font file this face must resolve to, e.g. <c>fradmcn.ttf</c>. Required on
-    /// regulated zones: a regulated face that silently resolves to another file has
-    /// different metrics, so a different legal floor.
+    /// Where the font comes from: <c>gumption</c>, Gumption's own fonts, the same file on
+    /// every computer; or <c>windows</c>, the default, the fonts installed on this one.
+    /// </summary>
+    public FontSource Source { get; set; } = FontSource.Windows;
+
+    /// <summary>
+    /// For a Windows font, the file it resolved to when the design was made, e.g.
+    /// <c>fradmcn.ttf</c>. Optional: a computer whose face comes from another file is
+    /// warned, not refused, since a file's name is no part of the face (D16).
     /// </summary>
     public string? ExpectFile { get; set; }
+
+    /// <summary>
+    /// For a Windows font, its version when the design was made, as the font states it,
+    /// e.g. <c>Version 7.07</c>. Optional: a computer with another version is warned.
+    /// </summary>
+    public string? ExpectVersion { get; set; }
 
     /// <summary>
     /// Used when this face is not installed. Allowed on unregulated zones only.

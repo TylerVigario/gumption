@@ -322,6 +322,44 @@ public sealed class LocalSettingsTests
     }
 
     [Fact]
+    public void APinIsStoredSaltedAndSlowSoTwoComputersStoreItDifferently()
+    {
+        string one = LocalSettings.HashPin("2468");
+        string two = LocalSettings.HashPin("2468");
+
+        Assert.NotEqual(one, two);
+        Assert.Matches("^pbkdf2-sha256:600000:[0-9a-f]{32}:[0-9a-f]{64}$", one);
+        Assert.True(LocalSettings.IsPin(one, "2468"));
+        Assert.True(LocalSettings.IsPin(two, "2468"));
+        Assert.False(LocalSettings.IsPin(one, "24680"));
+        Assert.False(LocalSettings.IsPin(one, string.Empty));
+    }
+
+    [Fact]
+    public void APinStoredTheOldWayStillOpensSettings()
+    {
+        // As 0.3.0 and before stored "2468": one SHA-256, unsalted.
+        var local = new LocalSettings { SettingsPin = "sha256:" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("gumption-settings:2468"u8)) };
+
+        Assert.True(local.PinMatches(Config(null), "2468"));
+        Assert.False(local.PinMatches(Config(null), "1234"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("2468")]
+    [InlineData("sha256:not-hex")]
+    [InlineData("pbkdf2-sha256:0:00:0000000000000000000000000000000000")]
+    [InlineData("pbkdf2-sha256:600000::0000000000000000000000000000000000")]
+    [InlineData("pbkdf2-sha256:600000:00ff:short")]
+    [InlineData("pbkdf2-sha256:99999999999:00ff:00000000000000000000000000000000")]
+    public void AStoredPinThatIsNotAHashMatchesNothingAndThrowsNothing(string stored)
+    {
+        Assert.False(LocalSettings.IsPin(stored, "2468"));
+        Assert.False(LocalSettings.IsPin(stored, stored));
+    }
+
+    [Fact]
     public void SettingsSurviveASaveAndApplyToACopyOfTheStation()
     {
         LabelConfig config = Fixture.Load();

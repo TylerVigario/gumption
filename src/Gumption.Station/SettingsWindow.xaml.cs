@@ -19,7 +19,10 @@ public partial class SettingsWindow : Window
         _vm = viewModel;
         _session = session;
         DataContext = viewModel;
+        Keys.Serve(this);
     }
+
+    private void OnToggleKeyboard(object sender, RoutedEventArgs e) => Keys.Toggle(this);
 
     /// <summary>Whether the Sharing screen saved, which reloads the station whether or not these settings are saved.</summary>
     public bool SharedSiteChanged { get; private set; }
@@ -45,17 +48,6 @@ public partial class SettingsWindow : Window
     }
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
-
-    private void OnBrowseItems(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog { Filter = "Product lists (*.csv)|*.csv|All files|*.*" };
-        if (dialog.ShowDialog(this) == true)
-        {
-            _vm.ItemsPath = dialog.FileName;
-        }
-    }
-
-    private void OnClearItems(object sender, RoutedEventArgs e) => _vm.ItemsPath = string.Empty;
 }
 
 /// <summary>Shows a page when the selected section, or the guided setup's step, is its name.</summary>

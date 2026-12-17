@@ -15,6 +15,7 @@
       <RowDefinition Height="64" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <Border Background="{StaticResource Header}">
@@ -25,6 +26,8 @@
                 FontSize="20" Margin="8,0,0,0" Click="OnSave" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48"
                 FontSize="18" Click="OnCancel" />
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⌨" Width="64" MinHeight="48" FontSize="22" Margin="0,0,8,0"
+                Click="OnToggleKeyboard" ToolTip="On-screen keyboard" AutomationProperties.Name="On-screen keyboard" />
       </DockPanel>
     </Border>
 
@@ -70,41 +73,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0" Text="Stations are named and set up on the Design screen's Station tab, and saved with the designs." />
-        </StackPanel>
-      </ScrollViewer>
-
-      <!-- Data -->
-      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}">
-        <ScrollViewer.Visibility>
-          <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Data" />
-        </ScrollViewer.Visibility>
-        <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Product list file" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="Where this computer's product list arrives. Leave it on the shared setting unless the file is somewhere else on this machine." />
-          <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" MinHeight="56" Margin="0,4,0,0">
-            <TextBlock FontSize="16" VerticalAlignment="Center" Margin="12,0" TextWrapping="Wrap">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                  <Setter Property="Text" Value="{Binding ItemsPath}" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding ItemsPath}" Value="">
-                      <Setter Property="Text" Value="The shared setting" />
-                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-          </Border>
-          <WrapPanel Margin="0,8,0,0">
-            <Button Style="{StaticResource Wide}" Content="Choose file..." Click="OnBrowseItems" />
-            <Button Style="{StaticResource Wide}" Content="Use the shared setting" Click="OnClearItems" Margin="12,3,3,3" />
-          </WrapPanel>
-          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,24,0,0">
-            <Run Text="These settings belong to this computer and are kept in" />
-            <Run Text="{Binding SettingsPath, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=", outside the program folder, so an update does not lose them." />
-          </TextBlock>
+          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0" Text="A station's name, its products and what its labels say are changed on Stations, in the menu, for every computer at the station. If its products come from a database, this computer's password for it is entered there too, and kept on this computer alone." />
         </StackPanel>
       </ScrollViewer>
 
@@ -135,7 +104,9 @@
       </ScrollViewer>
     </Grid>
 
-    <Border Grid.Row="2" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
+    <local:TypingKeyboard x:Name="Keys" Grid.Row="2" Visibility="Collapsed" />
+
+    <Border Grid.Row="3" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
       <DockPanel>
         <TextBlock DockPanel.Dock="Right" Text="{Binding Build}" FontSize="13" Foreground="{StaticResource Muted}"
                    VerticalAlignment="Center" Margin="16,0,0,0" />

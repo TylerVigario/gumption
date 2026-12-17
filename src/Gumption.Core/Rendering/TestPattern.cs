@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gumption.Configuration;
+using Gumption.Typography;
 
 namespace Gumption.Rendering;
 
@@ -75,9 +76,14 @@ public static class TestPattern
         double right = 0.25 + square + 0.15;
         if (w - right - side > 0.65)
         {
-            zones.Add(Text("title", right, 0.3, w - right - side, Math.Min(0.95, h - 0.45),
-                $"Gumption test pattern\nThe ruler along the top belongs on the label's top edge, over any pre-printed art.\n" +
-                $"{stock.Name ?? stock.Id}: {stock.Width.Inches:0.###} x {stock.Height.Inches:0.###} in\n{dpi} dpi, {{packDate:yyyy-MM-dd}}", 8));
+            // On a small stock the heading gives way and the line is said shorter, so what to
+            // do with the ruler still fits.
+            double height = Math.Min(0.95, h - 0.45);
+            string about = height >= 0.8
+                ? "Gumption test pattern\nThe ruler along the top belongs on the label's top edge, over any pre-printed art."
+                : "The top ruler belongs on the label's top edge, over any art.";
+            zones.Add(Text("title", right, 0.3, w - right - side, height,
+                $"{about}\n{stock.Name ?? stock.Id}: {stock.Width.Inches:0.###} x {stock.Height.Inches:0.###} in, {dpi} dpi, {{packDate:yyyy-MM-dd}}", 8));
         }
 
         double next = 0.3 + square + 0.25;
@@ -86,7 +92,7 @@ public static class TestPattern
             var regulated = Text("regulated", 0.25, next, w - 0.25 - side, 0.4,
                 "Regulated text at the legal floor: the lowercase o here is 1/16 inch tall.", null);
             regulated.Regulated = true;
-            regulated.Face = new FaceConfig { Family = "Franklin Gothic", Weight = "SemiBold", Stretch = "Condensed", ExpectFile = "fradmcn.ttf" };
+            regulated.Face = new FaceConfig { Family = "Noto Sans", Source = FontSource.Gumption };
             // No minimum is the legal floor, and a maximum below it pins the line there,
             // which is what the line claims. Left to grow, it filled its box instead.
             regulated.MinSize = null;
@@ -141,7 +147,7 @@ public static class TestPattern
         Width = Length.FromInches(w),
         Height = Length.FromInches(h),
         Text = text,
-        Face = new FaceConfig { Family = "Arial", ExpectFile = "arial.ttf" },
+        Face = new FaceConfig { Family = "Noto Sans", Source = FontSource.Gumption },
         MinSize = points is null ? null : Length.FromPoints(5),
         MaxSize = points is { } p ? Length.FromPoints(p) : null,
     };
