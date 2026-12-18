@@ -49,7 +49,7 @@ public sealed class AboutTests
 
         Assert.StartsWith("https://", url, StringComparison.Ordinal);
         Assert.Equal(url, BuildInfo.SourceUrl);
-        Assert.Equal($"Its source code: {url}", new AboutViewModel().Source);
+        Assert.Equal($"Source code: {url}", new AboutViewModel().Source);
     }
 
     [Fact]

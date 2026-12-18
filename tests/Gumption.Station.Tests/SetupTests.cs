@@ -52,7 +52,7 @@ public sealed class SetupTests
         setup.Finished += (_, _) => finished++;
 
         Assert.Equal(
-            ["1. Where the setup comes from", "2. Which station this is", "3. Its products", "4. What its labels say", "5. Its printer", "6. A test label", "7. A settings PIN"],
+            ["1. Where the setup comes from", "2. Which station this is", "3. The station's products", "4. What the labels say", "5. The printer", "6. A test label", "7. A settings PIN"],
             setup.Steps.Select(s => s.ToString()));
         Assert.Equal(SetupStep.Source, setup.Step);
         Assert.Equal("Step 1 of 7: Where the setup comes from", setup.StepHeading);
@@ -424,7 +424,7 @@ public sealed class SetupTests
         Assert.True(setup.IsFollowing);
         Assert.False(setup.CanAddStation);
         Assert.Equal(
-            ["1. Where the setup comes from", "2. Which station this is", "3. Its printer", "4. A test label", "5. A settings PIN"],
+            ["1. Where the setup comes from", "2. Which station this is", "3. The printer", "4. A test label", "5. A settings PIN"],
             setup.Steps.Select(s => s.ToString()));
         Assert.Contains(share, setup.SourceText, StringComparison.Ordinal);
 
@@ -434,7 +434,7 @@ public sealed class SetupTests
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Printer, setup.Step);
-        Assert.Equal("Step 3 of 5: Its printer", setup.StepHeading);
+        Assert.Equal("Step 3 of 5: The printer", setup.StepHeading);
         setup.Settings!.Output = PrinterOutput.Png;
         await setup.NextCommand.ExecuteAsync(null);
         await setup.NextCommand.ExecuteAsync(null);

@@ -66,7 +66,7 @@ public sealed class ItemRulesStationTests
         Assert.Empty(rule.Units);
         Assert.Equal("Given by rule weight-from-name, from name: the column is not used.", design.StationColumns.Single(c => c.Field == "fixedWeight").Note);
         Assert.Equal(["oz", "lb", "lbs", "#"], design.WeightUnits.Select(u => u.Unit));
-        Assert.StartsWith("Choose the units its names use", design.WeightNote, StringComparison.Ordinal);
+        Assert.StartsWith("Choose the units the names end in", design.WeightNote, StringComparison.Ordinal);
         Assert.True(design.HasRules);
         Assert.Contains(design.Problems, p => p.Section == StationSection.Rules && p.Blocks && p.Text.StartsWith("rules[0].units: names no unit", StringComparison.Ordinal));
         Assert.Equal("Rules, 1 problem, changed", design.Sections[(int)StationSection.Rules].ToString());
@@ -182,7 +182,7 @@ public sealed class ItemRulesStationTests
         RowFilter many = design.Filters[^1];
         many.Column = "code";
         Assert.True(many.Typed);
-        Assert.Equal("code has 41 different values, too many to choose from: type a pattern its values must match.", many.Note);
+        Assert.Equal("code has 41 different values, too many to choose from: type a pattern the values must match.", many.Note);
     }
 
     [Theory]

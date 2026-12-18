@@ -52,7 +52,10 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   desk as well as the station (D6). Give a list's items a `ToString` that says what the
   list shows, or a screen reader names them by their type; give a field the label beside
   it with `AutomationProperties.LabeledBy`, or a `Name` when it has none, as a test
-  requires. Scan a new screen with `tools/Gumption.Accessibility` (Axe.Windows).
+  requires. Word a label, heading or button as what it is ("Station name", "Other
+  rules"), never with "its": each is read alone, by a person scanning and by a screen
+  reader, and a test holds them to it. Scan a new screen with
+  `tools/Gumption.Accessibility` (Axe.Windows).
 - **What a screen decides is tested without it.** The station's session and view models
   are tested headless in `tests/Gumption.Station.Tests`, with a clock the test sets; a
   behaviour seen only by running the app belongs there as a test.

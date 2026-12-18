@@ -88,7 +88,7 @@
                AutomationProperties.LabeledBy="{Binding ElementName=EncodingLabel}" />
 
       <TextBlock x:Name="DelimiterLabel" Style="{StaticResource SettingLabel}" Text="Values separated by" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV's are separated by commas; some exports separate them with tabs, semicolons or pipes. Wrong, its columns read wrong below." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV's values are separated by commas; some exports separate them with tabs, semicolons or pipes. If this is wrong, the columns below read wrong." />
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Delimiters}" SelectedItem="{Binding ProductsDelimiter}"
                AutomationProperties.LabeledBy="{Binding ElementName=DelimiterLabel}" />
     </StackPanel>
@@ -103,7 +103,7 @@
       <TextBlock Text="{Binding ConnectionProblem}" Style="{StaticResource Problem}" />
 
       <TextBlock x:Name="QueryLabel" Style="{StaticResource SettingLabel}" Text="Query: one SELECT, returning a row for each item" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="Its columns are the list's, matched below. Only a query that reads is taken; connect as a database user that can only read, all the same." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="The query's columns are the list's, matched below. Only a query that reads is taken; connect as a database user that can only read, all the same." />
       <TextBox Style="{StaticResource Field}" Text="{Binding ProductsQuery, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
                MinHeight="110" FontFamily="Consolas" FontSize="15" Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
                AutomationProperties.LabeledBy="{Binding ElementName=QueryLabel}" />
@@ -169,7 +169,7 @@
     </ItemsControl>
     </StackPanel>
 
-    <TextBlock Style="{StaticResource SettingLabel}" Text="As it reads" />
+    <TextBlock Style="{StaticResource SettingLabel}" Text="The list as read" />
     <TextBlock Text="{Binding ListSummary}" FontSize="15" TextWrapping="Wrap">
       <TextBlock.Style>
         <Style TargetType="TextBlock">

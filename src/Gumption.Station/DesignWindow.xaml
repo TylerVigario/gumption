@@ -906,7 +906,7 @@
                       </DataTemplate>
                     </ListBox.ItemTemplate>
                   </ListBox>
-                  <TextBlock x:Name="ValidationLabel" Grid.Row="1" Style="{StaticResource SectionHeader}" Text="Validation (this design, its stock, the stations)" TextWrapping="Wrap" />
+                  <TextBlock x:Name="ValidationLabel" Grid.Row="1" Style="{StaticResource SectionHeader}" Text="Validation (design, stock, stations)" TextWrapping="Wrap" />
                   <ListBox Grid.Row="2" ItemsSource="{Binding Issues}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" AutomationProperties.LabeledBy="{Binding ElementName=ValidationLabel}">
                     <ListBox.ItemTemplate>
                       <DataTemplate>

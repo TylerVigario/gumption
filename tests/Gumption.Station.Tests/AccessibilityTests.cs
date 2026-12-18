@@ -65,6 +65,52 @@ public sealed class AccessibilityTests
     }
 
     /// <summary>
+    /// A label, heading or button names what it is, such as "Station name" or "Other rules",
+    /// and never says "its". Each is read on its own: a person scans down the labels, and a
+    /// screen reader announces a field by its label alone, so "Its name, edit" says nothing
+    /// of whose name. A sentence of help may say "its" where it names what "its" points to.
+    /// Until 2026-12-17 Stations' labels read "Its name", "Its parts" and "What its labels say".
+    /// </summary>
+    [Fact]
+    public void NoLabelHeadingOrButtonSaysIts()
+    {
+        string[] labelStyles = ["SettingLabel", "FieldLabel", "SectionHeader"];
+        string[] buttons = ["Button", "ToggleButton", "RadioButton", "CheckBox"];
+        var texts = new List<(string Where, string Text)>();
+        foreach ((string file, XDocument xaml) in Screens())
+        {
+            var labelledBy = xaml.Descendants()
+                .Select(e => (string?)e.Attribute("AutomationProperties.LabeledBy"))
+                .OfType<string>()
+                .Select(binding => System.Text.RegularExpressions.Regex.Match(binding, @"ElementName=(\w+)").Groups[1].Value)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (XElement e in xaml.Descendants())
+            {
+                string? text = e.Name.LocalName switch
+                {
+                    "TextBlock" when labelStyles.Any(style => ((string?)e.Attribute("Style") ?? string.Empty).Contains(style, StringComparison.Ordinal))
+                        || labelledBy.Contains((string?)e.Attribute(Xaml + "Name") ?? string.Empty) => (string?)e.Attribute("Text"),
+                    _ when buttons.Contains(e.Name.LocalName) => (string?)e.Attribute("Content"),
+                    "TabItem" => (string?)e.Attribute("Header"),
+                    "Window" => (string?)e.Attribute("Title"),
+                    _ => null,
+                };
+                if (text is { Length: > 0 } && !text.StartsWith('{'))
+                {
+                    texts.Add(($"{file}:{((System.Xml.IXmlLineInfo)e).LineNumber}", text));
+                }
+            }
+        }
+
+        texts.AddRange(ViewModels.DesignerViewModel.WeightSources.Select(source => ("DesignerViewModel.WeightSources", source)));
+
+        Assert.True(texts.Count > 100, $"only {texts.Count} labels, headings and buttons found: is the search looking in the right place?");
+        Assert.All(texts, t => Assert.False(
+            System.Text.RegularExpressions.Regex.IsMatch(t.Text, @"\bits\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase),
+            $"{t.Where}: \"{t.Text}\" says \"its\"; name what it is, as \"Station name\" does"));
+    }
+
+    /// <summary>
     /// WPF exposes a tab's contents to UI Automation through the content presenter named
     /// PART_SelectedContentHost. A restyled TabControl without that name shows its tabs to
     /// a screen reader and nothing in them: the Design screen's whole Properties panel was

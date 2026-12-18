@@ -38,9 +38,9 @@ public sealed partial class SetupViewModel : ObservableObject
     [
         (SetupStep.Source, "Where the setup comes from"),
         (SetupStep.Station, "Which station this is"),
-        (SetupStep.Products, "Its products"),
-        (SetupStep.Values, "What its labels say"),
-        (SetupStep.Printer, "Its printer"),
+        (SetupStep.Products, "The station's products"),
+        (SetupStep.Values, "What the labels say"),
+        (SetupStep.Printer, "The printer"),
         (SetupStep.TestLabel, "A test label"),
         (SetupStep.Pin, "A settings PIN"),
     ];

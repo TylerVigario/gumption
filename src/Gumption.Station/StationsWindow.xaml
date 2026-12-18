@@ -347,12 +347,12 @@
                 </TextBlock.Style>
               </TextBlock>
 
-              <TextBlock x:Name="StationNameLabel" Style="{StaticResource SettingLabel}" Text="Its name" />
+              <TextBlock x:Name="StationNameLabel" Style="{StaticResource SettingLabel}" Text="Station name" />
               <TextBox Text="{Binding StationName}" FontSize="20" MinHeight="52" VerticalContentAlignment="Center" Padding="8,0"
                        AutomationProperties.LabeledBy="{Binding ElementName=StationNameLabel}" />
               <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding StationIdNote}" Margin="0,4,0,0" />
 
-              <TextBlock Style="{StaticResource SettingLabel}" Text="Its parts" Margin="0,18,0,2" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Sections" Margin="0,18,0,2" FontSize="19" />
               <ItemsControl ItemsSource="{Binding Parts}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:SectionEntry}">
@@ -406,9 +406,9 @@
             <StackPanel>
               <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
               <local:ItemRulesPanel />
-              <TextBlock Style="{StaticResource SettingLabel}" Text="Its products, as the rules read them" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Products as the rules read them" Margin="0,18,0,0" FontSize="19" />
               <TextBlock Style="{StaticResource Note}" Text="{Binding RulesSummary}" FontSize="15" Foreground="{StaticResource Ink}" />
-              <Button Style="{StaticResource Wide}" Content="Review its products" HorizontalAlignment="Left" Margin="0,8,0,0"
+              <Button Style="{StaticResource Wide}" Content="Review products" HorizontalAlignment="Left" Margin="0,8,0,0"
                       Command="{Binding OpenSectionCommand}" CommandParameter="Review" />
             </StackPanel>
           </ScrollViewer>
@@ -432,7 +432,7 @@
             <StackPanel>
               <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
 
-              <TextBlock Style="{StaticResource SettingLabel}" Text="What its labels say" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingLabel}" Text="What the labels say" Margin="0,18,0,0" FontSize="19" />
               <TextBlock Style="{StaticResource SettingHelp}"
                          Text="What {station.x} prints on this station's labels, such as the packer line: who made, packed or distributed the food, and where." />
               <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">

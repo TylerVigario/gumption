@@ -371,7 +371,7 @@ public sealed partial class DesignerViewModel
     public bool HasWeightWhere => WeightWhere.Count > 0;
 
     /// <summary>Where each product's weight comes from, to choose: the words of the segmented choice.</summary>
-    public static IReadOnlyList<string> WeightSources { get; } = ["A column of its own", "The end of a field"];
+    public static IReadOnlyList<string> WeightSources { get; } = ["A weight column", "The end of a field"];
 
     /// <summary>Where each product's weight comes from: the weight rule, on or off.</summary>
     public string WeightSource
@@ -470,7 +470,7 @@ public sealed partial class DesignerViewModel
                 WeightWhere.Add(Filter(FilterUse.RuleWhere, column, pattern));
             }
 
-            WeightNote = weight.Units.Count == 0 ? "Choose the units its names use: until then it reads none, and holds every product." : string.Empty;
+            WeightNote = weight.Units.Count == 0 ? "Choose the units the names end in: until then the rule reads none, and holds every product." : string.Empty;
         }
 
         List<ItemRule> rules = s.Products.Rules;
@@ -547,9 +547,9 @@ public sealed partial class DesignerViewModel
         if (!filter.Picks)
         {
             return count > MostFilterValues
-                ? $"{filter.Column} has {count} different values, too many to choose from: type a pattern its values must match."
+                ? $"{filter.Column} has {count} different values, too many to choose from: type a pattern the values must match."
                 : count == 0
-                    ? "The list has not been read, or has no such column: type a pattern its values must match."
+                    ? "The list has not been read, or has no such column: type a pattern the values must match."
                     : "Written as a pattern, by hand.";
         }
 
@@ -677,7 +677,7 @@ public sealed partial class DesignerViewModel
                 rule.Units = [.. WeightUnits.Where(u => u.Chosen).Select(u => u.Unit)];
             }
         });
-        WeightNote = WeightRule is { Units.Count: 0 } ? "Choose the units its names use: until then it reads none, and holds every product." : string.Empty;
+        WeightNote = WeightRule is { Units.Count: 0 } ? "Choose the units the names end in: until then the rule reads none, and holds every product." : string.Empty;
     }
 
     /// <summary>A change to the rules, filters or item values: the products are read again under them, and the list under the rules shows them.</summary>

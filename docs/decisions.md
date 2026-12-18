@@ -1127,7 +1127,7 @@ of the station screen, one step a page:
    computer publishes (D8), which is what the Sharing screen asks.
 2. **Which station it is**: one of the site's, or a new one, named here. Its id comes
    from the name and never changes (D14).
-3. **Its products**: the product list panel of Stations (D14), the same in both, as it
+3. **The station's products**: the product list panel of Stations (D14), the same in both, as it
    was of the Design screen's tab before Stations: a file and its encoding, or a database's connection and query; which
    column holds what; Test; and the first products shown as they are read. Gumption's
    made-up sample products are offered too, named as such, to try it with.
@@ -1154,11 +1154,11 @@ of the station screen, one step a page:
      computer", which a full path already is; Settings keeping the password alone, which
      leaves a second place to look; and dropping an own file on update, which changes
      what a station prints without anyone seeing why.
-4. **What its labels say of the business**: the values the designs name, such as the
+4. **What the labels say of the business**: the values the designs name, such as the
    packer line. None has a default: the law requires the name and place of business of
    the manufacturer, packer or distributor (21 CFR 101.5), and only the business knows
    it.
-5. **Its printer**: this computer's, as Settings → Printer sets it; or no printer,
+5. **The printer**: this computer's, as Settings → Printer sets it; or no printer,
    writing pictures of the labels, chosen as such.
 6. **A test label**: the first product, printed, with the alignment to adjust, as
    Settings → Alignment does. It can be left for later.
