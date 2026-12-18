@@ -183,9 +183,8 @@ public static class FieldFormatter
         {
             // A statement that cannot be composed is empty here; the renderer refuses the
             // zone and says why (NetQuantity.Refusal), so it is never silently left off.
-            return NetQuantity.TryOunces(context.Product, out decimal ounces) &&
-                   NetQuantityForm.Parse(format, out _) is { } form
-                ? NetQuantity.FixedWeight(ounces, form).Text ?? string.Empty
+            return NetQuantityForm.Parse(format, out _) is { } form
+                ? NetQuantity.Statement(context.Product, form).Text ?? string.Empty
                 : string.Empty;
         }
 

@@ -411,26 +411,32 @@ pattern, as `include`):
 
 | `step` | What it does |
 |---|---|
-| `quantity` | reads a weight at the end of `from`, in the `units` it names, into `fixedWeight` in ounces (or `into`); `rest` names the field that takes what is left, such as `name`, and `cutAt` the most characters the source keeps |
+| `quantity` | reads a weight at the end of `from`, in the `units` it names, into `fixedWeight` in ounces (or `into`), or a count into `count`; `rest` names the field that takes what is left, such as `name`, and `cutAt` the most characters the source keeps |
 | `extract` | the named groups of a `pattern` matched against `from`, into fields of those names |
 | `replace` | each match of a `pattern` in `from` replaced `with` a text |
 | `trim` | the spaces off the ends of `from` |
 | `lookup` | `from`'s value looked up in a `table`, `into` a field |
 
-`quantity` reads `oz`, `lb` and `lbs` as the rule names them, and `#` for pounds only where
-a rule names it, since the abbreviations the labeling rules list do not include it (D17).
-`1.5lb` is 24 oz. A weight may be run into the word before it, as a register short of room
-writes `Pistachios14oz`, but not into an x, which may be a pack (`x8oz`). It refuses what
-it could only guess at: a pack or a fraction (`2/8oz`, `2 x 8oz`, `1 1/2 lb`), two weights
-(`1 lb 8 oz`), a number with a comma, a volume (`12 fl oz`), a unit the rule does not name,
-a weight of 0, a name with no weight at its end, and a name as long as `cutAt` whose end
-does not read as a weight, which it says may have been cut off. A weight read from a name
-as long as `cutAt`, or run into the word before it, prints, and is listed to check.
+`quantity` reads `oz`, `lb` and `lbs` as the rule names them, and `#` for pounds only
+where a rule names it, since the abbreviations the labeling rules list do not include it
+(D17). `1.5lb` is 24 oz. Where the rule names a count's word, `ct`, `cnt`, `count`, `pc`
+or `pcs`, it reads a count, a whole number of pieces, into `count`:
+`Peppermint Sticks 6Ct` is 6 (D19). `pk` and `pack` are not counts but packs, each unit
+with its own quantity. A weight or a count may be run into the word before it, as a
+register short of room writes `Pistachios14oz`, but not into an x, which may be a pack
+(`x8oz`). It refuses what it could only guess at: a pack or a fraction (`2/8oz`,
+`2 x 8oz`, `1 1/2 lb`), two weights (`1 lb 8 oz`), a weight and a count where it reads
+counts (`8 oz 4 ct`), a number with a comma, a volume (`12 fl oz`), a unit the rule does
+not name, a weight of 0, a count that is not a whole number of pieces, a name with no
+weight or count at its end, and a name as long as `cutAt` whose end does not read as one,
+which it says may have been cut off. A weight or a count read from a name as long as
+`cutAt`, or run into the word before it, prints, and is listed to check.
 
 A rule that cannot give a value **holds its product**: it is not printed, and the station
 says which rule and why, until the item values give the value. A rule may keep what was
-there instead (`"onFailure": "keep"`), but not one that writes a statement the law requires
-(`fixedWeight`, `uom`, `ingredients`, `allergens` or `warnings`): that is a load error.
+there instead (`"onFailure": "keep"`), but not one that writes a statement the law
+requires (`fixedWeight`, `count`, `uom`, `ingredients`, `allergens` or `warnings`): that
+is a load error.
 
 `cases` are examples the rules must agree with, run each time the configuration loads:
 
@@ -451,13 +457,14 @@ were changed to read one wrongly is not installed at any station that follows it
 
 `itemValues` names a CSV of values given item by item, in the site's folder so a shared
 site carries it: a column `itemNumber`, and one for each field it gives, such as
-`fixedWeight` in ounces, or `name`. Each station reads only the file it names, and one item
-number can be a different product at another store, so give each station a file of its own
-unless the stores' numbers mean the same products. A value the file gives takes the place
-of the list's and of a rule's, for what the list lacks or gets wrong: the weight of a
-product whose name has none, or the whole of a name cut short. Where it gives a statement
-the law requires that a rule read differently, the product is held until one of them is
-corrected. A file that is missing is warned of when the configuration loads.
+`fixedWeight` in ounces, `count` and `countAlone` (D19), or `name`. Each station reads
+only the file it names, and one item number can be a different product at another store,
+so give each station a file of its own unless the stores' numbers mean the same products.
+A value the file gives takes the place of the list's and of a rule's, for what the list
+lacks or gets wrong: the weight or count of a product whose name has none, or the whole of
+a name cut short. Where it gives a statement the law requires that a rule read
+differently, the product is held until one of them is corrected. A file that is missing is
+warned of when the configuration loads.
 
 Stations sets the filters, the weight rule and the item values, and shows every product of
 the station's list as they read it: the held first, then those to check, each with the
@@ -530,39 +537,57 @@ Bytes that are not text in the encoding are never guessed at. The data's problem
 their lines, and an element that would print one is refused.
 
 `fixedWeightGrams` is computed from `fixedWeight` in ounces, rounded down so the label
-never overstates the contents; FDA allows a metric statement but does not require one
-(21 CFR 101.7(p)).
+never overstates the contents; FDA's rule allows a metric statement (21 CFR 101.7(p)), and
+the packaging law asks for one except on foods packaged at the retail store level (15
+U.S.C. 1453(a)(2), (a)(6)), so whether grams print is the design's, for the packages it is
+used on.
 
 **Net quantity.** The form is the design's; the law is Gumption's. A design prints the
 statement with a token that names its form, e.g. `{netQuantity:upper lb-oz grams}`, and
-Gumption composes it from the product's `fixedWeight` in ounces under 21 CFR 101.7:
+Gumption composes it from the product's `fixedWeight` in ounces and its `count` under 21
+CFR 101.7:
 - "NET WT 7 OZ (198 g)" under a pound;
 - from 1 lb, "NET WT 28 OZ (1 LB 12 OZ) 793 g", with the pounds in parentheses
   (101.7(j)(1));
-- from 4 lb, in pounds only (101.7(k)).
+- from 4 lb, in pounds only (101.7(k));
+- with a count, "6 PIECES, NET WT 3 OZ" (101.7(a)), or the count alone, "6 PIECES", only for
+  a product whose `countAlone` is `yes` (D19).
 
 The token's words, in any order:
 - `upper` ("NET WT 7 OZ") or `mixed` ("Net Wt 7 oz"): every token says one;
 - `lb-oz` ("1 LB 12 OZ"), `lb-fraction` ("1 3/4 LB") or `lb-decimal` ("1.75 LB"),
   101.7(m)(1)'s three forms: needed only for a package of 1 lb or more;
-- `grams` to add grams, rounded down (101.7(p) allows them and does not require them).
+- `grams` to add grams, rounded down (101.7(p) allows them; the packaging law asks for them
+  except on foods packaged at the retail store level, above);
+- `count` ("6 COUNT") or `pieces` ("6 PIECES"), the word a product's count prints in,
+  written out, since 101.7(n) has no abbreviation for a count: `ct` is refused, saying so.
+  Without one, a count prints only where it is the whole statement, which is refused;
+- `count-first` ("6 PIECES, NET WT 3 OZ") or `count-last` ("NET WT 3 OZ, 6 PIECES"),
+  since 101.7 fixes no order: needed only for a product with a count and a weight;
+- `net-contents` ("NET CONTENTS 6 PIECES") or `no-net` ("6 PIECES"), since "net contents"
+  before a count is optional (101.7(j)(3)): needed only for a count alone.
 
 **Nothing is assumed.** A token that does not say what a package needs is refused,
 naming the options; a word Gumption does not know is a configuration error; a token
 with no letters is a configuration warning. A new design on the Design screen starts
 with a bare `{netQuantity}`, so it asks for its form.
 
-Three checks keep the statement honest:
+Four checks keep the statement honest:
 - **A design whose weight line prints ounces only** (`{fixedWeight}` in a
   `weightFormats` entry) **is refused** for a package of 1 lb or more, rather than
   printed short.
-- **A product with no weight** is reported, because a weight line with nothing to say
-  hides itself, and 101.7(a) requires the statement.
-- **A design that prints no weight** for a product that has one is reported, for the
-  same reason.
+- **A product with no weight or count** is reported, because a weight line with nothing
+  to say hides itself, and 101.7(a) requires the statement.
+- **A design that prints no net quantity** for a product with a weight or a count is
+  reported, for the same reason: one with no `{netQuantity}` for a count, or whose line
+  shows only `when` there is a `{fixedWeight}`.
+- **A count alone is refused** unless the product's `countAlone` is `yes`. It states the
+  quantity only where it gives adequate information (101.7(c)), and a solid food's is in
+  weight (101.7(a)); which products' counts are enough is the labeler's to judge, one by
+  one, so nothing is assumed.
 
-Packages weighed at packing and goods sold by count are not composed yet: they wait for
-a scale's reading at the station.
+Packages weighed at packing are not composed yet: they wait for a scale's reading at the
+station.
 
 Statements kept in their own table — ingredients, allergens, warnings, one row per
 product or per version of one — join in through `facts`:

@@ -22,7 +22,8 @@ public static partial class DesignFields
     /// </summary>
     /// <remarks>
     /// A design's <c>{bestBy}</c> reads <c>shelfLifeDays</c>, <c>{netQuantity}</c> and
-    /// <c>{fixedWeightGrams}</c> read <c>fixedWeight</c>, and <c>{weight}</c> reads
+    /// <c>{fixedWeightGrams}</c> read <c>fixedWeight</c>, a <c>{netQuantity}</c> naming a
+    /// word for a count reads <c>count</c> too, and <c>{weight}</c> reads
     /// <c>uom</c> and what its formats name. <c>{packDate}</c>, <c>{station.…}</c> and a
     /// facts column named directly, <c>{facts.…}</c>, are not the list's.
     /// </remarks>
@@ -54,6 +55,12 @@ public static partial class DesignFields
                     fields.Add(name);
                     break;
             }
+        }
+
+        // A count is the list's when a design prints one; it is never a design's field by name.
+        if (Fields.NetQuantity.AnyDesignPrintsCounts(config))
+        {
+            fields.Add(Fields.NetQuantity.CountField);
         }
 
         fields.AddRange(station.Products.Columns.Keys);

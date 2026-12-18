@@ -38,13 +38,13 @@ public static class Preflight
     /// <summary>Fields whose absence is worth flagging even when the label still fits.</summary>
     public static readonly IReadOnlyList<string> ExpectedFields = ["name", "price", "ingredients", "allergens"];
 
-    /// <summary>The finding for a product with no weight to declare.</summary>
-    public const string NoNetWeight =
-        "no net weight, so no net quantity statement prints; the principal display panel must declare one (21 CFR 101.7(a))";
+    /// <summary>The finding for a product with neither a weight nor a count to declare.</summary>
+    public const string NoNetQuantity =
+        "no net weight or count, so no net quantity statement prints; the principal display panel must declare one (21 CFR 101.7(a))";
 
-    /// <summary>The finding for a product with a weight on a design that prints none.</summary>
-    public const string DesignPrintsNoWeight =
-        "this design prints no net quantity for a product with a weight; the principal display panel must declare one (21 CFR 101.7(a))";
+    /// <summary>The finding for a product with a weight or a count on a design that prints none of it.</summary>
+    public const string DesignPrintsNoNetQuantity =
+        "this design prints no net quantity for a product with a weight or a count; the principal display panel must declare one (21 CFR 101.7(a))";
 
     /// <summary>
     /// The finding for a regulated element whose minimum letter height comes from a
@@ -114,14 +114,15 @@ public static class Preflight
                 }
             }
 
-            // A weight line hides itself when there is no weight, so the gap is said here.
-            if (!NetQuantity.TryOunces(product, out _))
+            // A weight line hides itself when there is no weight, so the gap is said here. A
+            // count prints only through {netQuantity}, so a design without one is said too.
+            if (!NetQuantity.TryOunces(product, out _) && !NetQuantity.HasCount(product))
             {
-                findings.Add(NoNetWeight);
+                findings.Add(NoNetQuantity);
             }
-            else if (!NetQuantity.DesignPrintsWeight(template, product))
+            else if (!NetQuantity.DesignPrintsNetQuantity(new FieldContext(product, station, template, date)))
             {
-                findings.Add(DesignPrintsNoWeight);
+                findings.Add(DesignPrintsNoNetQuantity);
             }
 
             // A per-product minimum that is not there leaves only the general floor: said,

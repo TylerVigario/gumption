@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 
 namespace Gumption.Station.ViewModels;
 
@@ -370,10 +371,10 @@ public sealed partial class DesignerViewModel
     /// <summary>Whether the weight rule is for some products only.</summary>
     public bool HasWeightWhere => WeightWhere.Count > 0;
 
-    /// <summary>Where each product's weight comes from, to choose: the words of the segmented choice.</summary>
+    /// <summary>Where each product's weight or count comes from, to choose: the words of the segmented choice.</summary>
     public static IReadOnlyList<string> WeightSources { get; } = ["A weight column", "The end of a field"];
 
-    /// <summary>Where each product's weight comes from: the weight rule, on or off.</summary>
+    /// <summary>Where each product's weight or count comes from: the weight rule, on or off.</summary>
     public string WeightSource
     {
         get => HasWeightRule ? WeightSources[1] : WeightSources[0];
@@ -460,7 +461,7 @@ public sealed partial class DesignerViewModel
 
         if (WeightRule is { } weight)
         {
-            foreach (string unit in ItemRule.QuantityUnits.Keys)
+            foreach (string unit in ItemRule.AllUnits)
             {
                 WeightUnits.Add(new UnitChoice(unit, weight.Units.Contains(unit, StringComparer.OrdinalIgnoreCase), OnWeightUnitsChosen));
             }
@@ -762,12 +763,17 @@ public sealed partial class DesignerViewModel
         int check = products.Count(p => p.Holds.Count == 0 && ToCheck(p, names) is not null);
         int fromRules = products.Count(p => p.Sources.TryGetValue("fixedWeight", out string? src) && src.StartsWith("rule ", StringComparison.Ordinal));
         int fromValues = products.Count(p => p.Sources.TryGetValue("fixedWeight", out string? src) && src.StartsWith("item values", StringComparison.Ordinal));
+        int countsFromRules = products.Count(p => p.Sources.TryGetValue(NetQuantity.CountField, out string? src) && src.StartsWith("rule ", StringComparison.Ordinal));
+        int countsFromValues = products.Count(p => p.Sources.TryGetValue(NetQuantity.CountField, out string? src) && src.StartsWith("item values", StringComparison.Ordinal));
+        string counts = countsFromRules + countsFromValues > 0 || s.Products.Rules.Any(r => r.ReadsCounts)
+            ? $"; a count read by the rules for {countsFromRules}, given by the item values for {countsFromValues}"
+            : string.Empty;
 
         RulesSummary = (products.Count, HasRules) switch
         {
             (0, _) => "No products have been read from the list: once they are, they are shown here as the rules read them.",
             (_, false) => $"{products.Count} products, each read as the list gives it: the station has no rules or item values.",
-            _ => $"{products.Count} products: a weight read by the rules for {fromRules}, given by the item values for {fromValues}; {held} held, {check} to check.",
+            _ => $"{products.Count} products: a weight read by the rules for {fromRules}, given by the item values for {fromValues}{counts}; {held} held, {check} to check.",
         };
 
         var views = new[] { new RuleView("Held", held), new RuleView("To check", check), new RuleView("All", products.Count) };
@@ -818,10 +824,18 @@ public sealed partial class DesignerViewModel
     private static RuleRow Row(Product p, string? check)
     {
         string status = p.Holds.Count > 0 ? "Held" : check is not null ? "To check" : "Read";
-        string weight = p.Get("fixedWeight") is { Length: > 0 } w ? $"{w} oz" : "no weight";
+        string weight = (p.Get("fixedWeight"), p.Get(NetQuantity.CountField)) switch
+        {
+            ({ Length: > 0 } w, { Length: > 0 } c) => $"{w} oz, {Pieces(c)}",
+            ({ Length: > 0 } w, _) => $"{w} oz",
+            (_, { Length: > 0 } c) => $"{Pieces(c)}, no weight",
+            _ => "no weight",
+        };
         string before = p.Before.TryGetValue("name", out string? was) && was != p.Name ? was : string.Empty;
         return new RuleRow(p.Code, p.Name, before, weight, status, p.Holds.FirstOrDefault() ?? check ?? string.Empty);
     }
+
+    private static string Pieces(string count) => count == "1" ? "1 piece" : $"{count} pieces";
 
     /// <summary>Each field a rule gives says so beside its column: for every product, or for those its where matches.</summary>
     private void ShowColumnNotes()

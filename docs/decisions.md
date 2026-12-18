@@ -100,7 +100,8 @@ Larder's published API. Larder's own design and decisions are not recorded here.
 *Decided 2026-11-09 by Tyler Vigario.*
 
 Where 21 CFR 101.7 lets the labeler choose how the net quantity reads (the pounds as
-"1 LB 12 OZ", "1 3/4 LB" or "1.75 LB"; grams or none; capitals or mixed), the design
+"1 LB 12 OZ", "1 3/4 LB" or "1.75 LB"; grams or none, where the packaging law leaves it
+open (D19); capitals or mixed), the design
 says which, in its token: `{netQuantity:upper lb-oz grams}`. Gumption composes the
 statement and holds it to the law for the package in hand: ounces-only from 1 lb is
 refused; any form 101.7(m)(1) allows passes.
@@ -1423,7 +1424,7 @@ change.
 - **The weight and the name come from one match.** `quantity` returns the weight, in exact
   ounces, and what is left of the name, so the two cannot disagree. It reads a number and
   a unit the rule names at the end of a field, after a space or run into a letter other
-  than x (amended below). It refuses what it could only guess at, such as a pack (`2/8oz`,
+  than x (amended below), and, where the rule names a count's word, a count (D19). It refuses what it could only guess at, such as a pack (`2/8oz`,
   `2 x 8oz`), a fraction (`1 1/2 lb`), two weights (`1 lb 8 oz`), a comma, a volume
   (`fl oz`) or a weight of 0. `#` for pounds is read only where a rule names it: the
   abbreviations in the federal labeling rules and in NIST Handbook 130 do not include it
@@ -1640,3 +1641,93 @@ the list to the label:
   - a station gains a part that fits none of the five;
   - people miss a problem the strip says a section has, or ask to see the rules beside
     their products on a large monitor, where there is room for both.
+
+## D19. A net quantity may be a count, alone only where the labeler says it is enough
+
+*Decided 2026-12-17 by Tyler Vigario, who said yes to building count statements as
+proposed below, with the correction on grams, after research into the law and into how
+scales, label programs, product-data standards and registers keep a count.*
+
+Some products are sold by the piece: a register's names end in `6Ct` or `3 Count`, and
+the list has no weight for them. 21 CFR 101.7(a) allows a statement of "weight, measure,
+numerical count, or a combination of numerical count and weight or measure", and says a
+solid food's is in weight. 101.7(c) adds that a count which "does not give adequate
+information as to the quantity of food in the package ... shall be combined with such
+statement of weight, measure, or size of the individual units" (2025 CFR, read).
+
+- **What a product has:** a `count`, a whole number of pieces, from a column, the item
+  values, or the weight rule, which reads `ct`, `cnt`, `count`, `pc` and `pcs` where its
+  `units` name them. A product may also have `countAlone`, `yes` or `no`, given in the
+  item values.
+- **A count with a weight prints both**, as "6 PIECES, NET WT 3 OZ" or
+  "NET WT 3 OZ, 6 PIECES". The design names the word, `count` or `pieces`, and the order,
+  `count-first` or `count-last`, in its `{netQuantity}` token, as it names how pounds
+  are written (D4). Neither has a default, and each is needed only by a product that has
+  a count. A design that names no word prints the weight alone, which is a whole
+  statement.
+- **A count with no weight is refused** unless the product's `countAlone` is `yes`. The
+  design then also says whether "NET CONTENTS" goes before it (`net-contents` or
+  `no-net`), since 101.7(j)(3) makes "net" with a count optional.
+- **A count read from a name** at the register's length limit, or run into the word
+  before it, prints and is listed to check, as a weight is (D17). A name ending in both
+  a weight and a count is held, as is a count that is not a whole number above 0.
+- **Grams.** 101.7(p) says a metric statement "may also appear", but the packaging law
+  it implements requires one, "except ... foods that are packaged at the retail store
+  level" (15 U.S.C. 1453(a)(2), (a)(6), as amended in 1992; NIST Handbook 130's
+  packaging regulation §6.1 and §11.32(a) the same, 2027 edition). The documents said
+  grams were optional, and are corrected. Whether grams print stays the design's.
+
+- **Why:**
+  - Whether a product's count alone is enough depends on the product: a dozen eggs says
+    how much is in the carton, six cookies of no stated size may not. The law leaves
+    that judgment to the labeler, so Gumption asks for it product by product and assumes
+    nothing.
+  - The word and the order are how a label reads, which is the design's (D4). 101.7
+    fixes no order for a count with a weight: only 101.7(s), for packs of separately
+    labelled units, fixes one.
+  - Where count words came from: every scale family whose manual could be read (CAS,
+    Mettler Toledo, Hobart, Ishida, Digi) has a by-count item beside by-weight, and
+    prints a unit word the site sets, never a fixed one
+    ([CAS CL5500 manual](https://argo.webstaurantstore.com/documents/pdf/cl5500_cl5200_cl5500_manual.pdf),
+    [Mettler Toledo UC Evo CT](https://www.mt.com/dam/RET_DOCS/64092826_R01_UC_EvoCT_UG_EN.pdf)).
+    Of the registers read, none but Shopify, for unit pricing, has a field for the pieces
+    in a package: Square, Clover and Lightspeed sell an item by the unit
+    ([Square](https://developer.squareup.com/reference/square/objects/CatalogMeasurementUnit)),
+    which is likely why names carry `6Ct`.
+- **Ruled out:**
+  - **printing "ct"** on the label: 101.7(n) lists the abbreviations that may be used
+    "and none other", and has none for a count. NIST Handbook 130's packaging
+    regulation, which states adopt, allows "ct", "pc" and "ea" (§6.7.1), but a food's
+    label must meet FDA's rule too, and the research reads 21 U.S.C. 343-1(a)(2) and
+    15 U.S.C. 1461 as making the federal text govern where the two differ (inferred, not
+    a ruling). A word written out meets both. A token asking for `ct` or `pcs` is
+    refused, saying why. Reading `ct` from a register's name is not printing it, and is
+    kept;
+  - **GS1's model, a list of any number of quantities** (net content as repeated
+    value-and-unit pairs; [GS1 TIIG](https://ref.gs1.org/guidelines/tiig/)): a label
+    has one statement, and a weight with a count covers every case 101.7(a) names for a
+    solid food. A third quantity would be a statement nobody asked for;
+  - **a count alone by default**, or by a site or design setting: it decides 101.7(c)'s
+    question for every product at once;
+  - **reading `pk` or `pack`** as a count: it is a pack of units each with its own
+    quantity, as `2/8oz` is, and is refused like one (D17). Packs of separately
+    labelled units are 101.7(s)'s, not built;
+  - **"minimum" or "at least" before a weight** for pieces that vary: the packaging law
+    bars "any qualifying words or phrases" (15 U.S.C. 1453(b)), and Handbook 130 bars
+    "minimum" and "not less than" by name (§6.14). Such a package needs its own weight;
+  - **a "packs at retail" station setting**, so that a design without grams is refused
+    elsewhere: no site has needed it. Considered, not built.
+- **What follows:**
+  - The starter design's weight line no longer hides `when` a product has no
+    `{fixedWeight}`, since that would hide a count alone. A line with nothing to say
+    hides itself anyway. The preflight reports a design whose line hides a product's
+    count.
+  - A count prints only through `{netQuantity}`; `{fixedWeight}` in a `weightFormats`
+    entry has nothing to say for a count alone.
+  - For a count of 17 or fewer, NIST Handbook 133, which inspectors test by, allows no
+    shortfall: a package labelled 6 must hold 6 (2027 edition, Table A2-7).
+- **Reopen when:**
+  - a product needs a statement in measure (fluid ounces), or a count with the size of
+    each unit, 101.7(c)'s other form;
+  - a site packs anywhere but its store and so must print grams;
+  - FDA lists a count abbreviation in 101.7(n).

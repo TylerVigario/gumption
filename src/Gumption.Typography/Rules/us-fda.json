@@ -35,6 +35,11 @@
     "poundsOnlyFromOunces": { "value": 64, "cite": "21 CFR 101.7(k)" },
     "randomPackageDecimalPlaces": { "value": 2, "cite": "21 CFR 101.7(j)(2), (m)(5)" },
     "weightTerm": { "value": "net weight", "cite": "21 CFR 101.7(j)(3)" },
+    "countTerm": {
+      "value": "net contents",
+      "cite": "21 CFR 101.7(j)(3)",
+      "text": "Use of the terms \"net\" or \"net contents\" in terms of fluid measure or numerical count is optional"
+    },
     "abbreviations": {
       "value": { "weight": "wt", "ounce": "oz", "pound": "lb" },
       "cite": "21 CFR 101.7(n)",

@@ -65,7 +65,7 @@ public sealed class ItemRulesStationTests
         Assert.Equal((RuleStep.Quantity, "name", "name"), (rule.Step, rule.From, rule.Rest));
         Assert.Empty(rule.Units);
         Assert.Equal("Given by rule weight-from-name, from name: the column is not used.", design.StationColumns.Single(c => c.Field == "fixedWeight").Note);
-        Assert.Equal(["oz", "lb", "lbs", "#"], design.WeightUnits.Select(u => u.Unit));
+        Assert.Equal(["oz", "lb", "lbs", "#", "ct", "cnt", "count", "pc", "pcs"], design.WeightUnits.Select(u => u.Unit));
         Assert.StartsWith("Choose the units the names end in", design.WeightNote, StringComparison.Ordinal);
         Assert.True(design.HasRules);
         Assert.Contains(design.Problems, p => p.Section == StationSection.Rules && p.Blocks && p.Text.StartsWith("rules[0].units: names no unit", StringComparison.Ordinal));
@@ -139,6 +139,41 @@ public sealed class ItemRulesStationTests
         design.WeightSource = DesignerViewModel.WeightSources[0];
         Assert.Empty(design.SelectedStation!.Products.Rules);
         Assert.Empty(design.WeightWhere);
+    }
+
+    /// <summary>
+    /// A weight rule whose units name a count's word reads counts too (D19), and the review
+    /// says what each product's net quantity was read as: a weight, a count, or both.
+    /// </summary>
+    [Fact]
+    public void AWeightRuleReadsCountsWhereItsUnitsNameThemAndTheReviewSaysWhichWasRead()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        File.WriteAllLines(Path.Combine(site, "items", "counted.csv"),
+        [
+            "code,name,price,uom,net_wt,template,dept",
+            "400001,Caramel Chews 6ct,4.99,FW,,A,Candy",
+            "400002,Licorice Twist 1 pc,0.99,FW,,A,Candy",
+            "400003,Toffee 8oz,6.99,FW,,A,Candy",
+            "400004,Truffles,9.99,FW,,A,Candy",
+        ]);
+        File.WriteAllLines(Path.Combine(site, "items", "values.csv"), ["itemNumber,fixedWeight,count", "400001,3,", "400004,,4"]);
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        design.ProductsPath = "items/counted.csv";
+        design.WeightSource = DesignerViewModel.WeightSources[1];
+        foreach (string unit in new[] { "oz", "ct", "pc" })
+        {
+            design.WeightUnits.Single(u => u.Unit == unit).Chosen = true;
+        }
+
+        design.ItemValuesPath = "items/values.csv";
+        Assert.Equal("4 products: a weight read by the rules for 1, given by the item values for 1; a count read by the rules for 2, given by the item values for 1; 0 held, 0 to check.", design.RulesSummary);
+        design.SelectedRuleView = design.RuleViews.Single(v => v.Name == "All");
+        Assert.Equal(
+            [("400001", "3 oz, 6 pieces"), ("400002", "1 piece, no weight"), ("400003", "8 oz"), ("400004", "4 pieces, no weight")],
+            design.RuleRows.Select(r => (r.Code, r.Weight)).OrderBy(r => r.Code));
     }
 
     /// <summary>

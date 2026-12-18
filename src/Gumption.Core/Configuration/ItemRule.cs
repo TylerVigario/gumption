@@ -54,11 +54,23 @@ public sealed class ItemRule
     /// wrong: a rule writing one cannot <see cref="RuleFailure.Keep"/> on failure.
     /// </summary>
     public static readonly IReadOnlySet<string> Regulated =
-        new HashSet<string>(["fixedWeight", "uom", "ingredients", "allergens", "warnings"], StringComparer.OrdinalIgnoreCase);
+        new HashSet<string>(["fixedWeight", "count", "uom", "ingredients", "allergens", "warnings"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The weight units a <see cref="RuleStep.Quantity"/> step can read, and how many ounces each is.</summary>
     public static readonly IReadOnlyDictionary<string, decimal> QuantityUnits =
         new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase) { ["oz"] = 1m, ["lb"] = 16m, ["lbs"] = 16m, ["#"] = 16m };
+
+    /// <summary>
+    /// The words a <see cref="RuleStep.Quantity"/> step can read a count in, as lists write
+    /// them: "6Ct", "3 Count", "12 pcs". Not "pk" or "pack", which name packs of several
+    /// units, each with its own quantity.
+    /// </summary>
+    public static readonly IReadOnlySet<string> CountUnits = new HashSet<string>(CountWords, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Every unit a <see cref="RuleStep.Quantity"/> step can read: the weights, then the counts.</summary>
+    public static IReadOnlyList<string> AllUnits { get; } = [.. QuantityUnits.Keys, .. CountWords];
+
+    private static string[] CountWords => ["ct", "cnt", "count", "pc", "pcs"];
 
     /// <summary>What the rule does; always written, and required.</summary>
     public required RuleStep Step { get; set; }
@@ -83,8 +95,15 @@ public sealed class ItemRule
     /// </summary>
     public string? Rest { get; set; }
 
-    /// <summary><see cref="RuleStep.Quantity"/>: the units the names use, of <see cref="QuantityUnits"/>. No default: a site says which its names use.</summary>
+    /// <summary>
+    /// <see cref="RuleStep.Quantity"/>: the units the names use, of <see cref="AllUnits"/>. No
+    /// default: a site says which its names use. A weight goes to <see cref="Target"/>, a
+    /// count to <c>count</c>.
+    /// </summary>
     public List<string> Units { get; set; } = [];
+
+    /// <summary>Whether this <see cref="RuleStep.Quantity"/> step reads a count as well as, or instead of, a weight.</summary>
+    public bool ReadsCounts => Step == RuleStep.Quantity && Units.Any(CountUnits.Contains);
 
     /// <summary>
     /// <see cref="RuleStep.Quantity"/>: how long the source lets <see cref="From"/> be, such as

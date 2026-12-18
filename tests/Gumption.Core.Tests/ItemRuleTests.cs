@@ -131,6 +131,123 @@ public sealed class ItemRuleTests
         Assert.Equal(["weight-from-name: name \"Roasted No Salt Pistachios14oz\" is 30 characters, the most its source keeps and runs its weight into the word before it; check its weight, 14 oz, is the whole of it"], atLimit.Notes);
     }
 
+    /// <summary>
+    /// A count at the end of the name is read where the rule's units name its word: into
+    /// count, the number of pieces, and taken off the name, as a weight is.
+    /// </summary>
+    [Theory]
+    [InlineData("Peppermint Sticks 6Ct", "6", "Peppermint Sticks")]
+    [InlineData("Caramel Chews 12 Count", "12", "Caramel Chews")]
+    [InlineData("Truffles 4 pcs", "4", "Truffles")]
+    [InlineData("Truffles 1 pc.", "1", "Truffles")]
+    [InlineData("Licorice Twists 24cnt", "24", "Licorice Twists")]
+    public void ACountAtTheEndOfTheNameIsReadAndTakenOff(string name, string count, string rest)
+    {
+        (Dictionary<string, string> fields, RuleOutcome outcome) = Run(WeightFromName("oz", "lb", "ct", "cnt", "count", "pc", "pcs"), name);
+
+        Assert.Empty(outcome.Misses);
+        Assert.Equal(count, fields["count"]);
+        Assert.False(fields.ContainsKey("fixedWeight"));
+        Assert.Equal(rest, fields["name"]);
+        Assert.Equal("weight-from-name", outcome.Written["count"]);
+    }
+
+    [Theory]
+    [InlineData("Caramel Chews 2.5ct", "ends in a count of 2.5, not a whole number of pieces")]
+    [InlineData("Caramel Chews 0ct", "ends in a count of 0, not a whole number of pieces")]
+    [InlineData("Fudge 8oz 4ct", "ends in two quantities")]
+    [InlineData("Fudge 4ct 8oz", "ends in two quantities")]
+    [InlineData("Taffy", "has no weight or count in oz or ct at the end")]
+    [InlineData("Taffy 6 pk", "has no weight or count in oz or ct at the end")]
+    public void ACountTheRuleCannotReadIsRefusedAndTheItemValuesMayGiveItsCount(string name, string why)
+    {
+        (Dictionary<string, string> fields, RuleOutcome outcome) = Run(WeightFromName("oz", "ct"), name);
+
+        RuleMiss miss = Assert.Single(outcome.Misses);
+        Assert.Contains(why, miss.Reason, StringComparison.Ordinal);
+        Assert.EndsWith("give its fixedWeight or count in the item values", miss.Reason, StringComparison.Ordinal);
+        Assert.Equal(["fixedWeight"], miss.Fields);
+        Assert.Equal(["count"], miss.Instead);
+        Assert.False(fields.ContainsKey("count"));
+    }
+
+    [Fact]
+    public void ARuleThatReadsNoCountsSaysSoAndLeavesACountBeforeAWeightInTheName()
+    {
+        (_, RuleOutcome counted) = Run(WeightFromName(), "Peppermint Sticks 6Ct");
+        RuleMiss miss = Assert.Single(counted.Misses);
+        Assert.Equal("weight-from-name: name \"Peppermint Sticks 6Ct\" ends in a count in Ct, and this rule reads oz or lb: give its fixedWeight in the item values",
+            $"{miss.Rule}: {miss.Reason}");
+        Assert.Null(miss.Instead);
+
+        (Dictionary<string, string> both, RuleOutcome read) = Run(WeightFromName(), "Fudge 4ct 8oz");
+        Assert.Empty(read.Misses);
+        Assert.Equal("8", both["fixedWeight"]);
+        Assert.Equal("Fudge 4ct", both["name"]);
+    }
+
+    [Fact]
+    public void ACountRunIntoTheWordOrAtTheLimitIsListedToCheck()
+    {
+        ItemRule rule = WeightFromName("oz", "ct");
+        rule.CutAt = 30;
+        (Dictionary<string, string> fields, RuleOutcome read) = Run(rule, "Assorted Chocolate Truffles6Ct");
+
+        Assert.Equal("6", fields["count"]);
+        Assert.Equal(["weight-from-name: name \"Assorted Chocolate Truffles6Ct\" is 30 characters, the most its source keeps and runs its count into the word before it; check its count, 6 Ct, is the whole of it"], read.Notes);
+    }
+
+    [Fact]
+    public void TheItemValuesReleaseAProductWithAWeightOrACountAndARuleCannotKeepACount()
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"),
+            "code,description\r\n" +
+            "201,Taffy\r\n" +
+            "202,Brittle\r\n" +
+            "203,Nougat\r\n" +
+            "204,Caramel Chews 6ct\r\n");
+        File.WriteAllText(dir.File("values.csv"),
+            "itemNumber,fixedWeight,count,countAlone\r\n" +
+            "201,,12,yes\r\n" +
+            "202,8,,\r\n" +
+            "204,,8,\r\n");
+        var config = new LabelConfig { BaseDirectory = dir.Path };
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["name"] = "description" },
+                Rules = [WeightFromName("oz", "ct")],
+                ItemValues = "values.csv",
+            },
+        };
+
+        Dictionary<string, Product> by = ProductLoader.Load(config, station).Products.ToDictionary(p => p.Code);
+
+        // A count in the item values releases it, as a weight does.
+        Assert.Empty(by["201"].Holds);
+        Assert.Equal(("12", "yes"), (by["201"].Get("count"), by["201"].Get("countAlone")));
+        Assert.Empty(by["202"].Holds);
+        Assert.Equal("8", by["202"].Get("fixedWeight"));
+
+        // Neither: held, naming both.
+        Assert.Equal(["weight-from-name: name \"Nougat\" has no weight or count in oz or ct at the end: give its fixedWeight or count in the item values"], by["203"].Holds);
+
+        // A count the rule read and the item values contradict: held, naming both.
+        Assert.Equal(["the item values give count 8, and rule weight-from-name found 6: correct the one that is wrong, or take the item out of the rule's where"], by["204"].Holds);
+
+        // A count is a statement the law requires, so a rule writing one cannot keep what was there.
+        var keep = new ItemRule { Step = RuleStep.Extract, From = "name", Pattern = @"(?<count>\d+)ct$", OnFailure = RuleFailure.Keep };
+        Assert.Contains("count", ItemRule.Regulated);
+        Assert.Contains("count", ItemRuleSet.Writes(keep));
+    }
+
     [Fact]
     public void ExtractReplaceTrimAndLookupChangeTheFieldsTheyName()
     {

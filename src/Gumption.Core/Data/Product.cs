@@ -227,7 +227,8 @@ public static class ProductLoader
     /// The item values for <paramref name="code"/>, given after the rules: each field they
     /// give replaces what was there, but for a statement the law requires that a rule found
     /// otherwise, which holds the product. What holds it: those disagreements, and each rule
-    /// that could not give its value and whose fields the item values do not give.
+    /// that could not give its value and whose fields the item values do not give: for a
+    /// rule that reads a weight or a count, neither the weight nor the count.
     /// </summary>
     private static List<string> Given(string code, ItemValueTable? values, Dictionary<string, string> fields, Dictionary<string, string> sources, RuleOutcome outcome)
     {
@@ -253,7 +254,7 @@ public static class ProductLoader
 
         foreach (RuleMiss miss in outcome.Misses)
         {
-            if (!miss.Fields.All(f => given?.ContainsKey(f) == true))
+            if (!miss.Fields.All(f => given?.ContainsKey(f) == true) && miss.Instead?.All(f => given?.ContainsKey(f) == true) != true)
             {
                 holds.Add($"{miss.Rule}: {miss.Reason}");
             }
@@ -329,8 +330,10 @@ public static class ProductLoader
 
     /// <summary>
     /// <c>fixedWeightGrams</c>: the metric equivalent of the ounces, for a design that
-    /// prints one, e.g. "NET WT 7 OZ (198 g)". FDA allows a metric statement but does
-    /// not require one (21 CFR 101.7(p)), so printing it is the design's choice.
+    /// prints one, e.g. "NET WT 7 OZ (198 g)". FDA's rule allows a metric statement (21 CFR
+    /// 101.7(p)); the packaging law asks for one except on foods packaged at the retail
+    /// store level (15 U.S.C. 1453(a)(2), (a)(6)). So printing it is the design's choice,
+    /// for the packages it is used on.
     /// <b>Rounded down</b>, so it never overstates the contents; 7 oz is 198.45 g and
     /// prints as 198. Rounding down is this program's choice, not a rule found in 101.7.
     /// </summary>

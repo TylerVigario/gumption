@@ -57,7 +57,7 @@
                     </Style>
                   </TextBlock.Style>
                 </TextBlock>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
               </DockPanel>
               <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"

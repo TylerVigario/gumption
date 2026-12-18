@@ -185,14 +185,14 @@ The net-quantity statement is **composed by the rule pack**, not written as a fo
 string in each design, because a per-design `weightFormats` string cannot express 21
 CFR 101.7(j)(1).
 
-*Built, 2026-11-09, for fixed weights.* **The form is the design's and the law is
-Gumption's (D4).** A design names its form in its token, e.g. `{netQuantity:upper lb-oz
-grams}`, and Gumption composes the statement from the product's `fixedWeight` and holds
-it to 101.7 for the package in hand. Nothing has a default: a token that does not say
-what a package needs is refused, naming the options. A `weightFormats` line that prints
-ounces only is refused for a package of 1 lb or more. A product with no weight, or a
-design that prints none for a product with one, is reported, citing 101.7(a). Random
-weights and counts are not built yet.
+*Built, 2026-11-09, for fixed weights, and 2026-12-17 for counts (D19).* **The form is
+the design's and the law is Gumption's (D4).** A design names its form in its token, e.g.
+`{netQuantity:upper lb-oz grams}`, and Gumption composes the statement from the
+product's `fixedWeight` and `count` and holds it to 101.7 for the package in hand.
+Nothing has a default: a token that does not say what a package needs is refused, naming
+the options. A `weightFormats` line that prints ounces only is refused for a package of
+1 lb or more. A product with no weight or count, or a design that prints no statement
+for a product with one, is reported, citing 101.7(a). Random weights are not built yet.
 
 - **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses
   (101.7(j)(1)) [read]. The remainder may be ounces, a common fraction or a decimal;
@@ -204,26 +204,34 @@ weights and counts are not built yet.
 - **Random packages** (one of a lot of varying weights with no fixed pattern): over
   1 lb, pounds and decimals to at most two places; at 1 lb or under, decimal pounds
   may replace ounces, e.g. "Net Wt. .75 lb" (101.7(j)(2), (m)(5)) [read].
-- **Metric:** a metric statement "may also appear" (101.7(p)) [read]. It is optional
-  under FDA, so whether to print grams is the **design's**; grams are rounded down, so
-  they never overstate the contents.
-  Whether a state's adoption of NIST Handbook 130 requires it on retail-packed goods
-  is unverified.
+- **Metric:** FDA's rule says a metric statement "may also appear" (101.7(p)) [read],
+  but the packaging law it implements requires one, "except ... foods that are packaged
+  at the retail store level" (15 U.S.C. 1453(a)(2), (a)(6), since 1992) [read]. NIST
+  Handbook 130's packaging regulation, as states adopt it, requires both systems and
+  makes the same exception (§6.1, §11.32(a), 2027 edition) [read]. So whether to print
+  grams is the **design's**, for the packages it is used on; grams are rounded down, so
+  they never overstate the contents. A station setting saying that its packages are
+  packed at the retail store, so that a design without grams is refused elsewhere, is
+  not built.
 - **Kinds of `netQuantity`:**
   - `fixed weight` (value and unit);
   - `random weight` (each package weighed);
-  - `count`, optionally with a weight: 101.7(o) allows a dual declaration of weight
-    plus count [read].
+  - `count`, alone or with a weight (D19). 101.7(a) allows "numerical count, or a
+    combination of numerical count and weight or measure", and 101.7(o) gives "net
+    weight plus numerical count" as its example [read]. A count alone must give
+    adequate information, or be combined with a weight (101.7(c)) [read], so it prints
+    only for a product the labeler has marked `countAlone`.
 - **Open:** goods priced by count whose weight varies by piece.
   - **The form 101.7 plainly allows** is the actual weight of each package as a
     random package, with the count, e.g. "2 PIECES, NET WT 0.53 LB" (101.7(j)(2) and
     (o)) [read]. That needs the package weighed when it is labelled, so it needs a
     scale's reading at the station.
-  - **Whether a stated minimum weight is acceptable is not settled.** 101.7 bars
-    only qualifying terms that exaggerate (101.7(f)), and requires an accurate
-    statement (101.7(q)) [read]. NIST Handbook 130's packaging regulation, as states
-    adopt it, may bar "minimum" outright; not yet read.
-  - **Until it is settled,** such an item must carry its actual weight or be refused.
+  - **A stated minimum weight is not acceptable.** 101.7 bars qualifying terms that
+    exaggerate (101.7(f)) and requires an accurate statement (101.7(q)); the packaging
+    law bars "any qualifying words or phrases" with the statement (15 U.S.C. 1453(b));
+    and NIST Handbook 130's packaging regulation bars "minimum", "not less than" and
+    "approximately" by name (§6.14, 2027 edition) [read].
+  - **So** such an item must carry its actual weight or be refused.
 
 ## Claims
 
@@ -614,8 +622,9 @@ stay.
    model reports what it cannot check until they are recorded.
 2. **Count-priced goods whose weight varies:** see *Net quantity*.
 3. **Random weight:** what NIST Handbook 130's Uniform Packaging and Labeling
-   Regulation, as states adopt it, requires on a random-weight label, and whether it
-   requires a metric statement. Not yet read.
+   Regulation, as states adopt it, requires on a random-weight label. Not yet read. Its
+   metric requirement exempts foods packaged at the retail store level (§11.32(a)), as
+   the statute does (see *Net quantity*).
 4. **Nutrients:** the vocabulary, and its mapping to GS1's nutrient type codes. Not yet
    checked.
 5. **Field names** beyond allergens, against GS1's Global Data Model. Not yet checked.
