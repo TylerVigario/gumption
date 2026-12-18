@@ -64,18 +64,6 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
-    <Style TargetType="ComboBox">
-      <Setter Property="MinHeight" Value="48" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="MaxDropDownHeight" Value="420" />
-    </Style>
-
-    <Style TargetType="ComboBoxItem">
-      <Setter Property="MinHeight" Value="48" />
-      <Setter Property="Padding" Value="10,0" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
     <!--
       A row in a list. The selected row keeps the Settings screen's tint and accent bar
       whether the list has focus or not: WPF's own row fades to a grey that can hardly be
