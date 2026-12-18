@@ -186,8 +186,8 @@ public sealed class NetQuantityTests
 
         PreflightRow row = Preflight.Run(config, station, [unweighed, Bag(7)], config.FindTemplate("standard")).First();
 
-        Assert.Contains(Preflight.NoNetWeight, row.Findings);
-        Assert.DoesNotContain(Preflight.NoNetWeight, Preflight.Run(config, station, [Bag(7)], config.FindTemplate("standard")).Single().Findings);
+        Assert.Contains(Preflight.NoNetQuantity, row.Findings);
+        Assert.DoesNotContain(Preflight.NoNetQuantity, Preflight.Run(config, station, [Bag(7)], config.FindTemplate("standard")).Single().Findings);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public sealed class NetQuantityTests
 
         PreflightRow row = Preflight.Run(config, station, [Bag(7)], design).Single();
 
-        Assert.Contains(Preflight.DesignPrintsNoWeight, row.Findings);
+        Assert.Contains(Preflight.DesignPrintsNoNetQuantity, row.Findings);
     }
 
     [Theory]
@@ -243,7 +243,7 @@ public sealed class NetQuantityTests
 
         PreflightRow row = Preflight.Run(config, config.FindStation("north")!, [unweighed], design).Single();
 
-        Assert.Contains(Preflight.NoNetWeight, row.Findings);
+        Assert.Contains(Preflight.NoNetQuantity, row.Findings);
         Assert.DoesNotContain(row.Findings, f => f.Contains("netQuantityMinHeight", StringComparison.Ordinal));
     }
 

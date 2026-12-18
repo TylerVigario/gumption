@@ -89,6 +89,9 @@ public sealed class NetQuantityRules
 
     public required Cited<string> WeightTerm { get; init; }
 
+    /// <summary>The term a count may follow; its use is optional (101.7(j)(3)), so whether it is printed is the design's.</summary>
+    public required Cited<string> CountTerm { get; init; }
+
     public required Cited<Dictionary<string, string>> Abbreviations { get; init; }
 
     /// <summary>

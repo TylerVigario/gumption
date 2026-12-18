@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Gumption.Configuration;
+using Gumption.Fields;
 
 namespace Gumption.Data;
 
@@ -8,7 +9,8 @@ namespace Gumption.Data;
 /// <param name="Rule">The rule's name: its tag, or <c>rules[n]</c>.</param>
 /// <param name="Fields">The fields left without a value: what the item values may give instead.</param>
 /// <param name="Reason">Why, naming the field and what was in it.</param>
-public sealed record RuleMiss(string Rule, IReadOnlyList<string> Fields, string Reason);
+/// <param name="Instead">Other fields the item values may give in place of <paramref name="Fields"/>: the count, for a rule that reads a weight or a count.</param>
+public sealed record RuleMiss(string Rule, IReadOnlyList<string> Fields, string Reason, IReadOnlyList<string>? Instead = null);
 
 /// <summary>What a station's rules did to one product.</summary>
 public sealed class RuleOutcome
@@ -92,7 +94,7 @@ public sealed partial class ItemRuleSet
             }
             else
             {
-                outcome.Misses.Add(new RuleMiss(c.Name, Leaves(c), reason));
+                outcome.Misses.Add(new RuleMiss(c.Name, Leaves(c), reason, rule.ReadsCounts ? [NetQuantity.CountField] : null));
             }
         }
 
@@ -107,6 +109,7 @@ public sealed partial class ItemRuleSet
     /// <summary>The fields <paramref name="rule"/> writes a value of its own to, rather than changing one in place: what a station does not map to a column.</summary>
     public static IEnumerable<string> NewFields(ItemRule rule) => rule.Step switch
     {
+        RuleStep.Quantity when rule.ReadsCounts => [rule.Target, NetQuantity.CountField],
         RuleStep.Quantity or RuleStep.Lookup => [rule.Target],
         RuleStep.Extract when rule.Pattern is { } p && SitePattern.Problem(p) is null => SitePattern.Create(p).GetGroupNames().Where(IsFieldGroup),
         _ => [],
@@ -115,7 +118,7 @@ public sealed partial class ItemRuleSet
     /// <summary>Every field <paramref name="rule"/> may write.</summary>
     public static IEnumerable<string> Writes(ItemRule rule) => rule.Step switch
     {
-        RuleStep.Quantity when !string.IsNullOrWhiteSpace(rule.Rest) => [rule.Target, rule.Rest],
+        RuleStep.Quantity when !string.IsNullOrWhiteSpace(rule.Rest) => [.. NewFields(rule), rule.Rest],
         _ when NewFields(rule).Any() => NewFields(rule),
         _ => [rule.Target],
     };
@@ -126,12 +129,16 @@ public sealed partial class ItemRuleSet
     {
         ItemRule rule = c.Rule;
         string units = string.Join(" or ", rule.Units);
+        bool counts = rule.ReadsCounts;
+        string what = !counts ? "weight" : rule.Units.Any(ItemRule.QuantityUnits.ContainsKey) ? "weight or count" : "count";
         string trimmed = value.Trim();
         bool atLimit = rule.CutAt is { } limit && trimmed.Length >= limit;
         string cut = atLimit
             ? $"; it is {trimmed.Length} characters, the most its source keeps, so its end may have been cut off"
             : string.Empty;
-        string give = $": give its {rule.Target} in the item values";
+        string give = counts
+            ? $": give its {rule.Target} or {NetQuantity.CountField} in the item values"
+            : $": give its {rule.Target} in the item values";
 
         if (rule.Units.Count == 0)
         {
@@ -143,52 +150,80 @@ public sealed partial class ItemRuleSet
             return $"{rule.From} is empty{give}";
         }
 
-        Match m = WeightAtEnd().Match(trimmed);
+        Match m = QuantityAtEnd().Match(trimmed);
         if (!m.Success)
         {
             string why = PackAtEnd().IsMatch(trimmed) ? "ends in a pack or a fraction, which this rule does not read"
                 : CommaAtEnd().IsMatch(trimmed) ? "ends in a number with a comma, which this rule does not read"
-                : $"has no weight in {units} at the end";
+                : $"has no {what} in {units} at the end";
             return $"{rule.From} \"{trimmed}\" {why}{cut}{give}";
         }
 
-        if (PackBefore().IsMatch(m.Groups["rest"].Value))
+        string rest = m.Groups["rest"].Value;
+        if (PackBefore().IsMatch(rest))
         {
             return $"{rule.From} \"{trimmed}\" ends in a pack or a fraction, which this rule does not read{give}";
         }
 
-        if (WeightBefore().IsMatch(m.Groups["rest"].Value))
+        string unit = Regex.Replace(m.Groups["unit"].Value, @"\s+", " ").TrimEnd('.');
+        bool isCount = ItemRule.CountUnits.Contains(unit);
+        if (!isCount && WeightBefore().IsMatch(rest))
         {
             return $"{rule.From} \"{trimmed}\" ends in two weights, such as 1 lb 8 oz, which this rule does not read{give}";
         }
 
-        string unit = Regex.Replace(m.Groups["unit"].Value, @"\s+", " ").TrimEnd('.');
+        // Where the rule reads counts, a count beside a weight is two quantities, and neither
+        // is taken over the other. Where it reads none, a count before a weight is the name's.
+        if (counts && (WeightBefore().IsMatch(rest) || CountBefore().IsMatch(rest)))
+        {
+            return $"{rule.From} \"{trimmed}\" ends in two quantities, such as 8 oz 4 ct, which this rule does not read{give}";
+        }
+
         if (unit.StartsWith("fl", StringComparison.OrdinalIgnoreCase))
         {
             return $"{rule.From} \"{trimmed}\" ends in {unit}, a measure of volume, not of weight{give}";
         }
 
         string? named = rule.Units.FirstOrDefault(u => string.Equals(u, unit, StringComparison.OrdinalIgnoreCase));
-        if (named is null || !ItemRule.QuantityUnits.TryGetValue(named, out decimal ouncesPer))
+        string number = m.Groups["number"].Value;
+        if (isCount)
         {
-            return $"{rule.From} \"{trimmed}\" ends in a weight in {unit}, and this rule reads {units}{give}";
+            if (named is null)
+            {
+                return $"{rule.From} \"{trimmed}\" ends in a count in {unit}, and this rule reads {units}{give}";
+            }
+
+            if (!int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out int pieces) || pieces < 1)
+            {
+                return $"{rule.From} \"{trimmed}\" ends in a count of {number}, not a whole number of pieces{give}";
+            }
+
+            Set(c, NetQuantity.CountField, pieces.ToString(CultureInfo.InvariantCulture), fields, sources, outcome);
+        }
+        else
+        {
+            if (named is null || !ItemRule.QuantityUnits.TryGetValue(named, out decimal ouncesPer))
+            {
+                return $"{rule.From} \"{trimmed}\" ends in a weight in {unit}, and this rule reads {units}{give}";
+            }
+
+            decimal weight = decimal.Parse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            if (weight <= 0)
+            {
+                return $"{rule.From} \"{trimmed}\" ends in a weight of 0{give}";
+            }
+
+            Set(c, rule.Target, Exact(weight * ouncesPer), fields, sources, outcome);
         }
 
-        decimal number = decimal.Parse(m.Groups["number"].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
-        if (number <= 0)
-        {
-            return $"{rule.From} \"{trimmed}\" ends in a weight of 0{give}";
-        }
-
-        decimal ounces = number * ouncesPer;
-        Set(c, rule.Target, Exact(ounces), fields, sources, outcome);
         if (!string.IsNullOrWhiteSpace(rule.Rest))
         {
-            Set(c, rule.Rest, m.Groups["rest"].Value.TrimEnd(' ', '-', ',', ':', '/'), fields, sources, outcome);
+            Set(c, rule.Rest, rest.TrimEnd(' ', '-', ',', ':', '/'), fields, sources, outcome);
         }
 
-        // A weight run into the word before it, as a register short of room writes one,
+        // A quantity run into the word before it, as a register short of room writes one,
         // is read, and listed to check, as one read from a name at its source's limit is.
+        string quantity = isCount ? "count" : "weight";
         bool runIn = m.Groups["number"].Index > 0 && char.IsLetter(trimmed[m.Groups["number"].Index - 1]);
         var check = new List<string>();
         if (atLimit)
@@ -198,12 +233,12 @@ public sealed partial class ItemRuleSet
 
         if (runIn)
         {
-            check.Add("runs its weight into the word before it");
+            check.Add($"runs its {quantity} into the word before it");
         }
 
         if (check.Count > 0)
         {
-            outcome.Notes.Add($"{c.Name}: {rule.From} \"{trimmed}\" {string.Join(" and ", check)}; check its weight, {m.Groups["number"].Value} {unit}, is the whole of it");
+            outcome.Notes.Add($"{c.Name}: {rule.From} \"{trimmed}\" {string.Join(" and ", check)}; check its {quantity}, {number} {unit}, is the whole of it");
         }
 
         return null;
@@ -250,13 +285,18 @@ public sealed partial class ItemRuleSet
         (value / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// A weight ending the value: a number with a space or nothing before it, or run into a
-    /// letter other than x (<c>Pistachios14oz</c>, as a register short of room writes it; an
-    /// x may be a pack, <c>x8oz</c>), then a unit, then perhaps a full stop. A number run into
-    /// a word starts with a digit. Gumption's own pattern, on a value a list's cell holds.
+    /// A weight or a count ending the value: a number with a space or nothing before it, or
+    /// run into a letter other than x (<c>Pistachios14oz</c>, <c>Sticks6Ct</c>, as a register
+    /// short of room writes it; an x may be a pack, <c>x8oz</c>), then a unit, then perhaps a
+    /// full stop. A number run into a word starts with a digit. Gumption's own pattern, on a
+    /// value a list's cell holds. The count words are <see cref="ItemRule.CountUnits"/>.
     /// </summary>
-    [GeneratedRegex(@"^(?<rest>.*?)\s*(?:(?<!\S)(?<number>\d+(?:\.\d+)?|\.\d+)|(?<=[\p{L}-[xX]])(?<number>\d+(?:\.\d+)?))\s*(?<unit>fl\.?\s*oz|floz|oz|lbs|lb|#)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex WeightAtEnd();
+    [GeneratedRegex(@"^(?<rest>.*?)\s*(?:(?<!\S)(?<number>\d+(?:\.\d+)?|\.\d+)|(?<=[\p{L}-[xX]])(?<number>\d+(?:\.\d+)?))\s*(?<unit>fl\.?\s*oz|floz|oz|lbs|lb|#|count|cnt|ct|pcs|pc)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex QuantityAtEnd();
+
+    /// <summary>A count ending what is left before the last, such as the "4 ct" of "4 ct 8 oz".</summary>
+    [GeneratedRegex(@"\d\s*(?:count|cnt|ct|pcs|pc)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CountBefore();
 
     /// <summary>A weight ending what is left before the last, such as the "1 lb" of "1 lb 8 oz" or the "1lb" of "1lb8oz".</summary>
     [GeneratedRegex(@"\d\s*(?:fl\.?\s*oz|floz|oz|lbs|lb|#)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

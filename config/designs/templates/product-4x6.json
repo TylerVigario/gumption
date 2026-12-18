@@ -25,7 +25,6 @@
       "y": "100diu",
       "width": "352diu",
       "height": "28diu",
-      "when": "{fixedWeight}",
       "text": "{weight}",
       "face": { "family": "Noto Sans", "weight": "Bold", "source": "gumption" },
       "maxSize": "14pt",

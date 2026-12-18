@@ -120,11 +120,11 @@
     <Button Style="{StaticResource Wide}" Content="Add a filter" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding AddFilterCommand}" />
 
     <!-- The weight -->
-    <TextBlock Style="{StaticResource SettingLabel}" Text="Where each product's weight comes from" Margin="0,18,0,0" FontSize="19" />
+    <TextBlock Style="{StaticResource SettingLabel}" Text="Where each product's weight or count comes from" Margin="0,18,0,0" FontSize="19" />
     <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Where the list writes the weight at the end of another field, such as a name ending 12oz, a rule reads it from there and can take it off. A product whose weight it cannot read without guessing, such as a name cut short, or ending in a pack like 2/8oz, is held, never printed, until the item values below give its weight." />
+               Text="Where the list writes the weight at the end of another field, such as a name ending 12oz, a rule reads it from there and can take it off; a count, such as 6ct, too, where its unit is chosen. A product whose weight it cannot read without guessing, such as a name cut short, or ending in a pack like 2/8oz, is held, never printed, until the item values below give its weight or count." />
     <ListBox x:Name="WeightSource" Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.WeightSources}" SelectedItem="{Binding WeightSource}"
-             AutomationProperties.Name="Where each product's weight comes from" />
+             AutomationProperties.Name="Where each product's weight or count comes from" />
     <StackPanel Visibility="{Binding HasWeightRule, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="WeightFromLabel" Style="{StaticResource SettingLabel}" Text="Read from the end of" />
       <ComboBox IsEditable="True" Text="{Binding WeightFrom, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding RuleFields}"
@@ -132,7 +132,7 @@
                 AutomationProperties.LabeledBy="{Binding ElementName=WeightFromLabel}" />
 
       <TextBlock x:Name="UnitsLabel" Style="{StaticResource SettingLabel}" Text="Units the names end in" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="Ounces as oz, pounds as lb or lbs, and # for pounds only where the names use it so. A weight in any other unit, or none, holds the product." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="Ounces as oz, pounds as lb or lbs, # for pounds only where the names use it so, and a count of pieces as ct, cnt, count, pc or pcs. Any other unit, or none, holds the product." />
       <ItemsControl ItemsSource="{Binding WeightUnits}" Focusable="False" Margin="0,4,0,0">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -147,7 +147,7 @@
       </ItemsControl>
 
       <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding WeightTakesOff}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                    Content="Take the weight off the field, so it is not printed twice" />
+                    Content="Take the weight or count off the field, so it is not printed twice" />
 
       <TextBlock x:Name="CutAtLabel" Style="{StaticResource SettingLabel}" Text="The most characters the list keeps in the field" />
       <TextBlock Style="{StaticResource SettingHelp}"
@@ -187,7 +187,7 @@
     <!-- Item values -->
     <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingLabel}" Text="Item values" Margin="0,18,0,0" FontSize="19" />
     <TextBlock Style="{StaticResource SettingHelp}"
-               Text="A file of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, or name. Its value takes the place of the list's; but a weight that differs from one a rule read holds the product until one of them is corrected." />
+               Text="A file of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected." />
     <DockPanel>
       <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseItemValues" Margin="6,3,0,3" />
       <TextBox Style="{StaticResource Field}" Text="{Binding ItemValuesPath, UpdateSourceTrigger=LostFocus}"

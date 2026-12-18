@@ -41,12 +41,12 @@ public static class ItemRuleCheck
                 case RuleStep.Quantity:
                     if (rule.Units.Count == 0)
                     {
-                        Error($"{where}.units", $"names no unit: say which the names use, of {string.Join(", ", ItemRule.QuantityUnits.Keys)}");
+                        Error($"{where}.units", $"names no unit: say which the names use, of {string.Join(", ", ItemRule.AllUnits)}");
                     }
 
-                    foreach (string unit in rule.Units.Where(u => !ItemRule.QuantityUnits.ContainsKey(u)))
+                    foreach (string unit in rule.Units.Where(u => !ItemRule.AllUnits.Contains(u, StringComparer.OrdinalIgnoreCase)))
                     {
-                        Error($"{where}.units", $"\"{unit}\" is not a weight this step reads; it reads {string.Join(", ", ItemRule.QuantityUnits.Keys)}");
+                        Error($"{where}.units", $"\"{unit}\" is not a weight or count this step reads; it reads {string.Join(", ", ItemRule.AllUnits)}");
                     }
 
                     if (rule.CutAt is < 1)

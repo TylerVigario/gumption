@@ -66,6 +66,8 @@ public sealed class RulePackTests
         Assert.Equal(2, Pack.NetQuantity.RandomPackageDecimalPlaces.Value);
         Assert.Equal("net weight", Pack.NetQuantity.WeightTerm.Value);
         Assert.Equal("21 CFR 101.7(j)(3)", Pack.NetQuantity.WeightTerm.Cite);
+        Assert.Equal("net contents", Pack.NetQuantity.CountTerm.Value);
+        Assert.Equal("21 CFR 101.7(j)(3)", Pack.NetQuantity.CountTerm.Cite);
         Assert.Equal(new Dictionary<string, string> { ["weight"] = "wt", ["ounce"] = "oz", ["pound"] = "lb" }, Pack.NetQuantity.Abbreviations.Value);
         Assert.Equal("21 CFR 101.7(n)", Pack.NetQuantity.Abbreviations.Cite);
     }
