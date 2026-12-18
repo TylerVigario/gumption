@@ -445,7 +445,7 @@ public sealed class StationsTests
             await design.TestListCommand.ExecuteAsync(null);
             Assert.StartsWith("Not read: ", design.ListTest, StringComparison.Ordinal);
             Assert.EndsWith(id == "north"
-                ? "(SQLSTATE IM002) Its database user's password is kept by each of the station's own computers: test it on one of them."
+                ? "(SQLSTATE IM002) The database user's password is kept by each of the station's own computers: test it on one of them."
                 : "(SQLSTATE IM002) This computer keeps no password for its database user: type it under Database password, and Test again.", design.ListTest, StringComparison.Ordinal);
         }
 

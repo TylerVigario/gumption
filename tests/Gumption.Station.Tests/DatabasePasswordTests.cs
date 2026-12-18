@@ -95,7 +95,7 @@ public sealed class DatabasePasswordTests
 
         design.SelectedStation = design.Stations.Single(s => s.Id == "south");
         Assert.False(design.AsksDatabasePassword);
-        Assert.Equal("If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on Stations there.", design.DatabasePasswordNote);
+        Assert.Equal("If the database user needs a password, each computer at this station keeps its own, encrypted for that computer: enter it on each, in its guided setup or on Stations there.", design.DatabasePasswordNote);
 
         design.SelectedStation = design.Stations.Single(s => s.Id == "north");
         design.ForgetDatabasePasswordCommand.Execute(null);
@@ -181,7 +181,7 @@ public sealed class DatabasePasswordTests
         station.View.Initialize();
         SetupViewModel setup = new(station.Session, station.Design());
         Assert.Equal(
-            ["1. Where the setup comes from", "2. Which station this is", "3. Its products", "4. Its printer", "5. A test label", "6. A settings PIN"],
+            ["1. Where the setup comes from", "2. Which station this is", "3. The station's products", "4. The printer", "5. A test label", "6. A settings PIN"],
             setup.Steps.Select(s => s.ToString()));
 
         await setup.NextCommand.ExecuteAsync(null);

@@ -101,7 +101,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Visibility="{Binding Typed, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock x:Name="PatternLabel" Text="Pattern its values match" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,6,0,1" />
+            <TextBlock x:Name="PatternLabel" Text="Pattern the values match" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,6,0,1" />
             <TextBox Style="{StaticResource Field}" Text="{Binding PatternText, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
                      AutomationProperties.LabeledBy="{Binding ElementName=PatternLabel}" />
           </StackPanel>
@@ -113,7 +113,7 @@
 
   <StackPanel IsEnabled="{Binding CanChangeList}">
     <!-- Which rows -->
-    <TextBlock Style="{StaticResource SettingLabel}" Text="Which of the list's rows it reads" Margin="0,18,0,0" FontSize="19" />
+    <TextBlock Style="{StaticResource SettingLabel}" Text="Which of the list's rows are read" Margin="0,18,0,0" FontSize="19" />
     <TextBlock Style="{StaticResource SettingHelp}"
                Text="Every row is read unless a filter says otherwise: choose a column, such as a department, and the values whose rows to keep, or to leave out. A row is read when it matches every filter that keeps and none that leaves out." />
     <ItemsControl ItemsSource="{Binding Filters}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
@@ -131,7 +131,7 @@
                 FontSize="17" MinHeight="52" VerticalContentAlignment="Center" ItemContainerStyle="{StaticResource TouchChoice}"
                 AutomationProperties.LabeledBy="{Binding ElementName=WeightFromLabel}" />
 
-      <TextBlock x:Name="UnitsLabel" Style="{StaticResource SettingLabel}" Text="The units its names use" />
+      <TextBlock x:Name="UnitsLabel" Style="{StaticResource SettingLabel}" Text="Units the names end in" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="Ounces as oz, pounds as lb or lbs, and # for pounds only where the names use it so. A weight in any other unit, or none, holds the product." />
       <ItemsControl ItemsSource="{Binding WeightUnits}" Focusable="False" Margin="0,4,0,0">
         <ItemsControl.ItemsPanel>
@@ -149,7 +149,7 @@
       <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding WeightTakesOff}" HorizontalAlignment="Left" Margin="0,8,0,0"
                     Content="Take the weight off the field, so it is not printed twice" />
 
-      <TextBlock x:Name="CutAtLabel" Style="{StaticResource SettingLabel}" Text="The most characters the list keeps in it" />
+      <TextBlock x:Name="CutAtLabel" Style="{StaticResource SettingLabel}" Text="The most characters the list keeps in the field" />
       <TextBlock Style="{StaticResource SettingHelp}"
                  Text="Some registers cut a name off at a length, such as 30: a name that long may have lost the end of its weight, so a weight read from it is to check, and one not read says so. Leave it empty if the list keeps the whole of it." />
       <TextBox Style="{StaticResource Field}" Text="{Binding WeightCutAt, UpdateSourceTrigger=LostFocus}" Width="160" HorizontalAlignment="Left"
@@ -173,7 +173,7 @@
           </Style.Triggers>
         </Style>
       </StackPanel.Style>
-      <TextBlock Style="{StaticResource SettingLabel}" Text="Its other rules" />
+      <TextBlock Style="{StaticResource SettingLabel}" Text="Other rules" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="Written in the station's file: kept as they are, and run in the order written." />
       <ItemsControl ItemsSource="{Binding OtherRules}" Focusable="False">
         <ItemsControl.ItemTemplate>

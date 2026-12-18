@@ -504,7 +504,7 @@ public sealed partial class DesignerViewModel
         {
             said += own
                 ? " This computer keeps no password for its database user: type it under Database password, and Test again."
-                : " Its database user's password is kept by each of the station's own computers: test it on one of them.";
+                : " The database user's password is kept by each of the station's own computers: test it on one of them.";
         }
 
         ListTest = said;
@@ -669,7 +669,7 @@ public sealed partial class DesignerViewModel
 
     /// <summary>Said of another station's database, whose password its own computers keep.</summary>
     public string? DatabasePasswordNote => SelectedStation is { Products.Kind: ProductSourceKind.Odbc } s && !IsThisStation(s)
-        ? "If its database user needs a password, each computer at this station keeps its own, encrypted for it: enter it on each, in its guided setup or on Stations there."
+        ? "If the database user needs a password, each computer at this station keeps its own, encrypted for that computer: enter it on each, in its guided setup or on Stations there."
         : null;
 
     /// <summary>Forget the password this computer keeps, on Save; the panel empties its field.</summary>

@@ -104,13 +104,13 @@
           </ListBox>
 
           <StackPanel Visibility="{Binding CanAddStation, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock x:Name="StationNameLabel" Style="{StaticResource SettingLabel}" Text="Its name" />
+            <TextBlock x:Name="StationNameLabel" Style="{StaticResource SettingLabel}" Text="Station name" />
             <TextBox Text="{Binding Designer.StationName}" FontSize="20" MinHeight="52" VerticalContentAlignment="Center" Padding="8,0"
                      AutomationProperties.LabeledBy="{Binding ElementName=StationNameLabel}" />
             <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding Designer.StationIdNote}" Margin="0,4,0,0" />
 
             <TextBlock x:Name="NewStationLabel" Style="{StaticResource SettingLabel}" Text="Or a new station" />
-            <TextBlock Style="{StaticResource SettingHelp}" Text="Its name, such as where it stands. Its id is made from the name and never changes." />
+            <TextBlock Style="{StaticResource SettingHelp}" Text="Name the station for where it stands. Its id is made from the name and never changes." />
             <DockPanel>
               <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Add" MinWidth="100" Command="{Binding AddStationCommand}" />
               <TextBox Text="{Binding NewStationName, UpdateSourceTrigger=PropertyChanged}" FontSize="20" MinHeight="52" VerticalContentAlignment="Center"

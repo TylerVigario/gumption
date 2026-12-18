@@ -29,7 +29,7 @@
   </UserControl.Resources>
 
   <StackPanel>
-    <TextBlock x:Name="ReadLabel" Style="{StaticResource SettingLabel}" Text="Its products, as the rules read them" Margin="0,18,0,0" FontSize="19" />
+    <TextBlock x:Name="ReadLabel" Style="{StaticResource SettingLabel}" Text="Products as the rules read them" Margin="0,18,0,0" FontSize="19" />
     <TextBlock Text="{Binding RulesSummary}" Style="{StaticResource Said}" />
     <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding RuleViews}" SelectedItem="{Binding SelectedRuleView}" Margin="0,8,0,4"
              AutomationProperties.LabeledBy="{Binding ElementName=ReadLabel}" />
