@@ -12,10 +12,10 @@ public enum PoundsStyle
     /// <summary><c>lb-oz</c>: "1 LB 12 OZ".</summary>
     Ounces,
 
-    /// <summary><c>lb-fraction</c>: "1 3/4 LB".</summary>
+    /// <summary><c>lb-fraction</c>: "1 3/4 LB", in halves to thirty-seconds; refused for a weight that needs finer.</summary>
     Fraction,
 
-    /// <summary><c>lb-decimal</c>: "1.75 LB", exact, never rounded.</summary>
+    /// <summary><c>lb-decimal</c>: "1.75 LB", exact, never rounded; refused for a weight it would take more than two places.</summary>
     Decimal,
 }
 
@@ -158,6 +158,12 @@ public sealed record NetQuantityForm(
 /// any remainder in ounces or a common or decimal fraction of the pound (101.7(j)(1)).
 /// 101.7(m)(1)'s examples: "Net Wt. 24 oz (1 lb 8 oz)", "(1 1/2 lb)", "(1.5 lb)".</item>
 /// <item>From 4 lb, in pounds, with the remainder the same way (101.7(k)).</item>
+/// <item>A decimal fraction is carried to two places at most, and a common fraction is in
+/// halves, quarters, eighths, sixteenths or thirty-seconds (101.7(d), read on 2026-12-18).
+/// Gumption never rounds a weight it was given: a weight in more places is refused, and so
+/// is a pounds form that would need them, naming the forms that would not. The exception
+/// 101.7(d) makes for a commodity whose trade custom uses other fractions is not taken,
+/// since <c>lb-oz</c> states every such weight.</item>
 /// <item>The term "net weight" is used (101.7(j)(3)), abbreviated only as 101.7(n)
 /// allows: wt, oz, lb.</item>
 /// <item>A metric statement may also appear (101.7(p)), in grams rounded down so it never
@@ -195,7 +201,9 @@ public static partial class NetQuantity
     /// <summary>Grams per avoirdupois ounce, exactly (NIST).</summary>
     private const decimal GramsPerOunce = 28.349523125m;
 
-    private static readonly int[] Denominators = [2, 4, 8, 16, 32, 64];
+    /// <summary>Each pounds form and the word that names it in a token.</summary>
+    private static readonly (PoundsStyle Style, string Word)[] PoundsForms =
+        [(PoundsStyle.Ounces, "lb-oz"), (PoundsStyle.Fraction, "lb-fraction"), (PoundsStyle.Decimal, "lb-decimal")];
 
     /// <summary>A statement, or why one cannot be composed.</summary>
     public sealed record Result(string? Text, string? Problem);
@@ -206,6 +214,11 @@ public static partial class NetQuantity
         if (ounces <= 0)
         {
             return new Result(null, $"a net weight of {Number(ounces)} oz is not a weight");
+        }
+
+        if (TooManyPlaces(ounces) is { } places)
+        {
+            return new Result(null, places);
         }
 
         if (form.Letters is not { } letters)
@@ -234,10 +247,17 @@ public static partial class NetQuantity
                     "all three of which 101.7(m)(1) allows");
             }
 
-            if (Pounds(ounces, style, w) is not { } pounds)
+            if (Pounds(ounces, style, w, rules) is not { } pounds)
             {
-                return new Result(null,
-                    $"{Number(ounces)} oz is not a common fraction of a pound; the design's {{netQuantity}} needs lb-oz or lb-decimal");
+                // lb-oz states every weight that passed TooManyPlaces, so one form at least is named.
+                string others = string.Join(" or ", PoundsForms
+                    .Where(f => f.Style != style && Pounds(ounces, f.Style, w, rules) is not null)
+                    .Select(f => f.Word));
+                string why = style == PoundsStyle.Decimal
+                    ? $"{Number(ounces)} oz is {Number(ounces / 16m)} lb, more decimal places than the {rules.DecimalPlaces.Value} that 21 CFR 101.7(d) allows"
+                    : $"{Number(ounces)} oz is not a fraction of a pound in halves, quarters, eighths, sixteenths or thirty-seconds, " +
+                      "the only common fractions 21 CFR 101.7(d) allows";
+                return new Result(null, $"{why}; the design's {{netQuantity}} needs {others}");
             }
 
             if (ounces < poundsOnly)
@@ -344,10 +364,11 @@ public static partial class NetQuantity
     /// </summary>
     /// <remarks>
     /// Two cases. A <c>{netQuantity}</c> token that does not say what this package needs,
-    /// or a product whose count cannot be stated as it is. And a design written before the
-    /// token, whose weight line prints ounces only, e.g. <c>NET WT {fixedWeight:0.##} OZ</c>:
-    /// right under a pound and wrong from one, since 101.7(j)(1) and (k) need the pounds.
-    /// Either is refused, never printed short.
+    /// or a product whose weight or count cannot be stated as it is. And a design written
+    /// before the token, whose weight line prints ounces only, e.g. <c>NET WT {fixedWeight:0.##} OZ</c>:
+    /// right under a pound and wrong from one, since 101.7(j)(1) and (k) need the pounds,
+    /// and wrong for a weight in more than two decimal places, which such a line prints
+    /// whole or rounds by its own format, perhaps up. Either is refused, never printed short.
     /// </remarks>
     public static string? Refusal(string? zoneText, FieldContext context)
     {
@@ -374,8 +395,18 @@ public static partial class NetQuantity
             }
         }
 
+        if (composes || !hasWeight || !FixedWeightField().IsMatch(text))
+        {
+            return null;
+        }
+
+        if (TooManyPlaces(ounces) is { } places)
+        {
+            return places;
+        }
+
         decimal dual = (decimal)RulePack.UsFda.NetQuantity.PoundsInParenthesesFromOunces.Value;
-        if (!composes && hasWeight && FixedWeightField().IsMatch(text) && ounces >= dual)
+        if (ounces >= dual)
         {
             return $"a net weight of {Number(ounces)} oz must also be stated in pounds, e.g. \"NET WT 28 OZ (1 LB 12 OZ)\" " +
                    "(21 CFR 101.7(j)(1), (k)), and this design's weight line prints ounces only. " +
@@ -438,7 +469,22 @@ public static partial class NetQuantity
             ? text + "\n" + format
             : text;
 
-    private static string? Pounds(decimal ounces, PoundsStyle style, Words w)
+    /// <summary>
+    /// Why a weight of <paramref name="ounces"/> cannot be stated as given, or null: it is in
+    /// more decimal places than 101.7(d) allows. Never rounded here, since which way to round
+    /// a stated weight is the labeler's, and rounding up overstates the contents.
+    /// </summary>
+    private static string? TooManyPlaces(decimal ounces)
+    {
+        int places = RulePack.UsFda.NetQuantity.DecimalPlaces.Value;
+        return decimal.Round(ounces, places) == ounces
+            ? null
+            : $"a net weight of {Number(ounces)} oz is in more decimal places than the {places} that 21 CFR 101.7(d) allows: " +
+              $"give its fixedWeight in {places} places at most";
+    }
+
+    /// <summary>The pounds in <paramref name="style"/>, or null where 101.7(d) does not allow that form for this weight.</summary>
+    private static string? Pounds(decimal ounces, PoundsStyle style, Words w, NetQuantityRules rules)
     {
         decimal whole = Math.Floor(ounces / 16m);
         decimal remainder = ounces - (whole * 16m);
@@ -454,11 +500,15 @@ public static partial class NetQuantity
                 return $"{pounds} {Number(remainder)} {w.Ounces}";
 
             case PoundsStyle.Decimal:
-                // ounces / 16 is always a finite decimal, so this is exact, never rounded.
-                return $"{Number(ounces / 16m)} {w.Pounds}";
+                // ounces / 16 is always a finite decimal, so this is exact; never rounded, and
+                // refused where it runs past 101.7(d)'s places, as 17 oz's 1.0625 lb does.
+                decimal decimalPounds = ounces / 16m;
+                return decimal.Round(decimalPounds, rules.DecimalPlaces.Value) == decimalPounds
+                    ? $"{Number(decimalPounds)} {w.Pounds}"
+                    : null;
 
             case PoundsStyle.Fraction:
-                foreach (int d in Denominators)
+                foreach (int d in rules.FractionDenominators.Value)
                 {
                     decimal n = remainder * d / 16m;
                     if (n == Math.Floor(n))

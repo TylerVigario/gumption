@@ -34,6 +34,16 @@
     "poundsInParenthesesFromOunces": { "value": 16, "cite": "21 CFR 101.7(j)(1)" },
     "poundsOnlyFromOunces": { "value": 64, "cite": "21 CFR 101.7(k)" },
     "randomPackageDecimalPlaces": { "value": 2, "cite": "21 CFR 101.7(j)(2), (m)(5)" },
+    "decimalPlaces": {
+      "value": 2,
+      "cite": "21 CFR 101.7(d)",
+      "text": "a decimal fraction shall not be carried out to more than two places"
+    },
+    "fractionDenominators": {
+      "value": [2, 4, 8, 16, 32],
+      "cite": "21 CFR 101.7(d)",
+      "text": "A common fraction shall be in terms of halves, quarters, eighths, sixteenths, or thirty-seconds; the exception for a commodity whose trade custom uses others is not taken"
+    },
     "weightTerm": { "value": "net weight", "cite": "21 CFR 101.7(j)(3)" },
     "countTerm": {
       "value": "net contents",
