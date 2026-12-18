@@ -47,7 +47,7 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
 
 | Finding | Meaning |
 |---|---|
-| `small` | A target under 48 px. Also reported for what a finger does not use: scroll bars (`#PART_LineUpButton`, `#PageDown` and the like), the parts of a larger target (a drop-down's `#PART_EditableTextBox`), and the elements drawn on the Design screen's label, which are the label's size. |
+| `small` | A target under 48 px. Also reported for what a finger does not use: scroll bars (`#PART_LineUpButton`, `#PageDown` and the like), the parts of a larger target, and the elements drawn on the Design screen's label, which are the label's size. |
 | `cut-off` | A target past the screen's edge, not inside something that scrolls. |
 | `hidden-unscrollable` | A target off screen with nothing to scroll it into view. |
 | `overlap` | Two targets partly over each other. Also reported, and not a problem: a row or field half scrolled out of view, whose hidden part its list or panel clips, and whatever lies under a panel that slides over it, such as the label under the Design screen's Properties panel. The screenshot tells which. |

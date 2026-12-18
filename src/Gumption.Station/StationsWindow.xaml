@@ -22,13 +22,6 @@
     password, which is asked for beside the database it opens.
   -->
   <Window.Resources>
-    <!-- A drop-down's open list is touched too: each choice a finger's height. -->
-    <Style TargetType="ComboBoxItem" x:Key="TouchChoice">
-      <Setter Property="MinHeight" Value="48" />
-      <Setter Property="Padding" Value="10,0" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
     <!-- A section in the strip: its name, and under it its problems and changes, in words. -->
     <Style TargetType="ListBoxItem" x:Key="SectionItem">
       <Setter Property="MinHeight" Value="64" />
@@ -472,21 +465,27 @@
               <TextBlock Style="{StaticResource SettingHelp}"
                          Text="A product prints with the station's design unless the list says otherwise: choose the column that says which kind each product is, such as a department, then a design for each kind. Staff can still choose another design at the counter." />
               <TextBlock x:Name="DesignColumnLabel" Style="{StaticResource SettingLabel}" Text="Column that says which kind" />
-              <ComboBox IsEditable="True" Text="{Binding DesignColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding ListColumns}"
-                        FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
-                        AutomationProperties.LabeledBy="{Binding ElementName=DesignColumnLabel}"
-                        ItemContainerStyle="{StaticResource TouchChoice}" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+                </Grid.ColumnDefinitions>
+                <ComboBox IsEditable="True" Text="{Binding DesignColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding ListColumns}" FontSize="17"
+                          AutomationProperties.LabeledBy="{Binding ElementName=DesignColumnLabel}" />
+              </Grid>
               <TextBlock Text="{Binding DesignCodesNote}" Margin="0,4,0,0" Style="{StaticResource Note}" />
               <ItemsControl ItemsSource="{Binding DesignCodes}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:StationDesignCode}">
                     <StackPanel Margin="0,4">
                       <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
-                      <ComboBox ItemsSource="{Binding DataContext.DesignChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                SelectedValuePath="Id" SelectedValue="{Binding DesignId}" DisplayMemberPath="Name"
-                                FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
-                                AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}"
-                                ItemContainerStyle="{StaticResource TouchChoice}" />
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox ItemsSource="{Binding DataContext.DesignChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                  SelectedValuePath="Id" SelectedValue="{Binding DesignId}" DisplayMemberPath="Name" FontSize="17"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}" />
+                      </Grid>
                     </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

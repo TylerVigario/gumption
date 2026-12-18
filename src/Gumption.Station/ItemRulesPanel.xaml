@@ -62,27 +62,29 @@
       </Setter>
     </Style>
 
-    <Style TargetType="ComboBoxItem" x:Key="TouchChoice">
-      <Setter Property="MinHeight" Value="48" />
-      <Setter Property="Padding" Value="10,0" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
+    <!-- Beside the drop-down it removes, the same height, rather than at the far side of the page. -->
+    <Style TargetType="Button" x:Key="RowAction" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="Margin" Value="12,0,0,0" />
     </Style>
 
     <!-- A filter: its column, whether it keeps or leaves out, and its values or its pattern. -->
     <DataTemplate x:Key="FilterRow" DataType="{x:Type vm:RowFilter}">
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8" Margin="0,4,0,4">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,4" Margin="0,4,0,4">
         <StackPanel>
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Remove" Margin="8,3,0,3"
+          <TextBlock x:Name="ColumnLabel" Text="Column" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,0,0,2" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="17"
+                      ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      AutomationProperties.LabeledBy="{Binding ElementName=ColumnLabel}" />
+            <Button Grid.Column="1" Style="{StaticResource RowAction}" Content="Remove"
                     Command="{Binding DataContext.RemoveFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-            <StackPanel>
-              <TextBlock x:Name="ColumnLabel" Text="Column" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,0,0,1" />
-              <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="17" MinHeight="52" VerticalContentAlignment="Center"
-                        ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        ItemContainerStyle="{StaticResource TouchChoice}"
-                        AutomationProperties.LabeledBy="{Binding ElementName=ColumnLabel}" />
-            </StackPanel>
-          </DockPanel>
+          </Grid>
           <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Uses}" SelectedItem="{Binding UseName}" Margin="0,8,0,0"
                    Visibility="{Binding IsRowFilter, Converter={StaticResource BoolToVisibility}}"
                    AutomationProperties.Name="Keep or leave out the rows it matches" />
@@ -127,9 +129,13 @@
              AutomationProperties.Name="Where each product's weight or count comes from" />
     <StackPanel Visibility="{Binding HasWeightRule, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="WeightFromLabel" Style="{StaticResource SettingLabel}" Text="Read from the end of" />
-      <ComboBox IsEditable="True" Text="{Binding WeightFrom, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding RuleFields}"
-                FontSize="17" MinHeight="52" VerticalContentAlignment="Center" ItemContainerStyle="{StaticResource TouchChoice}"
-                AutomationProperties.LabeledBy="{Binding ElementName=WeightFromLabel}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+        </Grid.ColumnDefinitions>
+        <ComboBox IsEditable="True" Text="{Binding WeightFrom, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding RuleFields}" FontSize="17"
+                  AutomationProperties.LabeledBy="{Binding ElementName=WeightFromLabel}" />
+      </Grid>
 
       <TextBlock x:Name="UnitsLabel" Style="{StaticResource SettingLabel}" Text="Units the names end in" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="Ounces as oz, pounds as lb or lbs, # for pounds only where the names use it so, and a count of pieces as ct, cnt, count, pc or pcs. Any other unit, or none, holds the product." />

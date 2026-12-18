@@ -43,7 +43,11 @@ public sealed class AccessibilityTests
             $"{f.File}:{f.Line}: a {f.Element.Name.LocalName} with no AutomationProperties.LabeledBy or AutomationProperties.Name"));
     }
 
-    /// <summary>A field labelled by an element names one in the same file, and that element is a label.</summary>
+    /// <summary>
+    /// A field labelled by an element names one in the same file, and that element is a
+    /// label. A part of a control's template that takes its control's label, as a
+    /// drop-down's text does, names no element of its own.
+    /// </summary>
     [Fact]
     public void EveryLabelAFieldNamesIsThere()
     {
@@ -51,6 +55,7 @@ public sealed class AccessibilityTests
             .SelectMany(s => s.Xaml.Descendants()
                 .Select(e => (string?)e.Attribute("AutomationProperties.LabeledBy"))
                 .OfType<string>()
+                .Where(binding => !binding.Contains("RelativeSource TemplatedParent", StringComparison.Ordinal))
                 .Select(binding => (s.File, s.Xaml, Target: System.Text.RegularExpressions.Regex.Match(binding, @"ElementName=(\w+)").Groups[1].Value)))
             .ToList();
 
@@ -108,6 +113,34 @@ public sealed class AccessibilityTests
         Assert.All(texts, t => Assert.False(
             System.Text.RegularExpressions.Regex.IsMatch(t.Text, @"\bits\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase),
             $"{t.Where}: \"{t.Text}\" says \"its\"; name what it is, as \"Station name\" does"));
+    }
+
+    /// <summary>
+    /// A drop-down restyled with a template of its own, as every one is (App.xaml), names
+    /// the text a person types into as the drop-down itself is named. That text,
+    /// PART_EditableTextBox, is what a screen reader lands in, and Axe.Windows fails a
+    /// focusable element with no name: on 2026-12-18 the new template failed it once for
+    /// each drop-down on Stations' Rules that takes typing, until its text took the
+    /// drop-down's Name and LabeledBy.
+    /// </summary>
+    [Fact]
+    public void EveryRestyledDropDownNamesTheTextItTakes()
+    {
+        var texts = Screens()
+            .SelectMany(s => s.Xaml.Descendants()
+                .Where(e => e.Name.LocalName == "TextBox" && (string?)e.Attribute(Xaml + "Name") == "PART_EditableTextBox")
+                .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Element: e)))
+            .ToList();
+
+        Assert.NotEmpty(texts);
+        Assert.All(texts, t =>
+        {
+            foreach (string property in new[] { "AutomationProperties.Name", "AutomationProperties.LabeledBy" })
+            {
+                Assert.True(((string?)t.Element.Attribute(property))?.Contains("TemplatedParent", StringComparison.Ordinal) == true,
+                    $"{t.File}:{t.Line}: a drop-down's text does not take its {property} from the drop-down");
+            }
+        });
     }
 
     /// <summary>
