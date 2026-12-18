@@ -13,6 +13,7 @@ public partial class AboutWindow : Window
     {
         InitializeComponent();
         Owner = owner;
+        MinimizesWithOwner.Apply(this);
         DataContext = new AboutViewModel { Updates = updates };
         Width = Math.Max(MinWidth, Math.Min(Width, owner.ActualWidth));
         Height = Math.Max(MinHeight, Math.Min(Height, owner.ActualHeight));

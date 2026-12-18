@@ -37,6 +37,7 @@ public partial class SetupWindow : Window
         Keys.HideRequested += (_, _) => Keys.Visibility = Visibility.Collapsed;
         PreviewTouchUp += OnPreviewTouchUp;
         Closing += OnClosing;
+        MinimizesWithOwner.Apply(this);
     }
 
     /// <summary>

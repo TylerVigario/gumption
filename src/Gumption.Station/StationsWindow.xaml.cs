@@ -53,6 +53,7 @@ public partial class StationsWindow : Window
         PreviewTouchUp += OnPreviewTouchUp;
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
+        MinimizesWithOwner.Apply(this);
 
         // A field's text is committed when it loses focus; a section put away keeps its
         // focus, so whatever changes the section commits the field first, as Save does.
