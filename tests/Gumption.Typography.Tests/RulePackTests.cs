@@ -6,8 +6,8 @@ namespace Gumption.Typography.Tests;
 
 /// <summary>
 /// Every value in the <c>us-fda</c> pack, pinned to its citation as read in the eCFR
-/// (Title 21 current to 2026-11-05) on 2026-11-09. A change to the pack has to change
-/// a line here, with the reading that justifies it.
+/// (Title 21 current to 2026-11-05) on 2026-11-09, and 101.7(d)'s two on 2026-12-18. A
+/// change to the pack has to change a line here, with the reading that justifies it.
 /// </summary>
 public sealed class RulePackTests
 {
@@ -64,6 +64,10 @@ public sealed class RulePackTests
         Assert.Equal(64, Pack.NetQuantity.PoundsOnlyFromOunces.Value);
         Assert.Equal("21 CFR 101.7(k)", Pack.NetQuantity.PoundsOnlyFromOunces.Cite);
         Assert.Equal(2, Pack.NetQuantity.RandomPackageDecimalPlaces.Value);
+        Assert.Equal(2, Pack.NetQuantity.DecimalPlaces.Value); // read on 2026-12-18
+        Assert.Equal("21 CFR 101.7(d)", Pack.NetQuantity.DecimalPlaces.Cite);
+        Assert.Equal([2, 4, 8, 16, 32], Pack.NetQuantity.FractionDenominators.Value);
+        Assert.Equal("21 CFR 101.7(d)", Pack.NetQuantity.FractionDenominators.Cite);
         Assert.Equal("net weight", Pack.NetQuantity.WeightTerm.Value);
         Assert.Equal("21 CFR 101.7(j)(3)", Pack.NetQuantity.WeightTerm.Cite);
         Assert.Equal("net contents", Pack.NetQuantity.CountTerm.Value);

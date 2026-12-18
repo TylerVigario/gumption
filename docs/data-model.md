@@ -199,6 +199,12 @@ for a product with one, is reported, citing 101.7(a). Random weights are not bui
   101.7(m)(1)'s examples are "Net Wt. 24 oz (1 lb 8 oz)", "(1 1/2 lb)" and
   "(1.5 lb)". The law allows all three, so which one is the **design's**, named in its token.
 - **Weight, 4 lb and over:** in pounds, with the remainder as above (101.7(k)) [read].
+- **Fractions and decimals:** a common fraction in halves, quarters, eighths, sixteenths
+  or thirty-seconds, in lowest terms; a decimal fraction to two places at most (101.7(d))
+  [read, 2026-12-18]. Gumption never rounds a weight it was given, so a weight in more
+  places is refused, and so is a pounds form that would need them (17 oz is 1.0625 lb),
+  naming the forms that would not. The exception for a commodity whose trade custom uses
+  other fractions is not taken: `lb-oz` states every weight in two places.
 - **The words:** "net weight" must be used for a weight; abbreviations such as
   "Net wt." are fine (101.7(j)(3)) [read].
 - **Random packages** (one of a lot of varying weights with no fixed pattern): over

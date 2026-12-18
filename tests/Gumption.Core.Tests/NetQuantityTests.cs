@@ -9,7 +9,7 @@ namespace Gumption.Tests;
 /// <summary>
 /// The net quantity statement: its form is the design's, named in its token; its law is
 /// Gumption's, 21 CFR 101.7(a), (j), (k), (m) and (n), read in the eCFR (current to
-/// 2026-11-05) on 2026-11-09.
+/// 2026-11-05) on 2026-11-09, and 101.7(d) on 2026-12-18.
 /// </summary>
 public sealed class NetQuantityTests
 {
@@ -42,10 +42,14 @@ public sealed class NetQuantityTests
     // From exactly 1 lb, "1 pound ... or more".
     [InlineData(16, "upper lb-oz", "NET WT 16 OZ (1 LB)")]
     [InlineData(15.99, "upper", "NET WT 15.99 OZ")]
-    // A remainder that is not a whole ounce, and a decimal never rounded.
-    [InlineData(17, "upper lb-decimal", "NET WT 17 OZ (1.0625 LB)")]
+    // A remainder that is not a whole ounce. 101.7(d): fractions to thirty-seconds,
+    // decimals to two places.
     [InlineData(17, "upper lb-fraction", "NET WT 17 OZ (1 1/16 LB)")]
+    [InlineData(17.5, "upper lb-fraction", "NET WT 17.5 OZ (1 3/32 LB)")]
     [InlineData(17.5, "upper lb-oz", "NET WT 17.5 OZ (1 LB 1.5 OZ)")]
+    [InlineData(20, "upper lb-decimal", "NET WT 20 OZ (1.25 LB)")]
+    [InlineData(16.16, "upper lb-decimal", "NET WT 16.16 OZ (1.01 LB)")]
+    [InlineData(4.65, "upper", "NET WT 4.65 OZ")]
     // 101.7(k): from 4 lb, in pounds only.
     [InlineData(64, "upper lb-oz", "NET WT 4 LB")]
     [InlineData(72, "upper lb-oz", "NET WT 4 LB 8 OZ")]
@@ -95,12 +99,39 @@ public sealed class NetQuantityTests
         Assert.Contains(message, error, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void AWeightThatIsNoCommonFractionOfAPoundSaysSo()
+    [Theory]
+    // 101.7(d): "a decimal fraction shall not be carried out to more than two places".
+    // 17 oz is 1.0625 lb, 30 oz 1.875 lb; 16.16 oz is 1.01 lb, so it may be a decimal.
+    [InlineData(17, "upper lb-decimal", "1.0625 lb, more decimal places than the 2", "lb-oz or lb-fraction")]
+    [InlineData(30, "upper lb-decimal", "1.875 lb, more decimal places than the 2", "lb-oz or lb-fraction")]
+    // 101.7(d): a common fraction "in terms of halves, quarters, eighths, sixteenths, or
+    // thirty-seconds". 16.25 oz is 1 1/64 lb and 1.015625 lb, so only lb-oz states it.
+    [InlineData(16.25, "upper lb-fraction", "not a fraction of a pound in halves", "needs lb-oz")]
+    [InlineData(17.3, "upper lb-fraction", "not a fraction of a pound in halves", "needs lb-oz")]
+    [InlineData(16.16, "upper lb-fraction", "not a fraction of a pound in halves", "lb-oz or lb-decimal")]
+    public void APoundsFormThe101_7dDoesNotAllowForThisWeightIsRefusedNamingOnesItDoes(double ounces, string options, string why, string instead)
     {
-        NetQuantity.Result r = NetQuantity.FixedWeight(17.3m, Form("upper lb-fraction"));
+        NetQuantity.Result r = NetQuantity.FixedWeight((decimal)ounces, Form(options));
         Assert.Null(r.Text);
-        Assert.Contains("not a common fraction", r.Problem, StringComparison.Ordinal);
+        Assert.Contains(why, r.Problem, StringComparison.Ordinal);
+        Assert.Contains("21 CFR 101.7(d)", r.Problem, StringComparison.Ordinal);
+        Assert.EndsWith(instead, r.Problem, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("upper")]
+    [InlineData("upper lb-oz grams")]
+    public void AWeightInMoreThanTwoDecimalPlacesIsRefusedNotRounded(string options)
+    {
+        // 4.656 oz would round up to 4.66, overstating the contents, or down to 4.65; which
+        // is the labeler's, so the weight is refused as given.
+        NetQuantity.Result r = NetQuantity.FixedWeight(4.656m, Form(options));
+        Assert.Null(r.Text);
+        Assert.Equal("a net weight of 4.656 oz is in more decimal places than the 2 that 21 CFR 101.7(d) allows: give its fixedWeight in 2 places at most", r.Problem);
+        Assert.Equal(r.Problem, NetQuantity.FixedWeight(20.125m, Form(options)).Problem?.Replace("20.125", "4.656", StringComparison.Ordinal));
+
+        // Trailing zeros are not places.
+        Assert.Equal("NET WT 4.65 OZ", NetQuantity.FixedWeight(4.6500m, Form("upper")).Text);
     }
 
     [Fact]
@@ -147,6 +178,11 @@ public sealed class NetQuantityTests
         Assert.Equal(ZoneStatus.Refused, refused.Status);
         Assert.Contains("must also be stated in pounds", refused.Detail, StringComparison.Ordinal);
         Assert.Contains("101.7(j)(1)", refused.Detail, StringComparison.Ordinal);
+
+        // Under a pound, a weight in three places: the line's 0.## would print 4.66.
+        LabelRender places = renderer.Render(station, design, Bag(4.656m), DateTime.Today, rasterize: false);
+        Assert.False(places.Printable);
+        Assert.Contains("101.7(d)", Assert.Single(places.Problems).Detail, StringComparison.Ordinal);
     }
 
     [Fact]

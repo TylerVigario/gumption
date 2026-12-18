@@ -572,10 +572,15 @@ naming the options; a word Gumption does not know is a configuration error; a to
 with no letters is a configuration warning. A new design on the Design screen starts
 with a bare `{netQuantity}`, so it asks for its form.
 
-Four checks keep the statement honest:
+Five checks keep the statement honest:
 - **A design whose weight line prints ounces only** (`{fixedWeight}` in a
   `weightFormats` entry) **is refused** for a package of 1 lb or more, rather than
   printed short.
+- **A weight 101.7(d) does not let the label state as given is refused**: one in more
+  than two decimal places, which Gumption does not round, since rounding up overstates
+  the contents and which way to round is the labeler's; and a pounds form that would need
+  more places, or a fraction finer than thirty-seconds, e.g. `lb-decimal` for 17 oz
+  (1.0625 lb). The refusal names the forms that do state it.
 - **A product with no weight or count** is reported, because a weight line with nothing
   to say hides itself, and 101.7(a) requires the statement.
 - **A design that prints no net quantity** for a product with a weight or a count is

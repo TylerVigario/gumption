@@ -87,6 +87,12 @@ public sealed class NetQuantityRules
     /// <summary>The most decimal places a random package's pounds may carry.</summary>
     public required Cited<int> RandomPackageDecimalPlaces { get; init; }
 
+    /// <summary>The most decimal places any number in the statement may carry.</summary>
+    public required Cited<int> DecimalPlaces { get; init; }
+
+    /// <summary>The denominators a common fraction may have, smallest first.</summary>
+    public required Cited<int[]> FractionDenominators { get; init; }
+
     public required Cited<string> WeightTerm { get; init; }
 
     /// <summary>The term a count may follow; its use is optional (101.7(j)(3)), so whether it is printed is the design's.</summary>
