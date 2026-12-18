@@ -419,11 +419,13 @@ pattern, as `include`):
 
 `quantity` reads `oz`, `lb` and `lbs` as the rule names them, and `#` for pounds only where
 a rule names it, since the abbreviations the labeling rules list do not include it (D17).
-`1.5lb` is 24 oz. It refuses what it could only guess at: a pack or a fraction
-(`2/8oz`, `2 x 8oz`, `1 1/2 lb`), a number with a comma, a volume (`12 fl oz`), a unit the
-rule does not name, a weight of 0, a name with no weight at its end, and a name as long as
-`cutAt` whose end does not read as a weight, which it says may have been cut off. A weight
-read from a name as long as `cutAt` prints, and is listed to check.
+`1.5lb` is 24 oz. A weight may be run into the word before it, as a register short of room
+writes `Pistachios14oz`, but not into an x, which may be a pack (`x8oz`). It refuses what
+it could only guess at: a pack or a fraction (`2/8oz`, `2 x 8oz`, `1 1/2 lb`), two weights
+(`1 lb 8 oz`), a number with a comma, a volume (`12 fl oz`), a unit the rule does not name,
+a weight of 0, a name with no weight at its end, and a name as long as `cutAt` whose end
+does not read as a weight, which it says may have been cut off. A weight read from a name
+as long as `cutAt`, or run into the word before it, prints, and is listed to check.
 
 A rule that cannot give a value **holds its product**: it is not printed, and the station
 says which rule and why, until the item values give the value. A rule may keep what was

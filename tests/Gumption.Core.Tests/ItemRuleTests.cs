@@ -36,6 +36,9 @@ public sealed class ItemRuleTests
     [InlineData("Pecans .5lb", "8", "Pecans")]
     [InlineData("Pecans - 12oz", "12", "Pecans")]
     [InlineData("8oz", "8", "")]
+    [InlineData("Almonds28oz", "28", "Almonds")]
+    [InlineData("Dark Chocolate SeaSaltCara6oz", "6", "Dark Chocolate SeaSaltCara")]
+    [InlineData("Cashews1.5lb", "24", "Cashews")]
     public void AWeightAtTheEndOfTheNameIsReadInOuncesAndTakenOff(string name, string ounces, string rest)
     {
         (Dictionary<string, string> fields, RuleOutcome outcome) = Run(WeightFromName("oz", "lb", "lbs"), name);
@@ -51,7 +54,10 @@ public sealed class ItemRuleTests
     [InlineData("Dry Roasted No Salt Almonds 14", "has no weight in oz or lb at the end")]
     [InlineData("Dry Roasted No Salt Almonds 7o", "has no weight in oz or lb at the end")]
     [InlineData("Rock Candy", "has no weight in oz or lb at the end")]
-    [InlineData("Almonds28oz", "has no weight in oz or lb at the end")]
+    [InlineData("Gumballs Box8oz", "has no weight in oz or lb at the end")]
+    [InlineData("Pecans.5lb", "has no weight in oz or lb at the end")]
+    [InlineData("Mixed Nuts 1 lb 8 oz", "ends in two weights")]
+    [InlineData("Mixed Nuts 1lb8oz", "ends in two weights")]
     [InlineData("Party Mix 8oz 2pk", "has no weight in oz or lb at the end")]
     [InlineData("Gummy Worms 2/8oz", "ends in a pack or a fraction")]
     [InlineData("Gummy Worms 2x8oz", "ends in a pack or a fraction")]
@@ -103,6 +109,26 @@ public sealed class ItemRuleTests
 
         (_, RuleOutcome shorter) = Run(rule, "Raw Almonds 28oz");
         Assert.Empty(shorter.Notes);
+    }
+
+    /// <summary>
+    /// A weight run into the word before it, as a register short of room writes one, is read
+    /// and listed to check: where the word ends and the number starts is read, not given.
+    /// </summary>
+    [Fact]
+    public void AWeightRunIntoTheWordBeforeItIsReadAndListedToCheck()
+    {
+        (Dictionary<string, string> fields, RuleOutcome read) = Run(WeightFromName(), "Almonds28oz");
+        Assert.Empty(read.Misses);
+        Assert.Equal("28", fields["fixedWeight"]);
+        Assert.Equal(["weight-from-name: name \"Almonds28oz\" runs its weight into the word before it; check its weight, 28 oz, is the whole of it"], read.Notes);
+
+        ItemRule limited = WeightFromName();
+        limited.CutAt = 30;
+        (Dictionary<string, string> both, RuleOutcome atLimit) = Run(limited, "Roasted No Salt Pistachios14oz");
+        Assert.Equal("14", both["fixedWeight"]);
+        Assert.Equal("Roasted No Salt Pistachios", both["name"]);
+        Assert.Equal(["weight-from-name: name \"Roasted No Salt Pistachios14oz\" is 30 characters, the most its source keeps and runs its weight into the word before it; check its weight, 14 oz, is the whole of it"], atLimit.Notes);
     }
 
     [Fact]

@@ -157,6 +157,11 @@ public sealed partial class ItemRuleSet
             return $"{rule.From} \"{trimmed}\" ends in a pack or a fraction, which this rule does not read{give}";
         }
 
+        if (WeightBefore().IsMatch(m.Groups["rest"].Value))
+        {
+            return $"{rule.From} \"{trimmed}\" ends in two weights, such as 1 lb 8 oz, which this rule does not read{give}";
+        }
+
         string unit = Regex.Replace(m.Groups["unit"].Value, @"\s+", " ").TrimEnd('.');
         if (unit.StartsWith("fl", StringComparison.OrdinalIgnoreCase))
         {
@@ -182,9 +187,23 @@ public sealed partial class ItemRuleSet
             Set(c, rule.Rest, m.Groups["rest"].Value.TrimEnd(' ', '-', ',', ':', '/'), fields, sources, outcome);
         }
 
+        // A weight run into the word before it, as a register short of room writes one,
+        // is read, and listed to check, as one read from a name at its source's limit is.
+        bool runIn = m.Groups["number"].Index > 0 && char.IsLetter(trimmed[m.Groups["number"].Index - 1]);
+        var check = new List<string>();
         if (atLimit)
         {
-            outcome.Notes.Add($"{c.Name}: {rule.From} \"{trimmed}\" is {trimmed.Length} characters, the most its source keeps; check its weight, {m.Groups["number"].Value} {unit}, is the whole of it");
+            check.Add($"is {trimmed.Length} characters, the most its source keeps");
+        }
+
+        if (runIn)
+        {
+            check.Add("runs its weight into the word before it");
+        }
+
+        if (check.Count > 0)
+        {
+            outcome.Notes.Add($"{c.Name}: {rule.From} \"{trimmed}\" {string.Join(" and ", check)}; check its weight, {m.Groups["number"].Value} {unit}, is the whole of it");
         }
 
         return null;
@@ -231,11 +250,17 @@ public sealed partial class ItemRuleSet
         (value / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// A weight ending the value: a number with a space or nothing before it, then a unit,
-    /// then perhaps a full stop. Gumption's own pattern, on a value a list's cell holds.
+    /// A weight ending the value: a number with a space or nothing before it, or run into a
+    /// letter other than x (<c>Pistachios14oz</c>, as a register short of room writes it; an
+    /// x may be a pack, <c>x8oz</c>), then a unit, then perhaps a full stop. A number run into
+    /// a word starts with a digit. Gumption's own pattern, on a value a list's cell holds.
     /// </summary>
-    [GeneratedRegex(@"^(?<rest>.*?)\s*(?<!\S)(?<number>\d+(?:\.\d+)?|\.\d+)\s*(?<unit>fl\.?\s*oz|floz|oz|lbs|lb|#)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<rest>.*?)\s*(?:(?<!\S)(?<number>\d+(?:\.\d+)?|\.\d+)|(?<=[\p{L}-[xX]])(?<number>\d+(?:\.\d+)?))\s*(?<unit>fl\.?\s*oz|floz|oz|lbs|lb|#)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex WeightAtEnd();
+
+    /// <summary>A weight ending what is left before the last, such as the "1 lb" of "1 lb 8 oz" or the "1lb" of "1lb8oz".</summary>
+    [GeneratedRegex(@"\d\s*(?:fl\.?\s*oz|floz|oz|lbs|lb|#)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WeightBefore();
 
     /// <summary>A pack or a fraction ending the value, such as "2/8oz", "2x8oz" or "1/2 lb".</summary>
     [GeneratedRegex(@"\d\s*[/x×*]\s*(?:\d+(?:\.\d+)?|\.\d+)\s*(?:fl\.?\s*oz|floz|oz|lbs|lb|#)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

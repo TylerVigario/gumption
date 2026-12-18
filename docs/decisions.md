@@ -1422,28 +1422,47 @@ change.
   as they read it, the held first.
 - **The weight and the name come from one match.** `quantity` returns the weight, in exact
   ounces, and what is left of the name, so the two cannot disagree. It reads a number and
-  a unit the rule names at the end of a field, after a space. It refuses what it could only
-  guess at, such as a pack (`2/8oz`, `2 x 8oz`), a fraction (`1 1/2 lb`), a comma, a volume
+  a unit the rule names at the end of a field, after a space or run into a letter other
+  than x (amended below). It refuses what it could only guess at, such as a pack (`2/8oz`,
+  `2 x 8oz`), a fraction (`1 1/2 lb`), two weights (`1 lb 8 oz`), a comma, a volume
   (`fl oz`) or a weight of 0. `#` for pounds is read only where a rule names it: the
   abbreviations in the federal labeling rules and in NIST Handbook 130 do not include it
   (research, read from the sources).
 - **A value a rule cannot read holds its product; it is never guessed.** A rule that
   writes a statement the law requires (`fixedWeight`, `uom`, `ingredients`, `allergens`,
   `warnings`) cannot keep what was there when it fails: that is a load error. Measured on
-  that shop's list of 328 products:
-  - a weight at the end of the name was found in 288;
-  - 287 of those agreed with the weight its earlier label program held, and the last had
+  that shop's list of 328 products, by the rule itself as amended below:
+  - it read a weight at the end of 285 names;
+  - 284 of those agreed with the weight its earlier label program held, and the last had
     nothing to compare with;
   - 4 names were cut at the register's limit inside the weight (`…Almonds 14`, `…7o`);
+  - 3 began with the weight (`7oz …`), which the rule does not read;
   - 36 had no weight in the name at all.
 
-  No rule recovers a number that is not in the data, so those 40 take theirs from the
+  No rule recovers a number that is not in the data, so those 43 take theirs from the
   item values, once someone who knows them writes them there, and the rule reads the
-  rest. The 8 names of exactly 30 characters that ended in a whole
-  weight all agreed, so a weight read from a name at the limit prints and is listed to
-  check, rather than held. Where the item values give a regulated value that differs from
-  one a rule read, the product is held until one of them is corrected: neither is taken
-  over the other.
+  rest. The 9 names of exactly 30 characters that ended in a whole weight all agreed, so
+  a weight read from a name at the limit prints and is listed to check, rather than held.
+  These figures were first given as 288 found, 287 agreeing and 40 held, counted by a
+  looser reading than the rule's, which also took a weight at the start of a name;
+  corrected 2026-12-17 by running the rule. Where the item values give a regulated value
+  that differs from one a rule read, the product is held until one of them is corrected:
+  neither is taken over the other.
+- **A weight run into the word before it is read, and listed to check** (amended
+  2026-12-17, Tyler: "yes"). Short of room at the register's limit, staff drop the space
+  before the weight. On that shop's list and a second shop's (313 products), 7 names
+  ended so (`…Pistachios14oz`, `…Strawberries6oz`), all at the 30-character limit, and
+  each weight agreed with the earlier label program's. The rule had required the space,
+  with no reason recorded, and held all 7. Where the word ends and the number starts is
+  read rather than given, so each is listed to check, as a name at the limit is.
+  - Still refused: a number run into an x (`x8oz`), which may be a pack; a run-in number
+    starting with a point (`Nuts.5lb`); and a weight with another just before it
+    (`1 lb 8 oz`, `1lb8oz`). Without that last check the run-in reading would take
+    `1lb8oz` as 8 oz. The spaced `1 lb 8 oz` already was read as 8 oz, which this
+    corrects; neither shop's list has such a name.
+  - Ruled out: adding two weights up (`1 lb 8 oz` as 24 oz), which neither shop's
+    register writes, so a person gives it in the item values; and any other character
+    run into the number, such as `)` or `-`, which no list measured writes.
 - **The examples run on every station.** A station following a shared site installs a
   snapshot only once its configuration loads without an error (D8). An example the rules
   read otherwise is an error, so a rule changed at one shop that reads a known name wrongly
