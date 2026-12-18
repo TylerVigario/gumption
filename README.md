@@ -449,11 +449,13 @@ were changed to read one wrongly is not installed at any station that follows it
 
 `itemValues` names a CSV of values given item by item, in the site's folder so a shared
 site carries it: a column `itemNumber`, and one for each field it gives, such as
-`fixedWeight` in ounces, or `name`. A value it gives takes the place of the list's and of a
-rule's, for what the list lacks or gets wrong: the weight of a product whose name has
-none, or the whole of a name cut short. Where it gives a statement the law requires that a
-rule read differently, the product is held until one of them is corrected. A file that is
-missing is warned of when the configuration loads.
+`fixedWeight` in ounces, or `name`. Each station reads only the file it names, and one item
+number can be a different product at another store, so give each station a file of its own
+unless the stores' numbers mean the same products. A value the file gives takes the place
+of the list's and of a rule's, for what the list lacks or gets wrong: the weight of a
+product whose name has none, or the whole of a name cut short. Where it gives a statement
+the law requires that a rule read differently, the product is held until one of them is
+corrected. A file that is missing is warned of when the configuration loads.
 
 Stations sets the filters, the weight rule and the item values, and shows every product of
 the station's list as they read it: the held first, then those to check, each with the
