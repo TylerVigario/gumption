@@ -186,11 +186,9 @@
                   DisplayMemberPath="Name" Height="52" FontSize="16" VerticalContentAlignment="Center"
                   Margin="0,0,0,8" AutomationProperties.Name="Template" ToolTip="Template: the product's own by default">
           <ComboBox.ItemContainerStyle>
-            <Style TargetType="ComboBoxItem">
+            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
               <Setter Property="MinHeight" Value="56" />
               <Setter Property="FontSize" Value="17" />
-              <Setter Property="VerticalContentAlignment" Value="Center" />
-              <Setter Property="Padding" Value="12,0" />
             </Style>
           </ComboBox.ItemContainerStyle>
         </ComboBox>
