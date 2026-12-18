@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.0](https://github.com/TylerVigario/gumption/compare/v0.3.0...v0.4.0) (2026-12-18)
+
+### Features
+
+- Gumption ships its own fonts, and a face is known by what it says it is ([#56](https://github.com/TylerVigario/gumption/pull/56))
+- Stations sets which design each kind of product gets ([#59](https://github.com/TylerVigario/gumption/pull/59))
+- A station's rules work values out of its list, and a value they cannot read holds its product ([#61](https://github.com/TylerVigario/gumption/pull/61))
+- Stations shows a station in five sections, each saying its problems ([#62](https://github.com/TylerVigario/gumption/pull/62))
+- The weight rule reads a weight run into the word before it ([#65](https://github.com/TylerVigario/gumption/pull/65))
+- A net quantity may be a count, alone only where the labeler says it is enough ([#67](https://github.com/TylerVigario/gumption/pull/67))
+
+### Bug Fixes
+
+- The log names each configuration error, S3 names a wrong clock, and a station with no list is not read ([#57](https://github.com/TylerVigario/gumption/pull/57))
+- Regulated text is fitted so its o is 1/16 in in the dots sent, not only in its outline ([#58](https://github.com/TylerVigario/gumption/pull/58))
+- A site's patterns run in linear time, so none can hold a station ([#60](https://github.com/TylerVigario/gumption/pull/60))
+- A screen without a taskbar button minimizes with the window under it ([#63](https://github.com/TylerVigario/gumption/pull/63))
+- Labels name what they are, without "its" ([#66](https://github.com/TylerVigario/gumption/pull/66))
+- Drop-downs are drawn for touch like the rest, and a filter's Remove sits beside it ([#68](https://github.com/TylerVigario/gumption/pull/68))
+
+### Build & Packaging
+
+- **deps:** Bump dotnet-sdk from 10.0.404 to 10.0.405 ([#47](https://github.com/TylerVigario/gumption/pull/47))
+
 ## [0.3.0](https://github.com/TylerVigario/gumption/compare/v0.2.0...v0.3.0) (2026-12-16)
 
 ### Features
