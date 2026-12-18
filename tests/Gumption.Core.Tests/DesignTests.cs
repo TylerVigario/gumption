@@ -311,11 +311,17 @@ public sealed class LocalSettingsTests
         Assert.False(local.PinRequired(Config("1234")));
     }
 
+    /// <summary>
+    /// The PIN is stored as its scheme, its iterations, a salt and a hash, never as its
+    /// digits. The salt and the hash are random hex, so the check is their form, not
+    /// that the digits appear nowhere: until 2026-12-18 it asked the latter, and failed
+    /// about one run in 700, as when a hash read "...b1724685...".
+    /// </summary>
     [Fact]
     public void AMachinesOwnPinIsStoredHashedAndWins()
     {
         var local = new LocalSettings { SettingsPin = LocalSettings.HashPin("2468") };
-        Assert.DoesNotContain("2468", local.SettingsPin, StringComparison.Ordinal);
+        Assert.Matches("^pbkdf2-sha256:[0-9]+:[0-9a-f]{32}:[0-9a-f]{64}$", local.SettingsPin);
         Assert.True(local.PinRequired(Config(null)));
         Assert.True(local.PinMatches(Config("1234"), "2468"));
         Assert.False(local.PinMatches(Config("1234"), "1234"));
