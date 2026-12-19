@@ -6,7 +6,7 @@ products, so they show nobody's data, and taken again when a screen they show ch
 | File | What | Window |
 |---|---|---|
 | `station.png` | the station screen, with Trail Mix picked | 1280 x 800 |
-| `design.png` | the Design screen, on the 4 x 6 design with its name element selected | 1440 x 900 |
+| `design.png` | the Design screen, on the 4 x 6 design with its net weight line selected | 1440 x 900 |
 
 Both were taken on 2026-12-18, at 100% display scaling, like this:
 
@@ -27,7 +27,16 @@ Both were taken on 2026-12-18, at 100% display scaling, like this:
    `select:100002 Trail Mix` on the station screen, and an element in the Design screen's
    list. Then capture it with `tools/ui/shot.ps1 -NoResize`.
 
-A step that selects something brings Gumption's window to the front, where it takes the
-keyboard from whatever else someone is typing in. On a computer in use, minimize it as
-soon as the step is done, then show it again with `ShowWindow` and `SW_SHOWNOACTIVATE`,
-which does not take the keyboard back. `shot.ps1` captures a window that is behind others.
+On a computer someone is using, keep Gumption from taking the keyboard from whatever they
+are typing in. `shot.ps1` captures a window that is behind others, so it never needs to be
+in front:
+
+- **Starting.** When the computer has had no input for a while, Windows brings a program
+  that has just started to the front. Start Gumption with `CreateProcess` and a
+  `STARTUPINFO` whose `wShowWindow` is `SW_SHOWNOACTIVATE`: Windows uses that for a
+  program's first window, which then opens behind the one in front.
+- **Selecting.** A step that selects something brings Gumption to the front. Minimize it
+  as soon as the step is done, which activates the window under it. If Gumption is still
+  in front, give the foreground back to the window that had it before, with
+  `AttachThreadInput` and `SetForegroundWindow`. Then show Gumption again with
+  `ShowWindow` and `SW_SHOWNOACTIVATE`, which does not take the keyboard back.

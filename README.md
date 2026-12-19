@@ -45,7 +45,7 @@ button](docs/images/station.png)
   computer.
 
 ![The Design screen: the starter's designs and their elements on the left, the 4 x 6
-label drawn for a made-up product in the middle with its name element selected, and that
+label drawn for a made-up product in the middle with its net weight line selected, and that
 element's position, size and text on the right](docs/images/design.png)
 
 ## Status
