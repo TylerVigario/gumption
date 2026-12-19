@@ -208,6 +208,42 @@ public static partial class NetQuantity
     /// <summary>A statement, or why one cannot be composed.</summary>
     public sealed record Result(string? Text, string? Problem);
 
+    /// <summary>
+    /// The no-break space, U+00A0. Unicode's line breaking (UAX #14), which WPF's text
+    /// layout follows in measuring a line and in drawing it, never ends a line at one.
+    /// </summary>
+    public const char NoBreakSpace = '\u00A0';
+
+    /// <summary>
+    /// <paramref name="statement"/>, composed in <paramref name="form"/>, as a label's text
+    /// prints it: a no-break space wherever a line break would part what reads as one, so
+    /// a statement too wide for its line wraps between its parts and never inside one.
+    /// <list type="bullet">
+    /// <item>An amount and its unit: "453 g", "1 1/2 LB", "6 PIECES". In a composed
+    /// statement a number is followed only by its unit or, in a whole number and a
+    /// fraction, by the rest of its amount.</item>
+    /// <item>The words of the term before it: "NET WT", "Net Contents".</item>
+    /// </list>
+    /// "NET WT 15.99 OZ (453 g)", too wide for one line, prints as "NET WT 15.99 OZ" and
+    /// "(453 g)", not as "NET WT 15.99 OZ (453" and "g)". The statement as composed, which
+    /// the preflight and its messages quote, keeps ordinary spaces, and so does a
+    /// barcode's data.
+    /// </summary>
+    public static string Printed(string statement, NetQuantityForm form)
+    {
+        string kept = AmountAndUnit().Replace(statement, NoBreakSpace.ToString());
+        if (form.Letters is { } letters)
+        {
+            NetQuantityRules rules = RulePack.UsFda.NetQuantity;
+            foreach (string term in new[] { Words.For(letters, rules).NetWeight, Words.NetContents(letters, rules) })
+            {
+                kept = kept.Replace(term, term.Replace(' ', NoBreakSpace), StringComparison.Ordinal);
+            }
+        }
+
+        return kept;
+    }
+
     /// <summary>The statement for a fixed-weight package of <paramref name="ounces"/>, in <paramref name="form"/>.</summary>
     public static Result FixedWeight(decimal ounces, NetQuantityForm form)
     {
@@ -536,6 +572,14 @@ public static partial class NetQuantity
 
     [GeneratedRegex(@"\{\s*netQuantity\s*(:(?<options>[^}]*))?\}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NetQuantityField();
+
+    /// <summary>
+    /// A space after a digit and before more of the same line: in a composed statement,
+    /// between an amount and its unit, or a whole number and its fraction. Not before an
+    /// opening parenthesis, which no composed statement puts after a number.
+    /// </summary>
+    [GeneratedRegex(@"(?<=\d) (?=[^\s(])", RegexOptions.CultureInvariant)]
+    private static partial Regex AmountAndUnit();
 
     /// <summary>The words, from the pack's abbreviations (101.7(n)), in the design's letters.</summary>
     private sealed record Words(string NetWeight, string Ounces, string Pounds)

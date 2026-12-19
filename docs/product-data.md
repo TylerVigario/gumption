@@ -187,6 +187,13 @@ The token's words, in any order:
 - `net-contents` ("NET CONTENTS 6 PIECES") or `no-net` ("6 PIECES"), since "net contents"
   before a count is optional (101.7(j)(3)): needed only for a count alone.
 
+A statement too wide for its line wraps between its parts and never inside one: each
+amount stays on its line with its unit ("453 g", "1 1/2 LB", "6 PIECES"), and "NET WT" and
+"NET CONTENTS" stay whole. So "NET WT 15.99 OZ (453 g)" wraps as "NET WT 15.99 OZ" and
+"(453 g)", not as "NET WT 15.99 OZ (453" and "g)". Gumption writes the label's text with
+no-break spaces there; the preflight and its messages quote the statement with ordinary
+ones.
+
 **Nothing is assumed.** A token that does not say what a package needs is refused,
 naming the options; a word Gumption does not know is a configuration error; a token
 with no letters is a configuration warning. A new design on the Design screen starts

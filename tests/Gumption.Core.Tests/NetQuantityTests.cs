@@ -2,6 +2,7 @@ using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Fields;
 using Gumption.Rendering;
+using Gumption.Typography;
 using Xunit;
 
 namespace Gumption.Tests;
@@ -207,7 +208,72 @@ public sealed class NetQuantityTests
         LabelRender render = new LabelRenderer(config).Render(station, design, Bag(28), DateTime.Today, rasterize: false);
 
         Assert.True(render.Printable, string.Join("; ", render.Problems.Select(p => p.Detail)));
-        Assert.Contains(render.Zones, z => z.Text == "NET WT 28 OZ (1 LB 12 OZ) 793 g");
+        Assert.Contains(render.Zones, z => z.Text == Kept("NET_WT 28_OZ (1_LB 12_OZ) 793_g"));
+    }
+
+    /// <summary>
+    /// On the label, each amount is kept with its unit, and the term's words with each
+    /// other, by a no-break space: written _ here. The statement as composed, and so as the
+    /// preflight's messages quote it, keeps ordinary spaces.
+    /// </summary>
+    [Theory]
+    [InlineData(15.99, "upper grams", "NET_WT 15.99_OZ (453_g)")]
+    [InlineData(28, "upper lb-oz grams", "NET_WT 28_OZ (1_LB 12_OZ) 793_g")]
+    [InlineData(24, "upper lb-fraction", "NET_WT 24_OZ (1_1/2_LB)")]
+    [InlineData(24, "upper lb-decimal", "NET_WT 24_OZ (1.5_LB)")]
+    [InlineData(72, "upper lb-oz", "NET_WT 4_LB 8_OZ")]
+    [InlineData(28, "mixed lb-oz", "Net_Wt 28_oz (1_lb 12_oz)")]
+    public void APrintedStatementKeepsEachAmountWithItsUnit(double ounces, string options, string expected)
+    {
+        string composed = Compose((decimal)ounces, options);
+        Assert.DoesNotContain(NetQuantity.NoBreakSpace, composed);
+        Assert.Equal(Kept(expected), NetQuantity.Printed(composed, Form(options)));
+    }
+
+    /// <summary>
+    /// The assumption the no-break space rests on: WPF's line breaking, which measures a
+    /// label's text and draws it, does not end a line at one. In a line just wide enough
+    /// for "NET WT 15.99 OZ (453", the statement as composed breaks after "(453", and as
+    /// printed before "(453 g)", so its widest line is "NET WT 15.99 OZ".
+    /// </summary>
+    [Fact]
+    public void APrintedStatementWrapsBetweenItsPartsNotInsideOne()
+    {
+        string composed = Compose(15.99m, "upper grams");
+        string printed = NetQuantity.Printed(composed, Form("upper grams"));
+        Assert.Equal("NET WT 15.99 OZ (453 g)", composed);
+        System.Windows.Media.Typeface face = WindowsFaces.Arial.Typeface;
+        double line = Lay("NET WT 15.99 OZ (453", face, null).Width + 1;
+        double single = Lay("NET WT 15.99 OZ", face, null).Width;
+
+        System.Windows.Media.FormattedText asComposed = Lay(composed, face, line);
+        System.Windows.Media.FormattedText asPrinted = Lay(printed, face, line);
+
+        Assert.Equal(asComposed.Height, asPrinted.Height, 3);       // two lines each
+        Assert.True(asComposed.Height > Lay(composed, face, null).Height * 1.5, "the statement as composed does not wrap in this line");
+        // Widest lines, within a DIU: a line's kerning at its end differs from the text alone.
+        Assert.InRange(asComposed.Width, line - 2, line);           // "NET WT 15.99 OZ (453"
+        Assert.InRange(asPrinted.Width, single - 1, single + 1);    // "NET WT 15.99 OZ"
+    }
+
+    private static string Kept(string written) => written.Replace('_', NetQuantity.NoBreakSpace);
+
+    private static System.Windows.Media.FormattedText Lay(string text, System.Windows.Media.Typeface face, double? width)
+    {
+        var formatted = new System.Windows.Media.FormattedText(
+            text,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Windows.FlowDirection.LeftToRight,
+            face,
+            20,
+            System.Windows.Media.Brushes.Black,
+            1.0);
+        if (width is { } w)
+        {
+            formatted.MaxTextWidth = w;
+        }
+
+        return formatted;
     }
 
     [Fact]

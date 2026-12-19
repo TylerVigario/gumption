@@ -74,6 +74,21 @@ public sealed class CountStatementTests
         Assert.Equal(expected, r.Text);
     }
 
+    /// <summary>
+    /// As printed, a count keeps its word, and "net contents" its words, by a no-break
+    /// space, written _ here (<see cref="NetQuantity.Printed"/>).
+    /// </summary>
+    [Theory]
+    [InlineData("3", "6", "upper pieces count-last", "NET_WT 3_OZ, 6_PIECES")]
+    [InlineData(null, "6", "upper pieces net-contents", "NET_CONTENTS 6_PIECES")]
+    [InlineData(null, "12", "mixed count net-contents", "Net_Contents 12_count")]
+    public void APrintedCountKeepsItsWord(string? ounces, string count, string options, string expected)
+    {
+        NetQuantity.Result r = Statement(ounces, count, options, countAlone: "yes");
+
+        Assert.Equal(expected.Replace('_', NetQuantity.NoBreakSpace), NetQuantity.Printed(r.Text!, Form(options)));
+    }
+
     [Fact]
     public void ACountBesideAWeightNeedsItsPlace()
     {
@@ -156,11 +171,12 @@ public sealed class CountStatementTests
 
         LabelRender both = renderer.Render(station, design, Pack("3", "6"), DateTime.Today, rasterize: false);
         Assert.True(both.Printable, string.Join("; ", both.Problems.Select(p => p.Detail)));
-        Assert.Contains(both.Zones, z => z.Text == "6 PIECES, NET WT 3 OZ");
+        // As printed: each amount with its unit, and the term's words together (NetQuantityTests).
+        Assert.Contains(both.Zones, z => z.Text == "6\u00A0PIECES, NET\u00A0WT 3\u00A0OZ");
 
         LabelRender alone = renderer.Render(station, design, Pack(null, "6", "yes"), DateTime.Today, rasterize: false);
         Assert.True(alone.Printable, string.Join("; ", alone.Problems.Select(p => p.Detail)));
-        Assert.Contains(alone.Zones, z => z.Text == "6 PIECES");
+        Assert.Contains(alone.Zones, z => z.Text == "6\u00A0PIECES");
 
         LabelRender unjudged = renderer.Render(station, design, Pack(null, "6"), DateTime.Today, rasterize: false);
         Assert.False(unjudged.Printable);
