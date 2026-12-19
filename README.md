@@ -987,21 +987,28 @@ and skips without it.
     touch audit at 800 x 552, 1024 x 720, 768 x 976 and 1920 x 1032 with only its page's
     scroll bar found, and Axe.Windows found nothing in it. Install asked for the settings
     PIN in a window over About; Cancel left the offer as it was, with nothing downloaded,
-    and the PIN went on to the download. Installing from About has not been carried
-    through to a new version; only where it is pressed has changed.
+    and the PIN went on to the download. Installing from About was carried through to a
+    new version on 2026-12-18, from GitHub Releases (below).
   - The portable zip updated itself, the same day: a copy unpacked from a 0.2.1
     package's zip, its site's `updates.source` a folder holding 0.2.2, installed it from
     Settings. Gumption closed within a second of Install being pressed; Velopack applied
     the package, ran Gumption's after-update hook, and started it again 1.9 seconds after
     it closed, on the same `--config` and `--settings`. It ran as 0.2.2 and found nothing
     newer. Both packages held one development build, so only their versions differed.
+  - An installed release updated itself from GitHub Releases on 2026-12-18, the day 0.4.0
+    was released. Gumption 0.3.0, on a site that leaves `updates.source` unset and so
+    looks at Gumption's own releases, said in its status bar that 0.4.0 was waiting.
+    Installed from About, 0.4.0 came back up as 0.4.0. 0.4.0's release holds only the
+    whole package, with no change from 0.3.0, so that is what was downloaded (D12). This
+    was seen by the person running it, without its log being kept. Not recorded: how
+    0.3.0 had been installed, whether 0.4.0 was found as 0.3.0 started or at a second
+    look while it ran, and how long the download took.
   - The MSI has been built, and its tables read: for the whole computer, in Program
     Files; WiX's dialogs and pictures, and Velopack's own code, with nothing else of
     WiX's. It has not been installed.
   - Not yet tried:
     - Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809, where Gumption itself
       has run;
-    - GitHub Releases as the source, now that 0.2.0 is there for 0.1.0 to update to;
     - a station's own Windows account;
     - an update of a copy the MSI installed, which asks Windows for an administrator.
   - Setup hangs if it is given arguments for the program after `--` (D11, under "Ruled
