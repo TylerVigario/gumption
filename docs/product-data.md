@@ -1,0 +1,255 @@
+# Product data
+
+A station reads its products through two adapters: an **item source** (codes, names,
+prices) and a **facts source** (statements, and which product each code is). The items
+come from a file, CSV or text separated by tabs, semicolons or pipes, or from a
+database; the facts from CSV. **Larder**, the facts server,
+is next ([`data-model.md`](data-model.md#sources-and-snapshots)).
+
+The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
+filter (column → regular expression) leaves out rows the counter should never see, and an
+`exclude` filter of the same shape leaves out the rows it matches: a row is read when it
+matches every `include` and no `exclude`. Stations sets both, choosing from the values each
+column has in the list, which it writes as a pattern matching exactly them, such as
+`^(?:Bagged|Gifts)$`; a column of more than 40 values takes a pattern typed.
+
+A site's patterns, in these filters, in the [rules](#rules-and-item-values) and in the
+[facts'](#facts) `include` and `expect`, run on every station
+that follows the site, so each runs in time proportional to the value it is matched
+against (.NET's `NonBacktracking`), whoever published it. The default engine backtracks:
+`^(a+)+$` took 2.8 s to fail on 26 characters, and more than five minutes on 41 (.NET 10,
+measured). So what needs backtracking is refused when the configuration loads, naming
+what in the pattern: a lookahead or lookbehind, a backreference, an atomic group, a
+conditional, or a pattern too big to build, such as `(a{0,1000}){1000}`. To leave rows
+out, match what to keep. A match that passes a second is a failed read naming the pattern,
+not a station held.
+
+## Rules and item values
+
+Some lists hold a value inside another: a register whose names end in the weight, `Raw
+Almonds 28oz`, with no weight column, and names cut off at the register's length. A
+station's `rules` work such values out after its `columns`, in the order written, as data:
+Gumption runs no site's script (D17). Each rule has a `step`, the field it reads `from`, an
+optional `tag` to name it by, and, if it is for some products only, a `where` (column →
+pattern, as `include`):
+
+| `step` | What it does |
+|---|---|
+| `quantity` | reads a weight at the end of `from`, in the `units` it names, into `fixedWeight` in ounces (or `into`), or a count into `count`; `rest` names the field that takes what is left, such as `name`, and `cutAt` the most characters the source keeps |
+| `extract` | the named groups of a `pattern` matched against `from`, into fields of those names |
+| `replace` | each match of a `pattern` in `from` replaced `with` a text |
+| `trim` | the spaces off the ends of `from` |
+| `lookup` | `from`'s value looked up in a `table`, `into` a field |
+
+`quantity` reads `oz`, `lb` and `lbs` as the rule names them, and `#` for pounds only
+where a rule names it, since the abbreviations the labeling rules list do not include it
+(D17). `1.5lb` is 24 oz. Where the rule names a count's word, `ct`, `cnt`, `count`, `pc`
+or `pcs`, it reads a count, a whole number of pieces, into `count`:
+`Peppermint Sticks 6Ct` is 6 (D19). `pk` and `pack` are not counts but packs, each unit
+with its own quantity. A weight or a count may be run into the word before it, as a
+register short of room writes `Pistachios14oz`, but not into an x, which may be a pack
+(`x8oz`). It refuses what it could only guess at: a pack or a fraction (`2/8oz`,
+`2 x 8oz`, `1 1/2 lb`), two weights (`1 lb 8 oz`), a weight and a count where it reads
+counts (`8 oz 4 ct`), a number with a comma, a volume (`12 fl oz`), a unit the rule does
+not name, a weight of 0, a count that is not a whole number of pieces, a name with no
+weight or count at its end, and a name as long as `cutAt` whose end does not read as one,
+which it says may have been cut off. A weight or a count read from a name as long as
+`cutAt`, or run into the word before it, prints, and is listed to check.
+
+A rule that cannot give a value **holds its product**: it is not printed, and the station
+says which rule and why, until the item values give the value. A rule may keep what was
+there instead (`"onFailure": "keep"`), but not one that writes a statement the law
+requires (`fixedWeight`, `count`, `uom`, `ingredients`, `allergens` or `warnings`): that
+is a load error.
+
+`cases` are examples the rules must agree with, run each time the configuration loads:
+
+```jsonc
+"rules": [
+  { "step": "quantity", "tag": "weight-from-name", "from": "name", "rest": "name",
+    "units": ["oz", "lb"], "cutAt": 30, "where": { "dept": "^(?:Bagged)$" } }
+],
+"cases": [
+  { "given": { "name": "Raw Almonds 28oz", "dept": "Bagged" },
+    "expect": { "name": "Raw Almonds", "fixedWeight": "28" } },
+  { "given": { "name": "Gummy Worms 2/8oz", "dept": "Bagged" }, "refused": true }
+]
+```
+
+One the rules read otherwise is a load error saying how, so a shared site whose rules
+were changed to read one wrongly is not installed at any station that follows it (D8).
+
+`itemValues` names a CSV of values given item by item, in the site's folder so a shared
+site carries it: a column `itemNumber`, and one for each field it gives, such as
+`fixedWeight` in ounces, `count` and `countAlone` (D19), or `name`. Each station reads
+only the file it names, and one item number can be a different product at another store,
+so give each station a file of its own unless the stores' numbers mean the same products.
+A value the file gives takes the place of the list's and of a rule's, for what the list
+lacks or gets wrong: the weight or count of a product whose name has none, or the whole of
+a name cut short. Where it gives a statement the law requires that a rule read
+differently, the product is held until one of them is corrected. A file that is missing is
+warned of when the configuration loads.
+
+Stations sets the filters, the weight rule and the item values, and shows every product of
+the station's list as they read it: the held first, then those to check, each with the
+name as the list has it and why. Other rules are written in the station's file, and
+listed there.
+
+## From a database
+
+A station whose `products` has `"kind": "odbc"` reads its item list
+from a database, such as a register's back office, through ODBC and the driver the
+database's maker provides, installed on the station. Stations, or the guided setup, sets
+it up: choose *A database* under *Products come from*, give the connection and the query,
+and press **Test**, which reads the list away from the screen and says how many items
+came back, with which columns, and what is not right. The screen reads a station's
+database once, when it first shows the station, and then only on Test or Reload: never
+on an edit, since one that does not answer would hold the screen until its timeout. Its
+preview and column choices show what was read. Its `odbc` section has:
+- **`connection`**, the ODBC connection string: a data source set up on the station
+  (`DSN=Register`), or a driver and its settings
+  (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
+  It may not hold a password: the configuration is plain text, and a shared site copies
+  it to every station. Connect with Windows sign-in, or through a data source set up on
+  the station, or as a database user named here (`UID=reader`) whose password each
+  station computer keeps: entered in the product list panel, in its guided setup or on
+  Stations, and stored encrypted for that computer, as a shared site's
+  password is. The password is added to the
+  connection only to connect, and is never written to a station's file or named in the
+  log. A password the computer cannot decrypt, as in a settings file copied from another,
+  is a database it cannot read: the station prints from its copy and says to enter it
+  again.
+- **`query`**, one `SELECT` returning a row for each item. Its columns are the list's,
+  mapped by `columns`, filtered and worked out by its rules as a file's are; name a worked-out one
+  with `AS`. The configuration refuses a query that is not one statement that reads:
+  connect as a database user that can only read all the same, since a check of the text
+  is not a lock.
+- **`timeoutSeconds`**, from 1 to 600, default 15: how long connecting, and then the
+  query, may take. A station starting or reloading with the database down waits that
+  long, then prints from its copy.
+
+Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
+which a design's price format prints as `8.49`. A file a computer's Settings named in an
+earlier version is read in place of its database.
+
+A station that cannot read its list, with no copy to print from, is not ready. Its
+guided setup, from the menu, says why on its products step, where the list is put right:
+the file's path, or this computer's database password. **Test the product list** reads
+the list as the panel stands, before it is saved, with the password as typed. Test reads
+this computer's own station with this computer's password; a login that fails without
+one is said to be tested on one of the station's own computers.
+
+## Separators and encodings
+
+A list file's values are separated by commas unless `products.delimiter` names
+`"tab"`, `"semicolon"` or `"pipe"`, for an export that separates them with one of those.
+A quoted value may hold the separator, as in a CSV. The separator is never guessed from the file: one
+whose header reads as one column holding another separator was read with the wrong one,
+and says which it looks to have; like any list that is not whole, it does not replace
+the station's copy. The facts table and its keys file are CSV.
+
+A file is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
+for the item list, `products.facts.encoding` for the facts table and keys file. Many
+registers export `"windows-1252"`. A byte-order mark in the file overrides the setting.
+Bytes that are not text in the encoding are never guessed at. The data's problems name
+their lines, and an element that would print one is refused.
+
+## Net quantity
+
+`fixedWeightGrams` is computed from `fixedWeight` in ounces, rounded down so the label
+never overstates the contents; FDA's rule allows a metric statement (21 CFR 101.7(p)), and
+the packaging law asks for one except on foods packaged at the retail store level (15
+U.S.C. 1453(a)(2), (a)(6)), so whether grams print is the design's, for the packages it is
+used on.
+
+The form is the design's; the law is Gumption's. A design prints the
+statement with a token that names its form, e.g. `{netQuantity:upper lb-oz grams}`, and
+Gumption composes it from the product's `fixedWeight` in ounces and its `count` under 21
+CFR 101.7:
+- "NET WT 7 OZ (198 g)" under a pound;
+- from 1 lb, "NET WT 28 OZ (1 LB 12 OZ) 793 g", with the pounds in parentheses
+  (101.7(j)(1));
+- from 4 lb, in pounds only (101.7(k));
+- with a count, "6 PIECES, NET WT 3 OZ" (101.7(a)), or the count alone, "6 PIECES", only for
+  a product whose `countAlone` is `yes` (D19).
+
+The token's words, in any order:
+- `upper` ("NET WT 7 OZ") or `mixed` ("Net Wt 7 oz"): every token says one;
+- `lb-oz` ("1 LB 12 OZ"), `lb-fraction` ("1 3/4 LB") or `lb-decimal` ("1.75 LB"),
+  101.7(m)(1)'s three forms: needed only for a package of 1 lb or more;
+- `grams` to add grams, rounded down (101.7(p) allows them; the packaging law asks for them
+  except on foods packaged at the retail store level, above);
+- `count` ("6 COUNT") or `pieces` ("6 PIECES"), the word a product's count prints in,
+  written out, since 101.7(n) has no abbreviation for a count: `ct` is refused, saying so.
+  Without one, a count prints only where it is the whole statement, which is refused;
+- `count-first` ("6 PIECES, NET WT 3 OZ") or `count-last` ("NET WT 3 OZ, 6 PIECES"),
+  since 101.7 fixes no order: needed only for a product with a count and a weight;
+- `net-contents` ("NET CONTENTS 6 PIECES") or `no-net` ("6 PIECES"), since "net contents"
+  before a count is optional (101.7(j)(3)): needed only for a count alone.
+
+**Nothing is assumed.** A token that does not say what a package needs is refused,
+naming the options; a word Gumption does not know is a configuration error; a token
+with no letters is a configuration warning. A new design on the Design screen starts
+with a bare `{netQuantity}`, so it asks for its form.
+
+Five checks keep the statement honest:
+- **A design whose weight line prints ounces only** (`{fixedWeight}` in a
+  `weightFormats` entry) **is refused** for a package of 1 lb or more, rather than
+  printed short.
+- **A weight 101.7(d) does not let the label state as given is refused**: one in more
+  than two decimal places, which Gumption does not round, since rounding up overstates
+  the contents and which way to round is the labeler's; and a pounds form that would need
+  more places, or a fraction finer than thirty-seconds, e.g. `lb-decimal` for 17 oz
+  (1.0625 lb). The refusal names the forms that do state it.
+- **A product with no weight or count** is reported, because a weight line with nothing
+  to say hides itself, and 101.7(a) requires the statement.
+- **A design that prints no net quantity** for a product with a weight or a count is
+  reported, for the same reason: one with no `{netQuantity}` for a count, or whose line
+  shows only `when` there is a `{fixedWeight}`.
+- **A count alone is refused** unless the product's `countAlone` is `yes`. It states the
+  quantity only where it gives adequate information (101.7(c)), and a solid food's is in
+  weight (101.7(a)); which products' counts are enough is the labeler's to judge, one by
+  one, so nothing is assumed.
+
+Packages weighed at packing are not composed yet: they wait for a scale's reading at the
+station.
+
+## Facts
+
+Statements kept in their own table — ingredients, allergens, warnings, one row per
+product or per version of one — join in through `facts`:
+
+- **`table`** — the facts table; only rows whose `statusColumn` (default `status`) is
+  `currentStatus` (default `current`) are used.
+- **`keys`** — optional, columns `site,code,product`: which product each store's item
+  code is, for stores that share a table. `site` names this station's store;
+  **`fallbackSite`** lends another store's keys for codes this one does not list, and
+  flags every product matched that way.
+- Or the item list carries the product id itself (`productColumn`, default `product`,
+  matched by exact header).
+- **`include`** drops facts rows; **`expect`** keeps them and flags the product when a
+  column does not match — for a table that also holds rows meant for other uses.
+
+Facts columns are fields as `facts.<column>`. Every gap — no mapping, no current row,
+a fallback used, a statement that came from the item list instead — is a line in the
+preflight report, not a silent blank.
+
+## Offline
+
+The station keeps a copy of every read of its item list and of its facts.
+When either cannot be read, for example because a share, a service or the register's
+computer is down, it prints from the copy and shows the copy's age on its status line.
+It does the same when what it reads is not whole: empty, cut short inside a quoted
+field, a record with the wrong number of fields, a doubled column, or a column the
+station reads missing, as when a file is caught half-written or an export renames its
+price column. That read does not replace a whole copy, and the data's problems say what
+is wrong with it. A copy is used only for the list or table it was read from. The age
+counts from the last time the source was read, whether the station prints from the copy
+or from what it read. A running station reads both again every few minutes, and loads
+again when either changed, went away or came back, so it prints a price change without
+a restart, and a station left running is held as one restarted would be. **`offline`**
+in a station's `products` sets how often to read (`checkMinutes`, default 10), when to
+warn (`warnAfterHours`, default 24) and when to hold every label (`refuseAfterDays`,
+default 7, or `null` never to hold), for both copies. Where the copies are kept is
+`folder`, beside the machine's settings by default. The details, and what is not done
+yet, are in [`data-model.md`](data-model.md#sources-and-snapshots).

@@ -216,7 +216,7 @@ jobs:
             git-cliff --config tools/release/cliff.toml --unreleased --tag "$tag" --output record/CHANGELOG.md
           fi
           git-cliff --config tools/release/cliff.toml --unreleased --tag "$tag" --strip all --output record/notes.md
-          printf '\n%s\n' "How to check that these files are what this release's source builds, and where they came from: [Check a release](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/README.md#check-a-release)." >> record/notes.md
+          printf '\n%s\n' "How to check that these files are what this release's source builds, and where they came from: [Check a release](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/docs/installing.md#check-a-release)." >> record/notes.md
           # The version, in the one line of Directory.Build.props that holds it (checked above).
           sed -E "s|<ReleasedVersion>[^<]*</ReleasedVersion>|<ReleasedVersion>$VERSION</ReleasedVersion>|" \
             Directory.Build.props > record/Directory.Build.props

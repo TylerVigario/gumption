@@ -1,0 +1,178 @@
+# Sites and stations
+
+## A site, its stations, and each computer
+
+What Gumption is told is kept at three levels, each changed in one place:
+
+- **The site** is what the whole business shares: `gumption.jsonc`, written by hand once
+  (the branding, the shared PIN, the default station, updates, and how a shared site is
+  kept), the designs and label sizes, and the stations.
+- **A station** is a place where labels are printed, such as one store's counter: its
+  name, its default design, where its products come from and which column holds what,
+  which design each kind of product gets, and values such as the packer line. It is a file in the site (D14), written by
+  **Stations** and the guided setup (D15). Every computer that is
+  that station reads the same list in the same way, so two stores can share designs and
+  print their own products and prices.
+- **Each computer** keeps its own: which station it is, its printer and how labels sit
+  in it, its PIN, the shared site it follows, and the password of its station's database
+  user, encrypted so that only it can read it. They are in its `settings.json`, which no
+  other computer has: written by **Settings**, and the password by the product list
+  panel, where the rest of the list is set.
+
+A shop with one computer has all three on it; they part once a second computer, or a
+second store, prints the same designs.
+
+## Where a site lives
+
+A site can live anywhere; `--config` points Gumption and the preflight at its
+`gumption.jsonc`. Without `--config`, Gumption uses the first of:
+1. its copy of the **shared site** this computer follows, if it follows one;
+2. `config\gumption.jsonc` in the working folder or one above it, as a site folder
+   keeps it. In Gumption's own source tree, where that is the starter that ships, it is a
+   copy in `out\site\` instead, made the first time, so trying Gumption there, its setup
+   included, never changes the starter. Delete `out\site\` to start again from the
+   starter; pass `--config config\gumption.jsonc` to change the starter itself;
+3. `C:\ProgramData\Gumption\gumption.jsonc`, made from the starter the first time.
+
+It never uses a configuration inside its own folder, and the Design screen will not
+save there. Keeping a business's site **outside** this repository is the intended
+arrangement.
+
+## Several stations, one site
+
+Computers that should print the same designs **follow a shared site** (D8). One place
+holds it, and each computer prints from its own checked copy, so it keeps printing when
+the network does not work. Set it on **Settings → Sharing**; the screens call a site a
+*setup* (D8). A station that cannot load anything offers the same screen beside its
+errors.
+
+| Location | Example | Notes |
+|---|---|---|
+| a folder | `\\server\labels\site`, `G:\labels\site` | a file share, a mapped drive, or a folder a sync client keeps |
+| a web address or CDN | `https://labels.example.com/site/` | read only; publish to the server or bucket behind it, set as **Publish → Somewhere else** |
+| WebDAV | `davs://cloud.example.com/remote.php/dav/files/labels/site` | Nextcloud, IIS, Apache, many NAS boxes |
+| S3 | `s3://bucket/site` | Amazon S3, or any S3-compatible service with its address set (Cloudflare R2, Backblaze B2, MinIO). The user name is the access key. S3 refuses a computer whose clock is more than 15 minutes out; Gumption says so, and by how much |
+| SFTP | `sftp://files.example.com/labels/site` | a password or a private key file; the server's host key must be trusted |
+| FTP | `ftp://files.example.com/site` (TLS required), `ftps://…` (implicit TLS) | plain FTP only with **Allow unencrypted** |
+
+To start one, set the location on one computer and press **Publish this computer's
+designs there**. Then set every computer to follow it. One whose station the site does
+not have, such as a computer set up as the starter's station, stops once it follows it
+and says so, until its station is chosen in **Settings → Station**. From then on:
+- **The Design screen edits a working copy, and Save publishes it** to every computer
+  that follows the site. Each one checks between prints every
+  `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
+- **If someone published after this copy was made**, Save asks whether to publish
+  over theirs or keep theirs and discard the changes made here.
+- **If the location cannot be reached**, the change stays saved on this computer,
+  unpublished. Every computer, this one too, prints the last published designs until a
+  Save publishes it.
+- **Each computer says on screen who published what it prints**, and since when it has
+  not been able to check. It warns after `siteCopy.warnAfterHours` (24) and stops
+  printing after `siteCopy.refuseAfterDays` (7); either can be turned off.
+- **The print log's `site` column** names the snapshot each label came from.
+
+**Security.**
+- Passwords are stored encrypted for the computer, never in plain text.
+- An unencrypted location is refused unless allowed.
+- A server whose key Windows does not trust, and every SFTP server, is accepted only by
+  the key set as trusted. **Try it** shows the key a server presents, to check with
+  whoever runs it before trusting it.
+- A snapshot is checked file by file before a station uses it.
+
+## Stations
+
+Each station is a file of its own in the site, `stations/<id>.json` (D14); the
+starter's is `stations/station.json`, which names no product list and no packer line
+until its guided setup has them (D15). **Stations**, in the station's menu behind the
+same PIN as Settings, edits each of them, listed beside the one shown, whichever
+computer it is opened on; at a desk, the Design screen's **Stations...** button opens
+it, beside *Preview for station*. Save writes the station as the Design screen writes a
+design, publishing it to a shared site. Opened from the Design screen, it edits that
+screen's working copy, and what is left unsaved there is saved with the designs.
+
+The station picked is shown in five sections, chosen above its page (D18): **Station**,
+its name and how each other section stands; **List**, its product list; **Rules**, which
+rows it reads and how; **Review**, its products as the rules read them; and **Labels**,
+what its labels print. Each section, and each station in the list, says its problems and
+its unsaved changes in words, such as *Rules, 1 problem, changed*; a bar under the
+sections opens one with a problem. Moving between them asks nothing and loses nothing,
+and Ctrl+Tab goes to the next. Save saves them all; it refuses a station with an error
+the configuration could not load, and saves one that only lacks what its guided setup
+asks, saying so. On a window narrower than 760, the station list is a page of its own.
+Stations sets:
+
+- the station's **name**;
+- the **design** a product prints with when it names none;
+- its **product list**: a file, the encoding it is saved in and what separates its
+  values, or a database; **which
+  column holds what**, one row for each field the site's designs read, offering the
+  list's columns; **Test**, which reads it; and the first products as it reads. A file
+  in the site's folder goes with the site; one named by a full path elsewhere, such as
+  where a register saves its export, is read by each computer at the station there;
+- **which design each product gets**: the list's column that says which kind each product
+  is, such as a department, and for each of its values a design, or the station's own.
+  Each value the list's products carry is a row, with how many carry it, and so is each
+  the station gives a design though no product carries it now, so it can be taken away.
+  A column of more than 40 different values, such as the item number, is not one of kinds
+  of product, and its rows are not offered. With no column chosen, one headed `template`
+  is read, as every field's own name is. Staff can still choose another design at the
+  counter;
+- which of the list's **rows** it reads, the **weight rule** and the **item values**
+  ([Rules and item values](product-data.md#rules-and-item-values));
+- the **values** the designs name as `{station.…}`, such as the packer line.
+
+The product list is set in one panel, the same on Stations and in the guided setup's
+products step, so whichever a station is set up with, it asks the same questions and
+says the same of what it read. It holds what this computer keeps of the list too: the
+**database password**, for this computer's own station, which Save keeps in this
+computer's settings and never in the station's file. A computer whose Settings once
+named a product file of its own, which earlier versions offered, still reads it; the
+panel says so, with **Use the station's list** to stop.
+
+It makes a **new** station, **copies** one, and **deletes** one. A deletion warns that
+every computer that chose the station stops until its Settings picks another. A site
+keeps at least one station, and its default station, `defaultStation` in
+`gumption.jsonc`, until that file names another.
+
+Gumption writes a station as it writes a design: plain JSON holding only what differs
+from the defaults, so a comment added by hand is lost on the next save, and a value
+written by hand that equals the default is left out. The rest of the station is written
+in the file by hand. Paths in it are relative to the site, not to the `stations` folder.
+It holds:
+
+- `id`: fixed once the station is made. Each computer's settings name the station by
+  it, its offline copies of the items and the facts are kept under it, and the print log
+  records it.
+- `name`: the station screen's title, after the business's name, and what Settings →
+  Station and the Design screen call it.
+- `template`: the design a product uses when it does not name one. `templateCodes` maps
+  a product's `template` field to a design, per station, because the same code can
+  mean different designs at two stores; the list's column it is read from is
+  `products.columns.template`. Stations sets both, as *which design each product gets*.
+- `printer`: how the station prints until a computer's **Settings** saves a printer for
+  it; from then that computer uses its own, every printer setting of it
+  ([Printers](station.md#printers)). Until a printer, or pictures of the
+  labels, is chosen, the station is not ready and its setup asks (D15); pictures are saved
+  in `outputFolder`.
+- `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
+  e.g. `"windows-1252"`), its `delimiter` (`"comma"` unless set, or `"tab"`,
+  `"semicolon"` or `"pipe"`), its `columns`, `include` and `exclude` filters, `rules`,
+  their `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
+  `facts` join and `offline` copy ([Product data](product-data.md)).
+- `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
+  packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose
+  values are all empty hides itself, so a station that leaves empty a value a design
+  prints in a regulated line is warned of it in the checks, the preflight reports each
+  of its labels for review, and the station is not ready until its setup has it (D15).
+- `printLog`: the CSV every print is added to; leave it out for none.
+
+`gumption.jsonc` keeps what the whole site shares, set once: its branding, the
+Settings PIN, the default station, how a station treats its copy of a shared site,
+updates, and where the designs are. A station written in its `stations`, as every
+station was before D14, still loads. The first Save that changes it moves it to its
+own file, and takes its entry, with the comments inside it and directly above it, out of
+`gumption.jsonc`. That is the one change Gumption makes to `gumption.jsonc`: the rest
+stays byte for byte as it was written, and the change is read back before it is written,
+or not made. An id in both places is an error, naming both. A station's problems name
+its file, as `stations/station.json $.printer.dpi`.

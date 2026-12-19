@@ -5,4 +5,4 @@ contact_links:
     about: Report it privately, as the security policy says, not in an issue.
   - name: How to run Gumption
     url: https://github.com/TylerVigario/gumption#readme
-    about: Starting out, designs, printers, product data and shared sites are the README's.
+    about: The README, and the guides in docs/ it links to, cover starting out, designs, printers, product data and shared sites.

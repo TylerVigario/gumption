@@ -510,8 +510,8 @@ Releases are not code-signed, for now.
     updater inside the program rather than an installer that comes with an updater.
   - Velopack is MIT-licensed and maintained. Its code keeps its own executables working
     on Windows 7, so Windows 10 LTSC 1809, the oldest Windows Gumption is meant for, is
-    inside its range. Gumption itself has already run on 1809 (README, "What is not
-    proven").
+    inside its range. Gumption itself has already run on 1809
+    ([`not-proven.md`](not-proven.md)).
   - An offer no one sees updates nothing. When 0.2.0 came out on 2026-12-14, the first
     release after 0.1.0, nothing at a station running 0.1.0 said so: a newer version was
     shown only on Settings, which no one opens without a reason, and a station looked
@@ -528,7 +528,7 @@ Releases are not code-signed, for now.
     belong in settings window").
   - Tried on a development machine on 2026-12-11, Velopack installed Gumption without
     admin rights and updated it from inside Gumption. Its uninstall left the site alone,
-    and its packages repeated byte for byte. The README's "What is not proven" has the
+    and its packages repeated byte for byte. [`not-proven.md`](not-proven.md) has the
     details.
   - The MSI may ship beside Gumption although its dialogs are the WiX Toolset's, under
     the Microsoft Reciprocal License (MS-RL), which the Free Software Foundation lists as
@@ -650,8 +650,7 @@ Releases are not code-signed, for now.
   - `tools/notices/velopack.ps1` stops if a new Velopack's MSI embeds anything besides
     its own code and those pictures, or is built with a WiX extension, which could put
     WiX's own code in it. Either needs a look before that Velopack ships.
-  - What of this is proven, and what is not yet, is in the README's "What is not
-    proven".
+  - What of this is proven, and what is not yet, is in [`not-proven.md`](not-proven.md).
 - **Reopen when:** Velopack stops being maintained, or drops a Windows version that a
   site runs; a site cannot run unsigned software; updates must be applied with no one
   at the station; or the notice in the status bar proves easy to miss, or is pressed by
@@ -685,7 +684,7 @@ file's header says each step and why it comes where it does.
 - **Releases are immutable:** once published, a release's tag and files cannot change.
 - **Each file has build provenance:** a statement, signed through GitHub when it is built,
   that the release workflow, run from main, built a file with exactly those bytes. It is
-  also a file on the release. The README's "Check a release" says how to check both. The
+  also a file on the release. [Check a release](installing.md#check-a-release) says how to check both. The
   job that signs sees only the digests the build reported, and the job that publishes
   attaches only files with exactly those digests.
 - **What a station gets decides a release.** `feat` raises the minor version and `fix`
@@ -1099,7 +1098,8 @@ PIN, the default station, the shared-setup limits, updates, and where the design
     another, as when a computer asks for a station the configuration does not have.
     Stations says so before it deletes.
   - The starter's station moves to `stations/station.json`. What its comments said goes
-    into the README, beside the rest of what the site's files hold.
+    into the documentation, beside the rest of what the site's files hold
+    ([`sites-and-stations.md`](sites-and-stations.md#stations)).
   - The checks are unchanged, and name the station's file.
   - Branding is next under the same rule. It stays in `gumption.jsonc` until it has a
     screen.
@@ -1394,8 +1394,8 @@ specification and Windows identify a font.*
     shared setup, under the site's licence, the same folder mechanism.
   - Built after (2026-12-16): the o counted in printer dots. Hinted Windows faces were
     found to draw it a row short of its outline at the floor, and the floor is raised
-    until it is not (`DrawnLetter`, and the README's "How the legal type size binds the
-    build"). Gumption's own unhinted Noto Sans needed no raise at any resolution tried.
+    until it is not (`DrawnLetter`, and [How the legal type size binds the
+    build](designs.md#how-the-legal-type-size-binds-the-build)). Gumption's own unhinted Noto Sans needed no raise at any resolution tried.
 - **Reopen when:** a site needs a face Gumption does not ship and may license for every
   computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
   fails first); or WPF gains a way to say it found no such face.
@@ -1412,7 +1412,7 @@ was in one department, its names ended in the weight (`Raw Almonds 28oz`), the l
 weight column, and the register cut names at 30 characters. None of that was going to
 change.
 
-- **What a station has** (README, "Rules and item values"):
+- **What a station has** ([Rules and item values](product-data.md#rules-and-item-values)):
   - an `exclude` filter beside `include`;
   - `rules`: typed steps run in order after `columns`: `quantity`, `extract`, `replace`,
     `trim`, `lookup`, each for every product or for those its `where` matches;
@@ -1490,7 +1490,7 @@ change.
   - **a default for a weight not found**, or printing the name's text as the weight: a
     net quantity is a statement the law requires to be accurate.
 - **What follows:**
-  - Patterns, here as in `include`, run in linear time (the README's "Product data").
+  - Patterns, here as in `include`, run in linear time ([`product-data.md`](product-data.md)).
   - Not built: the other steps on screen; Stations lists them, and they are written in
     the station's file. A filter is one pattern a column, every column's together; OR
     across columns is not built.

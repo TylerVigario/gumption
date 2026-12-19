@@ -2,7 +2,7 @@
 
 **Status: proposed, 2026-11-09.** Of this, only the two source interfaces and the
 station's offline copy of its facts are built (*Sources and snapshots*);
-[`README.md`](../README.md) describes what is built.
+the [README](../README.md) and the guides beside this file describe what is built.
 Settled decisions are in [`decisions.md`](decisions.md).
 
 **Who holds what.** Products, their versions and figures, and the map from a site's

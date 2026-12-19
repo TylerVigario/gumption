@@ -1,8 +1,8 @@
 # Contributing to Gumption
 
-This guide is for changing Gumption itself; running it is the README's. The rules a change
-must keep are in [CLAUDE.md](../CLAUDE.md), written for people and agents alike. Read it before
-a change of any size. In short: nothing site-specific goes in the program; an unknown becomes a
+This guide is for changing Gumption itself; running it is the README's, and the guides' in
+[`docs/`](../docs). The rules a change must keep are in [CLAUDE.md](../CLAUDE.md), written
+for people and agents alike. Read it before a change of any size. In short: nothing site-specific goes in the program; an unknown becomes a
 setting, with a default, a validation and a line in the preflight; the 1/16" floor is never a
 setting; and screens are built for touch, at any size.
 
@@ -14,7 +14,8 @@ setting; and screens are built for touch, at any size.
 - **Visual Studio 2026**, if you want it: it opens `Gumption.slnx`. A change is built with its
   MSBuild as well as with `dotnet` before it is called done.
 
-The README's commands build it, run it, and run the preflight.
+[`docs/building.md`](../docs/building.md)'s commands build it, run it, and run the preflight,
+and it says what each project is.
 
 ## Test a change
 
@@ -64,7 +65,9 @@ it is never edited by hand. One it leaves out does not run.
   title, and checks it again when you edit it.
 - **The description says what changed and what was measured,** and closes the issue it fixes:
   `Closes #123`.
-- **When behaviour changes, change the README with it.** A settled decision goes in
+- **When behaviour changes, change its guide in [`docs/`](../docs) with it,** and the README
+  if the README says it. What has run outside the tests, and what has not, goes in
+  [`docs/not-proven.md`](../docs/not-proven.md). A settled decision goes in
   [`docs/decisions.md`](../docs/decisions.md) with why, what was ruled out, and what would
   reopen it.
 - **Nothing site-specific.** No business's name, people, stores, data or rules in names, UI

@@ -494,16 +494,18 @@ public sealed class ItemRuleCheckTests
     }
 
     /// <summary>
-    /// The README's example of rules and their cases, as written there, loads clean in a
-    /// station's products; and with an example the rules read otherwise, it is refused.
+    /// The example of rules and their cases in docs/product-data.md, as written there, loads
+    /// clean in a station's products; and with an example the rules read otherwise, it is
+    /// refused.
     /// </summary>
     [Fact]
-    public void TheReadmesExampleLoadsAndAWrongCaseIsRefused()
+    public void TheDocumentedExampleLoadsAndAWrongCaseIsRefused()
     {
-        string readme = File.ReadAllText(Path.Combine(Repo.Root, "README.md")).ReplaceLineEndings("\n");
-        int section = readme.IndexOf("### Rules and item values", StringComparison.Ordinal);
-        int start = readme.IndexOf("```jsonc\n", section, StringComparison.Ordinal) + "```jsonc\n".Length;
-        string example = readme[start..readme.IndexOf("```", start, StringComparison.Ordinal)];
+        string guide = File.ReadAllText(Path.Combine(Repo.Root, "docs", "product-data.md")).ReplaceLineEndings("\n");
+        int section = guide.IndexOf("\n## Rules and item values\n", StringComparison.Ordinal);
+        Assert.True(section >= 0, "docs/product-data.md has no section \"Rules and item values\"");
+        int start = guide.IndexOf("```jsonc\n", section, StringComparison.Ordinal) + "```jsonc\n".Length;
+        string example = guide[start..guide.IndexOf("```", start, StringComparison.Ordinal)];
         Assert.StartsWith("\"rules\": [", example, StringComparison.Ordinal);
 
         using TempFolder dir = Fixture.Temp();
