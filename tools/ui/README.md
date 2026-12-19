@@ -61,13 +61,15 @@ Gumption's windows. Get the screen on display with `drive.ps1`, then:
 
 ```powershell
 dotnet run --project tools\Gumption.Accessibility -- --process $app.Id `
-    --window 'Gumption Designer' --label 'design, Element tab'
+    --window 'Gumption: Design screen' --label 'design, Element tab'
 ```
 
-`--window` is the start of the window's title: `Gumption:` for the station, `Gumption
-Designer`, `Settings`, `Sharing between stations`, `About Gumption`, `Set up this station`. A window's scan takes in the windows it opened, such
-as the Design screen opened from the station, because UI Automation holds them under it;
-scan the one on top. Each finding is printed with its rule, the element
+`--window` is the start of the window's title: the station's whole title for the station,
+such as `Gumption: Label station` (`Gumption:` alone finds the Design screen too, when the
+station has it open), `Gumption: Design screen`, `Settings`, `Sharing between stations`,
+`About Gumption`, `Set up this station`. A window's scan takes in the windows it opened,
+such as the Design screen opened from the station, because UI Automation holds them under
+it; scan the one on top. Each finding is printed with its rule, the element
 and what holds it, and the exit code is 1 when there is one. `--out <folder>` keeps
 Axe.Windows' `.a11ytest` files, which Accessibility Insights for Windows opens to show
 each element in its tree. The first, `<label>_1_of_<n>`, is the whole window; the rest

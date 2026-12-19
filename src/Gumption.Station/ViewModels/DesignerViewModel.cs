@@ -219,7 +219,8 @@ public sealed partial class DesignerViewModel : ObservableObject
     [ObservableProperty]
     public partial string? StockError { get; set; }
 
-    public string Title => $"Gumption Designer: {Path.GetFileName(ConfigPath)}{(IsDirty ? " *" : string.Empty)}";
+    /// <summary>The window's title: the Design screen, as the guides and the station call it, and the file it edits.</summary>
+    public string Title => $"Gumption: Design screen ({Path.GetFileName(ConfigPath)}){(IsDirty ? " *" : string.Empty)}";
 
     /// <summary>
     /// Which stations print the selected design, so whoever saves it knows whose labels

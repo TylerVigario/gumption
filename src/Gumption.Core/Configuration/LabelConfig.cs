@@ -337,6 +337,17 @@ public enum PrinterLanguage
     Ezpl,
 }
 
+/// <summary>What Gumption calls a printer language on screen and in what it reports.</summary>
+public static class PrinterLanguageNames
+{
+    /// <summary>
+    /// The language's name as its maker and the printer's manual write it, in capitals:
+    /// SBPL, ZPL, EPL, TSPL, DPL, EZPL. The enum's own names are written as C# names are
+    /// ("Sbpl"), which no printer's manual does.
+    /// </summary>
+    public static string Name(this PrinterLanguage language) => language.ToString().ToUpperInvariant();
+}
+
 /// <summary>Alignment of one stock in one printer: an offset, and optionally a rotation.</summary>
 public sealed class Calibration
 {

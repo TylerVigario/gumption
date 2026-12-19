@@ -291,7 +291,7 @@ public static class ConfigLoader
             foreach (StockSpec stock in config.Stocks.Where(s => s.Width.ToDots(p.Dpi) > most))
             {
                 warn($"{at}.printer.language",
-                    $"stock \"{stock.Id}\" is {stock.Width.ToDots(p.Dpi)} dots wide at {p.Dpi} dpi; {language.Language.ToString().ToUpperInvariant()} carries at most {most}. " +
+                    $"stock \"{stock.Id}\" is {stock.Width.ToDots(p.Dpi)} dots wide at {p.Dpi} dpi; {language.Language.Name()} carries at most {most}. " +
                     "Designs on it cannot print in it at this station; output \"driver\" prints them through the Windows driver.");
             }
         }
@@ -477,7 +477,7 @@ public static class ConfigLoader
 
         if (p.Language != PrinterLanguage.Auto && !Printing.LabelEncoders.TryGet(p.Language, out _))
         {
-            error($"{at}.language", $"{p.Language} is not implemented yet; use output \"driver\" to print through the Windows driver");
+            error($"{at}.language", $"{p.Language.Name()} is not implemented yet; use output \"driver\" to print through the Windows driver");
         }
 
         if (p.Darkness is null && p.Speed is null)
@@ -493,12 +493,12 @@ public static class ConfigLoader
 
         if (p.Darkness is { } d && encoder!.DarknessRange is { } dr && (d < dr.Min || d > dr.Max))
         {
-            error($"{at}.darkness", $"{d} is outside {encoder.Language}'s {dr.Min} to {dr.Max}; the printer would reject it");
+            error($"{at}.darkness", $"{d} is outside {encoder.Language.Name()}'s {dr.Min} to {dr.Max}; the printer would reject it");
         }
 
         if (p.Speed is { } s && encoder!.SpeedRange is { } sr && (s < sr.Min || s > sr.Max))
         {
-            error($"{at}.speed", $"{s} is outside {encoder.Language}'s {sr.Min} to {sr.Max}; the printer would reject it");
+            error($"{at}.speed", $"{s} is outside {encoder.Language.Name()}'s {sr.Min} to {sr.Max}; the printer would reject it");
         }
 
         warn(at, "darkness and speed may be stored by the printer: sending them in every job changes its saved settings");
