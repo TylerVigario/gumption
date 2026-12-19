@@ -7,6 +7,11 @@
 
 # Gumption
 
+[![CI](https://github.com/TylerVigario/gumption/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TylerVigario/gumption/actions/workflows/ci.yml?query=branch%3Amain)
+[![Latest release](https://img.shields.io/github/v/release/TylerVigario/gumption)](https://github.com/TylerVigario/gumption/releases/latest)
+[![Licence: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-blue)
+
 **Free label software for any label printer.** Pick a product on a touchscreen, enter a
 quantity, print — with the legal type size checked on exactly what prints. Designs,
 label sizes, printers, data and branding are all configuration; nothing about a
@@ -14,6 +19,10 @@ particular business is in the program. Licensed **AGPL-3.0-or-later** (`LICENSE`
 
 *Gumption* — label gum, and the good sense to refuse a label below the legal type size
 rather than shrink it.
+
+![The station screen: the starter's four made-up products listed with their prices, Trail
+Mix picked, its 4 x 6 label previewed as it will print, a quantity keypad and a Print
+button](docs/images/station.png)
 
 ## What it does
 
@@ -34,6 +43,10 @@ rather than shrink it.
   WebDAV, SFTP or FTP.
 - **Installs and updates itself**, for one account without admin rights or for the whole
   computer.
+
+![The Design screen: the starter's designs and their elements on the left, the 4 x 6
+label drawn for a made-up product in the middle with its name element selected, and that
+element's position, size and text on the right](docs/images/design.png)
 
 ## Status
 

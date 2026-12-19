@@ -107,6 +107,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `README.md` | what Gumption is and does, its status in short, how to install and start it, and where the rest is |
 | `docs/installing.md`, `sites-and-stations.md`, `designs.md`, `product-data.md`, `station.md`, `building.md` | the guides: how Gumption is installed, set up, designed for, fed and run, and how it is built and laid out. When behaviour changes, its guide changes with it |
 | `docs/not-proven.md` | what has run outside the tests, where and when, and what has not |
+| `docs/images/` | the README's screenshots, of the starter with its made-up sample; its README says how to take them again |
 | `docs/decisions.md` | settled decisions: what, why, what was ruled out, what would reopen it |
 | `docs/data-model.md` | the proposed data model; proposals live in their design, not in `decisions.md` |
 | `.github/` | how to contribute and report a vulnerability, the issue and pull request templates, CI and its `actions.lock`, Dependabot, and the git hooks the build switches on |
