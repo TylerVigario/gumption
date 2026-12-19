@@ -1,0 +1,93 @@
+# Designs and label sizes
+
+Nothing about a label is in code. Two kinds of file, one per item, under a
+configuration's `designs/` folder:
+
+- **`stocks/<id>.json`** — a label stock: width, height, the pre-printed artwork used
+  for previews (never printed), notes. A new label size is a new stock.
+- **`templates/<id>.json`** — a design: which stock it is printed on, and its elements.
+  Elements are **text** (fixed size or auto-fit, wrap, align, rotate, conditional),
+  **regulated text** (fitted from the legal floor up, refused rather than shrunk),
+  **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
+  **images** (PNG, JPEG, BMP, GIF or TIFF), and **boxes and lines**. Fields come from
+  the product, the station and the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
+  `{station.packedBy}`, and any column of the data. A number takes a .NET number format,
+  and a whole number also pads: `{plu:D5}`.
+
+A mistake in a design is refused, never thrown: a font with no lowercase "o" to
+measure, an image Gumption cannot read, a format that cannot write the product's value.
+The element says why, and the label does not print, as with any element refused; the
+rest of the screen goes on working, and the checks name what they can as the design loads.
+
+The **Design** screen writes these files; they can also be written by hand. Every length
+carries its unit (`"85diu"`, `"0.885in"`, `"8pt"`, `"2mm"`) and keeps it on save; a
+bare number is refused, because 8 pt and 8 DIU differ by a third. What is not a design
+is a station's ([Stations](sites-and-stations.md#stations)), including its printer's **calibration per
+stock**, since different stocks sit differently in one printer, or the site's, in
+`gumption.jsonc`. Resolution and print width are per printer. The one thing no file can
+do is set regulated text below the 1/16" floor.
+
+## The Design screen
+
+Designs are changed where they are printed (D6). **Design** in the
+station's menu, behind the same PIN as Settings, opens it on the design and product
+on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
+if that machine has one. **Preview for station** draws the label for any station in the
+configuration: its products, its values such as the packer line, and its printer's dpi;
+**Stations...** beside it changes the stations ([Stations](sites-and-stations.md#stations)).
+This machine's station is drawn as it prints, with its own Settings' printer, and a
+product file of its own if an earlier Gumption's Settings named one; another station's
+Settings are on that computer, so its preview takes the
+configuration's. **Test print** sends one label of the design as it stands, saved or
+not, as this machine's station: its printer and alignment, its values, and the product
+chosen for the preview, whichever station that is for. It refuses one that does not fit
+at a legal size, and the print log marks it a design test print. The screen says
+where Save goes: this computer's designs, or a publish to every station that follows a
+shared site. Its title is marked, and Save highlighted, only while saving would change
+a design's or a station's file: tapping an element or a field, or a change undone by
+hand, leaves nothing unsaved. The station the screen was opened from reloads when it
+closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
+over it, one at a time.
+
+## How the legal type size binds the build
+
+US food labels set their required statements at no less than **1/16 inch, measured on
+the lowercase "o"**, and no letter more than three times as high as it is wide (21 CFR
+101.2(c), which applies 101.7(h)(1) and (2)). Gumption reads that height from each font file,
+so the floor is per face; rounds it up to whole dots at the printer's resolution;
+fits a zone marked `regulated` from the floor **up**; and **refuses the label rather
+than shrink it** if the text does not fit. A refusal shows in the preflight report, per
+product and design, before anyone is at the counter.
+
+The floor is then checked in the dots that will be sent. WPF runs a font's hinting as it
+draws, and many hinted faces flatten the o's overshoot at small sizes, drawing it a row of
+dots shorter than its outline: Arial's o at its floor at 300 dpi is 18 dots, 0.060 in. So
+Gumption draws the measured letter (the o, or H for text in capitals) as the label is
+drawn, at the printer's resolution and at 16 positions within a dot, and raises the floor
+a fifth of a percent at a time until it covers the rows 1/16 in needs (`DrawnLetter`).
+Measured on 2026-12-16 with Windows 11's fonts, the raise was up to 3.4% (Georgia), and
+none for Gumption's own unhinted Noto Sans, Franklin Gothic, Verdana or Arial Bold; once a
+size drew enough rows, every larger size tried did too.
+
+Configuration cannot set a regulated `minSize` and cannot give a regulated zone a
+fallback face, since a different face is a different floor. A regulated face must be the
+face named, by what its font says it is (D16): the family as written, not a shorter one
+WPF found by reading the last words as a style (`"Arial Bold"` is Arial's bold face
+whatever weight is set); the weight and width set, as the face was designed; and drawn as
+designed, not thickened or slanted to stand in for a face the computer lacks. Its file's
+name is no part of it: Windows takes as Arial Bold whatever file its registry names, such
+as a `Copy of arialbd.ttf` brought from another computer. A design may note the file and
+version a Windows font had when it was made (`expectFile`, `expectVersion`), and a
+computer that differs is warned; the face is measured as it is.
+
+Gumption ships its own fonts, **Noto Sans** Regular and Bold, in `fonts\` beside
+`Gumption.exe`. A face takes them with `"source": "gumption"`: looked up there alone, the
+same file on every computer, and refused if the file has changed. The starter's designs,
+the test pattern and a new text element use them, so the starter prints on any computer
+whatever fonts it has. A face without a source is Windows'. A zone's minimum can be
+*raised*, per zone or per product, for the net-quantity statement, whose minimum grows
+with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
+product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product
+without the field is held to 1/16" and listed by the preflight, since 1/16" is a net
+quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
+`netQuantityMinHeight`, which its sample products do not have: it is for a site to fill in.

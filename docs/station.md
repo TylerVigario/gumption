@@ -1,0 +1,128 @@
+# At the station
+
+## Printers
+
+Whatever the make, what is sent is the label as rendered and checked —
+a bitmap — so the legal-size check is of exactly what prints. Two settings decide how:
+
+- **Language** — SATO **SBPL**, Zebra **ZPL** (and its many emulators), Zebra/Eltron
+  **EPL2**, TSC **TSPL**, GoDEX **EZPL**, Datamax/Honeywell **DPL**; or *detect*, read
+  from the queue's driver name. EZPL and DPL carry a label at most 2040 dots wide (a
+  row's length is one byte): 10" at 203 dpi, but 3.4" at 600 dpi, so a wider stock is
+  warned of as the station loads and prints through the driver. Each encoder names the
+  vendor manual it was built from, and what is unconfirmed.
+- **How to print** — *automatic* (print where the printer is installed, write
+  pictures where it is not, so one configuration serves the station and a desk), the
+  printer's **raw queue**, a **network printer** on port 9100, the printer's own
+  **Windows driver** (any printer at all, label printer or not), or files for testing.
+
+## Guided setup (D15)
+
+Until a station is ready to print its own labels, the station
+screen shows what it still needs in place of its products, and the setup opens, one step
+a page: where the setup comes from, which station this is (one of the site's, or a new
+one named here), its product list with the first products as they read, what its labels
+say of the business, its printer, a test label and a settings PIN. Each step saves as it
+is left, by **Next**, **Back** or **Finish later**, the station's through the Design
+screen's save and the computer's through Settings'; Next stays on a step the saved files
+do not yet answer, and says why. The test label and the PIN can be left for later. A
+computer following a shared setup is not asked for the products and statements, which
+are the shared setup's; it is told what that setup lacks, and where it is changed.
+Whether a station is ready is read from its files each time, never recorded, so a site
+set up by hand never sees the setup; D15 lists what it takes.
+
+## The menu (D15)
+
+The **☰ Menu** button at the left of the station screen's header
+opens a panel down the left of the screen, its entries a finger's size, each with a
+line on what it does: **Set up this station...**, behind the settings PIN,
+**Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
+a label being printed. Where this computer's setup comes from is changed on **Sharing**,
+from the setup's first step, Settings' Sharing section, or the screen shown when the
+setup cannot load, where Settings cannot open. Tapping beside
+it, its own Menu button, or Esc closes it. A panel, as point-of-sale programs keep
+these, rather than a menu bar, whose items are sized for a mouse pointer.
+
+## Settings
+
+**Settings**, in the station's menu, opens this machine's
+settings, sized for a finger on a touchscreen: which station this PC is,
+the printer (picked from those installed, with the language and resolution
+detected), how to print, language, resolution, rotation, darkness and speed, a
+network printer's address on an on-screen keypad, **alignment per label stock** with
+arrow buttons. The station's product list, and the database password this computer keeps
+for it, are set in the guided setup and on Stations, not here. The route it will take is shown
+live; **test pattern** and **test label** print with the settings as edited, before
+saving. A **PIN** is optional and set on the screen itself: set or change it, turn
+it off for this computer, or follow a shared `settingsPin` from the configuration. This
+computer's own is stored salted and slowly hashed (PBKDF2 with SHA-256, 600,000
+iterations), so the settings file does not give it away. It keeps settings from being
+changed by accident; it is not security, since a few digits can all be tried by someone
+who has the file. These settings are the machine's own: kept in
+`C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
+outside the program folder, so an update or a new design never loses them.
+
+## About
+
+**About** in the station's menu, and the Design screen's **About** button,
+which serves it alone at a desk, show which build this is, with, on the station's, its
+updates (D11): what was last found, **Look now**, and **Install ... and restart** while
+a newer version waits. They show its copyright (`Copyright` in `Directory.Build.props`), that Gumption is free
+software under the AGPL with no warranty, where its source code is (`RepositoryUrl`
+there, shown as text: a link at a station would open a browser over its screen), and the
+licence and the third-party notices to read, from the files beside `Gumption.exe`: what
+the AGPL asks a program with a screen to show (its "Appropriate Legal Notices", section
+0). On screen they are a page to read, in the screen's own font, that nothing selects:
+their layout for a fixed-width page (the line breaks of their wrapping, the spaces that
+indent and centre) is taken out, so they wrap to any width; the files are word for word.
+A screen reader reads them line by line. The menu's About is not behind the settings PIN,
+as Settings is, so anyone at the counter can read them: the AGPL asks for "a convenient
+and prominently visible feature".
+
+## Gumption's log
+
+Gumption logs what it did and what went wrong, errors on any thread included, one file a
+day in `logs\` beside the settings file:
+`C:\ProgramData\Gumption\logs\gumption-<yyyymmdd>.log`, where a site's print log usually
+is too. Each day's file is kept for 90 days. Each time the station loads, every problem
+its configuration has is written there in words, with where it is, so a configuration
+that stops a station can be read from somewhere else. A station and a Design screen open
+at once on one computer both write to it. `--Logging:LogLevel:Default=Debug` logs more. The log
+is Serilog's file sink behind .NET's standard `ILogger`.
+
+## Which build
+
+Each run's log starts with the build, as the bottom of the Settings
+screen shows it: `Gumption 1.2.0 (commit abc1234)`. The version comes from the release
+tags (D10): a commit tagged `v1.2.0` builds as 1.2.0, and the commits after it as
+`1.2.1-alpha.0.<n>`. Before the first tag, builds are `0.1.0-alpha.0.<n>`. The commit is
+added by the .NET SDK; a build from uncommitted changes shows the commit they were made
+on. Built outside git, such as from a release's source archive, the version is the last
+release the tree records, with no commit: exact from a release's own archive, and the
+release a later commit follows otherwise. Build from a clone, or give the version with
+`-p:MinVerVersionOverride=1.2.0`.
+
+## Touch
+
+Gumption assumes a touchscreen: large targets, finger scrolling, on-screen
+keyboards and keypads, segmented choices instead of small drop-downs, and on the Design
+screen finger-sized handles at any zoom, arrows that nudge the selected element, a full
+keyboard that comes up when a finger touches a field, and a label that fits itself to
+the window.
+
+## Any display (D9)
+
+Every screen lays itself out for the window it has, from 800 x 552
+DIPs (an 800x600 screen less its taskbar) up, landscape or portrait. On the station
+screen the label preview grows with the screen, and on a portrait screen the preview and
+the keypad sit under the products.
+
+## Test printing from the command line
+
+`Preflight --printers` lists this machine's
+printers and how each station would print; `Preflight --print-to "<queue>"
+--test-pattern` prints the measurable test pattern (a 1" square, a ruler along the top
+edge and another down the side numbered in inches, a barcode, legal-floor text) through
+the route a station would use, and `--dry-run` only saves the picture. The pattern's
+top ruler belongs on the label's top edge, over any pre-printed art. On pre-printed
+stock a pattern that has slipped onto a blank panel can look the tidier of the two.

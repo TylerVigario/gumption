@@ -1,0 +1,209 @@
+# What is not proven
+
+What Gumption has done outside its tests, where and when, and what is still untried. The
+README's *Status* says it in short.
+
+- **One label printer has printed: a SATO CL4NX Plus at 305 dpi on USB, at a store's
+  label station, 2026-12-08.**
+  - Gumption ran there from the x86 self-contained folder, with no install and no admin
+    rights, on Windows 10 Enterprise LTSC 1809, the oldest Windows it is meant for.
+  - SBPL printed with every encoder default (STX/ETX framing, hex graphic, the leftmost
+    dot the highest bit, a 1 bit black, the media size sent) and rotation 180. The test
+    pattern and product labels printed one label per job, readable and at scale.
+  - After a few millimetres of vertical alignment on the Settings screen, a product
+    label sat correctly on pre-printed stock, and its barcode scanned at the register.
+- **Stock die-cut in two parts per label is not settled.** In that test, one test
+  pattern started at the gap inside a label and printed on its lower part; the prints
+  before and after it started at the label's top. Why is not known. The printer finds
+  where a label starts from the gap, and such stock has two gaps per label. Until the
+  cause is found, print the test pattern before labels on such stock, and check that
+  its top ruler lands on the label's top edge.
+- **A render does not repeat exactly on every machine.** On this development machine,
+  two renders of one design are identical to the dot. On GitHub's Windows Server runner,
+  two renders of the same design, with nothing changed between them, differed in one or
+  two dots of a 915 x 1525 label, at a letter's edge (2026-12-10). Why is not known: WPF
+  draws the text, with no setting of Gumption's between. A type size is fitted on the
+  face's measurements, not counted in dots, so the legal floor does not depend on it, but
+  a label and its preview may differ by that much. The test that a save changes nothing
+  allows 16 dots for it.
+- **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
+  are drawn into the label's picture as any face is, and that picture is what every route
+  sends.
+- **The o is counted in the dots sent, not on the label.** The floor is raised until the
+  measured letter, drawn alone, covers 1/16 in of dots at 16 positions within a dot, and a
+  test counts the o's rows on a whole label at 203, 300 and 305 dpi. What the printer makes
+  of those dots on the stock, such as how far its ink spreads, is outside what Gumption
+  checks. The hinting measured is Windows 11's; a Windows 10 station's older fonts are
+  checked the same way as it runs, but none was measured here.
+- **ZPL, EPL, TSPL, EZPL and DPL have not run on a printer.** Their encoders follow
+  each vendor's manual; what the manuals leave open (EPL, TSPL, EZPL and DPL polarity)
+  is a setting, settled by the first test pattern on each make. Every starter label
+  encoded as EZPL and as DPL was rebuilt from the job's bytes and matched its picture to
+  the dot. The manuals leave more open:
+  - EZPL: whether a printer needs the line end after a graphic row's counted bytes, and
+    whether its quantity, `^P`, applies in graphic mode, where none of the manual's
+    examples uses it. The first print of a quantity shows both.
+  - DPL: that the first row of the image is its top, which the first test pattern shows.
+    DPL stores the label as an image in the printer's memory, and each job deletes the
+    last one's. The manual reclaims a deleted file's space only by packing, which it says
+    only I-Class and A-Class printers do, so whether a long day of labels fills the
+    memory of the others is not known. The **Windows-driver route has printed for
+  real**: the test pattern and a label on an office laser printer, 2026-11-09,
+  confirmed by the Windows print log.
+- **The Design screen has not been used by a designer, or by a finger.** UI automation
+  drove it at 1024x768 and at a desk's size: the panels, the on-screen keyboard, a test
+  print of an unsaved change, the PIN, saving, and the station reloading and printing
+  the saved design. Dragging an element with a finger is untested: it relies on the
+  label's scroll view handing a touch on an element to the element instead of panning.
+- **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
+  measured the station screen, with and without its keyboard, at eleven sizes from
+  800 x 552 to 2560 x 1392 DIPs, two of them portrait. It measured the Design, Settings,
+  Shared setup and PIN screens at the smallest, portrait and desk sizes among them. The
+  Design screen's Properties panel was hidden from UI automation by its tabs' template
+  until 2026-12-10, so on 2026-12-09 it was only looked at in screenshots. On 2026-12-10
+  each of its four tabs was measured at 800 x 552, 1024 x 720, 768 x 976 and
+  1920 x 1032. At each size every target was on screen or scrolled into it, and at least
+  48 px. That count leaves out what a finger does not use: the elements drawn on the
+  label and their resize handles, which are the label's size (the Elements list and the
+  nudge keys reach them); scroll bars, because a finger pans; and the box drawn inside a
+  checkbox whose whole row is the target. Targets overlapped only where one is clipped or
+  covered: rows and fields half scrolled out of view, and the label under a panel that
+  slides over it. Not tested, because
+  each needs a display or a touchscreen this development machine does not have, or would
+  change its owner's display settings:
+  - how text renders at 125% or 150% scaling. Layout is in DIPs, so the sizes hold, but
+    the result has not been seen;
+  - whether the Windows touch keyboard also comes up over Gumption's own when a finger
+    touches a field;
+  - that a finger panning a list past its end no longer drags the whole window.
+- **No screen reader has read Gumption.** On 2026-12-10, every screen passed Microsoft's
+  automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
+  with no findings, after fixes to each: fields and lists with no name, which a screen
+  reader would have called only "edit" or "list". Those rules check that each control
+  has a name and a place. They cannot check that the name makes sense read aloud, the
+  order the Tab key moves in, or what Narrator or NVDA make of a screen. Neither has
+  been tried, and neither has High Contrast: the screens' colours are fixed.
+- **A second Windows account saving on the same computer has not been tried.** The
+  permissions Gumption gives its machine folder (D7) are tested on folders this
+  account made, as is what it logs when it may not give them. That Windows' default
+  would have locked a second account out comes from reading ProgramData's permissions
+  on this development machine, not from meeting it.
+- **Shared sites have been tried from one computer, never from two.**
+  - Proven, on 2026-12-09: three copies of Gumption, each with its own machine folder,
+    followed one folder, driven by UI automation at 1024x768. They covered:
+    - starting a shared site;
+    - publishing from the Design screen;
+    - a conflict, answered each way;
+    - printing while the share was away;
+    - a station with no copy recovering on its own when the share came back.
+  - Proven the same way, later that day: a running station loading a publish that another
+    process installed on its computer, at its next check. With `refuseAfterDays` set to
+    86 s, it held labels at the first check past the limit while it ran. It released
+    them at the next check, or at once on Reload, when the share came back.
+  - Tested against real server software running on the same computer:
+    - pyftpdlib, for FTP with TLS;
+    - asyncssh, for SFTP with a password and with a key file;
+    - WsgiDAV, for WebDAV over HTTPS;
+    - moto, for S3.
+
+    Against each, the test publishes, follows, and refuses a stale replace, and an
+    untrusted key is refused. To run those tests, set `GUMPTION_TEST_REMOTES` to a JSON
+    file listing servers, as `RealServerTests` describes.
+  - Proven on 2026-12-16 against an S3-compatible service across the internet: Silo, the
+    maintained fork of MinIO's community edition, at its release of 2026-12-07.
+    - `RealServerTests` passed against it: the server refused a stale replace both by
+      `If-Match` and by `If-None-Match`.
+    - Gumption 0.2.0 then published a site there from its shared-setup screen.
+    - The same computer's installed Gumption followed the site and loaded it.
+    - On 2026-12-16 the same test, signing with a clock 41 minutes slow, was refused
+      `RequestTimeTooSkewed`, and Gumption said the clock was 41 minutes behind the
+      server's, by the server's `Date`.
+  - Not yet tried:
+    - a real Windows file share between two machines;
+    - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,
+      to keys that may not list the bucket, has been answered only by a stand-in server
+      in the tests, as Amazon documents it;
+    - an OpenSSH, IIS or Nextcloud server. A server that refuses to make the folders
+      above the site's has been tried only as a stand-in;
+    - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
+- **Installing and updating have run on one computer, not at a station (D11).**
+  - Proven on 2026-12-11, on this development machine (Windows 11), with Velopack 1.2.161
+    and an account not running as administrator:
+    - Setup installed a packaged Gumption in 2.5 seconds, with no admin rights.
+    - Started on a site whose `updates.source` named a folder holding a newer version,
+      Gumption found it, and its Settings showed it under Updates. Pressing Install closed
+      Gumption, and 2.6 seconds later the new version was running on the same site and
+      settings, and found nothing newer. The download was 180 KB, the change from the
+      version before, against 72 MB for the whole package. Velopack packed that change
+      only because the trial's folder still held the version before. A release's build
+      starts with none, so a release has the whole package alone, and a station updating
+      from GitHub downloads all of it (D12).
+    - The uninstall removed the program, its shortcuts and its entry in Windows' list of
+      apps, and left `C:\ProgramData\Gumption` as it was.
+    - Two separate builds of one commit gave byte-identical installers, packages and
+      zips, and, once `tools/release/build.ps1` set its codes and times, MSIs (D12). Two
+      builds by that script into different folders, one inside this repository and one
+      outside any, matched in every file. Both were made on the development machine,
+      with SDK 11, not the SDK `global.json` names; the pull request check builds twice
+      with that one.
+    - The MSI with its codes and times set still opens in Windows Installer, and Windows'
+      `expand` unpacks all 450 files of its cabinet. It has not been installed.
+    - The Updates section passed the touch audit at 800 x 552, 1024 x 720, 768 x 976 and
+      1920 x 1032, and Axe.Windows found nothing in it.
+  - Proven on 2026-12-14, on the same machine: a development build, packed as a portable
+    copy and pointed at a folder whose feed listed a newer version, found it as it
+    started. Its status bar said so, and tapping that opened Settings at Updates,
+    offering to install it. With the notice showing, the station passed the touch audit
+    at those four sizes, and Axe.Windows found nothing in it at 800 x 552 and 1024 x 720,
+    nor in Settings. A second look while Gumption runs has been tried only by the tests,
+    which set the clock.
+  - The offer moved to About later that day, and was tried the same way: tapping the
+    notice opened About, offering the newer version under the build. About passed the
+    touch audit at 800 x 552, 1024 x 720, 768 x 976 and 1920 x 1032 with only its page's
+    scroll bar found, and Axe.Windows found nothing in it. Install asked for the settings
+    PIN in a window over About; Cancel left the offer as it was, with nothing downloaded,
+    and the PIN went on to the download. Installing from About was carried through to a
+    new version on 2026-12-18, from GitHub Releases (below).
+  - The portable zip updated itself, the same day: a copy unpacked from a 0.2.1
+    package's zip, its site's `updates.source` a folder holding 0.2.2, installed it from
+    Settings. Gumption closed within a second of Install being pressed; Velopack applied
+    the package, ran Gumption's after-update hook, and started it again 1.9 seconds after
+    it closed, on the same `--config` and `--settings`. It ran as 0.2.2 and found nothing
+    newer. Both packages held one development build, so only their versions differed.
+  - An installed release updated itself from GitHub Releases on 2026-12-18, the day 0.4.0
+    was released. Gumption 0.3.0, on a site that leaves `updates.source` unset and so
+    looks at Gumption's own releases, said in its status bar that 0.4.0 was waiting;
+    installed from About, it came back up as 0.4.0. The release holds only the whole
+    package, so that is what was downloaded (D12). This was seen by the person running it;
+    its log was not kept. Not recorded: how 0.3.0 had been installed, whether 0.4.0 was
+    found as it started or at a second look while it ran, and how long the download took.
+  - The MSI has been built, and its tables read: for the whole computer, in Program
+    Files; WiX's dialogs and pictures, and Velopack's own code, with nothing else of
+    WiX's. It has not been installed.
+  - Not yet tried:
+    - Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809, where Gumption itself
+      has run;
+    - a station's own Windows account;
+    - an update of a copy the MSI installed, which asks Windows for an administrator.
+  - Setup hangs if it is given arguments for the program after `--` (D11, under "Ruled
+    out"). Nothing Gumption documents passes them.
+- Releases (D12): 0.1.0 was made by the release workflow on 2026-12-12, signed, published
+  and recorded, and every check in "Check a release" passes on its files, offline too;
+  what each prints there is what it printed for 0.1.0. Its publishing job first failed
+  getting the App's token, before writing anything, because the environment held the key
+  in a form that could not be read; once the secret was set from the key's file, a re-run
+  of that job alone finished it. How git-cliff decides a later release's version and
+  writes its entries was run against Gumption's own history, with tags set in a runner
+  only (#13). Not yet tried: finishing a half-done release, published with main not
+  moved; and a rebuild from a release's tag on a machine other than the workflow's.
+- **A database item list has been read from SQL Server LocalDB only.** The tests, and CI,
+  read LocalDB through the SQL Server driver that comes with Windows, with Windows
+  sign-in. On 2026-12-15 the station app ran against it on this development machine,
+  checking every minute: a price changed in the database showed at the next check; with
+  LocalDB stopped, and later with the database taken offline, it printed from its copy
+  and said why; when the database came back online, the next check read it again. The
+  preflight report from the database was byte-identical to the one from the same items
+  in a file. Not yet tried: a register's own database, another database engine,
+  another driver, or a database on another computer. To run those
+  tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
+  which the tests may make a database, as `TestDatabase` in the tests describes.

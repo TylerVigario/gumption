@@ -1,5 +1,5 @@
 name: Something prints or works wrong
-description: A label printed wrong, a screen that does not do what the README says, a refusal that should not be, or a crash.
+description: A label printed wrong, a screen that does not do what the documentation says, a refusal that should not be, or a crash.
 labels: [bug]
 body:
   - type: markdown
@@ -45,7 +45,7 @@ body:
     id: expected
     attributes:
       label: What you expected
-      description: And where the README says so, if it does.
+      description: And where the README or a guide in docs/ says so, if one does.
     validations:
       required: true
   - type: textarea
