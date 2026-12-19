@@ -364,6 +364,58 @@ public sealed class NetQuantityTests
             Assert.Contains(r.Findings, f => f.StartsWith("weight: no netQuantityMinHeight", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("0.125in")]
+    [InlineData("0.1875in")]
+    [InlineData("0.25in")]
+    public void TheStartersWeightLineHoldsTheMinimumsOfThePanelsA4x6LabelGoesOn(string minimum)
+    {
+        // A 4 x 6 label covers 24 sq in, so the panel it is on has more than 5, and its net
+        // quantity is at least 1/8"; 3/16" on a panel over 25 sq in, and 1/4" over 100
+        // (21 CFR 101.7(i)). Each of the sample's weights prints at each, and so does
+        // 15.99 oz, the longest the design's form states, since it names no pounds.
+        (LabelConfig config, StationProfile station) = Repo.LoadStarter();
+        TemplateSpec design = config.FindTemplate("product-4x6")!;
+        List<Product> weighed = [.. ProductLoader.Load(config, station).Products.Where(p => NetQuantity.TryOunces(p, out _))];
+        Assert.NotEmpty(weighed);
+        weighed.Add(Bag(15.99m));
+        Product[] withMinimum = [.. weighed.Select(p => Product.FromFields(p.Code,
+            new Dictionary<string, string>(p.Fields, StringComparer.OrdinalIgnoreCase) { ["netQuantityMinHeight"] = minimum }))];
+
+        IReadOnlyList<PreflightRow> rows = Preflight.Run(config, station, withMinimum, design);
+
+        Assert.Equal(withMinimum.Length, rows.Count);
+        Assert.All(rows, r =>
+        {
+            Assert.DoesNotContain(r.Findings, f => f.StartsWith("weight:", StringComparison.Ordinal));
+            Assert.NotEqual(PreflightStatus.Blocked, r.Status);
+        });
+    }
+
+    [Fact]
+    public void TheStartersWeightLineIsInTheBottom30PercentOfItsLabelWithRoomAround()
+    {
+        // On a panel over 5 sq in, the declaration goes "within the bottom 30 percent of the
+        // area of the label panel", separated from what is printed above or below it by at
+        // least the height of its lettering, and to either side by twice the width of an N
+        // (21 CFR 101.7(f)). Where the label goes on the package is the labeler's; the
+        // starter is laid out so that a label used as the panel keeps to it. The line runs
+        // the label's width, so nothing is beside it, and nothing is within a quarter inch
+        // above it: at 1/4", the most its test above holds it to, a capital is under 1/3",
+        // and the line is centred in its box, which leaves the rest.
+        (LabelConfig config, _) = Repo.LoadStarter();
+        TemplateSpec design = config.FindTemplate("product-4x6")!;
+        ZoneSpec weight = design.Zones.Single(z => z.Id == "weight");
+        double label = design.Stock.Height.Inches;
+        double top = weight.Y.Inches;
+
+        Assert.True(top >= label * 0.7, $"the weight line starts {top:0.00}\" down a {label:0.00}\" label, above its bottom 30%");
+        Assert.True(weight.Y.Inches + weight.Height.Inches <= label, "the weight line runs off the label");
+        Assert.All(design.Zones.Where(z => z != weight), z =>
+            Assert.True(z.Y.Inches + z.Height.Inches <= top - 0.25,
+                $"\"{z.Id}\" ends {z.Y.Inches + z.Height.Inches:0.00}\" down, within a quarter inch of the weight line at {top:0.00}\" or beside it"));
+    }
+
     private static Product Bag(decimal ounces) => Product.FromFields("900001", new Dictionary<string, string>
     {
         ["name"] = "Test Bag",

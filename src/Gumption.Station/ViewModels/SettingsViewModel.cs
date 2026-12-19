@@ -25,7 +25,7 @@ public sealed record PrinterRow(InstalledPrinter Printer)
     public string Detail =>
         string.Join("  ·  ", new[]
         {
-            Printer.Language is { } l ? $"{l.ToString().ToUpperInvariant()} detected" : "language not recognised: Windows driver",
+            Printer.Language is { } l ? $"{l.Name()} detected" : "language not recognised: Windows driver",
             Printer.Dpi is { } d ? $"{d} dpi" : null,
             Printer.Driver,
             Printer.Port,
@@ -85,7 +85,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             new(PrinterLanguage.Auto, "Detect"),
             .. Enum.GetValues<PrinterLanguage>()
                 .Where(l => l != PrinterLanguage.Auto)
-                .Select(l => new Choice<PrinterLanguage>(l, l.ToString().ToUpperInvariant(), LabelEncoders.Supported.Contains(l))),
+                .Select(l => new Choice<PrinterLanguage>(l, l.Name(), LabelEncoders.Supported.Contains(l))),
         ];
 
         SelectedStation = Stations.FirstOrDefault(s => s.Id.Equals(session.Station?.Id, StringComparison.OrdinalIgnoreCase)) ?? Stations.FirstOrDefault();

@@ -72,7 +72,7 @@ internal static class Program
             {
                 Console.WriteLine($"  {printer.Name}");
                 Console.WriteLine($"      driver {printer.Driver}, port {printer.Port}");
-                Console.WriteLine($"      language {printer.Language?.ToString() ?? "not recognised -- prints through its driver"}" +
+                Console.WriteLine($"      language {printer.Language?.Name() ?? "not recognised -- prints through its driver"}" +
                     (printer.Dpi is { } dpi ? $", {dpi} dpi" : string.Empty));
             }
 

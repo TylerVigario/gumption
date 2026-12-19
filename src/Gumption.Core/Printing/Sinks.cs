@@ -79,7 +79,7 @@ public static class LabelSinks
 
                 if (!LabelEncoders.TryGet(p.Language, out ILabelEncoder? encoder))
                 {
-                    return Unavailable($"{p.Language} is not implemented yet", warnings);
+                    return Unavailable($"{p.Language.Name()} is not implemented yet", warnings);
                 }
 
                 if (output == PrinterOutput.File)
@@ -114,7 +114,7 @@ public static class LabelSinks
                 // through its own Windows driver.
                 warnings.Add(language is null
                     ? $"the language of \"{installed.Name}\" (driver \"{installed.Driver}\") is not recognised; printing through its Windows driver"
-                    : $"{language} is not implemented yet; printing through the Windows driver of \"{installed.Name}\"");
+                    : $"{language.Value.Name()} is not implemented yet; printing through the Windows driver of \"{installed.Name}\"");
                 return new PrintRoute(new DriverSink(installed.Name), null, warnings);
             }
 
@@ -166,7 +166,7 @@ public sealed class PngSink(string folder, string? reason) : ILabelSink
 /// <summary>The job in the printer's language, and a PNG, side by side -- for checking an encoder without a printer.</summary>
 public sealed class FileSink(string folder, ILabelEncoder encoder) : ILabelSink
 {
-    public string Description => $"TEST: writing {encoder.Language} jobs to {folder}";
+    public string Description => $"TEST: writing {encoder.Language.Name()} jobs to {folder}";
 
     public bool IsLive => false;
 
@@ -188,7 +188,7 @@ public sealed class FileSink(string folder, ILabelEncoder encoder) : ILabelSink
 /// </summary>
 public sealed class SpoolerSink(string queue, ILabelEncoder encoder) : ILabelSink
 {
-    public string Description => $"Printing to \"{queue}\" ({encoder.Language})";
+    public string Description => $"Printing to \"{queue}\" ({encoder.Language.Name()})";
 
     public bool IsLive => true;
 
@@ -212,7 +212,7 @@ public sealed class TcpSink(string host, int port, ILabelEncoder encoder) : ILab
 {
     public static TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(5);
 
-    public string Description => $"Printing to {host}:{port} ({encoder.Language})";
+    public string Description => $"Printing to {host}:{port} ({encoder.Language.Name()})";
 
     public bool IsLive => true;
 

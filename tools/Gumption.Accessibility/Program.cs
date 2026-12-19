@@ -8,7 +8,7 @@ using Axe.Windows.Automation.Data;
 //
 //   Gumption.Accessibility --process <id> [--window <title>] [--label <what was on screen>] [--out <folder>]
 //
-// --window scans the window whose title starts so, such as "Gumption Designer"; without
+// --window scans the window whose title starts so, such as "Gumption: Design screen"; without
 // it, Axe.Windows picks the process's main window. --out keeps an .a11ytest file of a
 // scan with a finding; Accessibility Insights for Windows opens it and shows each element
 // in its tree. Exit code: 0 nothing found, 1 something found, 2 the scan could not run.

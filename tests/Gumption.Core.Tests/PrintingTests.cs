@@ -293,6 +293,20 @@ public sealed class PrintingTests
         Assert.DoesNotContain("^W", Encoding.ASCII.GetString(LabelEncoders.For(PrinterLanguage.Ezpl).Encode(bmp, 1, printer, 8, 8)), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A language is named on screen as its maker and the printer's manual write it, not as
+    /// the enum spells it: the station's header reads "(SBPL)", not "(Sbpl)".
+    /// </summary>
+    [Fact]
+    public void ALanguageIsNamedAsItsManualWritesIt()
+    {
+        Assert.Equal(
+            ["SBPL", "ZPL", "EPL", "TSPL", "DPL", "EZPL"],
+            Enum.GetValues<PrinterLanguage>().Where(l => l != PrinterLanguage.Auto).Select(l => l.Name()));
+        Assert.Equal("Printing to 192.0.2.10:9100 (SBPL)", new TcpSink("192.0.2.10", 9100, LabelEncoders.For(PrinterLanguage.Sbpl)).Description);
+        Assert.Equal("Printing to \"Label printer\" (ZPL)", new SpoolerSink("Label printer", LabelEncoders.For(PrinterLanguage.Zpl)).Description);
+    }
+
     // ---- recognising printers ----
 
     [Theory]

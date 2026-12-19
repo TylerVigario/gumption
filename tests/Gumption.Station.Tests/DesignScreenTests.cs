@@ -79,6 +79,27 @@ public sealed class DesignScreenTests
         Assert.True(design.IsDirty);
     }
 
+    /// <summary>
+    /// The window is called what the guides and the station call it, the Design screen,
+    /// with the file it edits, and a star while something is unsaved.
+    /// </summary>
+    [Fact]
+    public void TheWindowIsTitledTheDesignScreen()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).Design();
+        design.Start(null);
+        design.SelectedTemplate = design.Templates.Single(t => t.Id == "shelf-2x1");
+        Assert.Equal("Gumption: Design screen (gumption.jsonc)", design.Title);
+
+        var changed = new List<string?>();
+        design.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        design.Zones.Single(z => z.Id == "name").Text = "{name} and more";
+        Assert.Equal("Gumption: Design screen (gumption.jsonc) *", design.Title);
+        Assert.Contains(nameof(design.Title), changed);
+    }
+
     /// <summary>Set each of <paramref name="names"/> that the view lets a person edit to the value it shows, as a field left as it was does.</summary>
     private static void HandBack(object view, IEnumerable<string> names)
     {

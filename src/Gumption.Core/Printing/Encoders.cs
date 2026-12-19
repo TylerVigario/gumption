@@ -55,7 +55,7 @@ public static class LabelEncoders
         All.TryGetValue(language, out ILabelEncoder? e)
             ? e
             : throw new NotSupportedException(
-                $"{language} is not implemented yet. Print through the printer's Windows driver instead (output \"driver\").");
+                $"{language.Name()} is not implemented yet. Print through the printer's Windows driver instead (output \"driver\").");
 
     internal static string Hex(byte[] data) => Convert.ToHexString(data);
 }
