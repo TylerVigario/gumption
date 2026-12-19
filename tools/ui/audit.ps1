@@ -74,7 +74,9 @@ foreach ($screen in $Screens) {
     $wantH = $sh - $Taskbar
     $el = Find-Window
     $h = [IntPtr]$el.Current.NativeWindowHandle
-    [AuditWin]::ShowWindow($h, 9) | Out-Null
+    # SW_SHOWNOACTIVATE: restored from maximized or minimized like SW_RESTORE, but not
+    # activated, so the window never takes the keyboard from what someone is typing in.
+    [AuditWin]::ShowWindow($h, 4) | Out-Null
     [AuditWin]::MoveWindow($h, 0, 0, $sw, $wantH, $true) | Out-Null
     Start-Sleep -Milliseconds $SettleMs
     $r = New-Object AuditWin+RECT

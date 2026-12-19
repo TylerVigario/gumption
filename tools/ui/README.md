@@ -32,7 +32,8 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
    keyboard or a Settings section.
 
 3. **Audit it at D9's sizes.** The window is set to each screen less a 48 px taskbar,
-   so 800x600 gives D9's floor of 800 x 552:
+   so 800x600 gives D9's floor of 800 x 552. It is restored and resized without being
+   activated, so the audit does not take the keyboard from whoever is using the desktop:
 
    ```powershell
    tools\ui\audit.ps1 -ProcessId $app.Id -Window Gumption -View station `
@@ -47,7 +48,7 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
 
 | Finding | Meaning |
 |---|---|
-| `small` | A target under 48 px. Also reported for what a finger does not use: scroll bars (`#PART_LineUpButton`, `#PageDown` and the like), the parts of a larger target, and the elements drawn on the Design screen's label, which are the label's size. |
+| `small` | A target under 48 px. Also reported for what a finger does not use: scroll bars (`#PART_LineUpButton`, `#PageDown` and the like), the parts of a larger target, and the elements drawn on the Design screen's label, which are the label's size. Also the rows of a list that is only read, such as the guided setup's "The list as read": UI Automation calls an `ItemsControl`'s items data items, though nothing taps them. |
 | `cut-off` | A target past the screen's edge, not inside something that scrolls. |
 | `hidden-unscrollable` | A target off screen with nothing to scroll it into view. |
 | `overlap` | Two targets partly over each other. Also reported, and not a problem: a row or field half scrolled out of view, whose hidden part its list or panel clips, and whatever lies under a panel that slides over it, such as the label under the Design screen's Properties panel. The screenshot tells which. |
