@@ -91,3 +91,10 @@ product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, 
 without the field is held to 1/16" and listed by the preflight, since 1/16" is a net
 quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
 `netQuantityMinHeight`, which its sample products do not have: it is for a site to fill in.
+A 4x6 label covers 24 sq in, so the panel it goes on needs at least 1/8" (101.7(i)), and
+the design has room for the statement at up to 1/4", the minimum for a panel of up to
+400 sq in. Its weight line is at the foot of the label, in its bottom 30%, with nothing
+beside it and space above: on a panel over 5 sq in the statement goes "within the bottom
+30 percent of the area of the label panel", set apart from what is printed above or
+below by the height of its lettering, and to either side by twice the width of an N
+(101.7(f)). Where the label goes on the package is the labeler's to decide.
