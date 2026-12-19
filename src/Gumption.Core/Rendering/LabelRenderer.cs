@@ -261,7 +261,7 @@ public sealed class LabelRenderer
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, netQuantity, Regulated: zone.Regulated);
         }
 
-        string text = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
+        string text = FieldFormatter.ExpandText(zone.Text ?? string.Empty, context);
         if (text.Contains(TextEncodings.Unreadable))
         {
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, Unreadable, text, Regulated: zone.Regulated);

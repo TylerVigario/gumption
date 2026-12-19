@@ -6,7 +6,15 @@ using Gumption.Data;
 namespace Gumption.Fields;
 
 /// <summary>Everything a placeholder can refer to when one label is drawn.</summary>
-public sealed record FieldContext(Product Product, StationProfile Station, TemplateSpec Template, DateTime PackDate);
+public sealed record FieldContext(Product Product, StationProfile Station, TemplateSpec Template, DateTime PackDate)
+{
+    /// <summary>
+    /// Whether the text is drawn as words on the label (<see cref="FieldFormatter.ExpandText"/>),
+    /// where a net quantity statement keeps each amount on one line with its unit
+    /// (<see cref="NetQuantity.Printed"/>); not a barcode's data or a condition.
+    /// </summary>
+    internal bool AsLabelText { get; init; }
+}
 
 /// <summary>
 /// A placeholder that cannot be written for this product as the design says, e.g. a
@@ -49,6 +57,13 @@ public static class FieldFormatter
     private const int MaxDepth = 4;
 
     public static string Expand(string template, FieldContext context) => Expand(template, context, 0);
+
+    /// <summary>
+    /// <see cref="Expand(string, FieldContext)"/> for a text element, drawn as words on the
+    /// label: a net quantity statement in it keeps each amount on one line with its unit
+    /// (<see cref="NetQuantity.Printed"/>).
+    /// </summary>
+    public static string ExpandText(string template, FieldContext context) => Expand(template, context with { AsLabelText = true }, 0);
 
     /// <summary>
     /// Whether a <see cref="ZoneSpec.When"/> condition holds: the expansion is not
@@ -183,9 +198,12 @@ public static class FieldFormatter
         {
             // A statement that cannot be composed is empty here; the renderer refuses the
             // zone and says why (NetQuantity.Refusal), so it is never silently left off.
-            return NetQuantityForm.Parse(format, out _) is { } form
-                ? NetQuantity.Statement(context.Product, form).Text ?? string.Empty
-                : string.Empty;
+            if (NetQuantityForm.Parse(format, out _) is not { } form || NetQuantity.Statement(context.Product, form).Text is not { } statement)
+            {
+                return string.Empty;
+            }
+
+            return context.AsLabelText ? NetQuantity.Printed(statement, form) : statement;
         }
 
         if (name.Equals("weight", StringComparison.OrdinalIgnoreCase))
