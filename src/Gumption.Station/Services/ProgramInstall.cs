@@ -11,7 +11,7 @@ public sealed record ProgramRelease(string Version, object Found);
 
 /// <summary>
 /// Gumption's own installation (D11): whether this copy can update itself, and the steps
-/// of doing it. The Updates section decides when; this only does.
+/// of doing it. <c>UpdatesViewModel</c> decides when; this only does.
 /// </summary>
 public interface IProgramInstall
 {
