@@ -356,13 +356,13 @@
     <Border Grid.Row="3" MinHeight="34" Padding="12,5" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
       <DockPanel>
         <!--
-          A newer Gumption, found by Settings' Updates section (D11). Said, not asked: the
-          person at the counter is seldom the one with the PIN, and a question in a busy
-          hour gets dismissed, or answered by the wrong person. Tapping it opens Settings at
-          Updates, behind the PIN. In the status bar, where the station says what it knows,
-          and away from what the counter taps all day. A finger's 48 px, so while it shows
-          the bar is that tall; its margins take it to the bar's edges. Its DataContext is
-          the Updates section's, set in the code-behind.
+          A newer Gumption, found by Gumption's updates (D11). Said, not asked: the person at
+          the counter is seldom the one with the PIN, and a question in a busy hour gets
+          dismissed, or answered by the wrong person. Tapping it opens About, which offers
+          it under the build; Install there asks for the PIN. In the status bar, where the
+          station says what it knows, and away from what the counter taps all day. A
+          finger's 48 px, so while it shows the bar is that tall; its margins take it to the
+          bar's edges. Its DataContext is the UpdatesViewModel, set in the code-behind.
         -->
         <Button x:Name="UpdateNotice" DockPanel.Dock="Right" Margin="16,-5,-12,-5" MinHeight="48" Padding="14,0"
                 Focusable="False" Click="OnUpdateNotice"
