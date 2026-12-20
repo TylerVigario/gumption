@@ -343,6 +343,10 @@ asks: publish mine, or keep theirs.
     however long it takes in all. A whole-transfer limit cannot tell a slow line from a
     dead server: one long enough for a large site leaves a station waiting minutes on a
     server that will never answer.
+  - Over the same three, an answer is read no further than any site can be: a snapshot's
+    256 MB and its zip's headers. An answer is read whole, so one that never ends, from a
+    server gone wrong or someone on a line that is not encrypted, filled the station's
+    memory; it keeps moving, so the 60 s never comes.
   - WebDAV folders are made from the site's folder up, only as far as one is missing. A
     server may refuse to make a folder above the user's own, and asking it is needless.
   - Amazon S3 answers AccessDenied, not "no such key", for a file that is not there when
