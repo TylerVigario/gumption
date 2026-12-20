@@ -268,6 +268,98 @@ public sealed class DesignTests
         Assert.Equal("s", reloaded.Config.Templates.Single().Stock.Id);
     }
 
+    /// <summary>Designs "a" and "b", each saved to its file, the zone id saying which design it is.</summary>
+    private static (LabelConfig Config, TemplateSpec A, TemplateSpec B) Saved(TempFolder dir)
+    {
+        var (config, a) = Design(3, 2, Zone("was-a", ZoneType.Box, 0, 0, 1, 1));
+        a.Id = "a";
+        var b = new TemplateSpec { Id = "b", Name = "b", StockId = "s", Zones = [Zone("was-b", ZoneType.Box, 0, 0, 1, 1)] };
+        config.Templates.Add(b);
+        config.ResolveStocks();
+        config.BaseDirectory = dir.Path;
+        config.DesignFolder = "designs";
+        DesignStore.Save(config, config.Stocks, config.Templates, []);
+        return (config, a, b);
+    }
+
+    private static string Held(TempFolder dir, string id) =>
+        DesignStore.Read<TemplateSpec>(dir.File(Path.Combine("designs", "templates", id + ".json")), [])!.Zones.Single().Id;
+
+    [Fact]
+    public void ADesignRenamedToAnotherDesignsNameIsNotSavedOverIt()
+    {
+        // Saved, the copy was written over the other design's file, and the file it had been
+        // read from deleted: the other design was gone from disk. Stocks the same.
+        using TempFolder dir = Fixture.Temp();
+        var (config, a, b) = Saved(dir);
+
+        a.Id = "B";
+        var ex = Assert.Throws<InvalidOperationException>(() => DesignStore.Save(config, [], [a], []));
+        Assert.Equal("two designs are called \"B\" and \"b\"; give one of them another name", ex.Message);
+        Assert.Equal("was-a", Held(dir, "a"));
+        Assert.Equal("was-b", Held(dir, "b"));
+
+        config.Stocks.Add(new StockSpec { Id = "S", Width = Length.FromInches(1), Height = Length.FromInches(1) });
+        ex = Assert.Throws<InvalidOperationException>(() => DesignStore.Save(config, [config.Stocks[^1]], [], []));
+        Assert.Equal("two stocks are called \"s\" and \"S\"; give one of them another name", ex.Message);
+    }
+
+    [Fact]
+    public void ANewDesignGivenTheNameOfOneDeletedInTheSameSaveIsKept()
+    {
+        // The new design's file was written, then deleted as the deleted design's.
+        using TempFolder dir = Fixture.Temp();
+        var (config, a, _) = Saved(dir);
+
+        string gone = a.SourceFile!;
+        config.Templates.Remove(a);
+        var again = new TemplateSpec { Id = "a", Name = "a", StockId = "s", Zones = [Zone("new-a", ZoneType.Box, 0, 0, 1, 1)] };
+        config.Templates.Add(again);
+        config.ResolveStocks();
+        DesignStore.Save(config, [], [again], [gone]);
+
+        Assert.Equal("new-a", Held(dir, "a"));
+        Assert.Equal("was-b", Held(dir, "b"));
+    }
+
+    [Fact]
+    public void DesignsRenamedEachToTheNextsOldNameAreAllKept()
+    {
+        // b to c, then a to b: a's new file was written, then deleted as b's old one.
+        // And a swap, a to b as b goes to a.
+        using TempFolder dir = Fixture.Temp();
+        var (config, a, b) = Saved(dir);
+
+        b.Id = "c";
+        a.Id = "b";
+        DesignStore.Save(config, [], [a, b], []);
+        Assert.Equal("was-a", Held(dir, "b"));
+        Assert.Equal("was-b", Held(dir, "c"));
+        Assert.False(File.Exists(dir.File(Path.Combine("designs", "templates", "a.json"))));
+
+        a.Id = "c";
+        b.Id = "b";
+        DesignStore.Save(config, [], [a, b], []);
+        Assert.Equal("was-a", Held(dir, "c"));
+        Assert.Equal("was-b", Held(dir, "b"));
+    }
+
+    [Fact]
+    public void AFileThatIsNoDesignsIsNotSavedOver()
+    {
+        // Such as one that could not be read: it is the site's to put right, not to lose.
+        using TempFolder dir = Fixture.Temp();
+        var (config, a, _) = Saved(dir);
+        string other = dir.File(Path.Combine("designs", "templates", "c.json"));
+        File.WriteAllText(other, "{ not a design");
+
+        a.Id = "c";
+        var ex = Assert.Throws<InvalidOperationException>(() => DesignStore.Save(config, [], [a], []));
+        Assert.Contains("designs/templates/c.json is there already", ex.Message, StringComparison.Ordinal);
+        Assert.Equal("{ not a design", File.ReadAllText(other));
+        Assert.Equal("was-a", Held(dir, "a"));
+    }
+
     private static Result? Decode(MonoBitmap bmp, BarcodeFormat format)
     {
         byte[] gray = new byte[bmp.Width * bmp.Height];

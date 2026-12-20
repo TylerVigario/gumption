@@ -45,8 +45,10 @@ at a legal size, and the print log marks it a design test print. The screen says
 where Save goes: this computer's designs, or a publish to every station that follows a
 shared site. Its title is marked, and Save highlighted, only while saving would change
 a design's or a station's file: tapping an element or a field, or a change undone by
-hand, leaves nothing unsaved. The station the screen was opened from reloads when it
-closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
+hand, leaves nothing unsaved. Each design and stock is a file named for its id, so Save
+refuses two of one name, whatever their case, and never writes over a file it is not
+replacing; a design renamed, or deleted and its name given to another, keeps its file.
+The station the screen was opened from reloads when it closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
 over it, one at a time.
 
 ## How the legal type size binds the build
