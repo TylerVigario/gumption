@@ -63,9 +63,14 @@ public static class DesignStore
 
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, WriteOptions) + Environment.NewLine;
 
-    /// <summary>A deep copy, through the same serialisation the files use.</summary>
+    /// <summary>
+    /// A deep copy, with every property as it is. Not through <see cref="WriteOptions"/>,
+    /// which leave a null out: where null turns something off and the default does not,
+    /// such as a facts table's <c>statusColumn</c> or an offline copy's
+    /// <c>refuseAfterDays</c>, the copy would come back with the default.
+    /// </summary>
     public static T Clone<T>(T value) =>
-        JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, WriteOptions), ConfigLoader.JsonOptions)!;
+        JsonSerializer.SerializeToElement(value, ConfigLoader.JsonOptions).Deserialize<T>(ConfigLoader.JsonOptions)!;
 
     /// <summary>Read every design file under the configuration's design folder into it.</summary>
     internal static void LoadInto(LabelConfig config, List<ConfigIssue> issues)

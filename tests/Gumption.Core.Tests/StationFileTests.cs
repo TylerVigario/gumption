@@ -80,6 +80,31 @@ public sealed class StationFileTests
     }
 
     [Fact]
+    public void WhatAStationsAuthorTurnedOffStaysOffInTheStationItRunsAsAndInACopy()
+    {
+        // A station runs as a copy of its station with this computer's settings applied,
+        // and Stations copies one the same way. Made through the files' options, which leave
+        // a null out, such a copy came back with each default: "status", 24 hours, 7 days.
+        LabelConfig config = Fixture.Load();
+        StationProfile north = config.FindStation("north")!;
+        north.Products.Facts!.StatusColumn = null;
+        north.Products.Offline.WarnAfterHours = null;
+        north.Products.Offline.RefuseAfterDays = null;
+
+        StationProfile running = new LocalSettings { Printer = new PrinterProfile { Dpi = 300 } }.Apply(config, "north")!;
+        StationProfile copied = DesignStore.Clone(north);
+
+        foreach (StationProfile station in new[] { running, copied })
+        {
+            Assert.Null(station.Products.Facts!.StatusColumn);
+            Assert.Null(station.Products.Offline.WarnAfterHours);
+            Assert.Null(station.Products.Offline.RefuseAfterDays);
+        }
+
+        Assert.Equal(300, running.Printer.Dpi);
+    }
+
+    [Fact]
     public void AStationSavedAgainIsWrittenToTheFileItCameFrom()
     {
         using var temp = new TempFolder();
