@@ -81,6 +81,31 @@ public sealed class StationScreenTests
     }
 
     [Fact]
+    public async Task ACopyIsHeldPastTheSitesLimitThoughItsLastCheckFoundNothingWrong()
+    {
+        using var temp = new TempFolder();
+        PublishedSite site = await PublishedSite.Make(temp);
+        TestStation station = TestStation.Following(temp.File("station"), Sites.Folder(site.Share));
+        station.View.Initialize();
+        Assert.False(station.View.HasLoadErrors);
+
+        // The last check found the share current, and none has finished since: the computer
+        // was off, and its first check is still out, slower than the 15 s a start waits. The
+        // copy's age counts from that check whatever it found, as the site's limits say.
+        station.Clock.Now += TimeSpan.FromHours(30);
+        station.Session.Load(refresh: false);
+        Assert.Null(station.Session.Held);
+        Assert.True(station.Session.SiteNeedsAttention);
+        Assert.StartsWith("Printing from this computer's copy, confirmed current 30 h ago", station.Session.SiteStatus, StringComparison.Ordinal);
+
+        station.Clock.Now += TimeSpan.FromDays(20);
+        station.Session.Load(refresh: false);
+        Assert.Contains("reconnect", station.Session.Held, StringComparison.Ordinal);
+        Assert.StartsWith("Labels held", station.Session.SiteStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain(": ", station.Session.SiteStatus.Split(" by ")[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ReloadLetsHeldLabelsGoOnceTheShareIsBack()
     {
         using var temp = new TempFolder();
