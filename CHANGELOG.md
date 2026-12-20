@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.1](https://github.com/TylerVigario/gumption/compare/v0.4.0...v0.4.1) (2026-12-20)
+
+### Bug Fixes
+
+- A net weight is stated in two decimal places at most, and fractions to thirty-seconds ([#70](https://github.com/TylerVigario/gumption/pull/70))
+- The starter's 4 x 6 label holds its net quantity at the size its panel needs, in its bottom 30% ([#75](https://github.com/TylerVigario/gumption/pull/75))
+- A printer language is named SBPL, not Sbpl, and the Design screen's window is called so ([#76](https://github.com/TylerVigario/gumption/pull/76))
+- A net quantity statement that wraps keeps each amount with its unit ([#77](https://github.com/TylerVigario/gumption/pull/77))
+- The UI audit resizes a window without taking the keyboard ([#79](https://github.com/TylerVigario/gumption/pull/79))
+
 ## [0.4.0](https://github.com/TylerVigario/gumption/compare/v0.3.0...v0.4.0) (2026-12-18)
 
 ### Features
