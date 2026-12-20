@@ -115,7 +115,7 @@ public sealed partial class PrinterCatalog : IPrinterCatalog
         return m.Success ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
     }
 
-    [GeneratedRegex(@"(\d{3})\s*-?\s*dpi", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"([0-9]{3})\s*-?\s*dpi", RegexOptions.IgnoreCase)] // not \d, a digit in any script, which int.Parse refuses
     private static partial Regex DpiPattern();
 
     /// <summary>

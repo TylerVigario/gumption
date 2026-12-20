@@ -332,19 +332,24 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
 
         string published = $"Designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}";
-        if (state.Problem is null)
-        {
-            return (published, false, null);
-        }
 
+        // The age counts whatever the last check found. One that found nothing wrong may be
+        // long ago, with none finished since: a computer switched off, whose first check is
+        // still out, slower than the start waits for.
         TimeSpan age = now - (state.Confirmed ?? p.Published);
         bool old = policy.WarnAfterHours is { } warn && age > TimeSpan.FromHours(warn);
         // What the station does first, then why: the why holds a location, which can be long.
         string? hold = policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse)
             ? $"this computer's copy of the shared setup was last confirmed current {OfflineCopies.Age(age)} ago, more than the {refuse} days this setup allows; reconnect {follower.Location} before printing"
             : null;
+        if (state.Problem is null && !old && hold is null)
+        {
+            return (published, false, null);
+        }
+
         bool refusal = state.Refused is not null && string.Equals(state.Problem, state.Refusal, StringComparison.Ordinal);
-        string copy = $"confirmed current {OfflineCopies.Age(age)} ago, of the designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}: {state.Problem}";
+        string why = state.Problem is { } problem ? $": {problem}" : string.Empty;
+        string copy = $"confirmed current {OfflineCopies.Age(age)} ago, of the designs published {p.Published.ToLocalTime():d MMM HH:mm} by {p.By}{why}";
         string status = hold is not null ? $"Labels held. This computer's copy, {copy}"
             : refusal ? $"{published}. A newer publish was {state.Problem}"
             : $"Printing from this computer's copy, {copy}";

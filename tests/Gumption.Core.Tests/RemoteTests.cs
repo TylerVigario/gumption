@@ -53,6 +53,9 @@ internal sealed class StandInServer : IDisposable
 
     public TimeSpan TricklePause { get; set; }
 
+    /// <summary>Send a file without saying its length first, as an answer streamed without end does.</summary>
+    public bool Unsized { get; set; }
+
     /// <summary>Put a file on the server, as if published.</summary>
     public void Put(string path, byte[] content)
     {
@@ -132,7 +135,15 @@ internal sealed class StandInServer : IDisposable
                             response.AddHeader("ETag", Tag(file));
                         }
 
-                        response.ContentLength64 = file.Length;
+                        if (Unsized)
+                        {
+                            response.SendChunked = true;
+                        }
+                        else
+                        {
+                            response.ContentLength64 = file.Length;
+                        }
+
                         for (int at = 0; at < file.Length; at += TrickleBytes > 0 ? TrickleBytes : file.Length)
                         {
                             if (at > 0 && _closing.Token.WaitHandle.WaitOne(TricklePause))
@@ -324,6 +335,29 @@ public sealed class RemoteTests
         var spec = new RemoteSpec { Location = $"dav://localhost:{server.Port}/remote/files/labels/site", AllowUnencrypted = true };
 
         await PublishFollowAndConflict(spec, null, temp.File("station"), temp.File("desk"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAnswerLargerThanAnySiteIsNotRead(bool unsized)
+    {
+        // Nothing a shared site holds is larger than a snapshot at its limit. Read whole, an
+        // answer without end, from a server gone wrong or from someone on a line that is not
+        // encrypted, filled the station's memory. One whose length is said is refused before
+        // it is read, and one whose length is not is stopped at the limit.
+        using var server = new StandInServer(s3: false, "/site/") { Unsized = unsized, TrickleBytes = 8 * 1024 };
+        byte[] answer = RandomNumberGenerator.GetBytes(64 * 1024);
+        server.Put("/site/current.json", answer);
+        using var remote = (HttpRemote)SiteRemotes.Open(new RemoteSpec { Location = $"http://localhost:{server.Port}/site/", AllowUnencrypted = true }, null);
+
+        remote.Most = 16 * 1024;
+        SiteRemoteException ex = await Assert.ThrowsAsync<SiteRemoteException>(() => remote.ReadAsync("current.json", Ct));
+        Assert.Contains("more than the 16384 bytes any shared setup can be", ex.Message, StringComparison.Ordinal);
+
+        remote.Most = answer.Length;
+        Assert.Equal(answer, (await remote.ReadAsync("current.json", Ct))!.Content);
+        Assert.True(WebTransfer.DefaultMost > SiteSnapshot.MaxSize);
     }
 
     [Fact]

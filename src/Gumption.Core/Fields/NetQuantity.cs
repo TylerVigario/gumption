@@ -252,6 +252,12 @@ public static partial class NetQuantity
             return new Result(null, $"a net weight of {Number(ounces)} oz is not a weight");
         }
 
+        // Its pounds and grams are worked out from it, and a decimal holds only so much.
+        if (ounces > decimal.MaxValue / GramsPerOunce)
+        {
+            return new Result(null, $"a net weight of {Number(ounces)} oz is too large to work out in pounds and grams");
+        }
+
         if (TooManyPlaces(ounces) is { } places)
         {
             return new Result(null, places);

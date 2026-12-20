@@ -123,6 +123,8 @@ the keypad sit under the products.
 printers and how each station would print; `Preflight --print-to "<queue>"
 --test-pattern` prints the measurable test pattern (a 1" square, a ruler along the top
 edge and another down the side numbered in inches, a barcode, legal-floor text) through
-the route a station would use, and `--dry-run` only saves the picture. The pattern's
+the route a station would use, and `--dry-run` only saves the picture. It prints on any
+stock, with what fits: a smaller square and shorter text on a smaller one, and on the
+smallest, such as a 1.25 x 0.4" price tag, the outline and rulers alone. The pattern's
 top ruler belongs on the label's top edge, over any pre-printed art. On pre-printed
 stock a pattern that has slipped onto a blank panel can look the tidier of the two.

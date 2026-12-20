@@ -26,6 +26,13 @@ internal static class WebTransfer
     /// <summary>How long a transfer may go without moving a byte before it is given up.</summary>
     public static readonly TimeSpan DefaultIdle = TimeSpan.FromSeconds(60);
 
+    /// <summary>
+    /// The most an answer may hold: a snapshot at its limit, with room for its zip's own
+    /// headers, a few hundred bytes a file. Nothing a shared site holds is larger, and an
+    /// answer is read whole, so one without end would fill the station's memory.
+    /// </summary>
+    public static readonly long DefaultMost = SiteSnapshot.MaxSize + (16L * 1024 * 1024);
+
     private const int Chunk = 64 * 1024;
 
     /// <summary>A client for <see cref="SendAsync"/>: no timeout of its own, which <see cref="SendAsync"/> keeps instead.</summary>
@@ -35,8 +42,9 @@ internal static class WebTransfer
     /// Send <paramref name="request"/>, with <paramref name="body"/> if any, and read the
     /// whole answer. Disposes the request. Throws <see cref="SiteRemoteException"/> when
     /// the server cannot be reached, breaks off, or goes <paramref name="idle"/> without
-    /// moving anything; <see cref="UntrustedKeyException"/> when it presented a certificate
-    /// this machine does not trust, as <paramref name="presented"/> then says.
+    /// moving anything, or sends more than <paramref name="most"/> bytes;
+    /// <see cref="UntrustedKeyException"/> when it presented a certificate this machine does
+    /// not trust, as <paramref name="presented"/> then says.
     /// </summary>
     public static async Task<WebAnswer> SendAsync(
         HttpClient http,
@@ -44,6 +52,7 @@ internal static class WebTransfer
         byte[]? body,
         string? contentType,
         TimeSpan idle,
+        long most,
         string display,
         Func<string?> presented,
         CancellationToken ct)
@@ -62,12 +71,22 @@ internal static class WebTransfer
 
             using HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stall.Token).ConfigureAwait(false);
             stall.Moved();
+            if (response.Content.Headers.ContentLength > most)
+            {
+                throw TooLarge(display, most);
+            }
+
             using Stream stream = await response.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false);
             using var read = new MemoryStream();
             byte[] buffer = new byte[Chunk];
             int n;
             while ((n = await stream.ReadAsync(buffer, stall.Token).ConfigureAwait(false)) > 0)
             {
+                if (read.Length + n > most)
+                {
+                    throw TooLarge(display, most);
+                }
+
                 read.Write(buffer, 0, n);
                 stall.Moved();
             }
@@ -95,6 +114,10 @@ internal static class WebTransfer
             request.Dispose();
         }
     }
+
+    private static SiteRemoteException TooLarge(string display, long most) =>
+        new(string.Create(CultureInfo.InvariantCulture,
+            $"{display} sent more than the {(most >= 1024 * 1024 ? $"{most / (1024 * 1024)} MB" : $"{most} bytes")} any shared setup can be, so it was not read"));
 
     /// <summary>A cancellation that comes only after <c>idle</c> with nothing moving.</summary>
     private sealed class Stall : IDisposable
