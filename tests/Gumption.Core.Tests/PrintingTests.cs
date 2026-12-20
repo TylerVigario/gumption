@@ -331,6 +331,7 @@ public sealed class PrintingTests
     [InlineData("ZDesigner ZD421-203dpi ZPL", 203)]
     [InlineData("ZDesigner ZT411 300 dpi", 300)]
     [InlineData("Canon MF663Cdw", null)]
+    [InlineData("SATO CL4NX Plus \uFF13\uFF10\uFF15dpi", null)] // threw: .NET's \d is a digit in any script
     public void TheResolutionIsReadFromTheName(string name, int? dpi)
     {
         Assert.Equal(dpi, PrinterCatalog.DetectDpi(name));
