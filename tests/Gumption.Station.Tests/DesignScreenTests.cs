@@ -147,6 +147,38 @@ public sealed class DesignScreenTests
     }
 
     [Fact]
+    public async Task SaveNeverLosesADesignToAnothersName()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).Design();
+        design.Start(null);
+        string folder = Path.Combine(site, "designs", "templates");
+        string shelf = File.ReadAllText(Path.Combine(folder, "shelf-2x1.json"));
+
+        // Renamed to a name another design has: refused, and neither file touched. Saved,
+        // the other design's file was written over and this one's deleted.
+        design.SelectedTemplate = design.Templates.Single(t => t.Id == "product-4x6");
+        design.TemplateId = "shelf-2x1";
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("Not saved: two designs are called \"shelf-2x1\"; give one of them another name", design.Status);
+        Assert.True(design.IsDirty);
+        Assert.Equal(shelf, File.ReadAllText(Path.Combine(folder, "shelf-2x1.json")));
+        Assert.True(File.Exists(Path.Combine(folder, "product-4x6.json")));
+        design.TemplateId = "product-4x6";
+
+        // Deleted, and its name given to a new design, in one save: the new one is kept.
+        // Saved, its file was written, then deleted as the deleted design's.
+        design.SelectedTemplate = design.Templates.Single(t => t.Id == "shelf-2x1");
+        design.DeleteTemplateCommand.Execute(null);
+        design.NewTemplateCommand.Execute(null);
+        design.TemplateId = "shelf-2x1";
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        Assert.Contains("\"New design\"", File.ReadAllText(Path.Combine(folder, "shelf-2x1.json")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task KeepTheirsOpensTheirs()
     {
         using var temp = new TempFolder();

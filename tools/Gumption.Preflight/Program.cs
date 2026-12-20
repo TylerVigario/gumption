@@ -94,14 +94,11 @@ internal static class Program
         {
             // Re-save every stock and template through DesignStore: the canonical format
             // the designer writes, so hand-made or migrated files diff cleanly afterwards.
-            foreach (StockSpec stock in config.Stocks)
+            // One save, as the Design screen's, so a file named other than its design's id
+            // moves to its name without writing over another's.
+            foreach (string file in DesignStore.Save(config, config.Stocks, config.Templates, []))
             {
-                Console.WriteLine($"  {DesignStore.Save(config, stock)}");
-            }
-
-            foreach (TemplateSpec template in config.Templates)
-            {
-                Console.WriteLine($"  {DesignStore.Save(config, template)}");
+                Console.WriteLine($"  {file}");
             }
 
             return 0;

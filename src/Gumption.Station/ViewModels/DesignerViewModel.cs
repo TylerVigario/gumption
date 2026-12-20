@@ -1000,24 +1000,19 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         try
         {
-            int files = 0;
-            foreach (StockSpec s in Stocks.Where(_dirty.Contains))
+            // One save, so a design renamed, or deleted and its name given to another, never
+            // loses a file to another's.
+            List<StockSpec> stocks = [.. Stocks.Where(_dirty.Contains)];
+            List<TemplateSpec> templates = [.. Templates.Where(_dirty.Contains)];
+            int files = DesignStore.Save(Config, stocks, templates, _pendingDeletes).Count;
+            foreach (StockSpec s in stocks)
             {
-                DesignStore.Save(Config, s);
                 _saved[s] = Written(s);
-                files++;
             }
 
-            foreach (TemplateSpec t in Templates.Where(_dirty.Contains))
+            foreach (TemplateSpec t in templates)
             {
-                DesignStore.Save(Config, t);
                 _saved[t] = Written(t);
-                files++;
-            }
-
-            foreach (string path in _pendingDeletes)
-            {
-                DesignStore.Delete(path);
             }
 
             int removed = _pendingDeletes.Count + _deletedStations.Count;

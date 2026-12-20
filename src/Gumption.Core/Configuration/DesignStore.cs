@@ -100,11 +100,72 @@ public static class DesignStore
         }
     }
 
-    public static string Save(LabelConfig config, StockSpec stock) =>
-        Write(config, stock, StocksFolder, stock.Id, stock.SourceFile, f => stock.SourceFile = f);
+    public static string Save(LabelConfig config, StockSpec stock) => Save(config, [stock], [], [])[0];
 
-    public static string Save(LabelConfig config, TemplateSpec template) =>
-        Write(config, template, TemplatesFolder, template.Id, template.SourceFile, f => template.SourceFile = f);
+    public static string Save(LabelConfig config, TemplateSpec template) => Save(config, [], [template], [])[0];
+
+    /// <summary>
+    /// Writes <paramref name="stocks"/> and <paramref name="templates"/>, and takes away the
+    /// files of those <paramref name="deleted"/>, as one save in which no design is written
+    /// over another's file or loses its own:
+    /// <list type="bullet">
+    /// <item>two stocks, or two designs, of one name are refused, since a name is a file's,
+    /// whatever its case;</item>
+    /// <item>a file is written over only when it is the design's own or one this save takes
+    /// away: never another design's, nor one that could not be read;</item>
+    /// <item>the files a save takes away, of designs deleted and of those renamed from, go
+    /// last, and never one it has just written: a new design given the name of one deleted,
+    /// or designs renamed each to the next's old name.</item>
+    /// </list>
+    /// </summary>
+    /// <returns>The files written, the stocks' first.</returns>
+    public static IReadOnlyList<string> Save(LabelConfig config, IEnumerable<StockSpec> stocks, IEnumerable<TemplateSpec> templates, IEnumerable<string> deleted)
+    {
+        string root = config.DesignFolderPath
+            ?? throw new InvalidOperationException("the configuration has no designFolder to save designs into");
+
+        if (Twice(config.Stocks.Select(s => s.Id)) is { } stock)
+        {
+            throw new InvalidOperationException($"two stocks are called {stock}; give one of them another name");
+        }
+
+        if (Twice(config.Templates.Select(t => t.Id)) is { } design)
+        {
+            throw new InvalidOperationException($"two designs are called {design}; give one of them another name");
+        }
+
+        List<Planned> planned =
+        [
+            .. stocks.Select(s => Plan(root, StocksFolder, s.Id, s.SourceFile, () => Serialize(s), f => s.SourceFile = f)),
+            .. templates.Select(t => Plan(root, TemplatesFolder, t.Id, t.SourceFile, () => Serialize(t), f => t.SourceFile = f)),
+        ];
+
+        var leaving = new HashSet<string>(deleted.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
+        leaving.UnionWith(planned.Where(p => p.Previous is not null && !p.Own).Select(p => Path.GetFullPath(p.Previous!)));
+
+        if (planned.FirstOrDefault(p => !p.Own && File.Exists(p.Path) && !leaving.Contains(p.Path)) is { } taken)
+        {
+            throw new InvalidOperationException($"{StationStore.Shown(config, taken.Path)} is there already, and no design this save changes was read from it, so \"{taken.Id}\" is not saved over it");
+        }
+
+        foreach (Planned p in planned)
+        {
+            // Write beside, then replace: a failed write never leaves a half-written design.
+            Directory.CreateDirectory(Path.GetDirectoryName(p.Path)!);
+            string temp = p.Path + ".tmp";
+            File.WriteAllText(temp, p.Text());
+            File.Move(temp, p.Path, overwrite: true);
+            p.SetSource(p.Path);
+        }
+
+        var written = new HashSet<string>(planned.Select(p => p.Path), StringComparer.OrdinalIgnoreCase);
+        foreach (string file in leaving.Where(f => !written.Contains(f)))
+        {
+            Delete(file);
+        }
+
+        return [.. planned.Select(p => p.Path)];
+    }
 
     public static void Delete(string? sourceFile)
     {
@@ -114,33 +175,26 @@ public static class DesignStore
         }
     }
 
-    private static string Write<T>(LabelConfig config, T value, string folder, string id, string? previous, Action<string> setSource)
-    {
-        string root = config.DesignFolderPath
-            ?? throw new InvalidOperationException("the configuration has no designFolder to save designs into");
+    /// <summary>A stock or design to write: its file, the one it was read from, and whether they are one.</summary>
+    private sealed record Planned(string Id, string Path, string? Previous, bool Own, Func<string> Text, Action<string> SetSource);
 
+    private static Planned Plan(string root, string folder, string id, string? previous, Func<string> text, Action<string> setSource)
+    {
         if (id.Length == 0 || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
             throw new InvalidOperationException($"\"{id}\" cannot be used as a file name");
         }
 
-        string dir = Path.Combine(root, folder);
-        Directory.CreateDirectory(dir);
-        string path = Path.Combine(dir, id + ".json");
-
-        // Write beside, then replace: a failed write never leaves a half-written design.
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, Serialize(value));
-        File.Move(temp, path, overwrite: true);
-
-        if (previous is not null && !string.Equals(Path.GetFullPath(previous), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
-        {
-            Delete(previous); // renamed
-        }
-
-        setSource(path);
-        return path;
+        string path = Path.GetFullPath(Path.Combine(root, folder, id + ".json"));
+        bool own = previous is not null && string.Equals(Path.GetFullPath(previous), path, StringComparison.OrdinalIgnoreCase);
+        return new Planned(id, path, previous, own, text, setSource);
     }
+
+    /// <summary>A name two of <paramref name="ids"/> have, whatever its case, as they write it: "b", or "B" and "b".</summary>
+    private static string? Twice(IEnumerable<string> ids) =>
+        ids.GroupBy(id => id, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } same
+            ? string.Join(" and ", same.Distinct(StringComparer.Ordinal).Select(id => $"\"{id}\""))
+            : null;
 
     internal static IEnumerable<string> Files(string dir) =>
         Directory.Exists(dir)
