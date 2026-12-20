@@ -66,4 +66,34 @@ public sealed class TestPatternTests
             Assert.Equal(z.Floor!.Value.Value, z.Size!.Value.Value, 6);
         }
     }
+
+    [Theory]
+    [InlineData(1.25, 0.4)] // a price tag
+    [InlineData(0.4, 1.25)] // the same, fed the other way
+    [InlineData(0.75, 0.5)]
+    [InlineData(4.0, 0.45)]
+    [InlineData(0.6, 3.0)] // narrow and tall
+    [InlineData(1.0, 4.0)]
+    [InlineData(2.0, 4.0)]
+    [InlineData(1.0, 1.0)]
+    [InlineData(0.25, 0.25)]
+    [InlineData(2.95, 5.0)] // the narrowest given the long regulated line
+    [InlineData(1.95, 4.0)] // and the short one
+    public void ThePatternPrintsOnAStockOfAnySize(double w, double h)
+    {
+        // Aligning the printer is what the pattern is for, so it prints on any stock the
+        // configuration accepts, with what fits there. Below half an inch either way, its
+        // square had a negative size and the render threw.
+        LabelConfig config = Fixture.Load();
+        StationProfile station = config.FindStation("north")!;
+        Product product = ProductLoader.Load(config, station).Products[0];
+        TemplateSpec pattern = TestPattern.For(Stock(w, h), station.Printer.Dpi);
+
+        LabelRender r = new LabelRenderer(config).Render(station, pattern, product, DateTime.Today);
+
+        Assert.True(r.Printable, string.Join("; ", r.Problems.Select(p => $"{p.ZoneId}: {p.Detail}")));
+        Assert.Contains(pattern.Zones, z => z.Id == "outline");
+        Assert.All(pattern.Zones, z => Assert.True(z.Width.Inches > 0 && z.Height.Inches > 0, $"{z.Id} is {z.Width.Inches} x {z.Height.Inches} in"));
+        Assert.All(pattern.Zones, z => Assert.True(z.X.Inches >= 0 && z.Y.Inches >= 0 && z.X.Inches + z.Width.Inches <= w + 1e-9 && z.Y.Inches + z.Height.Inches <= h + 1e-9, $"{z.Id} is off the stock"));
+    }
 }
