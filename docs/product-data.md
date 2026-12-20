@@ -50,7 +50,8 @@ with its own quantity. A weight or a count may be run into the word before it, a
 register short of room writes `Pistachios14oz`, but not into an x, which may be a pack
 (`x8oz`). It refuses what it could only guess at: a pack or a fraction (`2/8oz`,
 `2 x 8oz`, `1 1/2 lb`), two weights (`1 lb 8 oz`), a weight and a count where it reads
-counts (`8 oz 4 ct`), a number with a comma, a volume (`12 fl oz`), a unit the rule does
+counts (`8 oz 4 ct`), a number with a comma, one in digits other than 0 to 9 (a
+full-width `１２ oz`) or too large to read, a volume (`12 fl oz`), a unit the rule does
 not name, a weight of 0, a count that is not a whole number of pieces, a name with no
 weight or count at its end, and a name as long as `cutAt` whose end does not read as one,
 which it says may have been cut off. A weight or a count read from a name as long as
