@@ -59,6 +59,9 @@ internal sealed class HttpRemote : SiteRemote
     /// <summary>How long a transfer may go without moving before it is given up; shorter in the tests.</summary>
     internal TimeSpan Idle { get; set; } = WebTransfer.DefaultIdle;
 
+    /// <summary>The most an answer may hold before it is given up; smaller in the tests.</summary>
+    internal long Most { get; set; } = WebTransfer.DefaultMost;
+
     public override async Task<RemoteObject?> ReadAsync(string name, CancellationToken ct)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, new Uri(_base, name));
@@ -167,7 +170,7 @@ internal sealed class HttpRemote : SiteRemote
     }
 
     private Task<WebAnswer> SendAsync(HttpRequestMessage request, byte[]? body, string? contentType, CancellationToken ct) =>
-        WebTransfer.SendAsync(_http, request, body, contentType, Idle, _display, () => _presented, ct);
+        WebTransfer.SendAsync(_http, request, body, contentType, Idle, Most, _display, () => _presented, ct);
 
     private void EnsureOk(WebAnswer answer, Uri where)
     {

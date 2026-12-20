@@ -76,6 +76,9 @@ internal sealed partial class S3Remote : SiteRemote
     /// <summary>How long a transfer may go without moving before it is given up; shorter in the tests.</summary>
     internal TimeSpan Idle { get; set; } = WebTransfer.DefaultIdle;
 
+    /// <summary>The most an answer may hold before it is given up; smaller in the tests.</summary>
+    internal long Most { get; set; } = WebTransfer.DefaultMost;
+
     /// <summary>The clock each request is signed with: this computer's, or one a test sets.</summary>
     internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
@@ -156,7 +159,7 @@ internal sealed partial class S3Remote : SiteRemote
 
         request.Headers.TryAddWithoutValidation("Authorization",
             S3Signer.Authorization(method.Method, uri.AbsolutePath, string.Empty, headers, payloadHash, _accessKey, _secretKey, _region, "s3", now));
-        return WebTransfer.SendAsync(_http, request, body, null, Idle, _display, () => _presented, ct);
+        return WebTransfer.SendAsync(_http, request, body, null, Idle, Most, _display, () => _presented, ct);
     }
 
     private void EnsureOk(WebAnswer answer, string name, bool reading)

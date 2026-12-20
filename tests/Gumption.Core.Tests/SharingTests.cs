@@ -498,6 +498,23 @@ public sealed class SharedSiteTests
     }
 
     [Fact]
+    public async Task ASiteWhoseItemValuesAreOutsideItsFolderIsNotPublished()
+    {
+        // Published, every station following it held each product that needed a value
+        // from a file it did not have.
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        string site = Sites.CopyStarter(temp.File("desk"));
+        File.WriteAllText(temp.File("values.csv"), "itemNumber,fixedWeight\n100001,12\n");
+        Sites.Edit(Path.Combine(site, "stations", "station.json"), "\"path\": \"sample/products.csv\"", "\"path\": \"sample/products.csv\", \"itemValues\": \"../values.csv\"");
+
+        PublishResult result = await Sites.Publish(share, site, null);
+        Assert.Equal(PublishOutcome.Refused, result.Outcome);
+        Assert.Contains("../values.csv", result.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(share, "current.json")));
+    }
+
+    [Fact]
     public void APrintLogBegunBeforeSitesWereSharedGainsTheColumn()
     {
         using var temp = Fixture.Temp();

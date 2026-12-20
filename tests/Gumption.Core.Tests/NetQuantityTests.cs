@@ -28,6 +28,17 @@ public sealed class NetQuantityTests
         return r.Text!;
     }
 
+    [Fact]
+    public void AWeightTooLargeToWorkOutIsRefusedNotThrown()
+    {
+        // A fixedWeight comes from a list or the item values as it is written there. Its
+        // grams are worked out from it, and past what a decimal holds that threw.
+        NetQuantity.Result r = NetQuantity.FixedWeight(9_999_999_999_999_999_999_999_999_999m, Form("upper lb-oz grams"));
+
+        Assert.Null(r.Text);
+        Assert.Contains("too large to work out in pounds and grams", r.Problem, StringComparison.Ordinal);
+    }
+
     [Theory]
     // 101.7(m)(1): "Net Wt. 24 oz (1 lb 8 oz)," "Net Wt. 24 oz (1 1/2 lb)," or "Net Wt. 24 oz (1.5 lb)".
     [InlineData(24, "upper lb-oz", "NET WT 24 OZ (1 LB 8 OZ)")]

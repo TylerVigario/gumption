@@ -67,6 +67,10 @@ public sealed class ItemRuleTests
     [InlineData("Lemonade 12 fl oz", "a measure of volume, not of weight")]
     [InlineData("Fudge 1#", "ends in a weight in #, and this rule reads oz or lb")]
     [InlineData("Almonds 0oz", "ends in a weight of 0")]
+    // .NET's \d is a digit in any script. Read, these threw, and the list loaded no product.
+    [InlineData("Honey \uFF11\uFF12 oz", "ends in \uFF11\uFF12, written in digits other than 0 to 9")]
+    [InlineData("Lot 123456789012345678901234567890 oz", "ends in a weight of 123456789012345678901234567890 oz, too large to read")]
+    [InlineData("Sack 9999999999999999999999999999 lb", "ends in a weight of 9999999999999999999999999999 lb, too large to read")]
     [InlineData("", "name is empty")]
     public void WhatTheRuleCannotReadWithoutGuessingIsRefused(string name, string why)
     {
@@ -155,6 +159,7 @@ public sealed class ItemRuleTests
     [Theory]
     [InlineData("Caramel Chews 2.5ct", "ends in a count of 2.5, not a whole number of pieces")]
     [InlineData("Caramel Chews 0ct", "ends in a count of 0, not a whole number of pieces")]
+    [InlineData("Caramel Chews \u0666ct", "ends in \u0666, written in digits other than 0 to 9")]
     [InlineData("Fudge 8oz 4ct", "ends in two quantities")]
     [InlineData("Fudge 4ct 8oz", "ends in two quantities")]
     [InlineData("Taffy", "has no weight or count in oz or ct at the end")]

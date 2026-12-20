@@ -128,6 +128,7 @@ public static class SitePublisher
             .. config.Templates.Select(t => t.PreviewBackground),
             .. config.Templates.SelectMany(t => t.Zones).Select(z => z.Image),
             .. config.Stations.Select(s => s.Products.Path),
+            .. config.Stations.Select(s => s.Products.ItemValues),
             .. config.Stations.Select(s => s.Products.Facts?.Table),
             .. config.Stations.Select(s => s.Products.Facts?.Keys),
         ];

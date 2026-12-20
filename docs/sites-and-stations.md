@@ -69,7 +69,9 @@ and says so, until its station is chosen in **Settings → Station**. From then 
   Save publishes it.
 - **Each computer says on screen who published what it prints**, and since when it has
   not been able to check. It warns after `siteCopy.warnAfterHours` (24) and stops
-  printing after `siteCopy.refuseAfterDays` (7); either can be turned off.
+  printing after `siteCopy.refuseAfterDays` (7); either can be turned off. Both count
+  from the last check that found its copy the latest, whether the checks since failed or
+  are still under way, as after a computer has been switched off.
 - **The print log's `site` column** names the snapshot each label came from.
 
 **Security.**
