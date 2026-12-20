@@ -186,6 +186,14 @@ public sealed partial class ItemRuleSet
 
         string? named = rule.Units.FirstOrDefault(u => string.Equals(u, unit, StringComparison.OrdinalIgnoreCase));
         string number = m.Groups["number"].Value;
+
+        // \d is a digit in any script, and a number is read only in 0 to 9: what a list
+        // writes in another, such as a full-width 1, is said, not read as a guess.
+        if (!number.All(ch => char.IsAsciiDigit(ch) || ch == '.'))
+        {
+            return $"{rule.From} \"{trimmed}\" ends in {number}, written in digits other than 0 to 9, which this rule does not read{give}";
+        }
+
         if (isCount)
         {
             if (named is null)
@@ -207,7 +215,12 @@ public sealed partial class ItemRuleSet
                 return $"{rule.From} \"{trimmed}\" ends in a weight in {unit}, and this rule reads {units}{give}";
             }
 
-            decimal weight = decimal.Parse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            if (!decimal.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal weight)
+                || weight > decimal.MaxValue / ouncesPer)
+            {
+                return $"{rule.From} \"{trimmed}\" ends in a weight of {number} {unit}, too large to read{give}";
+            }
+
             if (weight <= 0)
             {
                 return $"{rule.From} \"{trimmed}\" ends in a weight of 0{give}";
