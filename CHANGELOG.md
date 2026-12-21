@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.2](https://github.com/TylerVigario/gumption/compare/v0.4.1...v0.4.2) (2026-12-21)
+
+### Bug Fixes
+
+- A number in an item's name that cannot be read holds that product, not the whole list ([#80](https://github.com/TylerVigario/gumption/pull/80))
+- A setting turned off with null stays off in the station a computer runs as ([#81](https://github.com/TylerVigario/gumption/pull/81))
+- A shared site's copy is held by its age whatever the last check found, and what a station reads from one is bounded ([#82](https://github.com/TylerVigario/gumption/pull/82))
+- The test pattern prints on any stock, with what fits there ([#83](https://github.com/TylerVigario/gumption/pull/83))
+- Save never loses a design or a stock to another's name ([#84](https://github.com/TylerVigario/gumption/pull/84))
+
 ## [0.4.1](https://github.com/TylerVigario/gumption/compare/v0.4.0...v0.4.1) (2026-12-20)
 
 ### Bug Fixes
