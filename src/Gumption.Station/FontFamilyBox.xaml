@@ -1,0 +1,27 @@
+<UserControl x:Class="Gumption.Station.FontFamilyBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+  <!--
+    A font family, found as it is typed (FontSearch): the list under the field narrows to the
+    families with every word typed in their names, and a tap on one chooses it. What is typed
+    and left, or entered, is kept as typed, for a font this computer does not have. Under the
+    field rather than a drop-down's list, which would open over the on-screen keyboard.
+  -->
+  <UserControl.Resources>
+    <Style TargetType="ListBoxItem" x:Key="FoundItem" BasedOn="{StaticResource RowItem}">
+      <Setter Property="MinHeight" Value="48" />
+    </Style>
+  </UserControl.Resources>
+  <StackPanel>
+    <TextBox x:Name="Typed" Text="{Binding Family, ElementName=Root, UpdateSourceTrigger=Explicit, NotifyOnSourceUpdated=True}"
+             AutomationProperties.Name="{Binding Label, ElementName=Root}"
+             GotKeyboardFocus="OnFocused" PreviewMouseLeftButtonDown="OnPress" TextChanged="OnTyped" PreviewKeyDown="OnKey"
+             SourceUpdated="OnEntered" />
+    <ListBox x:Name="Found" Style="{StaticResource Rows}" ItemContainerStyle="{StaticResource FoundItem}" Visibility="Collapsed"
+             MaxHeight="242" Margin="0,4,0,0" AutomationProperties.Name="Fonts found"
+             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+             SelectionChanged="OnPicked" PreviewMouseLeftButtonUp="OnReleased" />
+    <TextBlock x:Name="NoneFound" Visibility="Collapsed" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

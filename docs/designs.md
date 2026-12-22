@@ -48,6 +48,11 @@ a design's or a station's file: tapping an element or a field, or a change undon
 hand, leaves nothing unsaved. Each design and stock is a file named for its id, so Save
 refuses two of one name, whatever their case, and never writes over a file it is not
 replacing; a design renamed, or deleted and its name given to another, keeps its file.
+An element's font family is found as it is typed: the list under the field narrows to
+the families with every word typed in their names, "sans" or "cond" anywhere in them,
+the best match first and marked. A tap chooses one, and so does Enter, the one marked;
+with none found, Enter keeps the name as typed, and leaving the field always does, for a
+font a station has that this computer lacks. Nothing typed on the way changes the design.
 The station the screen was opened from reloads when it closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
 over it, one at a time.
 
