@@ -1,17 +1,20 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Gumption.Configuration;
+using Gumption.Station.ViewModels;
 
 namespace Gumption.Station;
 
 /// <summary>
-/// A touch keypad for the settings PIN: either checking one, or choosing a new one.
-/// Not security -- a guard against changes by accident at the counter.
+/// A touch keypad for the settings PIN, which a keyboard types into too: either checking
+/// one, or choosing a new one. Not security -- a guard against changes by accident at the
+/// counter.
 /// </summary>
 public partial class PinWindow : Window
 {
     private readonly Func<string, bool>? _check;
-    private string _entered = string.Empty;
+    private readonly PinEntry _entry = new();
 
     /// <param name="prompt">What to ask, e.g. "Enter the settings PIN".</param>
     /// <param name="check">Accepts or refuses what was typed; null when choosing a new PIN.</param>
@@ -77,41 +80,78 @@ public partial class PinWindow : Window
 
     private void ShowEntered()
     {
-        Dots.Text = new string('●', _entered.Length);
+        Dots.Text = _entry.Dots;
         Message.Text = string.Empty;
+    }
+
+    /// <summary>Digits typed on a keyboard, whatever in the window has focus.</summary>
+    private void OnTyped(object sender, TextCompositionEventArgs e)
+    {
+        if (_entry.Type(e.Text))
+        {
+            ShowEntered();
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Backspace, Delete, Enter and Esc, before a button that has focus sees them: Enter on
+    /// a digit tapped last would otherwise type it again, not answer OK.
+    /// </summary>
+    private void OnKey(object sender, KeyEventArgs e)
+    {
+        switch (PinEntry.For(e.Key))
+        {
+            case PinKey.Backspace:
+                OnBackspace(sender, e);
+                break;
+            case PinKey.Clear:
+                OnClear(sender, e);
+                break;
+            case PinKey.Ok:
+                OnOk(sender, e);
+                break;
+            case PinKey.Cancel:
+                OnCancel(sender, e);
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
     }
 
     private void OnDigit(object sender, RoutedEventArgs e)
     {
-        if (_entered.Length < 12 && sender is Button { Content: string digit })
+        if (sender is Button { Content: string digit } && _entry.Type(digit))
         {
-            _entered += digit;
             ShowEntered();
         }
     }
 
     private void OnBackspace(object sender, RoutedEventArgs e)
     {
-        _entered = _entered.Length > 0 ? _entered[..^1] : string.Empty;
+        _entry.Backspace();
         ShowEntered();
     }
 
     private void OnClear(object sender, RoutedEventArgs e)
     {
-        _entered = string.Empty;
+        _entry.Clear();
         ShowEntered();
     }
 
     private void OnOk(object sender, RoutedEventArgs e)
     {
-        if (_check is null || _check(_entered))
+        if (_check is null || _check(_entry.Entered))
         {
-            EnteredPin = _entered;
+            EnteredPin = _entry.Entered;
             DialogResult = true;
             return;
         }
 
-        _entered = string.Empty;
+        _entry.Clear();
         Dots.Text = string.Empty;
         Message.Text = _check is not null && Prompt.Text.StartsWith("Choose", StringComparison.Ordinal)
             ? "Use at least 4 digits"
