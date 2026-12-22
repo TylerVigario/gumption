@@ -54,8 +54,10 @@ arrow buttons. The station's product list, and the database password this comput
 for it, are set in the guided setup and on Stations, not here. The route it will take is shown
 live; **test pattern** and **test label** print with the settings as edited, before
 saving. A **PIN** is optional and set on the screen itself: set or change it, turn
-it off for this computer, or follow a shared `settingsPin` from the configuration. This
-computer's own is stored salted and slowly hashed (PBKDF2 with SHA-256, 600,000
+it off for this computer, or follow a shared `settingsPin` from the configuration. Where
+it is asked for, it is tapped on a keypad or typed on a keyboard, with nothing to click
+first: Enter answers OK, Esc cancels, and Backspace and Delete take off one digit or all
+of them. This computer's own is stored salted and slowly hashed (PBKDF2 with SHA-256, 600,000
 iterations), so the settings file does not give it away. It keeps settings from being
 changed by accident; it is not security, since a few digits can all be tried by someone
 who has the file. These settings are the machine's own: kept in
