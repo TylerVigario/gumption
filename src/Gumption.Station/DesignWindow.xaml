@@ -672,7 +672,7 @@
                         <TextBlock x:Name="FaceSourceLabel" Style="{StaticResource FieldLabel}" Text="Fonts from" />
                         <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FontSources}" SelectedItem="{Binding FaceSource}" AutomationProperties.LabeledBy="{Binding ElementName=FaceSourceLabel}" />
                         <TextBlock x:Name="FaceLabel" Style="{StaticResource FieldLabel}" Text="Family" />
-                        <ComboBox ItemsSource="{Binding FaceFamilies}" IsEditable="True" Text="{Binding FaceFamily, UpdateSourceTrigger=LostFocus}" AutomationProperties.LabeledBy="{Binding ElementName=FaceLabel}" />
+                        <local:FontFamilyBox Families="{Binding FaceFamilies}" Family="{Binding FaceFamily}" Label="{Binding Text, ElementName=FaceLabel}" />
                         <Grid Margin="0,4,0,0">
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -696,7 +696,7 @@
                           <TextBox Text="{Binding FaceExpectVersion}" AutomationProperties.LabeledBy="{Binding ElementName=FaceVersionLabel}" />
                         </StackPanel>
                         <TextBlock x:Name="FallbackLabel" Style="{StaticResource FieldLabel}" Text="Fallback face if not installed (unregulated only)" />
-                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.FontFamilies}" IsEditable="True" Text="{Binding FallbackFamily, UpdateSourceTrigger=LostFocus}" AutomationProperties.LabeledBy="{Binding ElementName=FallbackLabel}" />
+                        <local:FontFamilyBox Families="{x:Static vm:DesignerViewModel.FontFamilies}" Family="{Binding FallbackFamily}" Label="{Binding Text, ElementName=FallbackLabel}" />
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Size" />
                         <Grid>

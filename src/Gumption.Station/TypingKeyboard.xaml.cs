@@ -158,7 +158,11 @@ public partial class TypingKeyboard : UserControl
                 Type(box, Environment.NewLine);
                 break;
             case Enter:
-                Commit(box);
+                if (!PressEnter(box))
+                {
+                    Commit(box);
+                }
+
                 break;
             case Left:
                 box.Select(Math.Max(0, box.SelectionStart - 1), 0);
@@ -264,6 +268,23 @@ public partial class TypingKeyboard : UserControl
         {
             Dispatcher.BeginInvoke(() => field.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
         }
+    }
+
+    /// <summary>
+    /// Enter, as a keyboard's reaches the field, for a field that does something with it,
+    /// such as a font family field choosing the family it found. True if the field took it;
+    /// a field that does not is handed its text, as leaving it would.
+    /// </summary>
+    private static bool PressEnter(TextBox box)
+    {
+        if (PresentationSource.FromVisual(box) is not { } source)
+        {
+            return false;
+        }
+
+        var enter = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, System.Windows.Input.Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        box.RaiseEvent(enter);
+        return enter.Handled;
     }
 
     /// <summary>Hand the field's text to what it edits, as leaving the field would.</summary>
