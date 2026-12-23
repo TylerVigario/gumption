@@ -60,7 +60,9 @@ move through the list: Down in Elements goes to the next element, and Delete the
 deletes the one selected.
 The label is the station's preview, in its printer's dots: smoothed while it is shrunk
 to fit the screen, so small text and a barcode's bars stay whole, and drawn dot for dot
-once zoomed in to a screen pixel a dot or more.
+once zoomed in to a screen pixel a dot or more. **Fit** puts the whole label in view and
+keeps it there as the window changes size, as when its screen is turned on its side;
+once **+** or **−** has zoomed it, the zoom stays until Fit is tapped again.
 The station the screen was opened from reloads when it closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
 over it, one at a time. While the on-screen keyboard is up, its Hide key takes the place
 of the panel's Keyboard button; on a screen too short to show a field above it, as at

@@ -58,6 +58,7 @@ public partial class DesignWindow : Window
     private const double TypingRoom = 240;
 
     private readonly DesignerViewModel _vm;
+    private readonly DesignZoom _zoom = new();
     private bool? _compact;
 
     public DesignWindow(DesignerViewModel viewModel)
@@ -95,7 +96,21 @@ public partial class DesignWindow : Window
 
     // ---- layout for the screen's width ----
 
-    private void OnSizeChanged(object sender, SizeChangedEventArgs e) => ApplyLayout();
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ApplyLayout();
+
+        // A fitted label fits the window's new size, once layout has caught up.
+        Dispatcher.BeginInvoke(
+            () =>
+            {
+                if (_zoom.Resized(Surface.ActualWidth, Surface.ActualHeight, _vm.CanvasWidth, _vm.CanvasHeight) is { } zoom)
+                {
+                    _vm.Zoom = zoom;
+                }
+            },
+            System.Windows.Threading.DispatcherPriority.Loaded);
+    }
 
     private void OnPanelToggle(object sender, RoutedEventArgs e)
     {
@@ -425,9 +440,9 @@ public partial class DesignWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e) => e.Cancel = !_vm.ConfirmClose();
 
-    private void OnZoomIn(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Min(6, _vm.Zoom * 1.25);
+    private void OnZoomIn(object sender, RoutedEventArgs e) => _vm.Zoom = _zoom.In(_vm.Zoom);
 
-    private void OnZoomOut(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Max(0.5, _vm.Zoom / 1.25);
+    private void OnZoomOut(object sender, RoutedEventArgs e) => _vm.Zoom = _zoom.Out(_vm.Zoom);
 
     /// <summary>Smoothed while the label is shrunk, dot for dot once zoomed in.</summary>
     private void ScalePreview() =>
@@ -443,14 +458,10 @@ public partial class DesignWindow : Window
     /// <summary>The whole label in view, with the margin around it.</summary>
     private void OnZoomFit(object sender, RoutedEventArgs e)
     {
-        if (_vm.CanvasWidth <= 0 || _vm.CanvasHeight <= 0)
+        if (_zoom.Fit(Surface.ActualWidth, Surface.ActualHeight, _vm.CanvasWidth, _vm.CanvasHeight) is { } zoom)
         {
-            return;
+            _vm.Zoom = zoom;
         }
-
-        // The margin round the label, and room below it for the tools.
-        double fit = Math.Min((Surface.ActualWidth - 120) / _vm.CanvasWidth, (Surface.ActualHeight - 170) / _vm.CanvasHeight);
-        _vm.Zoom = Math.Clamp(fit, 0.5, 6);
     }
 
     // ---- files ----
