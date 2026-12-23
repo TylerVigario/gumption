@@ -100,4 +100,62 @@ public sealed class PinTests
         Assert.Matches(@"_entry\.Type\(e\.Text\)", code);
         Assert.Matches(@"switch \(PinEntry\.For\(e\.Key\)\)", code);
     }
+
+    /// <summary>A new PIN is entered, then entered again, and is chosen when the two are alike.</summary>
+    [Fact]
+    public void ANewPinIsChosenWhenEnteredTwiceAlike()
+    {
+        var choice = new PinChoice();
+        Assert.Equal(PinChoice.Choose, choice.Prompt);
+
+        Assert.Equal((false, (string?)null), choice.Ok("2468"));
+        Assert.Equal(PinChoice.Again, choice.Prompt);
+        Assert.Null(choice.Chosen);
+
+        Assert.Equal((true, (string?)null), choice.Ok("2468"));
+        Assert.Equal("2468", choice.Chosen);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("123")]
+    public void APinShorterThanFourDigitsIsAskedForAgain(string entered)
+    {
+        var choice = new PinChoice();
+
+        Assert.Equal((false, "Use at least 4 digits"), choice.Ok(entered));
+        Assert.Equal(PinChoice.Choose, choice.Prompt);
+        Assert.Null(choice.Chosen);
+    }
+
+    /// <summary>Two PINs that differ choose neither: the window says so and asks for a new one from the start.</summary>
+    [Fact]
+    public void TwoDifferentPinsStartTheChoiceOver()
+    {
+        var choice = new PinChoice();
+        choice.Ok("2468");
+
+        Assert.Equal((false, "The two were different: choose again"), choice.Ok("1357"));
+        Assert.Equal(PinChoice.Choose, choice.Prompt);
+        Assert.Null(choice.Chosen);
+
+        choice.Ok("1357");
+        Assert.Equal((true, (string?)null), choice.Ok("1357"));
+        Assert.Equal("1357", choice.Chosen);
+    }
+
+    /// <summary>
+    /// The new PIN and the same again are asked in one window, so no program brought to the
+    /// front between two windows can leave the second behind it, out of the keyboard's reach.
+    /// </summary>
+    [Fact]
+    public void ANewPinIsAskedForTwiceInOneWindow()
+    {
+        string code = File.ReadAllText(Path.Combine(Repo.Root, "src", "Gumption.Station", "PinWindow.xaml.cs"));
+        string chooseNew = code[code.IndexOf("public static string? ChooseNew", StringComparison.Ordinal)..];
+        chooseNew = chooseNew[..chooseNew.IndexOf("\n    }", StringComparison.Ordinal)];
+
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(chooseNew, @"new PinWindow\("));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(chooseNew, @"ShowDialog\(\)"));
+    }
 }

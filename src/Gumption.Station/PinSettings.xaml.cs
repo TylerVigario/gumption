@@ -17,14 +17,9 @@ public partial class PinSettings : UserControl
             return;
         }
 
-        string? pin = PinWindow.ChooseNew(Window.GetWindow(this), out string? problem);
-        if (pin is not null)
+        if (PinWindow.ChooseNew(Window.GetWindow(this)) is { } pin)
         {
             settings.SetPin(pin);
-        }
-        else if (problem is not null)
-        {
-            settings.Status = problem;
         }
     }
 }
