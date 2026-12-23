@@ -1,9 +1,9 @@
 {
   "pack": "us-fda",
-  "version": "1",
+  "version": "2",
   "law": "21 CFR 101, as published in the eCFR, Title 21 current to 2026-11-05",
   "read": "2026-11-09",
-  "scope": "How a US food label prints: type sizes, and the net quantity's heights and wording. What a Nutrition Facts panel says is Larder's, not this pack's.",
+  "scope": "How a US food label prints: type sizes, the net quantity's heights and wording, and how a Nutrition Facts panel is drawn. What a panel says is Larder's, not this pack's.",
 
   "typeSize": {
     "minimumLetterHeightInches": { "value": 0.0625, "cite": "21 CFR 101.2(c)" },
@@ -54,6 +54,81 @@
       "value": { "weight": "wt", "ounce": "oz", "pound": "lb" },
       "cite": "21 CFR 101.7(n)",
       "text": "the following abbreviations and none other may be employed (periods and plural forms are optional)"
+    }
+  },
+
+  "nutritionFacts": {
+    "law": "21 CFR 101.9 in the eCFR, current to 2026-12-21; Appendix B to Part 101 in the CFR's edition of 2025-04-01",
+    "read": "2026-12-23",
+    "standard": {
+      "cite": "21 CFR 101.9(d)(12), the standard vertical display",
+      "headingSize": {
+        "value": "no-smaller-than-all-other-print-except-the-calories-amount",
+        "cite": "21 CFR 101.9(d)(2)",
+        "text": "set in a type size no smaller than all other print size in the nutrition label except for the numerical information for \"Calories\""
+      },
+      "headingWidth": {
+        "value": "full-width-unless-impractical",
+        "cite": "21 CFR 101.9(d)(2)",
+        "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+      },
+      "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+      "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+      "servingSizeIfItDoesNotFitPoints": {
+        "value": 8,
+        "cite": "21 CFR 101.9(d)(3)(ii)",
+        "text": "If the \"Serving size\" declaration does not fit in the allocated space a type size of no smaller than 8 point may be used on packages of any size"
+      },
+      "amountPerServingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(4)" },
+      "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+      "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+      "dailyValueHeadingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(6)" },
+      "nutrientPoints": { "value": 8, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(7) and (d)(8)" },
+      "footnotePoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(9)" },
+      "caloriesPerGramPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(10)" },
+      "leadingPoints": {
+        "value": 1,
+        "cite": "21 CFR 101.9(d)(1)(ii)(C)",
+        "text": "At least one point leading (i.e., space between two lines of text)"
+      },
+      "nutrientLeadingPoints": {
+        "value": 4,
+        "cite": "21 CFR 101.9(d)(1)(ii)(C)",
+        "text": "at least four points leading shall be utilized for the information required by paragraphs (d)(7) and (d)(8)"
+      },
+      "bold": {
+        "value": ["heading", "servingSize", "amountPerServing", "calories", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
+        "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii)",
+        "text": "No other information shall be highlighted"
+      }
+    },
+    "appendixB": {
+      "cite": "Appendix B to Part 101, Graphic Enhancements Used by the FDA (83 FR 65504), which 21 CFR 101.9(d)(1) strongly recommends and does not require",
+      "hairlinePoints": { "value": 0.25, "cite": "Appendix B, C.2", "text": "A hairline rule or 1/4 point rule separates individual nutrients" },
+      "thickBarPoints": { "value": 7, "cite": "Appendix B, C.1", "text": "A 7 point rule separates large groupings" },
+      "thinBarPoints": { "value": 3, "cite": "Appendix B, C.1", "text": "A 3 point rule separates calorie information from the nutrient information" },
+      "footnoteBarPoints": {
+        "value": 3,
+        "cite": "Appendix B's figure",
+        "text": "not annotated: the bar above the footnote is drawn as the 3 point rule is"
+      },
+      "ruleClearancePoints": {
+        "value": 2,
+        "cite": "Appendix B, C.2",
+        "text": "The top half of the label (nutrient information) has 2 points of leading between the type and the rules"
+      },
+      "footnoteRuleClearancePoints": {
+        "value": 1,
+        "cite": "Appendix B, C.2",
+        "text": "the bottom half of the label (footnote) has 1 point of leading between the type and the rules"
+      },
+      "boxPoints": { "value": 0.5, "cite": "Appendix B, D.1", "text": "All labels are enclosed by 1/2 point box rule within 3 points of text measure" },
+      "boxClearancePoints": { "value": 3, "cite": "Appendix B, D.1" },
+      "indentEms": {
+        "value": 1,
+        "cite": "Appendix B's figure",
+        "text": "not annotated: each level of indent is read as about an em of the nutrient type"
+      }
     }
   }
 }

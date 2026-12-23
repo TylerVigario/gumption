@@ -31,7 +31,8 @@ button](docs/images/station.png)
 - **Holds the label to the law.** US food labels set their required statements at no less
   than 1/16 inch on the lowercase "o" (21 CFR 101.2(c)). Gumption measures that in each
   font, fits text from there up, and refuses a label rather than shrink it. It composes
-  the net quantity statement under 21 CFR 101.7.
+  the net quantity statement under 21 CFR 101.7, and draws a Nutrition Facts panel from
+  finished figures at 21 CFR 101.9's type sizes or larger.
 - **Any printer**: SATO SBPL, Zebra ZPL, EPL2, TSC TSPL, GoDEX EZPL, Datamax/Honeywell
   DPL, or any printer's Windows driver.
 - **Any design and label size**, made on its Design screen with a live preview, at the
@@ -59,6 +60,7 @@ Gumption runs end to end. Outside its tests:
   itself to 0.4.0 from GitHub Releases.
 - **Not yet tried:**
   - ZPL, EPL, TSPL, EZPL and DPL on a printer;
+  - a Nutrition Facts panel on any printer;
   - the MSI installed, or the installer and updater on Windows 10;
   - a shared site followed from two computers;
   - a database other than SQL Server LocalDB;

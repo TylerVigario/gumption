@@ -16,7 +16,7 @@ public sealed class RulePackTests
     [Fact]
     public void ThePackSaysWhatItIsAndWhatItWasReadAgainst()
     {
-        Assert.Equal("us-fda 1", Pack.ToString());
+        Assert.Equal("us-fda 2", Pack.ToString());
         Assert.Contains("current to 2026-11-05", Pack.Law, StringComparison.Ordinal);
         Assert.Equal("2026-11-09", Pack.Read);
     }
@@ -74,5 +74,59 @@ public sealed class RulePackTests
         Assert.Equal("21 CFR 101.7(j)(3)", Pack.NetQuantity.CountTerm.Cite);
         Assert.Equal(new Dictionary<string, string> { ["weight"] = "wt", ["ounce"] = "oz", ["pound"] = "lb" }, Pack.NetQuantity.Abbreviations.Value);
         Assert.Equal("21 CFR 101.7(n)", Pack.NetQuantity.Abbreviations.Cite);
+    }
+
+    /// <summary>Read against the eCFR's 101.9, current to 2026-12-21, on 2026-12-23.</summary>
+    [Fact]
+    public void ThePanelsTypeSizesAre101_9d()
+    {
+        NutritionFactsRules panel = Pack.NutritionFacts;
+        Assert.Equal("2026-12-23", panel.Read);
+        StandardDisplayRules s = panel.Standard;
+        Assert.Equal("no-smaller-than-all-other-print-except-the-calories-amount", s.HeadingSize.Value);
+        Assert.Equal("21 CFR 101.9(d)(2)", s.HeadingSize.Cite);
+        Assert.Equal("full-width-unless-impractical", s.HeadingWidth.Value);
+        Assert.Equal((10, "21 CFR 101.9(d)(3)(i)"), (s.ServingsPerContainerPoints.Value, s.ServingsPerContainerPoints.Cite));
+        Assert.Equal((10, "21 CFR 101.9(d)(3)(ii)"), (s.ServingSizePoints.Value, s.ServingSizePoints.Cite));
+        Assert.Equal((8, "21 CFR 101.9(d)(3)(ii)"), (s.ServingSizeIfItDoesNotFitPoints.Value, s.ServingSizeIfItDoesNotFitPoints.Cite));
+        Assert.Equal(6, s.AmountPerServingPoints.Value);
+        Assert.Equal(16, s.CaloriesPoints.Value);
+        Assert.Equal(22, s.CaloriesAmountPoints.Value);
+        Assert.Equal(6, s.DailyValueHeadingPoints.Value);
+        Assert.Equal(8, s.NutrientPoints.Value);
+        Assert.Equal(6, s.FootnotePoints.Value);
+        Assert.Equal(6, s.CaloriesPerGramPoints.Value);
+        foreach (Cited<double> size in new[] { s.AmountPerServingPoints, s.CaloriesPoints, s.CaloriesAmountPoints, s.DailyValueHeadingPoints, s.NutrientPoints, s.FootnotePoints, s.CaloriesPerGramPoints })
+        {
+            Assert.StartsWith("21 CFR 101.9(d)(1)(iii)", size.Cite, StringComparison.Ordinal);
+        }
+
+        Assert.Equal((1, "21 CFR 101.9(d)(1)(ii)(C)"), (s.LeadingPoints.Value, s.LeadingPoints.Cite));
+        Assert.Equal((4, "21 CFR 101.9(d)(1)(ii)(C)"), (s.NutrientLeadingPoints.Value, s.NutrientLeadingPoints.Cite));
+        Assert.Equal(
+            ["heading", "servingSize", "amountPerServing", "calories", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
+            s.Bold.Value);
+        Assert.Equal("No other information shall be highlighted", s.Bold.Text);
+    }
+
+    /// <summary>Read from the CFR's 2025-04-01 edition of Appendix B, as GPO publishes it, on 2026-12-23.</summary>
+    [Fact]
+    public void ThePanelsRulesAreAppendixBs()
+    {
+        PanelGraphicsRules b = Pack.NutritionFacts.AppendixB;
+        Assert.Contains("strongly recommends and does not require", b.Cite, StringComparison.Ordinal);
+        Assert.Equal((0.25, "Appendix B, C.2"), (b.HairlinePoints.Value, b.HairlinePoints.Cite));
+        Assert.Equal((7, "Appendix B, C.1"), (b.ThickBarPoints.Value, b.ThickBarPoints.Cite));
+        Assert.Equal((3, "Appendix B, C.1"), (b.ThinBarPoints.Value, b.ThinBarPoints.Cite));
+        Assert.Equal((2, "Appendix B, C.2"), (b.RuleClearancePoints.Value, b.RuleClearancePoints.Cite));
+        Assert.Equal((1, "Appendix B, C.2"), (b.FootnoteRuleClearancePoints.Value, b.FootnoteRuleClearancePoints.Cite));
+        Assert.Equal((0.5, "Appendix B, D.1"), (b.BoxPoints.Value, b.BoxPoints.Cite));
+        Assert.Equal((3, "Appendix B, D.1"), (b.BoxClearancePoints.Value, b.BoxClearancePoints.Cite));
+
+        // Not annotated in Appendix B: read from its figure, and said so.
+        Assert.Equal((3, "Appendix B's figure"), (b.FootnoteBarPoints.Value, b.FootnoteBarPoints.Cite));
+        Assert.Equal((1, "Appendix B's figure"), (b.IndentEms.Value, b.IndentEms.Cite));
+        Assert.StartsWith("not annotated", b.FootnoteBarPoints.Text, StringComparison.Ordinal);
+        Assert.StartsWith("not annotated", b.IndentEms.Text, StringComparison.Ordinal);
     }
 }

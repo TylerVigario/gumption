@@ -43,7 +43,10 @@ public sealed class RulePack
 
     public required NetQuantityRules NetQuantity { get; init; }
 
-    /// <summary>"us-fda 1": what a label records it was checked against.</summary>
+    /// <summary>How a Nutrition Facts panel is drawn: its type sizes, what is bold, and FDA's recommended rules.</summary>
+    public required NutritionFactsRules NutritionFacts { get; init; }
+
+    /// <summary>"us-fda 2": what a label records it was checked against.</summary>
     public override string ToString() => $"{Pack} {Version}";
 
     /// <summary>A pack shipped in this assembly. Throws if it is missing or does not match the model: a label is never checked against a pack that did not load.</summary>
@@ -122,3 +125,92 @@ public sealed class PanelAreaTiers
 
 /// <summary>Up to and including <see cref="UpToSquareInches"/>, or above every other tier when null.</summary>
 public sealed record PanelAreaTier(double? UpToSquareInches, double Inches);
+
+/// <summary>
+/// How a Nutrition Facts panel is drawn. What it says -- its figures, rounding, wording and
+/// which format the package may use -- is Larder's, and comes with the panel (D3).
+/// </summary>
+public sealed class NutritionFactsRules
+{
+    /// <summary>The text these values were read from, and its date.</summary>
+    public required string Law { get; init; }
+
+    public required string Read { get; init; }
+
+    public required StandardDisplayRules Standard { get; init; }
+
+    /// <summary>
+    /// The rules, clearances and box FDA recommends. Not the law: 101.9(d)(1) gives a bar, a
+    /// hairline or a box and no thickness, so a design names the graphics it is drawn with.
+    /// </summary>
+    public required PanelGraphicsRules AppendixB { get; init; }
+}
+
+/// <summary>The standard vertical display's type, 21 CFR 101.9(d). Every size is a minimum, in points.</summary>
+public sealed class StandardDisplayRules
+{
+    public required string Cite { get; init; }
+
+    /// <summary><c>no-smaller-than-all-other-print-except-the-calories-amount</c>.</summary>
+    public required Cited<string> HeadingSize { get; init; }
+
+    /// <summary><c>full-width-unless-impractical</c>.</summary>
+    public required Cited<string> HeadingWidth { get; init; }
+
+    public required Cited<double> ServingsPerContainerPoints { get; init; }
+
+    public required Cited<double> ServingSizePoints { get; init; }
+
+    public required Cited<double> ServingSizeIfItDoesNotFitPoints { get; init; }
+
+    public required Cited<double> AmountPerServingPoints { get; init; }
+
+    public required Cited<double> CaloriesPoints { get; init; }
+
+    public required Cited<double> CaloriesAmountPoints { get; init; }
+
+    public required Cited<double> DailyValueHeadingPoints { get; init; }
+
+    /// <summary>The nutrients, and the vitamins and minerals.</summary>
+    public required Cited<double> NutrientPoints { get; init; }
+
+    public required Cited<double> FootnotePoints { get; init; }
+
+    public required Cited<double> CaloriesPerGramPoints { get; init; }
+
+    /// <summary>The space between two lines of text.</summary>
+    public required Cited<double> LeadingPoints { get; init; }
+
+    /// <summary>The space between two lines of the nutrients, and of the vitamins and minerals.</summary>
+    public required Cited<double> NutrientLeadingPoints { get; init; }
+
+    /// <summary>What is printed bold, by its part of the panel; nothing else may be.</summary>
+    public required Cited<string[]> Bold { get; init; }
+
+    public bool IsBold(string part) => Bold.Value.Contains(part, StringComparer.Ordinal);
+}
+
+/// <summary>A panel's rules and spacing, in points.</summary>
+public sealed class PanelGraphicsRules
+{
+    public required string Cite { get; init; }
+
+    public required Cited<double> HairlinePoints { get; init; }
+
+    public required Cited<double> ThickBarPoints { get; init; }
+
+    public required Cited<double> ThinBarPoints { get; init; }
+
+    public required Cited<double> FootnoteBarPoints { get; init; }
+
+    public required Cited<double> RuleClearancePoints { get; init; }
+
+    public required Cited<double> FootnoteRuleClearancePoints { get; init; }
+
+    public required Cited<double> BoxPoints { get; init; }
+
+    public required Cited<double> BoxClearancePoints { get; init; }
+
+    /// <summary>Each level of indent, in ems of the nutrient type.</summary>
+    public required Cited<double> IndentEms { get; init; }
+}

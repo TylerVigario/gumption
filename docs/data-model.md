@@ -26,8 +26,9 @@ Today a product is a bag of columns from a CSV item list, optionally joined to a
 table. That is enough to print statements someone else wrote. It is not enough for:
 
 - **A Nutrition Facts panel.** Larder computes what it says; Gumption draws it, in a
-  format the package allows, at legal type sizes. The bag of columns carries neither
-  the finished panel nor what drawing it needs.
+  format the package allows, at legal type sizes. Since D22 a column can carry the
+  finished panel as JSON, and Gumption draws the standard display from it; what Larder
+  computes it from is the rest of this design.
 - **Rules that change.** When FDA changes a rounding rule or a daily value, Larder
   computes again from stored inputs; when a type-size or net-quantity rule changes,
   Gumption draws again. Stored outputs cannot be re-rounded.
@@ -97,7 +98,16 @@ renamed or reused.
 - **The panel's inputs are Larder's design:** figures with their basis and precision,
   the serving category, the product's form, and claims.
 - **The description of a finished panel is the one contract** between the programs
-  (D3).
+  (D3). Gumption's proposal, as built, is `gumption.nutrition-panel/1`
+  ([Product data](product-data.md#nutrition-facts)): every part as text in the order it
+  prints, a nutrient's indent, and the display by GS1's code. Larder, at its start, may
+  change it; the `format` says which version a panel is in.
+- **Not in it yet: what each figure means.** GS1's data pool sends each nutrient as a code,
+  a number, a unit and a precision (exact, approximately, less than), and ESHA's Genesis
+  sends the printed text beside the rounded and the raw number. Gumption draws text and
+  would use none of them, so they are left for Larder to add when something uses them,
+  such as a check that a figure and its text agree. A member Gumption does not know is
+  refused, so adding one is a new version.
 
 ### Item: what is sold, where
 
@@ -573,8 +583,10 @@ citation:
   - set apart from other text by space tied to the lettering's height and width, and
     placed in the bottom 30% of the panel (101.7(f));
   - its wording as set out under *Net quantity*.
-- **Later:** drawing each Nutrition Facts format at the type sizes and rules of
-  101.9(d) [not re-read]. Rounding, serving sizes, claims, assortments (101.9(h)) and
+- **Nutrition Facts, done 2026-12-23 for the standard display (D22):** each part's
+  minimum size, the heading's, the leading and what is bold, from 101.9(d) [read], and
+  Appendix B's rules, which a design names. **Later:** the tabular, linear, dual-column
+  and simplified displays. Rounding, serving sizes, claims, assortments (101.9(h)) and
   recipe-computed figures (101.9(g)(8)) are Larder's.
 
 **`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product

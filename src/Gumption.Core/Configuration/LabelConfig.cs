@@ -818,6 +818,13 @@ public enum ZoneType
 
     /// <summary>A rectangle: filled, or outlined with <see cref="ZoneSpec.Stroke"/>. A thin filled box is a line.</summary>
     Box,
+
+    /// <summary>
+    /// A Nutrition Facts panel, drawn from the finished panel in <see cref="ZoneSpec.Panel"/>'s
+    /// field (D22): its type at the sizes 21 CFR 101.9(d) sets and never under 1/16", with the
+    /// rules <see cref="ZoneSpec.PanelGraphics"/> names. Refused when it does not fit.
+    /// </summary>
+    NutritionFacts,
 }
 
 public enum HorizontalAlign
@@ -975,6 +982,31 @@ public sealed class ZoneSpec
 
     /// <summary>Outline thickness for a box; null fills it.</summary>
     public Length? Stroke { get; set; }
+
+    // ---- Nutrition Facts ----
+
+    /// <summary>
+    /// The product field holding the finished panel, e.g. <c>facts.panel</c>: a
+    /// <see cref="Nutrition.NutritionPanel"/> as JSON. A product without one is refused on this
+    /// element; hide it with <see cref="When"/> for products that need no panel.
+    /// </summary>
+    public string? Panel { get; set; }
+
+    /// <summary>
+    /// The rules and spacing the panel is drawn with, by name: <c>fda-appendix-b</c>, the bars,
+    /// hairlines and box Appendix B to Part 101 recommends. No default: the law sets no
+    /// thickness, so the design names one, and a label with the element is refused until it does.
+    /// </summary>
+    public string? PanelGraphics { get; set; }
+}
+
+/// <summary>The graphics a Nutrition Facts element may name (<see cref="ZoneSpec.PanelGraphics"/>).</summary>
+public static class PanelGraphicsNames
+{
+    /// <summary>Appendix B to Part 101's: 7 and 3 point bars, 1/4 point hairlines, a 1/2 point box.</summary>
+    public const string AppendixB = "fda-appendix-b";
+
+    public static IReadOnlyList<string> All { get; } = [AppendixB];
 }
 
 /// <summary>A face named the unambiguous way: family plus explicit weight and stretch.</summary>
