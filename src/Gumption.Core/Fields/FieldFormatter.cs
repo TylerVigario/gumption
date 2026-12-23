@@ -61,7 +61,8 @@ public static class FieldFormatter
     /// <summary>
     /// <see cref="Expand(string, FieldContext)"/> for a text element, drawn as words on the
     /// label: a net quantity statement in it keeps each amount on one line with its unit
-    /// (<see cref="NetQuantity.Printed"/>).
+    /// (<see cref="NetQuantity.Printed"/>), and the template's bold runs are kept, for
+    /// <see cref="BoldRuns.Split"/>, while any value's are not.
     /// </summary>
     public static string ExpandText(string template, FieldContext context) => Expand(template, context with { AsLabelText = true }, 0);
 
@@ -94,7 +95,9 @@ public static class FieldFormatter
             throw new FieldFormatException($"a weight format refers to {{weight}}, so it never ends; write the weight itself");
         }
 
-        string[] lines = template.Replace("\r\n", "\n").Split('\n');
+        // A text zone's own bold runs, and never a value's (BoldRuns).
+        bool runs = context.AsLabelText && depth == 0;
+        string[] lines = (runs ? BoldRuns.Mark(template) : template).Replace("\r\n", "\n").Split('\n');
         var kept = new List<string>(lines.Length);
 
         foreach (string line in lines)
@@ -105,7 +108,7 @@ public static class FieldFormatter
                 continue;
             }
 
-            kept.Add(expanded.TrimEnd());
+            kept.Add((runs ? BoldRuns.DropEmpty(expanded) : expanded).TrimEnd());
         }
 
         return string.Join("\n", kept).Trim();
@@ -159,7 +162,7 @@ public static class FieldFormatter
                 filled++;
             }
 
-            sb.Append(value);
+            sb.Append(context.AsLabelText ? BoldRuns.Strip(value) : value);
             i = close;
         }
 

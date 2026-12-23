@@ -246,7 +246,7 @@ public sealed class ConfigurationTests
         Assert.Equal("standard", config.FindStation("south")!.TemplateCodes["B"]);
     }
 
-    private static IReadOnlyList<ConfigIssue> ValidateZone(string zoneJson)
+    internal static IReadOnlyList<ConfigIssue> ValidateZone(string zoneJson)
     {
         string json = $$"""
         {

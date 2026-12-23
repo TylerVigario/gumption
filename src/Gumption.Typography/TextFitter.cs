@@ -60,9 +60,9 @@ public sealed class TextFitter
 
     /// <summary>
     /// Height of <paramref name="text"/> wrapped to <paramref name="columnWidth"/> at
-    /// <paramref name="size"/>, in DIU.
+    /// <paramref name="size"/>, in DIU, with any runs of it in <paramref name="emphasis"/>'s face.
     /// </summary>
-    public static Diu Measure(string text, FaceSpec face, Points size, Diu columnWidth)
+    public static Diu Measure(string text, FaceSpec face, Points size, Diu columnWidth, Emphasis? emphasis = null)
     {
         var formatted = new FormattedText(
             text,
@@ -77,6 +77,7 @@ public sealed class TextFitter
             Trimming = TextTrimming.None,
         };
 
+        emphasis?.ApplyTo(formatted);
         return new Diu(formatted.Height);
     }
 
@@ -108,17 +109,42 @@ public sealed class TextFitter
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(metrics);
 
-        if (!ComplianceRule.SatisfiesAspectRule(metrics))
+        if (Rejects(metrics) is { } rejected)
         {
-            return new FitResult.FaceRejected(
-                $"'{metrics.Face.Label}' has a height-to-width ratio of " +
-                $"{metrics.HeightToWidthRatio:0.00}, over FDA's 3.0 cap. No point size " +
-                "makes regulated text in this face compliant.");
+            return rejected;
         }
 
         Points floor = ComplianceRule.MinimumPointSize(metrics, letterCase, minimumLetterHeight);
+        return FitFrom(text, metrics.Face, null, columnWidth, boxHeight, floor);
+    }
 
-        Diu atFloor = Measure(text, metrics.Face, floor, columnWidth);
+    /// <summary>Why no size makes regulated text in this face compliant, or null when one can.</summary>
+    public static FitResult.FaceRejected? Rejects(FaceMetrics metrics)
+    {
+        ArgumentNullException.ThrowIfNull(metrics);
+        return ComplianceRule.SatisfiesAspectRule(metrics)
+            ? null
+            : new FitResult.FaceRejected(
+                $"'{metrics.Face.Label}' has a height-to-width ratio of " +
+                $"{metrics.HeightToWidthRatio:0.00}, over FDA's 3.0 cap. No point size " +
+                "makes regulated text in this face compliant.");
+    }
+
+    /// <summary>
+    /// Find the largest size from <paramref name="floor"/> up at which <paramref name="text"/>,
+    /// with any runs of it in <paramref name="emphasis"/>'s face, fits the box, or refuse.
+    /// </summary>
+    /// <remarks>
+    /// The caller computes the floor and holds each face to the aspect rule: where text is
+    /// set in two faces, the floor is the higher of theirs, each for the case of its own
+    /// letters, so that every letter on the label reaches its minimum height.
+    /// </remarks>
+    public FitResult FitFrom(string text, FaceSpec face, Emphasis? emphasis, Diu columnWidth, Diu boxHeight, Points floor)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(face);
+
+        Diu atFloor = Measure(text, face, floor, columnWidth, emphasis);
         if (atFloor.Value > boxHeight.Value)
         {
             return new FitResult.Refused(
@@ -139,7 +165,7 @@ public sealed class TextFitter
         while (hi - lo > Granularity.Value)
         {
             double mid = (lo + hi) / 2.0;
-            if (Measure(text, metrics.Face, new Points(mid), columnWidth).Value <= boxHeight.Value)
+            if (Measure(text, face, new Points(mid), columnWidth, emphasis).Value <= boxHeight.Value)
             {
                 best = mid;
                 lo = mid;
@@ -156,7 +182,7 @@ public sealed class TextFitter
 
         return new FitResult.Fitted(
             new Points(best),
-            Measure(text, metrics.Face, new Points(best), columnWidth),
+            Measure(text, face, new Points(best), columnWidth, emphasis),
             floor);
     }
 

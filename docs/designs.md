@@ -14,6 +14,15 @@ configuration's `designs/` folder:
   `{station.packedBy}`, and any column of the data. A number takes a .NET number format,
   and a whole number also pads: `{plu:D5}`.
 
+**Bold within a text element.** `<b>` and `</b>` in an element's text print what is between
+them in its **bold face** (`boldFace`, named as `face` is, usually the same family at weight
+Bold with its own file), such as a warning's signal word: `<b>CA WARNING:</b> {warning}`.
+A run opens and closes on one line. Only the design's text is read for runs: a field's
+value prints as it is, inside a run or outside one, so nothing in an item list or a facts
+source makes text bold or has to be written for a label that might. A run with no bold
+face is warned of as the design loads, and a label that prints it is refused (D21). A box
+around a warning is a box element in the same place, with the same `when`.
+
 A mistake in a design is refused, never thrown: a font with no lowercase "o" to
 measure, an image Gumption cannot read, a format that cannot write the product's value.
 The element says why, and the label does not print, as with any element refused; the
@@ -89,7 +98,9 @@ none for Gumption's own unhinted Noto Sans, Franklin Gothic, Verdana or Arial Bo
 size drew enough rows, every larger size tried did too.
 
 Configuration cannot set a regulated `minSize` and cannot give a regulated zone a
-fallback face, since a different face is a different floor. A regulated face must be the
+fallback face, since a different face is a different floor. A regulated element with bold
+runs is held to both faces: each face's floor is found for its own letters, and the
+element is fitted from the higher. A regulated face must be the
 face named, by what its font says it is (D16): the family as written, not a shorter one
 WPF found by reading the last words as a style (`"Arial Bold"` is Arial's bold face
 whatever weight is set); the weight and width set, as the face was designed; and drawn as

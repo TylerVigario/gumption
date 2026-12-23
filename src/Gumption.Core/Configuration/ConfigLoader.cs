@@ -683,12 +683,18 @@ public static class ConfigLoader
         {
             error($"{at}.text", "a text zone needs text");
         }
+        else if (Fields.BoldRuns.Problem(zone.Text) is { } runs)
+        {
+            error($"{at}.text", runs);
+        }
 
         if (zone.Face is null)
         {
             error($"{at}.face", "a text zone needs a face");
             return;
         }
+
+        ValidateBoldFace(zone, at, error, warn);
 
         if (zone.Size is not null && (zone.MinSize is not null || zone.MaxSize is not null))
         {
@@ -732,22 +738,68 @@ public static class ConfigLoader
             warn(at, "minLetterHeight applies only to regulated zones and is ignored here -- should this zone be regulated?");
         }
 
+        ValidateUnregulatedFace(zone.Face, face, $"{at}.face", warn);
+    }
+
+    /// <summary>
+    /// A bold face is named only where the text has a bold run, and is held to what the zone's
+    /// face is held to (D21). While a run has none, the configuration warns and a label that
+    /// prints the run is refused, as with any choice that is the design's.
+    /// </summary>
+    private static void ValidateBoldFace(ZoneSpec zone, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        string path = $"{at}.boldFace";
+        bool runs = Fields.BoldRuns.Uses(zone.Text);
+        if (zone.BoldFace is null)
+        {
+            if (runs)
+            {
+                warn(path, $"the text has a bold run, {Fields.BoldRuns.OpenTag}...{Fields.BoldRuns.CloseTag}, and no face to print it in, " +
+                    "so a label that prints it is refused: give boldFace as face is given, usually the same family at weight Bold, with its file");
+            }
+
+            return;
+        }
+
+        if (!runs)
+        {
+            warn(path, $"the text has no bold run, {Fields.BoldRuns.OpenTag}...{Fields.BoldRuns.CloseTag}, so boldFace is not used");
+            return;
+        }
+
+        ResolvedFace? bold = FaceResolver.Resolve(zone.BoldFace, out string? problem);
+        if (bold is null)
+        {
+            error(path, problem ?? "face could not be built");
+        }
+        else if (zone.Regulated)
+        {
+            ValidateRegulatedFace(zone.BoldFace, bold, path, error, warn);
+        }
+        else
+        {
+            ValidateUnregulatedFace(zone.BoldFace, bold, path, warn);
+        }
+    }
+
+    private static void ValidateUnregulatedFace(FaceConfig config, ResolvedFace face, string path, Action<string, string> warn)
+    {
         if (!face.Installed)
         {
-            warn($"{at}.face", $"{face.Note}; WPF will substitute a face, and the label will not look as designed");
+            warn(path, $"{face.Note}; WPF will substitute a face, and the label will not look as designed");
         }
         else if (face.UsedFallback)
         {
-            warn($"{at}.face", face.Note!);
+            warn(path, face.Note!);
         }
         else
         {
             if (face.Mismatch is { } mismatch)
             {
-                warn($"{at}.face", $"{mismatch}; the label will not look as designed");
+                warn(path, $"{mismatch}; the label will not look as designed");
             }
 
-            WarnIfDifferent(zone.Face, face, at, warn);
+            WarnIfDifferent(config, face, path, warn);
         }
     }
 
@@ -755,7 +807,7 @@ public static class ConfigLoader
     /// A Windows font that is not the file or version the design was made with is noted,
     /// never refused: the face is known by what it says it is, and measured as it is (D16).
     /// </summary>
-    private static void WarnIfDifferent(FaceConfig config, ResolvedFace face, string at, Action<string, string> warn)
+    private static void WarnIfDifferent(FaceConfig config, ResolvedFace face, string path, Action<string, string> warn)
     {
         if (face.Metrics is not { } metrics || config.Source != FontSource.Windows)
         {
@@ -765,7 +817,7 @@ public static class ConfigLoader
         if (!string.IsNullOrWhiteSpace(config.ExpectFile) &&
             !string.Equals(metrics.FontFile, config.ExpectFile.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            warn($"{at}.face.expectFile",
+            warn($"{path}.expectFile",
                 $"this computer's {config.Family} {config.Weight} is {metrics.FontPath}, not {config.ExpectFile.Trim()} as when the design was made; " +
                 "it is the same face by what it says it is, and is measured as it is");
         }
@@ -773,7 +825,7 @@ public static class ConfigLoader
         if (!string.IsNullOrWhiteSpace(config.ExpectVersion) &&
             !string.Equals(metrics.FontVersion, config.ExpectVersion.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            warn($"{at}.face.expectVersion",
+            warn($"{path}.expectVersion",
                 $"this computer's {config.Family} {config.Weight} is {metrics.FontVersion ?? "of no stated version"}, not {config.ExpectVersion.Trim()} as when the design was made; " +
                 "it is measured as it is");
         }
@@ -781,35 +833,12 @@ public static class ConfigLoader
 
     private static void ValidateRegulated(ZoneSpec zone, ResolvedFace face, string at, Action<string, string> error, Action<string, string> warn)
     {
-        FaceConfig config = zone.Face!;
-
-        if (config.Fallback is not null)
+        if (!ValidateRegulatedFace(zone.Face!, face, $"{at}.face", error, warn))
         {
-            error($"{at}.face.fallback",
-                "a regulated zone cannot have a fallback face: a different face has different metrics, " +
-                "so a different legal floor. Install the face, or configure the replacement explicitly.");
-        }
-
-        if (face.UsedFallback || !face.Measurable)
-        {
-            error($"{at}.face", $"{face.Unmeasurable ?? face.Note ?? "face is not installed"} -- regulated text cannot be measured, so it cannot be printed");
             return;
         }
 
-        if (face.Mismatch is { } mismatch)
-        {
-            error($"{at}.face", $"{mismatch} -- regulated text prints only in the face named, as it was designed");
-        }
-
-        WarnIfDifferent(config, face, at, warn);
-
         FaceMetrics metrics = face.Metrics!;
-        if (!ComplianceRule.SatisfiesAspectRule(metrics))
-        {
-            error($"{at}.face",
-                $"height-to-width ratio {metrics.HeightToWidthRatio:0.00} is over FDA's 3.0 cap; " +
-                "no size makes regulated text in this face compliant");
-        }
 
         if (zone.Size is not null)
         {
@@ -830,5 +859,39 @@ public static class ConfigLoader
                 $"a regulated zone takes no minSize: the floor is computed from the face " +
                 $"({floor} for mixed case in this face) and cannot be configured lower");
         }
+    }
+
+    /// <summary>A face of a regulated zone: measurable, the face named, and within the aspect rule. False when it cannot be measured.</summary>
+    private static bool ValidateRegulatedFace(FaceConfig config, ResolvedFace face, string path, Action<string, string> error, Action<string, string> warn)
+    {
+        if (config.Fallback is not null)
+        {
+            error($"{path}.fallback",
+                "a regulated zone cannot have a fallback face: a different face has different metrics, " +
+                "so a different legal floor. Install the face, or configure the replacement explicitly.");
+        }
+
+        if (face.UsedFallback || !face.Measurable)
+        {
+            error(path, $"{face.Unmeasurable ?? face.Note ?? "face is not installed"} -- regulated text cannot be measured, so it cannot be printed");
+            return false;
+        }
+
+        if (face.Mismatch is { } mismatch)
+        {
+            error(path, $"{mismatch} -- regulated text prints only in the face named, as it was designed");
+        }
+
+        WarnIfDifferent(config, face, path, warn);
+
+        FaceMetrics metrics = face.Metrics!;
+        if (!ComplianceRule.SatisfiesAspectRule(metrics))
+        {
+            error(path,
+                $"height-to-width ratio {metrics.HeightToWidthRatio:0.00} is over FDA's 3.0 cap; " +
+                "no size makes regulated text in this face compliant");
+        }
+
+        return true;
     }
 }

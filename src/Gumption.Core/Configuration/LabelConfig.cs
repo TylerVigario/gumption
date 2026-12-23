@@ -883,11 +883,21 @@ public sealed class ZoneSpec
     /// <summary>
     /// The text, with <c>{field}</c> and <c>{field:format}</c> placeholders. A line
     /// whose placeholders are all empty is dropped, so optional statements vanish
-    /// cleanly. For barcodes, the data to encode.
+    /// cleanly. In a text zone, <c>&lt;b&gt;</c> and <c>&lt;/b&gt;</c> mark a run printed in
+    /// <see cref="BoldFace"/>, on one line (<see cref="Fields.BoldRuns"/>, D21). For
+    /// barcodes, the data to encode.
     /// </summary>
     public string? Text { get; set; }
 
     public FaceConfig? Face { get; set; }
+
+    /// <summary>
+    /// The face <see cref="Text"/>'s bold runs print in, named as <see cref="Face"/> is,
+    /// with its own file: usually the same family at weight Bold. No default: a face is the
+    /// design's, and a label whose text has a run is refused while none is named. In a
+    /// regulated zone it is measured as the face is, and its letters held to the same floor.
+    /// </summary>
+    public FaceConfig? BoldFace { get; set; }
 
     /// <summary>A fixed size. Exclusive with <see cref="MinSize"/>/<see cref="MaxSize"/>.</summary>
     public Length? Size { get; set; }
