@@ -70,7 +70,7 @@ public sealed class SetupTests
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Products, setup.Step);
         Assert.Equal(4, setup.Designer.ListProducts.Count);
-        Assert.Equal("4 product(s) read; the first 4 are below.", setup.Designer.ListSummary);
+        Assert.Equal("4 products read; the first 4 are below.", setup.Designer.ListSummary);
         Assert.False(setup.Designer.ListUnread);
 
         await setup.NextCommand.ExecuteAsync(null);
@@ -235,7 +235,7 @@ public sealed class SetupTests
         Assert.Equal("No products could be read from the list. Not read with these settings yet: press Test.", setup.Problem);
 
         await setup.Designer.TestListCommand.ExecuteAsync(null);
-        Assert.Equal("Read 2 item(s), with the columns itemNumber, name, price, uom, fixedWeight.", setup.Designer.ListTest);
+        Assert.Equal("Read 2 items, with the columns itemNumber, name, price, uom, fixedWeight.", setup.Designer.ListTest);
         Assert.Equal(["Spelt Flour", "Rye Flour"], setup.Designer.ListProducts.Select(p => p.Name));
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Values, setup.Step);

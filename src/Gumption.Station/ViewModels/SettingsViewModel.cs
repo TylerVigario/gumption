@@ -245,7 +245,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         SelectedPrinter = Printers.FirstOrDefault(p => p.Name.Equals(_printer.Queue, StringComparison.OrdinalIgnoreCase));
-        Status = Printers.Count == 0 ? "No printers are installed on this machine." : $"{Printers.Count} printer(s) on this machine.";
+        Status = Printers.Count == 0 ? "No printers are installed on this machine." : $"{Counted.Of(Printers.Count, "printer")} on this machine.";
     }
 
     [RelayCommand]

@@ -413,7 +413,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
 
             IsDirty = false;
-            Status = $"Loaded {Templates.Count} design(s) and {Stocks.Count} stock(s) from {Config.DesignFolderPath ?? ConfigPath}";
+            Status = $"Loaded {Counted.Of(Templates.Count, "design")} and {Counted.Of(Stocks.Count, "stock")} from {Config.DesignFolderPath ?? ConfigPath}";
         }
         finally
         {
@@ -1017,7 +1017,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
             int removed = _pendingDeletes.Count + _deletedStations.Count;
             files += SaveStations();
-            Status = $"Saved {files} file(s){(removed > 0 ? $", removed {removed}" : string.Empty)} in {Config.BaseDirectory}";
+            Status = $"Saved {Counted.Of(files, "file")}{(removed > 0 ? $", removed {removed}" : string.Empty)} in {Config.BaseDirectory}";
             if (HasLocalChanges)
             {
                 Status += SaveLocal() is { } failed
@@ -1204,7 +1204,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             Status = render.Product.Holds.Count > 0
                 ? $"Not printed: {render.Product.Holds[0]}"
-                : $"Not printed: {render.Problems.Count()} element(s) do not fit at a legal size for {product.Name} -- see the element list.";
+                : $"Not printed: {Counted.Of(render.Problems.Count(), "element")} {(render.Problems.Count() == 1 ? "does" : "do")} not fit at a legal size for {product.Name} -- see the element list.";
             return;
         }
 
@@ -1332,7 +1332,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             RenderOk = problems == 0;
             RenderSummary = problems == 0
                 ? $"Prints for {product.Name} at {station.Printer.Dpi} dpi ({render.Bitmap?.Width} x {render.Bitmap?.Height} dots)"
-                : $"Will not print for {product.Name}: {problems} element(s) refused -- see the element list";
+                : $"Will not print for {product.Name}: {Counted.Of(problems, "element")} refused -- see the element list";
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
         {

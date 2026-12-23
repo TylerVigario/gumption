@@ -46,7 +46,7 @@ public static class ItemListTest
     /// <summary>What a list read says, in a sentence or two.</summary>
     public static string Describe(ItemList list, ProductSourceSpec spec)
     {
-        string read = $"Read {list.Rows.Count} item(s), with the columns {string.Join(", ", list.Header)}.";
+        string read = $"Read {Counted.Of(list.Rows.Count, "item")}, with the columns {string.Join(", ", list.Header)}.";
         string? wrong = list.Faults.Concat(ProductLoader.ColumnFaults(list, spec)).FirstOrDefault();
         return wrong is null ? read : $"{read} Not a whole list: {wrong}.";
     }
