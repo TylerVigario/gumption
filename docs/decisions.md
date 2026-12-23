@@ -1824,3 +1824,68 @@ each, and a flag does not stop a label printing.
   before a station takes this version.
 - **Reopen when:** a site's stores take their codes from one register, so that a code is
   one product at every store. One set of rows would then do for all of them.
+
+## D21. Bold is written in the design, and no field's value makes it
+
+*Decided 2026-12-23 by Tyler Vigario, who said yes to bold runs written in a design's
+text and a bold face the design names, after research into what California's
+Proposition 65 asks of a food label's warning and how label and food-label software
+writes bold within text. He added that Gumption will be used with Larder, whose own
+design is at its start.*
+
+A food label's Proposition 65 warning opens with its signal word in bold capitals, and
+the rest of it need not be bold (27 CCR 25607.2). That needs bold within one wrapped
+text, and before this a text element had one face.
+
+- **`<b>` and `</b>` in an element's text** print what is between them in the element's
+  **`boldFace`**, such as `<b>CA WARNING:</b> {warning}`. A run opens and closes on one
+  line, so a line left out for an empty field never leaves half of one. A run left open,
+  closed twice or inside another is an error as the design loads.
+- **Only the design's own text is read for runs.** A field's value prints as it is,
+  inside a run or outside one. A field inside a run prints bold, so a signal word can be
+  the design's text or a value of its own.
+- **`boldFace` has no default.** It is named as `face` is, usually the same family at
+  weight Bold, with its own file. While a run has none, the configuration warns, and a
+  label that prints the run is refused.
+- **In a regulated element both faces are held to the floor.** Each face's floor is found
+  for its own letters, the "o" where they include lowercase and the "H" where they are
+  capitals, and the element is fitted from the higher.
+- **Why:**
+  - The research found two working ways to bold part of a text: markup written into
+    the text, and a rule applied when the label prints, such as an allergen list that
+    bolds the words it finds. NiceLabel's allergen functions have a variant with
+    exceptions, since plain matching bolds "milk" in "coconut milk"
+    ([Loftware help](https://help.loftware.com/cloud/Designer/How-To-and-Reference-Articles/Formatting-Allergens-for-Food-Ingredients.html)).
+    BarTender, NiceLabel and TEKLYNX bold a run only in a separate rich-text object, fed
+    HTML, RTF or XAML
+    ([BarTender help](https://help.seagullscientific.com/11.4/en/Content/Objects_MarkupLanguageContainer.htm)).
+    ReciPal and Erudus write HTML `<b>` into their data
+    ([ReciPal](https://www.recipal.com/blog/features/bolding);
+    [Erudus](https://knowledgebase.erudus.com/article/1429-allergen-emphasis)).
+  - Markup kept in the data reaches everything else that reads the data as plain text.
+    Whether to bold is also a rule of a place, not of the food: the UK and the EU
+    require allergens to be emphasised, the US leaves it open, and ReciPal turns
+    bolding off for Canada (its page above). A facts source such as Larder, whose statements a website
+    or a report may also read, keeps them as plain text, and the design that prints
+    them says what is bold.
+  - `<b>` is what ReciPal, Erudus and BarTender's markup take. An asterisk, as Markdown
+    uses, is ordinary label text, as in a footnote such as "*Organic".
+  - The face is the design's, as fonts are (D4), and the floor is the law's: a bold face
+    with a shorter "o" would otherwise set letters under 1/16".
+- **Ruled out:**
+  - **reading markup in a field's value:** a register's or a facts table's text would
+    print bold without anyone designing it, and every value would need escaping;
+  - **bolding words a rule finds, such as the three signal words:** more to explain than
+    a tag, and it misfires on words inside other words;
+  - **`**bold**`, as Markdown writes it:** an asterisk is label text;
+  - **a separate element for the signal word:** it cannot wrap with the words after it;
+  - **a default bold face, such as the face at weight Bold:** a face the design did not
+    name would be printed and, in a regulated element, measured;
+  - **sizing the warning against the label's largest other statement:** the rule that a
+    short-form warning be no smaller than the largest type of other consumer information
+    was struck on 1 January 2025 (27 CCR 25602(a)(4)), and no label program found offers
+    a size tied to another element's. The research is in `data-model.md`'s `us-ca-prop65`
+    paragraph.
+- **Reopen when:** a label needs emphasis the design cannot know, such as allergens
+  emphasised within an ingredient statement where a place requires it. That is a rule
+  of the place, applied as the label prints, and would come with its rule pack.

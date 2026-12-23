@@ -261,7 +261,7 @@ public sealed class LabelRenderer
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, netQuantity, Regulated: zone.Regulated);
         }
 
-        string text = FieldFormatter.ExpandText(zone.Text ?? string.Empty, context);
+        (string text, IReadOnlyList<TextSpan> bold) = BoldRuns.Split(FieldFormatter.ExpandText(zone.Text ?? string.Empty, context));
         if (text.Contains(TextEncodings.Unreadable))
         {
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, Unreadable, text, Regulated: zone.Regulated);
@@ -284,6 +284,32 @@ public sealed class LabelRenderer
             warnings.Add($"{zone.Id}: {face.Note}");
         }
 
+        Emphasis? emphasis = null;
+        FaceMetrics? boldMetrics = null;
+        if (bold.Count > 0)
+        {
+            if (zone.BoldFace is null)
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
+                    $"the text has a bold run and no face to print it in: give the element a bold face, as its face is given", text, Regulated: zone.Regulated);
+            }
+
+            ResolvedFace? boldFace = Face(zone.BoldFace);
+            if (boldFace is null || (zone.Regulated && (!boldFace.Measurable || boldFace.UsedFallback)))
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing,
+                    $"bold face: {boldFace?.Unmeasurable ?? boldFace?.Note ?? "the face could not be built"}", text, Regulated: zone.Regulated);
+            }
+
+            if (boldFace.Note is not null)
+            {
+                warnings.Add($"{zone.Id}: bold face: {boldFace.Note}");
+            }
+
+            emphasis = new Emphasis(boldFace.Spec, bold);
+            boldMetrics = boldFace.Metrics;
+        }
+
         TextAlignment alignment = zone.Align switch
         {
             HorizontalAlign.Center => TextAlignment.Center,
@@ -293,12 +319,12 @@ public sealed class LabelRenderer
 
         if (zone.Regulated)
         {
-            return DrawRegulated(dc, zone, box, text, face, alignment, context, dpi);
+            return DrawRegulated(dc, zone, box, text, face, emphasis, boldMetrics, alignment, context, dpi);
         }
 
         if (zone.Rotate == 0)
         {
-            return DrawUnregulated(dc, zone, box, text, face, alignment);
+            return DrawUnregulated(dc, zone, box, text, face, emphasis, alignment);
         }
 
         // Fit to the box as the reader sees it -- width and height swapped -- then turn it
@@ -308,7 +334,7 @@ public sealed class LabelRenderer
         dc.PushTransform(new RotateTransform(zone.Rotate));
         try
         {
-            return DrawUnregulated(dc, zone, upright, text, face, alignment);
+            return DrawUnregulated(dc, zone, upright, text, face, emphasis, alignment);
         }
         finally
         {
@@ -318,7 +344,8 @@ public sealed class LabelRenderer
     }
 
     private static ZoneOutcome DrawRegulated(
-        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, TextAlignment alignment, FieldContext context, int dpi)
+        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, FaceMetrics? boldMetrics,
+        TextAlignment alignment, FieldContext context, int dpi)
     {
         Points requested = ComplianceRule.MinimumLetterHeight;
         if (zone.MinLetterHeight is { } configured)
@@ -338,17 +365,35 @@ public sealed class LabelRenderer
         }
 
         // The floor in whole printer dots, raised where the face's hinting would draw its
-        // letter a row short of it (DrawnLetter).
-        LetterCase letterCase = ComplianceRule.LetterCaseOf(text);
-        Points letterHeight = ComplianceRule.LetterHeightAsDrawn(face.Metrics!, letterCase, requested, dpi);
+        // letter a row short of it (DrawnLetter). Text in two faces takes the higher of their
+        // floors, each for the case of its own letters, so every letter reaches the height (D21).
+        var parts = new List<(FaceMetrics Metrics, string Letters)> { (face.Metrics!, emphasis?.Outside(text) ?? text) };
+        if (emphasis is not null)
+        {
+            parts.Add((boldMetrics!, emphasis.Inside(text)));
+        }
+
+        Points floor = new(0);
+        foreach ((FaceMetrics metrics, string letters) in parts.Where(p => emphasis is null || !string.IsNullOrWhiteSpace(p.Letters)))
+        {
+            if (TextFitter.Rejects(metrics) is { } rejected)
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, rejected.Reason, text, Regulated: true);
+            }
+
+            LetterCase letterCase = ComplianceRule.LetterCaseOf(letters);
+            Points letterHeight = ComplianceRule.LetterHeightAsDrawn(metrics, letterCase, requested, dpi);
+            Points least = ComplianceRule.MinimumPointSize(metrics, letterCase, letterHeight);
+            floor = least.Value > floor.Value ? least : floor;
+        }
 
         var fitter = new TextFitter { MaximumSize = zone.MaxSize?.ToPoints() ?? new Points(72) };
-        FitResult result = fitter.Fit(text, face.Metrics!, letterCase, new Diu(box.Width), new Diu(box.Height), letterHeight);
+        FitResult result = fitter.FitFrom(text, face.Metrics!.Face, emphasis, new Diu(box.Width), new Diu(box.Height), floor);
 
         switch (result)
         {
             case FitResult.Fitted fitted:
-                FormattedText ft = Format(text, face.Spec.Typeface, fitted.Size, box.Width, alignment);
+                FormattedText ft = Format(text, face.Spec.Typeface, fitted.Size, box.Width, alignment, emphasis);
                 dc.DrawText(ft, new Point(box.X, VerticalOrigin(zone.VAlign, box, ft.Height)));
                 return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, text, fitted.Size, fitted.Floor, Regulated: true);
 
@@ -367,14 +412,14 @@ public sealed class LabelRenderer
     }
 
     private static ZoneOutcome DrawUnregulated(
-        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, TextAlignment alignment)
+        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, TextAlignment alignment)
     {
         Typeface typeface = face.Spec.Typeface;
         double? maxWidth = zone.Wrap ? box.Width : null;
 
         bool Fits(Points size)
         {
-            FormattedText probe = Format(text, typeface, size, maxWidth, TextAlignment.Left);
+            FormattedText probe = Format(text, typeface, size, maxWidth, TextAlignment.Left, emphasis);
             return probe.Height <= box.Height + 0.01 && (zone.Wrap || probe.Width <= box.Width + 0.01);
         }
 
@@ -425,11 +470,11 @@ public sealed class LabelRenderer
             }
         }
 
-        FormattedText ft = Format(text, typeface, chosen, maxWidth ?? box.Width, alignment);
+        FormattedText ft = Format(text, typeface, chosen, maxWidth ?? box.Width, alignment, emphasis);
         if (!zone.Wrap)
         {
             // A single line: keep it on one line by giving it room, and place it by hand.
-            ft = Format(text, typeface, chosen, null, TextAlignment.Left);
+            ft = Format(text, typeface, chosen, null, TextAlignment.Left, emphasis);
             double x = zone.Align switch
             {
                 HorizontalAlign.Center => box.X + ((box.Width - ft.Width) / 2),
@@ -485,7 +530,7 @@ public sealed class LabelRenderer
         return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn);
     }
 
-    private static FormattedText Format(string text, Typeface typeface, Points size, double? maxWidth, TextAlignment alignment)
+    private static FormattedText Format(string text, Typeface typeface, Points size, double? maxWidth, TextAlignment alignment, Emphasis? emphasis = null)
     {
         // pixelsPerDip 1.0 and Ideal formatting, exactly as TextFitter measures, so a
         // size that was measured to fit is the size that is drawn.
@@ -500,6 +545,7 @@ public sealed class LabelRenderer
             ft.MaxTextWidth = w;
         }
 
+        emphasis?.ApplyTo(ft);
         return ft;
     }
 
