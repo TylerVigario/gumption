@@ -256,8 +256,8 @@ on neither kind of source's insides:
   source either keeps its own map from item codes to products, as Larder does, or names
   an item-list column that carries the product id.
 
-Today's CSV item list, and its `facts` join (table, keys file, fallback site,
-`include`, `expect`), are the first adapters, and configurations are unchanged. Two real
+Today's CSV item list, and its `facts` join (table, keys file, `include`, `expect`), are
+the first adapters, and configurations are unchanged. Two real
 item lists gave byte-identical preflight reports before and after the split.
 
 **Item sources, against where small food retailers keep their lists.** *Researched

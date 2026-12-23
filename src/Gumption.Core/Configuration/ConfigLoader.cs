@@ -350,7 +350,16 @@ public static class ConfigLoader
 
             if (facts.Keys is not null && string.IsNullOrWhiteSpace(facts.Site))
             {
-                error($"{at}.products.facts.site", "a keys file needs this station's site in it");
+                error($"{at}.products.facts.site", "a keys file needs this station's store as its site column names it");
+            }
+
+            // Ignored now, and said while it is set: a setting the loader skipped without a
+            // word would change what the station prints and leave no trace why.
+            if (!string.IsNullOrWhiteSpace(facts.FallbackSite))
+            {
+                warn($"{at}.products.facts.fallbackSite",
+                    $"{facts.FallbackSite}'s keys are no longer lent for codes {facts.Site ?? "this store"} does not list, since the same code can be another product there; " +
+                    $"give {facts.Site ?? "this store"} a row of its own for each, and remove this setting. The preflight's --propose-keys {facts.FallbackSite} lists {facts.FallbackSite}'s rows for them, to check");
             }
         }
 

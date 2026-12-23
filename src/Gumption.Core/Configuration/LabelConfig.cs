@@ -780,7 +780,11 @@ public sealed class FactsSpec
     /// </summary>
     public string? Keys { get; set; }
 
-    /// <summary>This station's site in the keys file.</summary>
+    /// <summary>
+    /// This station's store, as the keys file's <c>site</c> column names it: whose rows say
+    /// which product each of its codes is. A store, not a site in the sense of the whole
+    /// configuration: the stores of one site each have their own.
+    /// </summary>
     public string? Site { get; set; }
 
     /// <summary>
@@ -790,11 +794,11 @@ public sealed class FactsSpec
     public string Encoding { get; set; } = Gumption.Data.TextEncodings.Default;
 
     /// <summary>
-    /// A site whose keys are used for codes this site does not list -- for stores that
-    /// share most products. Every product matched this way is flagged in the preflight
-    /// report, since the same code can be a different product at another store. A row of
-    /// this site's own with no product says the code is no product here, and stops the
-    /// fallback for it.
+    /// No longer used when a label prints, and read only so the configuration can say so
+    /// while it is still set. It named a store whose keys were lent for codes this one did
+    /// not list; but registers numbered apart reuse codes, and the same code can be another
+    /// product at the other store. Each store's own rows are used instead, and
+    /// <see cref="Data.KeysProposal"/> proposes the other store's for a person to check.
     /// </summary>
     public string? FallbackSite { get; set; }
 

@@ -56,40 +56,148 @@ public sealed class ProductLoaderTests
         Assert.Contains(apricots.Notes, n => n.Contains("no facts mapping", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void TheFallbackSiteIsUsedButFlagged()
-    {
-        Product almonds = Fixture.Products("south").Single(p => p.Code == "100001");
-        Assert.Equal("Almonds, sea salt.", almonds.Get("ingredients"));
-        Assert.Contains(almonds.Notes, n => n.Contains("north's mapping", StringComparison.Ordinal));
-    }
-
     /// <summary>
-    /// The same code can be another product at another store. A row of this site's own in
-    /// the keys file with no product says so: the code is listed, has no facts, and takes
-    /// none from the fallback site, which would print the other store's ingredients.
+    /// Registers numbered apart reuse codes, so a code another store's row names can be
+    /// another product here. A store takes nothing from another store's rows; a code its own
+    /// do not list has no facts, and says so.
     /// </summary>
     [Fact]
-    public void ASiteRowWithNoProductStopsTheFallbackSite()
+    public void AStoreTakesNoFactsFromAnotherStoresRowForTheSameCode()
     {
         IReadOnlyList<Product> products = SouthWith(
-            keys: "site,code,product\r\nnorth,100001,almonds\r\nnorth,100002,cashews\r\nsouth,100001,\r\nsouth,100006,brittle\r\n",
+            keys: "site,code,product\r\nnorth,100001,almonds\r\nsouth,100006,brittle\r\n",
             items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n");
 
         Product almonds = products.Single(p => p.Code == "100001");
         Assert.Equal(string.Empty, almonds.Get("ingredients"));
-        Assert.Contains(almonds.Notes, n => n.Contains("the keys file names no product for south's code 100001, so it has no facts and none are taken from north's", StringComparison.Ordinal));
-        Assert.DoesNotContain(almonds.Notes, n => n.Contains("north's mapping", StringComparison.Ordinal));
+        Assert.Contains(almonds.Notes, n => n.Contains("no facts mapping", StringComparison.Ordinal));
         Assert.Equal("Sugar, corn syrup, peanuts, butter (cream, salt), baking soda.", products.Single(p => p.Code == "100006").Get("ingredients"));
     }
 
-    private static IReadOnlyList<Product> SouthWith(string keys, string items)
+    /// <summary>
+    /// At a station whose statements come from a facts table, a product with no facts and
+    /// no ingredients from anywhere else would print as if the food had none. It is held,
+    /// naming the ways out; whether a food needs no ingredient statement is the labeler's
+    /// to say, by linking it to a facts row with none, as the fixture's empty tin is.
+    /// </summary>
+    [Fact]
+    public void AProductWithNoFactsAndNoIngredientsIsHeldUntilItIsLinked()
+    {
+        IReadOnlyList<Product> products = SouthWith(
+            keys: "site,code,product\r\nnorth,100001,almonds\r\nsouth,100006,brittle\r\n",
+            items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n");
+        Assert.Equal(
+            "no facts, so it would print with no ingredient statement: give south's code a row in the keys file naming its product, " +
+            "or give the item its ingredients in the item values. One that needs no ingredient statement is linked to a facts row with none",
+            Assert.Single(products.Single(p => p.Code == "100001").Holds));
+        Assert.Empty(products.Single(p => p.Code == "100006").Holds);
+
+        IReadOnlyList<Product> north = Fixture.Products("north");
+        Product apricots = north.Single(p => p.Code == "100003");
+        Assert.Equal("ingredients", apricots.Sources["ingredients"]);
+        Assert.Empty(apricots.Holds);
+        Product tin = north.Single(p => p.Code == "100005");
+        Assert.Equal(string.Empty, tin.Get("ingredients"));
+        Assert.Empty(tin.Holds);
+    }
+
+    /// <summary>
+    /// fallbackSite once lent another store's rows. The loader would skip it without a word
+    /// now, changing what prints and leaving no trace why; so it is read, lends nothing, and
+    /// is warned of, naming the way to give this store rows of its own.
+    /// </summary>
+    [Fact]
+    public void AFallbackSiteLendsNothingAndIsWarnedOf()
+    {
+        LabelConfig config = Fixture.Load();
+        StationProfile south = config.FindStation("south")!;
+        south.Products.Facts!.FallbackSite = "north";
+
+        ConfigIssue issue = Assert.Single(ConfigLoader.Validate(config), i => i.Where == "stations[south].products.facts.fallbackSite");
+        Assert.Equal(IssueSeverity.Warning, issue.Severity);
+        Assert.Contains("north's keys are no longer lent for codes south does not list", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("--propose-keys north", issue.Message, StringComparison.Ordinal);
+
+        Product almonds = SouthWith(
+            keys: "site,code,product\r\nnorth,100001,almonds\r\n",
+            items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n",
+            fallbackSite: "north").Single();
+        Assert.Equal(string.Empty, almonds.Get("ingredients"));
+        Assert.Contains(almonds.Notes, n => n.Contains("no facts mapping", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A row of a store's own with no product says the code is no product here, which is
+    /// how a store records that another store's product under the same code is not its own.
+    /// </summary>
+    [Fact]
+    public void AStoreRowWithNoProductSaysTheCodeHasNoFacts()
+    {
+        IReadOnlyList<Product> products = SouthWith(
+            keys: "site,code,product\r\nnorth,100001,almonds\r\nsouth,100001,\r\nsouth,100006,brittle\r\n",
+            items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n");
+
+        Product almonds = products.Single(p => p.Code == "100001");
+        Assert.Equal(string.Empty, almonds.Get("ingredients"));
+        Assert.Contains(almonds.Notes, n => n.Contains("the keys file names no product for south's code 100001, so it has no facts", StringComparison.Ordinal));
+        Assert.Contains(almonds.Holds, h => h.StartsWith("no facts, so it would print with no ingredient statement", StringComparison.Ordinal));
+        Assert.Equal("Sugar, corn syrup, peanuts, butter (cream, salt), baking soda.", products.Single(p => p.Code == "100006").Get("ingredients"));
+    }
+
+    /// <summary>
+    /// The proposal offers another store's row only for a code this store has no row for:
+    /// not one it lists, even with no product, and not one the other store has no product for.
+    /// </summary>
+    [Fact]
+    public void TheProposalOffersAnotherStoresRowsOnlyForCodesThisStoreDoesNotList()
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("keys.csv"),
+            "site,code,product,note\r\nnorth,100001,almonds,\r\nnorth,100002,cashews,\r\nnorth,100009,brittle,\r\nnorth,100010,,not sold\r\n" +
+            "south,100002,cashews,\r\nsouth,100009,,another product here\r\n");
+        CsvTable keys = CsvTable.Load(dir.File("keys.csv"));
+        Product[] items = [.. new[] { "100001", "100002", "100009", "100010", "100011" }.Select(code => Product.FromFields(code, new Dictionary<string, string> { ["name"] = $"Item {code}" }))];
+
+        IReadOnlyList<KeysProposal.Row> rows = KeysProposal.For(keys, "south", "north", items, new Dictionary<string, string> { ["100001"] = "Almonds" });
+
+        KeysProposal.Row row = Assert.Single(rows);
+        Assert.Equal(new KeysProposal.Row("100001", "Item 100001", "almonds", "Almonds"), row);
+    }
+
+    /// <summary>
+    /// The proposal is written in the keys file's own columns, so a row a person keeps is
+    /// added to the file as it is, and the store then has the product as its own row.
+    /// </summary>
+    [Fact]
+    public void AProposedRowCopiedIntoTheKeysFileGivesTheStoreItsFacts()
+    {
+        using TempFolder dir = Fixture.Temp();
+        string keys = "site,code,product,note\r\nnorth,100001,almonds,\r\nsouth,100006,brittle,\r\n";
+        string items = "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n";
+        File.WriteAllText(dir.File("keys.csv"), keys);
+        IReadOnlyList<KeysProposal.Row> rows = KeysProposal.For(
+            CsvTable.Load(dir.File("keys.csv")), "south", "north", SouthWith(keys, items), new Dictionary<string, string> { ["100001"] = "Almonds, Roasted" });
+
+        string csv = KeysProposal.ToCsv(CsvTable.Load(dir.File("keys.csv")).Header, "south", "north", rows);
+        Assert.Equal(
+            "site,code,product,note\r\n" +
+            "south,100001,almonds,\"north's product for this code; \"\"Roasted Almonds\"\" at south, \"\"Almonds, Roasted\"\" at north\"\r\n",
+            csv.ReplaceLineEndings("\r\n"));
+
+        string kept = keys + csv.ReplaceLineEndings("\r\n").Split("\r\n", 2)[1];
+        Product almonds = SouthWith(kept, items).Single(p => p.Code == "100001");
+        Assert.Equal("Almonds, sea salt.", almonds.Get("ingredients"));
+        Assert.DoesNotContain(almonds.Notes, n => n.Contains("mapping", StringComparison.Ordinal));
+        Assert.Equal("site,code,product\r\nsouth,100001,almonds\r\n", KeysProposal.ToCsv(["site", "code", "product"], "south", "north", rows).ReplaceLineEndings("\r\n"));
+    }
+
+    private static IReadOnlyList<Product> SouthWith(string keys, string items, string? fallbackSite = null)
     {
         using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"), items);
         File.WriteAllText(dir.File("keys.csv"), keys);
         File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
-        var facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = "north" };
+        var facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = fallbackSite };
         var station = new StationProfile
         {
             Id = "south",
@@ -133,7 +241,7 @@ public sealed class ProductLoaderTests
             {
                 Path = "items.csv",
                 Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "UPC", ["name"] = "Product", ["ingredients"] = "facts.ingredients" },
-                Facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = "north" },
+                Facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south" },
             },
         };
 
@@ -142,6 +250,7 @@ public sealed class ProductLoaderTests
         Assert.Equal("Pistachios, salt.", products[0].Get("ingredients"));
         Assert.Equal(string.Empty, products[1].Get("ingredients"));
         Assert.Contains(products[1].Notes, n => n.Contains("no facts key", StringComparison.Ordinal));
+        Assert.Contains(products[1].Holds, h => h.StartsWith("no facts, so it would print with no ingredient statement: name its product in the item list's product column", StringComparison.Ordinal));
     }
 
     [Fact]

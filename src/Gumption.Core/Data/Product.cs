@@ -173,11 +173,13 @@ public static class ProductLoader
             }
 
             var notes = new List<string>();
+            bool factless = false;
             if (facts is not null)
             {
                 string? keyed = keyColumn >= 0 ? (keyColumn < row.Length ? row[keyColumn].Trim() : string.Empty) : null;
                 FactsMatch match = facts.Find(code, keyed);
                 notes.AddRange(match.Notes);
+                factless = match.Product is null;
                 if (match.Product is { } product)
                 {
                     foreach ((string column, string value) in match.Columns)
@@ -204,6 +206,11 @@ public static class ProductLoader
             RuleOutcome outcome = rules.Apply(fields, sources);
             notes.AddRange(outcome.Notes);
             List<string> own = Given(code, values, fields, sources, outcome);
+            if (factless && string.IsNullOrWhiteSpace(fields.GetValueOrDefault("ingredients")))
+            {
+                own.Add(Factless(spec.Facts?.Site, keyColumn >= 0 ? facts!.ItemKeyColumn : null));
+            }
+
             fields["itemNumber"] = code;
             AddComputed(fields);
 
@@ -222,6 +229,19 @@ public static class ProductLoader
 
         return new ProductLoadResult(products, problems, load, itemsLoad);
     }
+
+    /// <summary>
+    /// What holds a product with no facts and no ingredients from anywhere else, at a station
+    /// whose statements come from a facts table (D20): its label would read as if the food
+    /// had none. Whether a food needs no ingredient statement is the labeler's to say, so it
+    /// is said by linking the product to a facts row with none, not assumed from a gap.
+    /// </summary>
+    private static string Factless(string? site, string? itemKeyColumn) =>
+        "no facts, so it would print with no ingredient statement: " +
+        (itemKeyColumn is not null
+            ? $"name its product in the item list's {itemKeyColumn} column"
+            : $"give {site ?? "this store"}'s code a row in the keys file naming its product") +
+        ", or give the item its ingredients in the item values. One that needs no ingredient statement is linked to a facts row with none";
 
     /// <summary>
     /// The item values for <paramref name="code"/>, given after the rules: each field they

@@ -48,7 +48,7 @@
           "ingredients": "facts.ingredients",
           "allergens": "facts.allergens"
         },
-        "facts": { "table": "facts/products.csv", "keys": "facts/keys.csv", "site": "south", "fallbackSite": "north" }
+        "facts": { "table": "facts/products.csv", "keys": "facts/keys.csv", "site": "south" }
       },
       "values": {
         "packedBy": "Packed by South Store, Southville, ST 00002",

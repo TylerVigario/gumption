@@ -230,18 +230,30 @@ product or per version of one — join in through `facts`:
 - **`table`** — the facts table; only rows whose `statusColumn` (default `status`) is
   `currentStatus` (default `current`) are used.
 - **`keys`** — optional, columns `site,code,product`: which product each store's item
-  code is, for stores that share a table. `site` names this station's store;
-  **`fallbackSite`** lends another store's keys for codes this one does not list, and
-  flags every product matched that way. The same code can be another product at the
-  other store, so a row of this store's own with no product says the code is no
-  product here: it has no facts, takes none from the fallback, and says so.
+  code is, for stores that share a table. **`site`** names this station's store, as the
+  file's `site` column does: a store, not a site in the sense of the whole configuration.
+  A store uses its own rows and no other's (D20). Registers numbered apart reuse codes,
+  so another store's row for the same code can be another product. A code the store does
+  not list has no facts, and a row with no product says the code is no product here; each
+  says so. **`fallbackSite`**, which lent another store's rows, is no longer used, and
+  the configuration warns while it is set.
+- **Rows from another store:** `Gumption.Preflight --station <id> --propose-keys <store>`
+  writes `proposed-keys-<id>.csv`: for each of the station's codes its own rows do not
+  list, the other store's row for it, in the keys file's columns, with both stores' names
+  for the item in its `note` where the file has one. Check each is the same product: add
+  those that are to the keys file as they are, and give each that is not a row of this
+  store's own with no product.
 - Or the item list carries the product id itself (`productColumn`, default `product`,
   matched by exact header).
 - **`include`** drops facts rows; **`expect`** keeps them and flags the product when a
   column does not match — for a table that also holds rows meant for other uses.
 
+A product with no facts and no ingredients from the item list or the item values is
+**held** (D20): its label would read as if the food had no ingredients. The hold says how
+to link it. A food that needs no ingredient statement is linked to a facts row with none.
+
 Facts columns are fields as `facts.<column>`. Every gap — no mapping, no current row,
-a fallback used, a statement that came from the item list instead — is a line in the
+a row with no product, a statement that came from the item list instead — is a line in the
 preflight report, not a silent blank.
 
 ## Offline
