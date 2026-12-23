@@ -64,6 +64,49 @@ public sealed class ProductLoaderTests
         Assert.Contains(almonds.Notes, n => n.Contains("north's mapping", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// The same code can be another product at another store. A row of this site's own in
+    /// the keys file with no product says so: the code is listed, has no facts, and takes
+    /// none from the fallback site, which would print the other store's ingredients.
+    /// </summary>
+    [Fact]
+    public void ASiteRowWithNoProductStopsTheFallbackSite()
+    {
+        IReadOnlyList<Product> products = SouthWith(
+            keys: "site,code,product\r\nnorth,100001,almonds\r\nnorth,100002,cashews\r\nsouth,100001,\r\nsouth,100006,brittle\r\n",
+            items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n");
+
+        Product almonds = products.Single(p => p.Code == "100001");
+        Assert.Equal(string.Empty, almonds.Get("ingredients"));
+        Assert.Contains(almonds.Notes, n => n.Contains("the keys file names no product for south's code 100001, so it has no facts and none are taken from north's", StringComparison.Ordinal));
+        Assert.DoesNotContain(almonds.Notes, n => n.Contains("north's mapping", StringComparison.Ordinal));
+        Assert.Equal("Sugar, corn syrup, peanuts, butter (cream, salt), baking soda.", products.Single(p => p.Code == "100006").Get("ingredients"));
+    }
+
+    private static IReadOnlyList<Product> SouthWith(string keys, string items)
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"), items);
+        File.WriteAllText(dir.File("keys.csv"), keys);
+        File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
+        var facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = "north" };
+        var station = new StationProfile
+        {
+            Id = "south",
+            Name = "South",
+            Template = "standard",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["ingredients"] = "facts.ingredients" },
+                Facts = facts,
+            },
+        };
+
+        return ProductLoader.Load(new LabelConfig { BaseDirectory = dir.Path }, station).Products;
+    }
+
     [Fact]
     public void AProductKeyInTheItemListWinsAndIsMatchedByExactHeader()
     {

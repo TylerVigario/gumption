@@ -792,7 +792,9 @@ public sealed class FactsSpec
     /// <summary>
     /// A site whose keys are used for codes this site does not list -- for stores that
     /// share most products. Every product matched this way is flagged in the preflight
-    /// report, since the same code can be a different product at another store.
+    /// report, since the same code can be a different product at another store. A row of
+    /// this site's own with no product says the code is no product here, and stops the
+    /// fallback for it.
     /// </summary>
     public string? FallbackSite { get; set; }
 

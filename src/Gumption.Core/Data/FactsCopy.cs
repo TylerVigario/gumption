@@ -80,6 +80,12 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
             return FactsMatch.None("no facts mapping for this code");
         }
 
+        // Listed with no product: no product here, which the keys file says on purpose.
+        if (mapping.Product.Length == 0)
+        {
+            return FactsMatch.None(mapping.Note ?? "the keys file names no product for this code");
+        }
+
         return Match(mapping.Product, mapping.Note is { } note ? [note] : []);
     }
 
@@ -127,4 +133,6 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
 public sealed record FactsCopyProduct(Dictionary<string, string> Columns, List<string> Notes);
 
 /// <summary>Which product an item code is, and anything to report about how that was decided.</summary>
+/// <param name="Product">The product id; empty when the keys file lists the code with none, as no product at this site.</param>
+/// <param name="Note">What to report about how it was decided, if anything.</param>
 public sealed record FactsCopyMapping(string Product, string? Note = null);
