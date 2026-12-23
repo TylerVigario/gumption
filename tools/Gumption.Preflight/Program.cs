@@ -8,7 +8,7 @@ using Gumption.Rendering;
 namespace Gumption.Preflight;
 
 /// <summary>
-/// dotnet run --project tools/Gumption.Preflight -- [--config path] [--station id] [--template id] [--products file] [--out dir] [--render] [--job sbpl|zpl] [--printers]
+/// dotnet run --project tools/Gumption.Preflight -- [--config path] [--settings file] [--station id] [--template id] [--products file] [--out dir] [--render] [--job sbpl|zpl] [--printers]
 /// </summary>
 /// <remarks>
 /// Writes <c>preflight-&lt;station&gt;.csv</c> per station and prints a summary.
@@ -16,7 +16,10 @@ namespace Gumption.Preflight;
 /// how a new layout is tried against the whole catalogue before it goes live.
 /// <c>--products</c> checks that list in place of each station's own: a list before a
 /// station is pointed at it, or the starter's made-up sample, <c>config/sample/products.csv</c>,
-/// since the starter's station has no list until its guided setup gives it one. With
+/// since the starter's station has no list until its guided setup gives it one.
+/// <c>--settings</c> names a computer's settings file, and checks the station that computer
+/// runs as the way it prints there: its printer, the list it reads, and the database password
+/// it keeps, which only that computer can read. With
 /// <c>--render</c> it also writes a PNG of every printable label in reading orientation
 /// (stock artwork not included) so geometry can be checked by eye; with <c>--job &lt;language&gt;</c>,
 /// the job for each in that printer language, as it would be sent. <c>--printers</c> lists this
@@ -50,6 +53,30 @@ internal static class Program
         }
 
         LabelConfig config = load.Config!;
+        if (Arg(args, "--settings") is { } settingsPath)
+        {
+            if (!File.Exists(settingsPath))
+            {
+                Console.WriteLine($"No settings file at {Path.GetFullPath(settingsPath)}; nothing was checked.");
+                return 2;
+            }
+
+            LocalSettings local = LocalSettings.Load(settingsPath, out string? settingsError);
+            if (settingsError is not null)
+            {
+                Console.WriteLine($"{Path.GetFullPath(settingsPath)} is not a settings file Gumption can read; nothing was checked.");
+                return 2;
+            }
+
+            if (local.ApplyTo(config, stationId) is not { } asPrinted)
+            {
+                Console.WriteLine($"{Path.GetFullPath(settingsPath)} runs as a station this configuration does not have; nothing was checked.");
+                return 2;
+            }
+
+            Console.WriteLine($"{asPrinted.Name} is checked as this computer prints it, at {asPrinted.Printer.Dpi} dpi.");
+        }
+
         if (Arg(args, "--products") is { } list)
         {
             foreach (StationProfile s in config.Stations)

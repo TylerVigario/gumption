@@ -214,6 +214,49 @@ public sealed class OdbcTests
     }
 
     /// <summary>
+    /// The preflight tool, given a computer's settings, checks the station that computer runs
+    /// as the way it prints: with its printer and the database password it keeps, so a list
+    /// whose user needs one can be checked at a desk on that computer. Every other station is
+    /// checked as the configuration has it, and nothing is written.
+    /// </summary>
+    [Fact]
+    public void AToolGivenThisComputersSettingsChecksItsStationAsItPrints()
+    {
+        LabelConfig config = Fixture.Load();
+        config.FindStation("north")!.Products = new ProductSourceSpec
+        {
+            Kind = ProductSourceKind.Odbc,
+            Odbc = new OdbcSpec { Connection = "DSN=Register;UID=reader", Query = "SELECT ItemNum FROM Inventory" },
+        };
+        StationProfile south = config.FindStation("south")!;
+        var local = new LocalSettings
+        {
+            Station = "north",
+            Printer = new PrinterProfile { Dpi = 203 },
+            DatabasePassword = SecretStore.Protect("correct horse", SecretUse.Database),
+        };
+
+        StationProfile replaced = local.ApplyTo(config, null)!;
+
+        Assert.Equal("north", replaced.Id);
+        Assert.Same(replaced, config.FindStation("north"));
+        Assert.Equal(203, config.FindStation("north")!.Printer.Dpi);
+        Assert.Equal("correct horse", SecretStore.Unprotect(config.FindStation("north")!.Products.Odbc!.ProtectedPassword, SecretUse.Database));
+        Assert.Same(south, config.FindStation("south"));
+        Assert.Equal(305, south.Printer.Dpi);
+        Assert.Equal(2, config.Stations.Count);
+    }
+
+    [Fact]
+    public void AToolGivenSettingsForAStationTheConfigurationLacksChangesNothing()
+    {
+        LabelConfig config = Fixture.Load();
+        StationProfile[] before = [.. config.Stations];
+        Assert.Null(new LocalSettings { Station = "east" }.ApplyTo(config, null));
+        Assert.Equal(before, config.Stations);
+    }
+
+    /// <summary>
     /// A password this computer cannot read, as in a settings file copied from another, is a
     /// database it cannot read: the station prints from its copy, saying where to enter the
     /// password again, without trying the database.
@@ -388,6 +431,43 @@ public sealed class SqlServerOdbcTests
             IOException refused = Assert.Throws<IOException>(() => new OdbcItemSource(spec).Load());
             Assert.Contains("Login failed", refused.Message, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>
+    /// The preflight tool's <c>--settings</c>: the configuration names the database user and
+    /// no password, so read as it stands the login is refused; with the settings file of the
+    /// computer that keeps the password applied, the station reads its list.
+    /// </summary>
+    [Fact]
+    public void AListWhoseUserNeedsAPasswordIsReadWithTheSettingsOfTheComputerThatKeepsIt()
+    {
+        using var database = new TestDatabase();
+        database.Run("CREATE TABLE Inventory (ItemNum char(10) NOT NULL)", "INSERT INTO Inventory VALUES ('100001')");
+        const string password = "correct horse";
+        string connection = database.Reader(password);
+        using TempFolder dir = Fixture.Temp();
+        string settings = Path.Combine(dir.Path, "settings.json");
+        new LocalSettings { Station = "north", DatabasePassword = SecretStore.Protect(password, SecretUse.Database) }.Save(settings);
+
+        LabelConfig Configured()
+        {
+            LabelConfig config = Fixture.Load();
+            config.FindStation("north")!.Products = new ProductSourceSpec
+            {
+                Kind = ProductSourceKind.Odbc,
+                Odbc = new OdbcSpec { Connection = connection, Query = "SELECT ItemNum FROM Inventory" },
+            };
+            return config;
+        }
+
+        LabelConfig asConfigured = Configured();
+        IOException refused = Assert.Throws<IOException>(() => ProductSources.Items(asConfigured, asConfigured.FindStation("north")!.Products).Load());
+        Assert.Contains("Login failed", refused.Message, StringComparison.Ordinal);
+
+        LabelConfig asPrinted = Configured();
+        Assert.NotNull(LocalSettings.Load(settings, out string? error).ApplyTo(asPrinted, null));
+        Assert.Null(error);
+        Assert.Equal("100001", Assert.Single(ProductSources.Items(asPrinted, asPrinted.FindStation("north")!.Products).Load().Rows)[0].Trim());
     }
 
     [Fact]
