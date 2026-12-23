@@ -356,7 +356,7 @@
                   <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
                 </Grid.LayoutTransform>
                 <Image Source="{Binding Artwork}" Stretch="Fill" Opacity="0.35" IsHitTestVisible="False" />
-                <Image Source="{Binding Preview}" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" IsHitTestVisible="False" />
+                <Image x:Name="PreviewImage" Source="{Binding Preview}" Stretch="Fill" IsHitTestVisible="False" />
                 <ItemsControl ItemsSource="{Binding Zones}" Visibility="{Binding ShowOutlines, Converter={StaticResource BoolToVisibility}}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
