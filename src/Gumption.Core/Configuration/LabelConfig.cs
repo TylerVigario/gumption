@@ -792,9 +792,20 @@ public sealed class FactsSpec
     /// <summary>
     /// A site whose keys are used for codes this site does not list -- for stores that
     /// share most products. Every product matched this way is flagged in the preflight
-    /// report, since the same code can be a different product at another store.
+    /// report, since the same code can be a different product at another store. A row of
+    /// this site's own with no product says the code is no product here, and stops the
+    /// fallback for it.
     /// </summary>
     public string? FallbackSite { get; set; }
+
+    /// <summary>
+    /// Items the fallback site's keys may be used for: item-list column to a regular
+    /// expression its value must match, as <see cref="ProductSourceSpec.Include"/> is. An
+    /// item that does not match takes no facts from the fallback site, and is flagged --
+    /// for a list that says where a code is another store's product under the same number,
+    /// e.g. <c>{ "vendor_differs": "^$" }</c>. Empty, the default: every item may.
+    /// </summary>
+    public Dictionary<string, string> FallbackWhere { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// An item-list column holding the product id directly. When the item list has it,

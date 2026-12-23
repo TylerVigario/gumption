@@ -232,7 +232,13 @@ product or per version of one — join in through `facts`:
 - **`keys`** — optional, columns `site,code,product`: which product each store's item
   code is, for stores that share a table. `site` names this station's store;
   **`fallbackSite`** lends another store's keys for codes this one does not list, and
-  flags every product matched that way.
+  flags every product matched that way. The same code can be another product at the
+  other store, so a row of this store's own with no product says the code is no
+  product here: it has no facts, takes none from the fallback, and says so.
+  **`fallbackWhere`**, item-list column to a pattern, as `include` is, lends the
+  fallback's keys only to items that match, for a list that marks such codes:
+  `{ "vendor_differs": "^$" }` takes them only where the two stores buy the item from
+  the same maker. An item that does not match has no facts, and says why.
 - Or the item list carries the product id itself (`productColumn`, default `product`,
   matched by exact header).
 - **`include`** drops facts rows; **`expect`** keeps them and flags the product when a

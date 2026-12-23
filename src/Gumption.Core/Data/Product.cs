@@ -132,6 +132,9 @@ public static class ProductLoader
         var exclude = spec.Exclude
             .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
             .ToList();
+        var fallbackWhere = (spec.Facts?.FallbackWhere ?? [])
+            .Select(kv => (Column: kv.Key, Text: kv.Value, Pattern: SitePattern.Create(kv.Value)))
+            .ToList();
         ItemRuleSet rules = ItemRuleSet.Compile(spec.Rules);
         if (values is not null)
         {
@@ -177,6 +180,15 @@ public static class ProductLoader
             {
                 string? keyed = keyColumn >= 0 ? (keyColumn < row.Length ? row[keyColumn].Trim() : string.Empty) : null;
                 FactsMatch match = facts.Find(code, keyed);
+
+                // Another store's product under this number, only for an item the fallback may take.
+                if (match.From is { } lender &&
+                    fallbackWhere.FirstOrDefault(f => !SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"fallbackWhere on {f.Column}")) is { Column: not null } refused)
+                {
+                    match = FactsMatch.None(
+                        $"no facts: {lender}'s mapping ({match.Product}) is not used for this item, whose {refused.Column} is \"{items.Get(row, refused.Column).Trim()}\", and fallbackWhere takes {refused.Text}");
+                }
+
                 notes.AddRange(match.Notes);
                 if (match.Product is { } product)
                 {

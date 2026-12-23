@@ -112,7 +112,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
                 string site = keysTable.Get(row, "site").Trim();
                 string code = keysTable.Get(row, "code").Trim();
                 string product = keysTable.Get(row, "product").Trim();
-                if (site.Length == 0 || code.Length == 0 || product.Length == 0)
+                if (site.Length == 0 || code.Length == 0)
                 {
                     continue;
                 }
@@ -125,6 +125,8 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
         }
 
         // This site's codes first; then the fallback site's, for codes this site does not list.
+        // A row of this site's own with no product says the code is no product here: it is
+        // listed, so the fallback does not lend it another store's product under that number.
         var map = new Dictionary<string, FactsCopyMapping>(StringComparer.OrdinalIgnoreCase);
         if (spec.Site is { } here)
         {
@@ -132,7 +134,10 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             {
                 if (string.Equals(site, here, StringComparison.OrdinalIgnoreCase))
                 {
-                    map.TryAdd(code, new FactsCopyMapping(product));
+                    map.TryAdd(code, product.Length > 0
+                        ? new FactsCopyMapping(product)
+                        : new FactsCopyMapping(string.Empty, $"the keys file names no product for {here}'s code {code}, so it has no facts" +
+                            (spec.FallbackSite is { } other ? $" and none are taken from {other}'s" : string.Empty)));
                 }
             }
         }
@@ -141,9 +146,9 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
         {
             foreach (((string site, string code), string product) in keys)
             {
-                if (string.Equals(site, fallback, StringComparison.OrdinalIgnoreCase) && !map.ContainsKey(code))
+                if (string.Equals(site, fallback, StringComparison.OrdinalIgnoreCase) && product.Length > 0 && !map.ContainsKey(code))
                 {
-                    map[code] = new FactsCopyMapping(product, $"facts taken from {fallback}'s mapping ({product}); check it is the same product at this site");
+                    map[code] = new FactsCopyMapping(product, $"facts taken from {fallback}'s mapping ({product}); check it is the same product at this site", fallback);
                 }
             }
         }
