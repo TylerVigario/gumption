@@ -670,6 +670,60 @@ public static class ConfigLoader
                 }
 
                 break;
+
+            case ZoneType.NutritionFacts:
+                ValidatePanelZone(zone, at, error, warn);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// A Nutrition Facts element (D22): the field its panel comes from, the graphics it is drawn
+    /// with, and a face and its bold, each held to what a regulated zone's face is held to.
+    /// </summary>
+    private static void ValidatePanelZone(ZoneSpec zone, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        if (string.IsNullOrWhiteSpace(zone.Panel))
+        {
+            error($"{at}.panel", "a Nutrition Facts element needs the product field holding its panel, e.g. \"facts.panel\"");
+        }
+
+        if (zone.PanelGraphics is null)
+        {
+            warn($"{at}.panelGraphics",
+                "the element names no graphics for the panel's bars, hairlines and box, whose thickness the law leaves to the design, " +
+                $"so a label with it is refused: name \"{PanelGraphicsNames.AppendixB}\", the ones Appendix B to Part 101 recommends");
+        }
+        else if (!PanelGraphicsNames.All.Contains(zone.PanelGraphics, StringComparer.Ordinal))
+        {
+            error($"{at}.panelGraphics", $"\"{zone.PanelGraphics}\" is not graphics Gumption draws a panel with; use {string.Join(" or ", PanelGraphicsNames.All.Select(n => $"\"{n}\""))}");
+        }
+
+        foreach ((string name, string path, FaceConfig? config) in new[] { ("face", $"{at}.face", zone.Face), ("bold face", $"{at}.boldFace", zone.BoldFace) })
+        {
+            if (config is null)
+            {
+                error(path, $"a Nutrition Facts element needs a {name}: 21 CFR 101.9(d)(1)(iv) prints its headings and main nutrients bold");
+                continue;
+            }
+
+            ResolvedFace? face = FaceResolver.Resolve(config, out string? problem);
+            if (face is null)
+            {
+                error(path, problem ?? "face could not be built");
+            }
+            else
+            {
+                ValidateRegulatedFace(config, face, path, error, warn);
+            }
+        }
+
+        if (zone.Face is { } regular && zone.BoldFace is { } bold &&
+            !string.Equals(regular.Family.Trim(), bold.Family.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            warn($"{at}.boldFace",
+                $"the bold face is {bold.Family}, another family than the face's {regular.Family}; 21 CFR 101.9(d)(1)(ii)(A) asks for " +
+                "a single type style in the panel, so the bold should be the same type in its bold");
         }
     }
 

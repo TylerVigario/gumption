@@ -1889,3 +1889,68 @@ text, and before this a text element had one face.
 - **Reopen when:** a label needs emphasis the design cannot know, such as allergens
   emphasised within an ingredient statement where a place requires it. That is a rule
   of the place, applied as the label prints, and would come with its rule pack.
+
+## D22. A Nutrition Facts panel is drawn from a finished panel, at the law's sizes or larger
+
+*Decided 2026-12-23 by Tyler Vigario, who said yes to the shape below after research into
+what 21 CFR 101.9 asks of how a panel is drawn, how programs pass a finished panel between
+them, and how label and scale software fits one to a label.*
+
+- **A `nutritionFacts` element draws the panel a product field holds** (`panel`, such as
+  `facts.panel`): the finished panel as JSON, in the format `gumption.nutrition-panel/1`
+  (`data-model.md`, *The panel*). Every word and figure comes as it prints. What is bold,
+  the type sizes, the rules and the spacing are Gumption's, from 101.9(d) and the design.
+- **The display comes with the panel.** Which of FDA's displays a package may use rests on
+  its whole surface available for labeling (the 40 and 12 sq in tests of 101.9(j)(13)),
+  its claims and its exemptions, none of which a label shows. The panel names its display
+  by GS1's code. Gumption draws the standard vertical display, `US_FDA_NFP_2020_STANDARD`,
+  refuses the others until it can draw them, and never changes display to make a panel fit.
+- **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
+  printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
+  only relief, 101.2(f), is not one a label takes. So the footnote's 6 point prints at
+  8.16 point in Noto Sans and 8.51 in Arial at 203 dpi (measured 2026-12-23), and a panel
+  is larger than FDA's samples. The heading is no smaller than any other type but the
+  calories figure, and set full width unless the panel then does not fit (101.9(d)(2)).
+  Bold is 101.9(d)(1)(iv)'s list and nothing else.
+- **The bars, hairlines and box are the design's** (`panelGraphics`, no default), since the
+  law gives none of them a thickness. `fda-appendix-b` takes Appendix B to Part 101's: 7 and
+  3 point bars, 1/4 point hairlines, a 1/2 point box within 3 points of the type, and 2
+  points between type and rules, 1 in the footnote. Each is drawn in whole dots and at
+  least one, so a 1/4 point hairline, 0.7 of a dot at 203 dpi, prints as one dot, not none.
+- **A panel that does not fit its element is refused**, saying the height or width it needs.
+  A product with no panel is refused on the element; a condition hides it for products
+  that need none.
+- **Why:**
+  - The research found no generator, scale or open-source library documented as checking
+    101.9's sizes at the size printed. FDA "has not provided label templates" and does not
+    plan to ([FDA](https://www.fda.gov/food/labeling-nutrition/industry-resources-changes-nutrition-facts-label));
+    its Appendix B is a recommendation and two pictures
+    ([CFR 2025](https://www.govinfo.gov/content/pkg/CFR-2025-title21-vol2/pdf/CFR-2025-title21-vol2-part101-appB.pdf)).
+    One scale's manual says it "will simply print the information that is entered ...
+    without doing a 'validity check' of any type"
+    ([Mettler Toledo](https://www.mt.com/mt_ext_files/Editorial/Generic/1/REM_UG__Editorial-Generic_1170941706983_files/64056470_R03_STM_UG_E.pdf)).
+  - **Text, not numbers.** Hobart and Rice Lake each moved their scales' nutrition fields
+    from numbers to text, which can hold "<1g", "%" and "Varies"
+    ([Rice Lake](https://www.ricelake.com/media/ieved5gs/2020_nutrition_details-conversion_procedure_31march20.pdf)).
+    GS1's data pool sends a number with a precision code, and has no code for "not a
+    significant source" and no trailing zero.
+  - **Gumption never rounds.** 101.9(d)(7)(ii) lets a percent Daily Value come from the
+    declared amount or the amount before rounding, so a printer working it out again can
+    lawfully disagree with the database that decided it.
+- **Ruled out:**
+  - **a picture of the panel, scaled to the element**, as generators export and libraries
+    draw: scaled down, its type falls under 101.9's sizes with nothing to say so;
+  - **choosing the display from the label's size:** the law measures the package, not the
+    label;
+  - **figures as numbers, rounded and worded by Gumption:** two programs rounding is two
+    answers, and the wording ("about", "<", "% DV") is the database's (D3);
+  - **101.9's point sizes in place of the 1/16" floor:** the regulation's text applies the
+    floor to the panel, and printing larger meets both;
+  - **Appendix B as a silent default:** it is a recommendation, and what the law leaves to
+    the labeler is the design's to name, as fonts are (D4);
+  - **checking which nutrients appear:** what a panel says is Larder's (D3); Gumption checks
+    only that each part it draws is there and is one line of readable text.
+- **Not yet:** the tabular and linear displays, dual columns, the simplified format's
+  footnote, vitamins side by side, and the Design screen's controls for the element.
+- **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
+  or Larder settles the contract differently, which the panel's `format` will say.

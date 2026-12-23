@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Fields;
+using Gumption.Nutrition;
 using Gumption.Typography;
 
 namespace Gumption.Rendering;
@@ -205,6 +206,9 @@ public sealed class LabelRenderer
                             break;
                         case ZoneType.Box:
                             outcomes.Add(DrawBox(dc, zone, box));
+                            break;
+                        case ZoneType.NutritionFacts:
+                            outcomes.Add(DrawPanel(dc, zone, box, context, dpi, warnings));
                             break;
                         case ZoneType.Barcode:
                             string data = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
@@ -489,6 +493,94 @@ public sealed class LabelRenderer
         }
 
         return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, text, chosen);
+    }
+
+    /// <summary>
+    /// A Nutrition Facts panel, from the product's finished panel (D22). Regulated throughout:
+    /// both faces are measured, and a panel that does not fit is refused, never shrunk.
+    /// </summary>
+    private ZoneOutcome DrawPanel(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings)
+    {
+        ZoneOutcome Refused(string reason, string? text = null) =>
+            new(zone.Id, zone.Type, ZoneStatus.Refused, reason, text, Regulated: true);
+
+        string field = zone.Panel ?? string.Empty;
+        string json = field.Length == 0 ? string.Empty : context.Product.Get(field);
+        if (json.Trim().Length == 0)
+        {
+            return Refused(field.Length == 0
+                ? "the element names no product field holding the panel: give panel, e.g. \"facts.panel\""
+                : $"the product has no Nutrition Facts panel in {field}: give it one, or hide the element with a condition for products that need none");
+        }
+
+        if (zone.PanelGraphics is null)
+        {
+            return Refused($"the element names no graphics for the panel's rules, which the law leaves to the design: name \"{PanelGraphicsNames.AppendixB}\", Appendix B's");
+        }
+
+        if (!PanelGraphicsNames.All.Contains(zone.PanelGraphics, StringComparer.Ordinal))
+        {
+            return Refused($"\"{zone.PanelGraphics}\" is not graphics Gumption draws a panel with; use {string.Join(" or ", PanelGraphicsNames.All.Select(n => $"\"{n}\""))}");
+        }
+
+        NutritionPanel? panel = NutritionPanel.Parse(json, out string? unreadable);
+        if (panel is null)
+        {
+            return Refused(unreadable!);
+        }
+
+        if (panel.Problem() is { } problem)
+        {
+            return Refused(problem, panel.Heading);
+        }
+
+        var faces = new List<ResolvedFace>();
+        foreach ((string name, FaceConfig? config) in new[] { ("face", zone.Face), ("bold face", zone.BoldFace) })
+        {
+            if (config is null)
+            {
+                return Refused($"the element has no {name}: a panel prints in a face and its bold, given as any element's are");
+            }
+
+            ResolvedFace? resolved = Face(config);
+            if (resolved is null || !resolved.Measurable || resolved.UsedFallback)
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing,
+                    $"{name}: {resolved?.Unmeasurable ?? resolved?.Note ?? "the face could not be built"}", panel.Heading, Regulated: true);
+            }
+
+            if (TextFitter.Rejects(resolved.Metrics!) is { } rejected)
+            {
+                return Refused($"{name}: {rejected.Reason}", panel.Heading);
+            }
+
+            if (resolved.Note is not null)
+            {
+                warnings.Add($"{zone.Id}: {name}: {resolved.Note}");
+            }
+
+            faces.Add(resolved);
+        }
+
+        (PanelDrawer.Layout? layout, string? refusal) = PanelDrawer.Lay(
+            panel, faces[0].Metrics!, faces[1].Metrics!, box, dpi, Typography.Rules.RulePack.UsFda.NutritionFacts.AppendixB);
+        if (layout is null)
+        {
+            return Refused(refusal!, panel.Heading);
+        }
+
+        foreach (Rect rule in layout.Rules)
+        {
+            dc.DrawRectangle(Brushes.Black, null, rule);
+        }
+
+        foreach ((FormattedText text, Point origin) in layout.Texts)
+        {
+            dc.DrawText(text, origin);
+        }
+
+        string summary = $"{panel.Heading}: {panel.Nutrients.Count} nutrients, {panel.VitaminsAndMinerals.Count} vitamins and minerals";
+        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true);
     }
 
     private ZoneOutcome DrawImage(DrawingContext dc, ZoneSpec zone, Rect box)

@@ -256,6 +256,58 @@ Facts columns are fields as `facts.<column>`. Every gap — no mapping, no curre
 a row with no product, a statement that came from the item list instead — is a line in the
 preflight report, not a silent blank.
 
+## Nutrition Facts
+
+A Nutrition Facts element draws the panel in the product field it names, such as
+`facts.panel` for a facts table's `panel` column ([Designs](designs.md#a-nutrition-facts-panel)).
+The field holds the **finished** panel as JSON: every word and figure as it prints, already
+rounded and worded, in the order it prints. Gumption never rounds, works out a percent Daily
+Value or picks a word, so a panel prints exactly as whatever made it decided (D22). Larder
+is to make these; a site without it writes them from its own figures, one per product or
+one shared by several.
+
+```json
+{
+  "format": "gumption.nutrition-panel/1",
+  "display": "US_FDA_NFP_2020_STANDARD",
+  "heading": "Nutrition Facts",
+  "servings": "About 6 servings per container",
+  "servingSize": { "label": "Serving size", "amount": "1/4 cup (30g)" },
+  "amountPerServing": "Amount per serving",
+  "calories": { "label": "Calories", "amount": "170" },
+  "dailyValueHeading": "% Daily Value*",
+  "nutrients": [
+    { "name": "Total Fat", "amount": "13g", "dailyValue": "17%" },
+    { "name": "Saturated Fat", "amount": "1.5g", "dailyValue": "8%", "level": 1 },
+    { "name": "Includes 0g Added Sugars", "dailyValue": "0%", "level": 2 },
+    { "name": "Protein", "amount": "6g" }
+  ],
+  "vitaminsAndMinerals": [ { "name": "Vitamin D", "amount": "0mcg", "dailyValue": "0%" } ],
+  "footnote": "*The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice."
+}
+```
+
+- **`format`**: `gumption.nutrition-panel/1`, the version of this shape. A panel in another is
+  refused, as is a member this version does not know: it might be something the label
+  would otherwise leave off in silence.
+- **`display`**: which of FDA's displays the package may use, by GS1's code, decided with
+  what the panel says, since it rests on the package's area, claims and exemptions. Gumption
+  draws `US_FDA_NFP_2020_STANDARD` and refuses others for now.
+- **`servings`** may be left out on a single-serving container, **`footnote`** where
+  101.9(d)(9) allows, and **`caloriesPerGram`** ("Calories per gram: Fat 9, Carbohydrate 4,
+  Protein 4") is optional. Every other part is required.
+- **`nutrients`** and **`vitaminsAndMinerals`** are lines in the order they print: a `name`,
+  an `amount` printed after it, and a `dailyValue` in the column on the right, each left
+  out where the line has none. A nutrient's **`level`** is 0 for one that is not indented,
+  whose name prints bold, 1 for one under it such as Saturated Fat, and 2 for Added Sugars,
+  under Total Sugars. Added Sugars carries its amount in its name, as it prints.
+- Each part is one line of text; the footnote wraps by itself. A part that is missing, has
+  more than one line, or has a character that could not be read refuses the label and
+  says which. Which nutrients appear is not checked: that is the panel's maker's.
+
+In a CSV facts table the JSON is one quoted cell, its quotes doubled, as CSV writes any
+quote. The facts' offline copy keeps it as it keeps any column.
+
 ## Offline
 
 The station keeps a copy of every read of its item list and of its facts.

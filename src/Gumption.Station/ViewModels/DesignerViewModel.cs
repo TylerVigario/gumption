@@ -123,7 +123,11 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     // ---- choices for the property panel ----
 
-    public static IReadOnlyList<ZoneType> ZoneTypes { get; } = Enum.GetValues<ZoneType>();
+    /// <summary>
+    /// The elements this screen makes. Not the Nutrition Facts panel: the screen has no controls
+    /// yet for its panel field and graphics, which a design names in its file (docs/designs.md).
+    /// </summary>
+    public static IReadOnlyList<ZoneType> ZoneTypes { get; } = [ZoneType.Text, ZoneType.Image, ZoneType.Barcode, ZoneType.Box];
 
     public static IReadOnlyList<HorizontalAlign> Aligns { get; } = Enum.GetValues<HorizontalAlign>();
 

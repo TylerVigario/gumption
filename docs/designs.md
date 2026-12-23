@@ -9,7 +9,8 @@ configuration's `designs/` folder:
   Elements are **text** (fixed size or auto-fit, wrap, align, rotate, conditional),
   **regulated text** (fitted from the legal floor up, refused rather than shrunk),
   **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
-  **images** (PNG, JPEG, BMP, GIF or TIFF), and **boxes and lines**. Fields come from
+  **images** (PNG, JPEG, BMP, GIF or TIFF), **boxes and lines**, and **Nutrition Facts
+  panels** ([below](#a-nutrition-facts-panel)). Fields come from
   the product, the station and the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
   `{station.packedBy}`, and any column of the data. A number takes a .NET number format,
   and a whole number also pads: `{plu:D5}`.
@@ -81,6 +82,49 @@ The station the screen was opened from reloads when it closes. On a desk monitor
 over it, one at a time. While the on-screen keyboard is up, its Hide key takes the place
 of the panel's Keyboard button; on a screen too short to show a field above it, as at
 800 x 552, the toolbar and the status line step aside too, until Hide brings them back.
+
+## A Nutrition Facts panel
+
+An element of type `nutritionFacts` draws a product's **finished** Nutrition Facts panel:
+every word and figure as it prints, already rounded, in a product field the element names
+([Product data](product-data.md#nutrition-facts)). What the panel says is decided where
+it is made, by Larder or by the site; how it prints is Gumption's (D22):
+
+```json
+{ "id": "nutrition", "type": "nutritionFacts", "x": "0.2in", "y": "0.2in", "width": "2.6in", "height": "5.6in",
+  "panel": "facts.panel", "panelGraphics": "fda-appendix-b",
+  "face": { "family": "Noto Sans", "source": "gumption" },
+  "boldFace": { "family": "Noto Sans", "weight": "Bold", "source": "gumption" } }
+```
+
+- **`panel`**: the product field holding the panel. A product without one is refused on the
+  element; give the element a `when` such as `"{facts.panel}"` to leave it off products
+  that need no panel.
+- **`face` and `boldFace`**: both required, and held to what a regulated element's face is
+  held to. 101.9(d)(1)(ii) asks for a single type style, so the bold is the same type in
+  its bold; another family is warned of.
+- **`panelGraphics`**: the thickness of the bars, hairlines and box, which the law leaves
+  to the labeler, so it has no default: the configuration warns while it is unset, and a
+  label with the element is refused. `fda-appendix-b` is the one choice so far: Appendix B
+  to Part 101's 7 and 3 point bars, 1/4 point hairlines and 1/2 point box, 2 points between
+  type and rules (1 in the footnote), each in whole printer dots and at least one.
+
+Gumption draws the **standard vertical display** (21 CFR 101.9(d)(12)), and refuses a panel
+that names another until it can draw it. Each part's type is the size 101.9(d) sets for it
+(10 point for the servings and serving size, 16 and 22 for the calories, 8 for the
+nutrients and the vitamins and minerals, 6 for the small print), raised to the face's
+1/16" floor where that is larger, as all required type is, and rounded up to whole dots.
+So the small print comes out larger than FDA's samples: 8.16 point in Noto Sans at 203
+dpi. The heading is no smaller than anything but the calories figure, and set the panel's
+full width unless the panel would then not fit. Bold is what 101.9(d)(1)(iv) lists:
+the headings, the serving size, the calories, the nutrients that are not indented, and
+their percent Daily Values. The panel is drawn from the element's top, the element's
+width, and as tall as it needs; one that does not fit is refused, and says the height or
+width it needs. The tests' made-up panel, which lists every nutrient the standard display
+requires, needs about 2.6 x 5.3 inches in Noto Sans at 203 dpi. The tabular and linear
+displays FDA allows where there is less room are not drawn yet (D22). The Design screen
+draws a panel element and shows its position and size, but cannot add one or set its
+panel and graphics yet: write those into the design's file.
 
 ## How the legal type size binds the build
 
