@@ -82,8 +82,7 @@ public sealed record ItemsLoad(
 /// designs as <c>facts.&lt;column&gt;</c>), and anything about the match the preflight
 /// should report. No product means no facts, and the notes say why.
 /// </summary>
-/// <param name="From">The fallback site whose keys matched it, or null when they are this site's own.</param>
-public sealed record FactsMatch(string? Product, IReadOnlyDictionary<string, string> Columns, IReadOnlyList<string> Notes, string? From = null)
+public sealed record FactsMatch(string? Product, IReadOnlyDictionary<string, string> Columns, IReadOnlyList<string> Notes)
 {
     public static FactsMatch None(params string[] notes) =>
         new(null, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), notes);

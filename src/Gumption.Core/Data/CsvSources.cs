@@ -148,7 +148,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             {
                 if (string.Equals(site, fallback, StringComparison.OrdinalIgnoreCase) && product.Length > 0 && !map.ContainsKey(code))
                 {
-                    map[code] = new FactsCopyMapping(product, $"facts taken from {fallback}'s mapping ({product}); check it is the same product at this site", fallback);
+                    map[code] = new FactsCopyMapping(product, $"facts taken from {fallback}'s mapping ({product}); check it is the same product at this site");
                 }
             }
         }

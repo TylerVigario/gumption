@@ -86,10 +86,10 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
             return FactsMatch.None(mapping.Note ?? "the keys file names no product for this code");
         }
 
-        return Match(mapping.Product, mapping.Note is { } note ? [note] : [], mapping.From);
+        return Match(mapping.Product, mapping.Note is { } note ? [note] : []);
     }
 
-    private FactsMatch Match(string product, List<string> notes, string? from = null)
+    private FactsMatch Match(string product, List<string> notes)
     {
         if (!Products.TryGetValue(product, out FactsCopyProduct? facts))
         {
@@ -98,7 +98,7 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
         }
 
         notes.AddRange(facts.Notes);
-        return new FactsMatch(product, facts.Columns, notes, from);
+        return new FactsMatch(product, facts.Columns, notes);
     }
 
     /// <summary>The copy as stored: indented JSON, UTF-8. Its SHA-256 names the copy.</summary>
@@ -134,5 +134,5 @@ public sealed record FactsCopyProduct(Dictionary<string, string> Columns, List<s
 
 /// <summary>Which product an item code is, and anything to report about how that was decided.</summary>
 /// <param name="Product">The product id; empty when the keys file lists the code with none, as no product at this site.</param>
-/// <param name="From">The fallback site whose keys gave it, or null when they are this site's own.</param>
-public sealed record FactsCopyMapping(string Product, string? Note = null, string? From = null);
+/// <param name="Note">What to report about how it was decided, if anything.</param>
+public sealed record FactsCopyMapping(string Product, string? Note = null);

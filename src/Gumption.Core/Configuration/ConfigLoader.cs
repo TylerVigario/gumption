@@ -337,7 +337,6 @@ public static class ConfigLoader
             ValidateEncoding(facts.Encoding, $"{at}.products.facts.encoding", error);
             ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
             ValidatePatterns(facts.Expect, $"{at}.products.facts.expect", error);
-            ValidatePatterns(facts.FallbackWhere, $"{at}.products.facts.fallbackWhere", error);
 
             foreach ((string name, string? path) in new[] { ("table", facts.Table), ("keys", facts.Keys) })
             {

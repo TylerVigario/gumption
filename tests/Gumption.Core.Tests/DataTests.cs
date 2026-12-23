@@ -74,8 +74,7 @@ public sealed class ProductLoaderTests
     {
         IReadOnlyList<Product> products = SouthWith(
             keys: "site,code,product\r\nnorth,100001,almonds\r\nnorth,100002,cashews\r\nsouth,100001,\r\nsouth,100006,brittle\r\n",
-            items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n",
-            fallbackWhere: null);
+            items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n");
 
         Product almonds = products.Single(p => p.Code == "100001");
         Assert.Equal(string.Empty, almonds.Get("ingredients"));
@@ -84,54 +83,13 @@ public sealed class ProductLoaderTests
         Assert.Equal("Sugar, corn syrup, peanuts, butter (cream, salt), baking soda.", products.Single(p => p.Code == "100006").Get("ingredients"));
     }
 
-    /// <summary>
-    /// fallbackWhere takes another store's product only for an item whose columns match,
-    /// such as a list that marks a code whose maker differs between the stores; the rest
-    /// have no facts, and say why. This site's own keys are never filtered.
-    /// </summary>
-    [Fact]
-    public void FallbackWhereLendsAnotherSitesProductOnlyToItemsItMatches()
-    {
-        IReadOnlyList<Product> products = SouthWith(
-            keys: "site,code,product\r\nnorth,100001,almonds\r\nnorth,100004,everything\r\nsouth,100006,brittle\r\n",
-            items: "code,name,price,uom,net_wt,vendor_differs\r\n100001,Roasted Almonds,8.49,FW,7,\r\n100004,Everything Mix,5.99,FW,6,yes\r\n100006,Peanut Brittle,6.99,FW,9,yes\r\n",
-            fallbackWhere: new() { ["vendor_differs"] = "^$" });
-
-        Product almonds = products.Single(p => p.Code == "100001");
-        Assert.Equal("Almonds, sea salt.", almonds.Get("ingredients"));
-        Assert.Contains(almonds.Notes, n => n.Contains("north's mapping", StringComparison.Ordinal));
-
-        Product mix = products.Single(p => p.Code == "100004");
-        Assert.Equal(string.Empty, mix.Get("ingredients"));
-        Assert.Contains(mix.Notes, n => n.Contains("no facts: north's mapping (everything) is not used for this item, whose vendor_differs is \"yes\", and fallbackWhere takes ^$", StringComparison.Ordinal));
-
-        Assert.Equal("Sugar, corn syrup, peanuts, butter (cream, salt), baking soda.", products.Single(p => p.Code == "100006").Get("ingredients"));
-    }
-
-    [Fact]
-    public void FallbackWhereIsKeptWhenAStationIsSavedAndALoadErrorWhenItCannotRun()
-    {
-        LabelConfig config = Fixture.Load();
-        StationProfile south = config.FindStation("south")!;
-        south.Products.Facts!.FallbackWhere["vendor_differs"] = "^$";
-        Assert.Contains("\"fallbackWhere\": {", StationStore.Serialize(south), StringComparison.Ordinal);
-
-        south.Products.Facts.FallbackWhere["vendor_differs"] = "(a{0,1000}){1000}";
-        Assert.Contains(ConfigLoader.Validate(config), i => i.Severity == IssueSeverity.Error && i.Where == "stations[south].products.facts.fallbackWhere[vendor_differs]");
-    }
-
-    private static IReadOnlyList<Product> SouthWith(string keys, string items, Dictionary<string, string>? fallbackWhere)
+    private static IReadOnlyList<Product> SouthWith(string keys, string items)
     {
         using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"), items);
         File.WriteAllText(dir.File("keys.csv"), keys);
         File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
         var facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = "north" };
-        foreach ((string column, string pattern) in fallbackWhere ?? [])
-        {
-            facts.FallbackWhere[column] = pattern;
-        }
-
         var station = new StationProfile
         {
             Id = "south",
