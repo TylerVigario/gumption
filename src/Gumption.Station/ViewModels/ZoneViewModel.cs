@@ -2,6 +2,7 @@ using System.Globalization;
 using Gumption.Configuration;
 using Gumption.Typography;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Gumption.Station.ViewModels;
 
@@ -21,6 +22,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 {
     /// <summary>Whether a drag or a nudge has moved it since it was last snapped.</summary>
     private bool _moved;
+
+    private FaceViewModel? _face;
+
+    private FaceViewModel? _boldFace;
 
     public ZoneSpec Zone { get; } = zone;
 
@@ -129,7 +134,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public ZoneType Type
     {
         get => Zone.Type;
-        set => Edit(value, Type, () => ChangeType(value), nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox));
+        set => Edit(value, Type, () => ChangeType(value), nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox), nameof(ShowsBoldFace));
     }
 
     public bool IsText => Zone.Type == ZoneType.Text;
@@ -148,6 +153,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
             Zone.Face = NewFace();
             Zone.MinSize ??= Length.FromPoints(6);
             Zone.MaxSize ??= Length.FromPoints(24);
+            Face.Refresh();
         }
 
         if (type == ZoneType.Barcode)
@@ -189,7 +195,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public string Text
     {
         get => Zone.Text ?? string.Empty;
-        set => Edit(value.Replace("\r\n", "\n"), Text, () => Zone.Text = value.Replace("\r\n", "\n"), nameof(Text));
+        set => Edit(value.Replace("\r\n", "\n"), Text, () => Zone.Text = value.Replace("\r\n", "\n"), nameof(Text), nameof(HasBoldRun), nameof(ShowsBoldFace), nameof(BoldFaceNote), nameof(HasBoldFaceNote));
     }
 
     public string When { get => Zone.When ?? string.Empty; set => Edit(value, When, () => Zone.When = Blank(value), nameof(When)); }
@@ -212,129 +218,65 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     public VerticalAlign VAlign { get => Zone.VAlign; set => Edit(value, VAlign, () => Zone.VAlign = value, nameof(VAlign)); }
 
-    public string FaceFamily
-    {
-        get => Zone.Face?.Family ?? string.Empty;
-        set => Edit(value, FaceFamily, () => Face().Family = value.Trim(), nameof(FaceFamily), nameof(FaceResolution));
-    }
+    /// <summary>The face the text is set in.</summary>
+    public FaceViewModel Face => _face ??= new FaceViewModel(() => Zone.Face, () => Zone.Face ??= NewFace(), Touched, bold: false);
 
-    public string FaceWeight
-    {
-        get => Zone.Face?.Weight ?? "Normal";
-        set => Edit(value, FaceWeight, () => Face().Weight = value, nameof(FaceWeight), nameof(FaceResolution));
-    }
+    /// <summary>The face the text's bold runs print in, while the element has one (D21).</summary>
+    public FaceViewModel BoldFace => _boldFace ??= new FaceViewModel(() => Zone.BoldFace, () => Zone.BoldFace ??= BoldOf(Zone.Face ??= NewFace()), Touched, bold: true);
 
-    public string FaceStretch
+    /// <summary>Whether the text has a bold run, <c>&lt;b&gt;...&lt;/b&gt;</c>.</summary>
+    public bool HasBoldRun => Fields.BoldRuns.Uses(Zone.Text);
+
+    public bool HasBoldFace => Zone.BoldFace is not null;
+
+    public bool LacksBoldFace => Zone.BoldFace is null;
+
+    /// <summary>Whether the bold face's section shows: for text with a bold run, or with a bold face to remove.</summary>
+    public bool ShowsBoldFace => IsText && (HasBoldRun || HasBoldFace);
+
+    /// <summary>What is missing or unused between the text's bold runs and the bold face, or empty.</summary>
+    public string BoldFaceNote => (HasBoldRun, HasBoldFace) switch
     {
-        get => Zone.Face?.Stretch ?? "Normal";
-        set => Edit(value, FaceStretch, () => Face().Stretch = value, nameof(FaceStretch), nameof(FaceResolution));
-    }
+        (true, false) => "The text has a bold run and no face to print it in, so a label with it is refused. Set one, then change it as needed.",
+        (false, true) => "Nothing in the text is bold, so this face is not used. Put <b> and </b> around what should print in it, or remove it.",
+        _ => string.Empty,
+    };
+
+    public bool HasBoldFaceNote => BoldFaceNote.Length > 0;
 
     /// <summary>
-    /// Where the face's font comes from (D16). Choosing Gumption's takes its first family
-    /// when the one named is not Gumption's, and drops the Windows file and version noted,
-    /// which mean nothing for a font Gumption ships.
+    /// Give the element a bold face: the face above, at weight Bold, for the designer to
+    /// change. The designer's choice, made by asking for it; the file never takes one by
+    /// default (D21).
     /// </summary>
-    public FontSource FaceSource
+    [RelayCommand]
+    public void UseBoldFace()
     {
-        get => Zone.Face?.Source ?? FontSource.Windows;
-        set => Edit(
-            value,
-            FaceSource,
-            () =>
-            {
-                FaceConfig face = Face();
-                face.Source = value;
-                if (value == FontSource.Gumption)
-                {
-                    if (!GumptionFonts.Families.Contains(face.Family, StringComparer.OrdinalIgnoreCase))
-                    {
-                        face.Family = GumptionFonts.Families[0];
-                    }
-
-                    face.ExpectFile = null;
-                    face.ExpectVersion = null;
-                }
-            },
-            nameof(FaceSource),
-            nameof(FaceFamily),
-            nameof(FaceFamilies),
-            nameof(IsWindowsFont),
-            nameof(FaceExpectFile),
-            nameof(FaceExpectVersion),
-            nameof(FaceResolution));
+        Apply(() => Zone.BoldFace = BoldOf(Zone.Face ??= NewFace()), BoldNames);
+        BoldFace.Refresh();
     }
 
-    public bool IsWindowsFont => FaceSource == FontSource.Windows;
-
-    /// <summary>The families the face can name from its source.</summary>
-    public IReadOnlyList<string> FaceFamilies =>
-        FaceSource == FontSource.Gumption ? GumptionFonts.Families : DesignerViewModel.FontFamilies;
-
-    public string FaceExpectFile
+    [RelayCommand]
+    public void RemoveBoldFace()
     {
-        get => Zone.Face?.ExpectFile ?? string.Empty;
-        set => Edit(value, FaceExpectFile, () => Face().ExpectFile = Blank(value), nameof(FaceExpectFile), nameof(FaceResolution));
+        Apply(() => Zone.BoldFace = null, BoldNames);
+        BoldFace.Refresh();
     }
 
-    public string FaceExpectVersion
-    {
-        get => Zone.Face?.ExpectVersion ?? string.Empty;
-        set => Edit(value, FaceExpectVersion, () => Face().ExpectVersion = Blank(value), nameof(FaceExpectVersion), nameof(FaceResolution));
-    }
+    private static readonly string[] BoldNames = [nameof(HasBoldFace), nameof(LacksBoldFace), nameof(ShowsBoldFace), nameof(BoldFaceNote), nameof(HasBoldFaceNote)];
 
-    /// <summary>The fallback's family. Handed back as it was, the fallback keeps whatever else its file gives it.</summary>
-    public string FallbackFamily
-    {
-        get => Zone.Face?.Fallback?.Family ?? string.Empty;
-        set => Edit(
-            value,
-            FallbackFamily,
-            () => Face().Fallback = string.IsNullOrWhiteSpace(value) ? null : new FaceConfig { Family = value.Trim() },
-            nameof(FallbackFamily),
-            nameof(FaceResolution));
-    }
+    private static FaceConfig BoldOf(FaceConfig face) => new() { Family = face.Family, Source = face.Source, Stretch = face.Stretch, Weight = "Bold" };
 
-    /// <summary>
-    /// What the face resolves to on this computer, its file and version, and whether it is
-    /// the face named (D16): the check that catches naming traps.
-    /// </summary>
-    public string FaceResolution
+    /// <summary>After a face's edit: what follows from it here, and the preview.</summary>
+    private void Touched()
     {
-        get
+        Error = null;
+        foreach (string p in BoldNames)
         {
-            if (Zone.Face is null)
-            {
-                return string.Empty;
-            }
-
-            ResolvedFace? resolved = FaceResolver.Resolve(Zone.Face, out string? error);
-            if (resolved is null)
-            {
-                return error ?? "cannot be built";
-            }
-
-            if (resolved.Metrics is not { } metrics)
-            {
-                return resolved.Unmeasurable ?? resolved.Note ?? "not installed";
-            }
-
-            string found = $"{(resolved.UsedFallback ? "Falls back to" : "Resolves to")} {metrics.FontFile}" +
-                $"{(metrics.FontVersion is { } version ? $", {version}" : string.Empty)}" +
-                $"{(resolved.Spec.Source == FontSource.Gumption ? ", Gumption's own" : string.Empty)}";
-            return resolved.Mismatch is { } mismatch ? $"{found}. Not the face named: {mismatch}." : $"{found}.";
+            OnPropertyChanged(p);
         }
-    }
 
-    /// <summary>Note the file and version the face resolves to now, so a computer that differs is warned.</summary>
-    public void PinFaceFile()
-    {
-        if (Zone.Face is { Source: FontSource.Windows } face &&
-            FaceResolver.Resolve(new FaceConfig { Family = face.Family, Weight = face.Weight, Stretch = face.Stretch }, out _) is { Metrics: { } metrics })
-        {
-            FaceExpectFile = metrics.FontFile;
-            FaceExpectVersion = metrics.FontVersion ?? string.Empty;
-        }
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     // ---- image ----
@@ -394,8 +336,6 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     }
 
     // ---- plumbing ----
-
-    private FaceConfig Face() => Zone.Face ??= NewFace();
 
     /// <summary>A new text element's face: Gumption's own, which every computer has (D16).</summary>
     internal static FaceConfig NewFace() => new() { Family = GumptionFonts.Families[0], Source = FontSource.Gumption };

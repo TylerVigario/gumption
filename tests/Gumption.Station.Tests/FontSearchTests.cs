@@ -96,7 +96,7 @@ public sealed class FontSearchTests
         string folder = Path.Combine(Repo.Root, "src", "Gumption.Station");
         XDocument design = XDocument.Load(Path.Combine(folder, "DesignWindow.xaml"));
         List<string?> bound = [.. design.Descendants().Where(e => e.Name.LocalName == "FontFamilyBox").Select(e => (string?)e.Attribute("Family"))];
-        Assert.Equal(["{Binding FaceFamily}", "{Binding FallbackFamily}"], bound);
+        Assert.Equal(["{Binding Family}", "{Binding FallbackFamily}"], bound);
         Assert.DoesNotContain(design.Descendants(), e => e.Name.LocalName == "ComboBox" && ((string?)e.Attribute("Text") ?? string.Empty).Contains("Family", StringComparison.Ordinal));
 
         XElement field = XDocument.Load(Path.Combine(folder, "FontFamilyBox.xaml")).Descendants().Single(e => e.Name.LocalName == "TextBox");

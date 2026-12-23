@@ -932,9 +932,6 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private void PinFaceFile() => SelectedZone?.PinFaceFile();
-
     public void Nudge(double dx, double dy)
     {
         if (SelectedZone is { } z)

@@ -228,6 +228,43 @@
       <Setter Property="Background" Value="{StaticResource Panel}" />
       <Setter Property="BorderBrush" Value="{StaticResource Line}" />
     </Style>
+    <!-- A face's fields, for the face text is set in and the face bold runs print in (D21):
+         one set of fields, so the two cannot drift apart. Gumption's own fonts are the same
+         file on every computer; Windows' are whatever each computer has (D16). -->
+    <DataTemplate x:Key="FaceFields" DataType="{x:Type vm:FaceViewModel}">
+      <StackPanel>
+        <TextBlock x:Name="FaceSourceLabel" Style="{StaticResource FieldLabel}" Text="{Binding SourceLabel}" />
+        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FontSources}" SelectedItem="{Binding Source}" AutomationProperties.LabeledBy="{Binding ElementName=FaceSourceLabel}" />
+        <TextBlock x:Name="FaceLabel" Style="{StaticResource FieldLabel}" Text="{Binding FamilyLabel}" />
+        <local:FontFamilyBox Families="{Binding Families}" Family="{Binding Family}" Label="{Binding Text, ElementName=FaceLabel}" />
+        <Grid Margin="0,4,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="6" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Weights}" SelectedItem="{Binding Weight}" ToolTip="{Binding WeightLabel}" AutomationProperties.Name="{Binding WeightLabel}" />
+          <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:DesignerViewModel.FontStretches}" SelectedItem="{Binding Stretch}" ToolTip="{Binding StretchLabel}" AutomationProperties.Name="{Binding StretchLabel}" />
+        </Grid>
+        <TextBlock Text="{Binding Resolution}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+        <!-- A Windows font's file and version when the design was made: a computer
+             that differs is warned, never refused (D16). -->
+        <StackPanel Visibility="{Binding IsWindowsFont, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock x:Name="FaceFileLabel" Style="{StaticResource FieldLabel}" Text="{Binding FileLabel}" />
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Use this computer's" Margin="4,0,0,0" ToolTip="Fill in the file and version this face resolves to here"
+                    AutomationProperties.Name="{Binding PinName}" Command="{Binding PinFileCommand}" />
+            <TextBox Text="{Binding ExpectFile}" AutomationProperties.LabeledBy="{Binding ElementName=FaceFileLabel}" />
+          </DockPanel>
+          <TextBlock x:Name="FaceVersionLabel" Style="{StaticResource FieldLabel}" Text="{Binding VersionLabel}" />
+          <TextBox Text="{Binding ExpectVersion}" AutomationProperties.LabeledBy="{Binding ElementName=FaceVersionLabel}" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding OffersFallback, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock x:Name="FallbackLabel" Style="{StaticResource FieldLabel}" Text="Fallback face if not installed (unregulated only)" />
+          <local:FontFamilyBox Families="{x:Static vm:DesignerViewModel.FontFamilies}" Family="{Binding FallbackFamily}" Label="{Binding Text, ElementName=FallbackLabel}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
   </Window.Resources>
 
   <DockPanel>
@@ -653,9 +690,12 @@
                       <!-- Text -->
                       <StackPanel Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock x:Name="TextLabel" Style="{StaticResource SectionHeader}" Text="Text" />
-                        <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Height="96" VerticalContentAlignment="Top" AutomationProperties.LabeledBy="{Binding ElementName=TextLabel}"
-                                 Padding="6,4" VerticalScrollBarVisibility="Auto" />
+                        <TextBox x:Name="ElementText" Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Height="96" VerticalContentAlignment="Top" AutomationProperties.LabeledBy="{Binding ElementName=TextLabel}"
+                                 Padding="6,4" VerticalScrollBarVisibility="Auto" IsInactiveSelectionHighlightEnabled="True" />
                         <DockPanel Margin="0,4,0,0">
+                          <!-- Not focusable, so the text keeps its selection and the keyboard its field. -->
+                          <Button DockPanel.Dock="Left" Content="Bold" Margin="0,0,4,0" FontWeight="Bold" Focusable="False" Click="OnBold"
+                                  ToolTip="Put the words selected in a bold run, &lt;b&gt;...&lt;/b&gt;, or take them out of one" />
                           <Button DockPanel.Dock="Right" Content="Insert" Margin="4,0,0,0"
                                   Command="{Binding DataContext.InsertFieldCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                   CommandParameter="{Binding SelectedItem, ElementName=FieldPicker}" />
@@ -670,36 +710,21 @@
                         </CheckBox>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Face" />
-                        <!-- Gumption's own fonts are the same file on every computer; Windows'
-                             are whatever each computer has (D16). -->
-                        <TextBlock x:Name="FaceSourceLabel" Style="{StaticResource FieldLabel}" Text="Fonts from" />
-                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FontSources}" SelectedItem="{Binding FaceSource}" AutomationProperties.LabeledBy="{Binding ElementName=FaceSourceLabel}" />
-                        <TextBlock x:Name="FaceLabel" Style="{StaticResource FieldLabel}" Text="Family" />
-                        <local:FontFamilyBox Families="{Binding FaceFamilies}" Family="{Binding FaceFamily}" Label="{Binding Text, ElementName=FaceLabel}" />
-                        <Grid Margin="0,4,0,0">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="6" />
-                            <ColumnDefinition Width="*" />
-                          </Grid.ColumnDefinitions>
-                          <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Weights}" SelectedItem="{Binding FaceWeight}" ToolTip="Weight" AutomationProperties.Name="Weight" />
-                          <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:DesignerViewModel.FontStretches}" SelectedItem="{Binding FaceStretch}" ToolTip="Stretch" AutomationProperties.Name="Stretch" />
-                        </Grid>
-                        <TextBlock Text="{Binding FaceResolution}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
-                        <!-- A Windows font's file and version when the design was made: a computer
-                             that differs is warned, never refused (D16). -->
-                        <StackPanel Visibility="{Binding IsWindowsFont, Converter={StaticResource BoolToVisibility}}">
-                          <TextBlock x:Name="FaceFileLabel" Style="{StaticResource FieldLabel}" Text="Warn where this font is another file (optional)" />
-                          <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Use this computer's" Margin="4,0,0,0" ToolTip="Fill in the file and version this face resolves to here"
-                                    Command="{Binding DataContext.PinFaceFileCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                            <TextBox Text="{Binding FaceExpectFile}" AutomationProperties.LabeledBy="{Binding ElementName=FaceFileLabel}" />
-                          </DockPanel>
-                          <TextBlock x:Name="FaceVersionLabel" Style="{StaticResource FieldLabel}" Text="Warn where it is another version (optional)" />
-                          <TextBox Text="{Binding FaceExpectVersion}" AutomationProperties.LabeledBy="{Binding ElementName=FaceVersionLabel}" />
+                        <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceFields}" Focusable="False" IsTabStop="False" />
+
+                        <!-- The face bold runs print in (D21): shown for text with a run, or with a
+                             bold face to remove. Never set without asking. -->
+                        <StackPanel Visibility="{Binding ShowsBoldFace, Converter={StaticResource BoolToVisibility}}">
+                          <TextBlock Style="{StaticResource SectionHeader}" Text="Bold face" />
+                          <TextBlock Text="{Binding BoldFaceNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
+                                     Visibility="{Binding HasBoldFaceNote, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Set the bold face" Margin="0,4,0,0" HorizontalAlignment="Left" ToolTip="The face above at weight Bold, to change as needed"
+                                  Command="{Binding UseBoldFaceCommand}" Visibility="{Binding LacksBoldFace, Converter={StaticResource BoolToVisibility}}" />
+                          <StackPanel Visibility="{Binding HasBoldFace, Converter={StaticResource BoolToVisibility}}">
+                            <ContentControl Content="{Binding BoldFace}" ContentTemplate="{StaticResource FaceFields}" Focusable="False" IsTabStop="False" />
+                            <Button Content="Remove the bold face" Margin="0,6,0,0" HorizontalAlignment="Left" Command="{Binding RemoveBoldFaceCommand}" />
+                          </StackPanel>
                         </StackPanel>
-                        <TextBlock x:Name="FallbackLabel" Style="{StaticResource FieldLabel}" Text="Fallback face if not installed (unregulated only)" />
-                        <local:FontFamilyBox Families="{x:Static vm:DesignerViewModel.FontFamilies}" Family="{Binding FallbackFamily}" Label="{Binding Text, ElementName=FallbackLabel}" />
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Size" />
                         <Grid>
