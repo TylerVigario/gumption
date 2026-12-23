@@ -124,9 +124,9 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             }
         }
 
-        // This site's codes first; then the fallback site's, for codes this site does not list.
-        // A row of this site's own with no product says the code is no product here: it is
-        // listed, so the fallback does not lend it another store's product under that number.
+        // This store's own rows, and no other store's: registers numbered apart reuse codes,
+        // so another store's row for the same code can be another product. A row with no
+        // product says the code is no product here, on purpose.
         var map = new Dictionary<string, FactsCopyMapping>(StringComparer.OrdinalIgnoreCase);
         if (spec.Site is { } here)
         {
@@ -136,19 +136,7 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
                 {
                     map.TryAdd(code, product.Length > 0
                         ? new FactsCopyMapping(product)
-                        : new FactsCopyMapping(string.Empty, $"the keys file names no product for {here}'s code {code}, so it has no facts" +
-                            (spec.FallbackSite is { } other ? $" and none are taken from {other}'s" : string.Empty)));
-                }
-            }
-        }
-
-        if (spec.FallbackSite is { } fallback)
-        {
-            foreach (((string site, string code), string product) in keys)
-            {
-                if (string.Equals(site, fallback, StringComparison.OrdinalIgnoreCase) && product.Length > 0 && !map.ContainsKey(code))
-                {
-                    map[code] = new FactsCopyMapping(product, $"facts taken from {fallback}'s mapping ({product}); check it is the same product at this site");
+                        : new FactsCopyMapping(string.Empty, $"the keys file names no product for {here}'s code {code}, so it has no facts"));
                 }
             }
         }

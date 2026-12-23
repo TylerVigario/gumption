@@ -8,7 +8,7 @@ using Gumption.Rendering;
 namespace Gumption.Preflight;
 
 /// <summary>
-/// dotnet run --project tools/Gumption.Preflight -- [--config path] [--settings file] [--station id] [--template id] [--products file] [--out dir] [--render] [--job sbpl|zpl] [--printers]
+/// dotnet run --project tools/Gumption.Preflight -- [--config path] [--settings file] [--station id] [--template id] [--products file] [--out dir] [--render] [--job sbpl|zpl] [--propose-keys store] [--printers]
 /// </summary>
 /// <remarks>
 /// Writes <c>preflight-&lt;station&gt;.csv</c> per station and prints a summary.
@@ -24,6 +24,9 @@ namespace Gumption.Preflight;
 /// (stock artwork not included) so geometry can be checked by eye; with <c>--job &lt;language&gt;</c>,
 /// the job for each in that printer language, as it would be sent. <c>--printers</c> lists this
 /// machine's printers, the language detected for each, and how each station would print.
+/// <c>--propose-keys &lt;store&gt;</c> writes <c>proposed-keys-&lt;station&gt;.csv</c>: for each of the
+/// station's codes its own keys rows do not name, that store's row for the code, in the keys
+/// file's columns, for a person to check before copying it in (<see cref="KeysProposal"/>).
 /// </remarks>
 internal static class Program
 {
@@ -169,6 +172,11 @@ internal static class Program
             Console.Write(Rendering.Preflight.Summary(rows, station));
             Console.WriteLine($"  report: {Path.GetFullPath(csv)}");
 
+            if (Arg(args, "--propose-keys") is { } there)
+            {
+                ProposeKeys(config, station, products.Products, there, outDir);
+            }
+
             foreach (PreflightRow row in rows.Where(r => r.Status != PreflightStatus.Ok))
             {
                 Console.WriteLine($"    {row.Status,-7} {row.Product.Code,-8} {row.Product.Name}");
@@ -204,6 +212,57 @@ internal static class Program
         }
 
         return blocked > 0 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Writes the rows <paramref name="there"/>'s keys give for codes <paramref name="station"/>'s
+    /// own do not, with both stores' names for each item where the other store's list can be
+    /// read, and says what to do with them.
+    /// </summary>
+    private static void ProposeKeys(LabelConfig config, StationProfile station, IReadOnlyList<Product> products, string there, string outDir)
+    {
+        if (station.Products.Facts is not { Keys: { } keysPath, Site: { } here } facts)
+        {
+            Console.WriteLine($"  proposed keys: {station.Name} has no keys file, so there is nothing to propose");
+            return;
+        }
+
+        CsvTable keys = CsvTable.Load(config.ResolvePath(keysPath), TextEncodings.Find(facts.Encoding));
+        foreach (string problem in keys.Problems)
+        {
+            Console.WriteLine($"  keys: {problem}");
+        }
+
+        // The other store's names for the items, from its own list where a station of this
+        // configuration reads it: what a person compares, since equal codes prove nothing.
+        var namesThere = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (StationProfile other in config.Stations.Where(s => s.Products.HasList && string.Equals(s.Products.Facts?.Site, there, StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                foreach (Product item in ProductLoader.Load(config, other).Products)
+                {
+                    namesThere.TryAdd(item.Code, item.Name);
+                }
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException or InvalidOperationException)
+            {
+                Console.WriteLine($"  proposed keys: {other.Name}'s list could not be read ({e.Message}), so its names are not shown");
+            }
+        }
+
+        IReadOnlyList<KeysProposal.Row> rows = KeysProposal.For(keys, here, there, products, namesThere);
+        string path = Path.Combine(outDir, $"proposed-keys-{station.Id}.csv");
+        File.WriteAllText(path, KeysProposal.ToCsv(keys.Header, here, there, rows), new System.Text.UTF8Encoding(true));
+        Console.WriteLine($"  proposed keys: {there}'s rows for {Counted.Of(rows.Count, "code")} of {station.Name}'s that {here}'s rows do not list: {Path.GetFullPath(path)}");
+        if (rows.Count > 0)
+        {
+            Console.WriteLine($"    Check each is the same product at both stores. Copy those that are into the keys file as they are; give each that is not a row of {here}'s own with no product.");
+            foreach (KeysProposal.Row row in rows)
+            {
+                Console.WriteLine($"    {row.Code,-8} {row.NameHere} | {(row.NameThere.Length > 0 ? row.NameThere : "(no name)")} at {there} | {row.Product}");
+            }
+        }
     }
 
     /// <summary>

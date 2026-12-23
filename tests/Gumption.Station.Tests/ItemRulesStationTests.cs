@@ -23,12 +23,12 @@ public sealed class ItemRulesStationTests
         string configFile = Path.Combine(site, "gumption.jsonc");
         File.WriteAllLines(Path.Combine(site, "items", "bagged.csv"),
         [
-            "code,name,price,uom,net_wt,template,dept",
-            "300001,Raw Almonds 28oz,9.99,FW,,A,Bagged",
-            "300002,Dry Roasted Almonds 1,9.99,FW,,A,Bagged",
-            "300003,Smoked Almonds 1.5lb,9.99,FW,,A,Bagged",
-            "300004,Fudge Vanilla,5.00,FW,8,A,Fudge",
-            "300005,Old Stock 8oz,1.00,FW,,A,Gone",
+            "code,name,price,uom,net_wt,template,dept,ingredients",
+            "300001,Raw Almonds 28oz,9.99,FW,,A,Bagged,Almonds.",
+            "300002,Dry Roasted Almonds 1,9.99,FW,,A,Bagged,Almonds.",
+            "300003,Smoked Almonds 1.5lb,9.99,FW,,A,Bagged,Almonds.",
+            "300004,Fudge Vanilla,5.00,FW,8,A,Fudge,Sugar.",
+            "300005,Old Stock 8oz,1.00,FW,,A,Gone,Almonds.",
         ]);
         File.WriteAllLines(Path.Combine(site, "items", "values.csv"), ["itemNumber,fixedWeight,name", "300002,14,Dry Roasted Almonds"]);
         DesignerViewModel design = TestStation.Own(temp.File("station"), configFile, new LocalSettings { Station = "north" }).Design();
@@ -152,11 +152,11 @@ public sealed class ItemRulesStationTests
         string site = Copy(TwoStores, temp.File("site"));
         File.WriteAllLines(Path.Combine(site, "items", "counted.csv"),
         [
-            "code,name,price,uom,net_wt,template,dept",
-            "400001,Caramel Chews 6ct,4.99,FW,,A,Candy",
-            "400002,Licorice Twist 1 pc,0.99,FW,,A,Candy",
-            "400003,Toffee 8oz,6.99,FW,,A,Candy",
-            "400004,Truffles,9.99,FW,,A,Candy",
+            "code,name,price,uom,net_wt,template,dept,ingredients",
+            "400001,Caramel Chews 6ct,4.99,FW,,A,Candy,Sugar.",
+            "400002,Licorice Twist 1 pc,0.99,FW,,A,Candy,Sugar.",
+            "400003,Toffee 8oz,6.99,FW,,A,Candy,Sugar.",
+            "400004,Truffles,9.99,FW,,A,Candy,Sugar.",
         ]);
         File.WriteAllLines(Path.Combine(site, "items", "values.csv"), ["itemNumber,fixedWeight,count", "400001,3,", "400004,,4"]);
         DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();

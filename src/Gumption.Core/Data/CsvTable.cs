@@ -42,6 +42,10 @@ public sealed class CsvTable
     public string Get(string[] row, string column) =>
         _index.TryGetValue(column, out int i) && i < row.Length ? row[i] : string.Empty;
 
+    /// <summary>A value as one CSV field: quoted, its quotes doubled, when it holds a comma, a quote or a line break.</summary>
+    public static string Quote(string value) =>
+        value.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : value;
+
     /// <summary>
     /// The file at <paramref name="path"/>, read in <paramref name="encoding"/> (UTF-8 when
     /// null) unless a byte-order mark names another, its values separated by

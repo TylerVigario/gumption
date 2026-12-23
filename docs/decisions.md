@@ -1735,3 +1735,92 @@ statement of weight, measure, or size of the individual units" (2025 CFR, read).
     each unit, 101.7(c)'s other form;
   - a site packs anywhere but its store and so must print grams;
   - FDA lists a count abbreviation in 101.7(n).
+
+## D20. A store's item codes are its own, and a product with no facts is held
+
+*Decided 2026-12-23 by Tyler Vigario, who asked whether the stores should be separate, and
+said yes to taking the fallback out of printing, making it a step that proposes rows for a
+person to check, and holding a product with no facts until someone links it, after
+research into how point-of-sale, scale, label and master-data products keep one product
+at several stores.*
+
+The stores of a site can share a facts table, one row per product, joined to each store's
+item list through a keys file of `site,code,product` rows whose `site` names the store.
+`fallbackSite` let a store use another store's rows for codes it did not list, flagging
+each in the preflight report. At one site, half of one store's products took their facts
+that way. Four of them were other products under the same code, with the same vendor in
+both registers. A person comparing the names found them; the preflight report had flagged
+each, and a flag does not stop a label printing.
+
+- **What a store has:** its own rows in the keys file, and nothing from another store's. A
+  code it does not list has no facts. A row of its own with no product says the code is
+  no product here. Each says so in the preflight report.
+- **What the stores share:** the facts table. A product has one set of statements,
+  whichever store sells it.
+- **Another store's rows are proposed:** `Gumption.Preflight --propose-keys <store>` writes,
+  for each of a station's codes that its own rows do not list, the other store's row for
+  it. The rows are in the keys file's own columns, with both stores' names for the item in
+  the `note`. A person keeps those that are the same product, as they are, and gives each
+  of the rest a row with no product.
+- **`fallbackSite`** is still read, but only so that the configuration can warn while it
+  is set. A setting the loader skipped without a word would change what a station prints
+  and leave no trace why.
+- **A product with no facts is held** at a station whose statements come from a facts
+  table, unless something else gives it ingredients: the item list, or the item values.
+  The hold names the ways out: a row in the keys file naming its product, or ingredients
+  in the item values. A food that needs no ingredient statement is linked to a facts row
+  with none, so that the labeler says so rather than Gumption assuming it from a gap.
+- **Why:**
+  - Every multi-store product the research could document keeps one product master for
+    the business, and lets a store set only price, stock, tax and whether it sells the
+    item. A store's own code means a product only inside that store:
+    - GS1 scopes a company's internal numbers to the company
+      ([General Specifications, ch. 2](https://cli.im/knowledge/compliance-labels/coding-systems/coding-systems/standards/group/gs1-general-specifications-standard-release26-chapter-02),
+      read through a mirror);
+    - IFPS warns that "the same Retailer Assigned code is used for different items by
+      different retailers"
+      ([PLU Users Guide, 2023](https://www.ifpsglobal.com/s/PLU-Users-Guide-January-2023-ldxr.pdf));
+    - master-data tools key each record by its source and that source's key, since "identical
+      key values from multiple sources" need not "refer to the same entity"
+      ([SAS DataFlux](https://support.sas.com/documentation/onlinedoc/dfdmstudio/2.9/Content/dfDMStd_T_MDM_Over.html)),
+      and a person confirms a doubtful match.
+  - No product found falls back from one store's codes to a sibling store's. Every fallback
+    documented climbs from a store to its region or chain, where both records are the same
+    item by construction. This is inferred from its absence in everything read, not stated
+    by any source.
+  - A label carrying another product's statements is the most common recorded cause of
+    undeclared-allergen recalls. Of FDA's major-allergen recalls in fiscal 2013 to 2019 with
+    a known cause, 71.1% were labelling errors
+    ([PubMed 36940660](https://pubmed.ncbi.nlm.nih.gov/36940660/); seen in its summary, the
+    paper not opened). FDA warned a grocer whose regions "had not updated their scale
+    ingredient statement"
+    ([warning letter 610862, 2020](https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/warning-letters/whole-foods-market-610862-12162020)).
+  - A product with no facts printed without its statements, listed only to review. Taking
+    the fallback away without holding such products would have printed more labels with no
+    ingredients: at that site, 131 of one store's products were to review before, and 262
+    after. FDA's draft guidance asks for labels a business prints itself to be held "until
+    you compare them to your food allergen label specification"
+    ([draft guidance, ch. 11](https://www.fda.gov/media/172318/download)).
+- **Ruled out:**
+  - **keeping the fallback, flagged:** a line in a report does not stop a label printing;
+  - **limiting the fallback by an item-list column**, such as a vendor that differs between
+    the stores. It was built, then taken out before it merged: the four had the same vendor
+    at both stores;
+  - **matching codes by name automatically:** each register writes its names its own way,
+    and no product found does it. The proposal shows both names to a person instead;
+  - **separate facts tables for each store:** the same product would have two sets of
+    statements to keep in step, which is what FDA's letter above was about;
+  - **renaming the keys file's `site` column, and the setting, to `store`:** clearer, but
+    every keys file and station would change, and what prints would not. The guide says
+    what it names;
+  - **renumbering the registers to one set of codes:** what the standards assume, but the
+    business's to choose, and outside Gumption;
+  - **printing a product with no facts, listed to review:** a label without its ingredient
+    statement misbrands a packaged food that needs one, and a list does not stop it;
+  - **a "needs no statement" mark on the item:** a facts row with no ingredients says the
+    same, where the other statements are kept, without a new setting.
+- **What follows:** a store that took another store's rows has those products held until
+  its own rows are added. `--propose-keys` lists them, and the store's rows should be added
+  before a station takes this version.
+- **Reopen when:** a site's stores take their codes from one register, so that a code is
+  one product at every store. One set of rows would then do for all of them.

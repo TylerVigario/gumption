@@ -200,6 +200,5 @@ public static class Preflight
         return sb.ToString();
     }
 
-    private static string Csv(string s) =>
-        s.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+    private static string Csv(string s) => Gumption.Data.CsvTable.Quote(s);
 }
