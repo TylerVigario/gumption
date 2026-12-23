@@ -14,15 +14,24 @@ namespace Gumption.Station;
 public partial class PinWindow : Window
 {
     private readonly Func<string, bool>? _check;
+    private readonly PinChoice? _choice;
     private readonly PinEntry _entry = new();
 
     /// <param name="prompt">What to ask, e.g. "Enter the settings PIN".</param>
-    /// <param name="check">Accepts or refuses what was typed; null when choosing a new PIN.</param>
-    public PinWindow(string prompt, Func<string, bool>? check)
+    /// <param name="check">Accepts or refuses what was typed.</param>
+    public PinWindow(string prompt, Func<string, bool> check)
     {
         InitializeComponent();
         Prompt.Text = prompt;
         _check = check;
+    }
+
+    /// <summary>A window choosing a new PIN, asking for it twice.</summary>
+    private PinWindow(PinChoice choice)
+    {
+        InitializeComponent();
+        Prompt.Text = choice.Prompt;
+        _choice = choice;
     }
 
     /// <summary>What was typed, once OK was accepted.</summary>
@@ -53,29 +62,14 @@ public partial class PinWindow : Window
         return pin.ShowDialog() == true;
     }
 
-    /// <summary>Ask for a new PIN twice. Returns it, or null if cancelled or the two differ.</summary>
-    public static string? ChooseNew(Window owner, out string? problem)
+    /// <summary>
+    /// Ask for a new PIN, then for it again, in one window (<see cref="PinChoice"/>). Returns
+    /// it, or null if cancelled.
+    /// </summary>
+    public static string? ChooseNew(Window owner)
     {
-        problem = null;
-        var first = new PinWindow("Choose a settings PIN (4 or more digits)", pin => pin.Length >= 4) { Owner = owner };
-        if (first.ShowDialog() != true)
-        {
-            return null;
-        }
-
-        var second = new PinWindow("Enter the new PIN again", null) { Owner = owner };
-        if (second.ShowDialog() != true)
-        {
-            return null;
-        }
-
-        if (!string.Equals(first.EnteredPin, second.EnteredPin, StringComparison.Ordinal))
-        {
-            problem = "The two PINs were different; nothing was changed.";
-            return null;
-        }
-
-        return first.EnteredPin;
+        var window = new PinWindow(new PinChoice()) { Owner = owner };
+        return window.ShowDialog() == true ? window.EnteredPin : null;
     }
 
     private void ShowEntered()
@@ -144,18 +138,37 @@ public partial class PinWindow : Window
 
     private void OnOk(object sender, RoutedEventArgs e)
     {
-        if (_check is null || _check(_entry.Entered))
+        if (_choice is not null)
+        {
+            (bool done, string? message) = _choice.Ok(_entry.Entered);
+            if (done)
+            {
+                EnteredPin = _choice.Chosen!;
+                DialogResult = true;
+                return;
+            }
+
+            Prompt.Text = _choice.Prompt;
+            Refuse(message ?? string.Empty);
+            return;
+        }
+
+        if (_check!(_entry.Entered))
         {
             EnteredPin = _entry.Entered;
             DialogResult = true;
             return;
         }
 
+        Refuse("That is not the PIN");
+    }
+
+    /// <summary>Clears what was entered, for the next try, and says why.</summary>
+    private void Refuse(string message)
+    {
         _entry.Clear();
         Dots.Text = string.Empty;
-        Message.Text = _check is not null && Prompt.Text.StartsWith("Choose", StringComparison.Ordinal)
-            ? "Use at least 4 digits"
-            : "That is not the PIN";
+        Message.Text = message;
     }
 
     private void OnCancel(object sender, RoutedEventArgs e) => DialogResult = false;
