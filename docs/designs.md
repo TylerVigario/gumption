@@ -53,6 +53,11 @@ the families with every word typed in their names, "sans" or "cond" anywhere in 
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;
 with none found, Enter keeps the name as typed, and leaving the field always does, for a
 font a station has that this computer lacks. Nothing typed on the way changes the design.
+At a desk, the arrow keys move the selected element 1/96 in, or ten with Shift, and
+Delete deletes it, unless a field or a list has the keyboard; a press on an element
+gives the keyboard to the label. In a field the keys are the field's, and in a list they
+move through the list: Down in Elements goes to the next element, and Delete there
+deletes the one selected.
 The station the screen was opened from reloads when it closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
 over it, one at a time.
 
