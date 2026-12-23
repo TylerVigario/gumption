@@ -300,7 +300,7 @@
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" Visibility="Collapsed" />
 
     <!-- Status: wrapped, not cut, because what a publish did has to be read in full. -->
-    <Border DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
+    <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
       <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
     </Border>
 
@@ -570,8 +570,9 @@
       <!-- Right: properties -->
       <Border x:Name="PropertiesPanel" Grid.Column="2" Width="400" Style="{StaticResource SlidingPanel}" BorderThickness="1,0,0,0">
         <DockPanel>
-          <!-- Not focusable, so the field being edited keeps the focus the keyboard types into. -->
-          <Button DockPanel.Dock="Bottom" Content="⌨  Keyboard" Focusable="False" Click="OnToggleKeyboard" Margin="6"
+          <!-- Not focusable, so the field being edited keeps the focus the keyboard types into.
+               Out of the way while the keyboard is up, whose Hide key does what it would. -->
+          <Button x:Name="KeyboardButton" DockPanel.Dock="Bottom" Content="⌨  Keyboard" Focusable="False" Click="OnToggleKeyboard" Margin="6"
                   ToolTip="An on-screen keyboard for the field being edited" />
           <TabControl Margin="6,6,6,0">
 

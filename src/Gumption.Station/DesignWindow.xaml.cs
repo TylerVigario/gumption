@@ -48,6 +48,14 @@ public partial class DesignWindow : Window
     /// </summary>
     private const double CompactBelow = 1200;
 
+    /// <summary>
+    /// The least height the on-screen keyboard leaves the panels: a panel's tabs, a field's
+    /// label, the field, and a few rows of what a font family field finds. Where the toolbar
+    /// and the status bar would leave less, as at 800 x 552, where they and the keyboard left
+    /// the panels about 80 px, they step aside while the keyboard is up (D9).
+    /// </summary>
+    private const double TypingRoom = 240;
+
     private readonly DesignerViewModel _vm;
     private bool? _compact;
 
@@ -119,7 +127,10 @@ public partial class DesignWindow : Window
         var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
         LeftTools.Measure(any);
         RightTools.Measure(any);
-        double room = (Toolbar.ActualWidth > 0 ? Toolbar.ActualWidth : ActualWidth) - Toolbar.Padding.Left - Toolbar.Padding.Right;
+        // The width of the window's content, which the toolbar spans: the toolbar's own is 0
+        // while it steps aside for the on-screen keyboard.
+        double width = Content is FrameworkElement { ActualWidth: > 0 } content ? content.ActualWidth : ActualWidth;
+        double room = width - Toolbar.Padding.Left - Toolbar.Padding.Right;
         bool twoRows = LeftTools.DesiredSize.Width + RightTools.DesiredSize.Width > room;
         Grid.SetRow(RightTools, twoRows ? 1 : 0);
         Grid.SetColumn(RightTools, twoRows ? 0 : 2);
@@ -144,6 +155,12 @@ public partial class DesignWindow : Window
         double stage = compact ? body : body - DesignsPanel.Width - PropertiesPanel.Width;
         double covered = !compact ? 0 : designs ? DesignsPanel.Width : properties ? PropertiesPanel.Width : 0;
         CanvasTools.MaxWidth = Math.Max(160, stage - covered - CanvasTools.Margin.Left - CanvasTools.Margin.Right);
+
+        // The room above the keyboard has changed with the window and the toolbar's rows.
+        if (Keys.Visibility == Visibility.Visible)
+        {
+            Dispatcher.BeginInvoke(MakeTypingRoom, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
     }
 
     private static DropShadowEffect PanelShadow() => new() { BlurRadius = 16, ShadowDepth = 0, Opacity = 0.3 };
@@ -200,6 +217,7 @@ public partial class DesignWindow : Window
     private void ShowKeyboard(bool show)
     {
         Keys.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        MakeTypingRoom();
         if (TypingKeyboard.FocusedField(this) is not TextBox box)
         {
             return;
@@ -213,6 +231,32 @@ public partial class DesignWindow : Window
         else
         {
             TypingKeyboard.Commit(box);
+        }
+    }
+
+    /// <summary>
+    /// Room above the keyboard for the field being typed in. While the keyboard is up, the
+    /// Keyboard button steps aside, and so do the toolbar and the status bar where the panels
+    /// would be left less than <see cref="TypingRoom"/>; nothing in them is needed to type,
+    /// and Hide brings them back, the status as it was. Laid out at once, so the field is
+    /// brought into view above the keyboard in the room it has.
+    /// </summary>
+    private void MakeTypingRoom()
+    {
+        bool up = Keys.Visibility == Visibility.Visible;
+        KeyboardButton.Visibility = up ? Visibility.Collapsed : Visibility.Visible;
+        Toolbar.Visibility = Visibility.Visible;
+        StatusBar.Visibility = Visibility.Visible;
+        if (!up)
+        {
+            return;
+        }
+
+        UpdateLayout();
+        if (Body.ActualHeight < TypingRoom)
+        {
+            Toolbar.Visibility = Visibility.Collapsed;
+            StatusBar.Visibility = Visibility.Collapsed;
         }
     }
 
