@@ -52,11 +52,11 @@ public sealed class BadInputScreenTests
     {
         Assert.SkipUnless(Fonts.SystemFontFamilies.Any(f => f.Source == "Segoe MDL2 Assets"), "Segoe MDL2 Assets is not installed");
         var zone = new ZoneViewModel(new ZoneSpec { Id = "icon", X = Length.Zero, Y = Length.Zero, Width = Length.FromInches(1), Height = Length.FromInches(0.25), Face = new FaceConfig { Family = "Arial" } });
-        Assert.StartsWith("Resolves to arial.ttf", zone.FaceResolution, StringComparison.Ordinal);
+        Assert.StartsWith("Resolves to arial.ttf", zone.Face.Resolution, StringComparison.Ordinal);
 
-        zone.FaceFamily = "Segoe MDL2 Assets";
-        Assert.Contains("has no lowercase o", zone.FaceResolution, StringComparison.Ordinal);
-        zone.PinFaceFile(); // nothing to pin, and no fault
+        zone.Face.Family = "Segoe MDL2 Assets";
+        Assert.Contains("has no lowercase o", zone.Face.Resolution, StringComparison.Ordinal);
+        zone.Face.PinFile(); // nothing to pin, and no fault
     }
 
     [Fact]
@@ -69,23 +69,23 @@ public sealed class BadInputScreenTests
             Id = "name", X = Length.Zero, Y = Length.Zero, Width = Length.FromInches(1), Height = Length.FromInches(0.25),
             Face = new FaceConfig { Family = "Arial", Weight = "Bold" },
         });
-        zone.PinFaceFile();
-        Assert.Equal("arialbd.ttf", zone.FaceExpectFile);
-        Assert.StartsWith("Version ", zone.FaceExpectVersion, StringComparison.Ordinal);
-        Assert.True(zone.IsWindowsFont);
-        Assert.Contains("Arial", zone.FaceFamilies);
+        zone.Face.PinFile();
+        Assert.Equal("arialbd.ttf", zone.Face.ExpectFile);
+        Assert.StartsWith("Version ", zone.Face.ExpectVersion, StringComparison.Ordinal);
+        Assert.True(zone.Face.IsWindowsFont);
+        Assert.Contains("Arial", zone.Face.Families);
 
-        zone.FaceSource = Typography.FontSource.Gumption;
+        zone.Face.Source = Typography.FontSource.Gumption;
 
-        Assert.Equal("Noto Sans", zone.FaceFamily);
-        Assert.Equal(string.Empty, zone.FaceExpectFile);
-        Assert.Equal(string.Empty, zone.FaceExpectVersion);
-        Assert.False(zone.IsWindowsFont);
-        Assert.Equal(["Noto Sans"], zone.FaceFamilies);
-        Assert.Equal("Resolves to notosans-bold.ttf, Version 2.015, Gumption's own.", zone.FaceResolution);
+        Assert.Equal("Noto Sans", zone.Face.Family);
+        Assert.Equal(string.Empty, zone.Face.ExpectFile);
+        Assert.Equal(string.Empty, zone.Face.ExpectVersion);
+        Assert.False(zone.Face.IsWindowsFont);
+        Assert.Equal(["Noto Sans"], zone.Face.Families);
+        Assert.Equal("Resolves to notosans-bold.ttf, Version 2.015, Gumption's own.", zone.Face.Resolution);
 
-        zone.FaceWeight = "Black";
-        Assert.StartsWith("Resolves to notosans-bold.ttf, Version 2.015, Gumption's own. Not the face named: Noto Sans has no Black face here", zone.FaceResolution, StringComparison.Ordinal);
+        zone.Face.Weight = "Black";
+        Assert.StartsWith("Resolves to notosans-bold.ttf, Version 2.015, Gumption's own. Not the face named: Noto Sans has no Black face here", zone.Face.Resolution, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,8 +95,8 @@ public sealed class BadInputScreenTests
 
         zone.Type = ZoneType.Text;
 
-        Assert.Equal("Noto Sans", zone.FaceFamily);
-        Assert.Equal(Typography.FontSource.Gumption, zone.FaceSource);
+        Assert.Equal("Noto Sans", zone.Face.Family);
+        Assert.Equal(Typography.FontSource.Gumption, zone.Face.Source);
     }
 
     [Fact]

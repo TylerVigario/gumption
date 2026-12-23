@@ -62,6 +62,11 @@ the families with every word typed in their names, "sans" or "cond" anywhere in 
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;
 with none found, Enter keeps the name as typed, and leaving the field always does, for a
 font a station has that this computer lacks. Nothing typed on the way changes the design.
+**Bold**, under an element's text, puts the words selected in a bold run, or takes them
+out of one; with nothing selected it puts in an empty run to type into. Text with a run
+shows a **Bold face** section: **Set the bold face** takes the face above at weight Bold,
+for the designer to change with the same fields as the face, and the section says while a
+run has no face to print in, or a face has no run to print.
 At a desk, the arrow keys move the selected element 1/96 in, or ten with Shift, and
 Delete deletes it, unless a field or a list has the keyboard; a press on an element
 gives the keyboard to the label. In a field the keys are the field's, and in a list they

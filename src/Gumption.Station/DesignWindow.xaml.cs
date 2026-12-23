@@ -234,6 +234,32 @@ public partial class DesignWindow : Window
         }
     }
 
+    // ---- the text ----
+
+    /// <summary>
+    /// The Bold button: what is selected in the element's text goes in a bold run, or comes
+    /// out of one, and stays selected; with nothing selected, an empty run goes in at the
+    /// caret (<see cref="Gumption.Fields.BoldRuns.Wrap"/>). Lines are counted as the element
+    /// keeps them, with \n, so the selection lands where the words are.
+    /// </summary>
+    private void OnBold(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SelectedZone is not { IsText: true } zone)
+        {
+            return;
+        }
+
+        string shown = ElementText.Text;
+        int start = Math.Clamp(ElementText.SelectionStart, 0, shown.Length);
+        int length = Math.Clamp(ElementText.SelectionLength, 0, shown.Length - start);
+        (string text, int at, int count) = Gumption.Fields.BoldRuns.Wrap(
+            shown.Replace("\r\n", "\n"), shown[..start].Replace("\r\n", "\n").Length, shown.Substring(start, length).Replace("\r\n", "\n").Length);
+        zone.Text = text;
+        ElementText.Text = text;
+        ElementText.Focus();
+        ElementText.Select(at, count);
+    }
+
     // ---- the on-screen keyboard ----
 
     private void OnToggleKeyboard(object sender, RoutedEventArgs e) => ShowKeyboard(Keys.Visibility != Visibility.Visible);

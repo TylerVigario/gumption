@@ -82,6 +82,39 @@ public static class BoldRuns
         return null;
     }
 
+    /// <summary>
+    /// <paramref name="text"/> with the selection from <paramref name="start"/> put in a bold
+    /// run, one run for each line it crosses, and the selection after: the runs, so that the
+    /// same again takes them out. A selection with a tag in it loses its tags instead, so no
+    /// run is ever put inside another. With nothing selected, an empty run goes in at the
+    /// caret, and the caret inside it. For the Design screen's Bold button.
+    /// </summary>
+    public static (string Text, int Start, int Length) Wrap(string text, int start, int length)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        start = Math.Clamp(start, 0, text.Length);
+        length = Math.Clamp(length, 0, text.Length - start);
+        if (length == 0)
+        {
+            return (text.Insert(start, OpenTag + CloseTag), start + OpenTag.Length, 0);
+        }
+
+        string selected = text.Substring(start, length);
+        string changed;
+        if (Uses(selected))
+        {
+            changed = Plain(selected);
+        }
+        else
+        {
+            // Lines keep their own breaks, \r\n as a text box gives them or \n as a file holds them.
+            string[] parts = System.Text.RegularExpressions.Regex.Split(selected, "(\r\n|\n)");
+            changed = string.Concat(parts.Select((part, i) => i % 2 == 1 || part.Length == 0 ? part : OpenTag + part + CloseTag));
+        }
+
+        return (text[..start] + changed + text[(start + length)..], start, changed.Length);
+    }
+
     /// <summary><paramref name="template"/> as it reads without its tags, for a list or a screen reader.</summary>
     public static string Plain(string template) => Strip(Mark(template));
 

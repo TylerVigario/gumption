@@ -74,6 +74,27 @@ public sealed class BoldRunTests
     }
 
     [Fact]
+    public void TheBoldButtonPutsWhatIsSelectedInARunAndTakesItOutAgain()
+    {
+        Assert.Equal(("<b>WARNING:</b> x", 0, 15), BoldRuns.Wrap("WARNING: x", 0, 8));
+        Assert.Equal(("WARNING: x", 0, 8), BoldRuns.Wrap("<b>WARNING:</b> x", 0, 15));
+        Assert.Equal(("<b></b>WARNING: x", 3, 0), BoldRuns.Wrap("WARNING: x", 0, 0));
+    }
+
+    [Fact]
+    public void ARunIsMadeForEachLineSelectedAndNeverInsideAnother()
+    {
+        (string lines, _, _) = BoldRuns.Wrap("a\nb\r\nc", 0, 6);
+        Assert.Equal("<b>a</b>\n<b>b</b>\r\n<b>c</b>", lines);
+        Assert.Null(BoldRuns.Problem(lines));
+
+        // A selection with a tag in it loses its tags rather than gaining a run around one.
+        (string mixed, int at, int count) = BoldRuns.Wrap("<b>a</b> b c", 0, 10);
+        Assert.Equal("a b c", mixed);
+        Assert.Equal((0, 3), (at, count));
+    }
+
+    [Fact]
     public void TagsAreReadInEitherCaseAndPlainLeavesThemOut()
     {
         Assert.Null(BoldRuns.Problem("<B>WARNING:</B> x"));
