@@ -208,4 +208,23 @@ public sealed class LocalSettings
 
         return station;
     }
+
+    /// <summary>
+    /// For a tool that checks the configuration as this computer prints it, such as the
+    /// preflight: the station this computer runs as is replaced in <paramref name="config"/>
+    /// by <see cref="Apply"/>'s copy, with its printer, the list it reads and its database
+    /// password. The other stations stay as the configuration has them.
+    /// </summary>
+    /// <returns>The station replaced, or null when the configuration has none this computer could run as.</returns>
+    public StationProfile? ApplyTo(LabelConfig config, string? commandLineStation)
+    {
+        if (Apply(config, commandLineStation) is not { } station)
+        {
+            return null;
+        }
+
+        int at = config.Stations.FindIndex(s => string.Equals(s.Id, station.Id, StringComparison.OrdinalIgnoreCase));
+        config.Stations[at] = station;
+        return station;
+    }
 }
