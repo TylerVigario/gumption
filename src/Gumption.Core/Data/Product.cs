@@ -212,12 +212,12 @@ public static class ProductLoader
 
         if (excluded > 0)
         {
-            problems.Add($"{items.Source}: {excluded} row(s) left out by the include filter");
+            problems.Add($"{items.Source}: {Counted.Of(excluded, "row")} left out by the include filter");
         }
 
         if (leftOut > 0)
         {
-            problems.Add($"{items.Source}: {leftOut} row(s) left out by the exclude filter");
+            problems.Add($"{items.Source}: {Counted.Of(leftOut, "row")} left out by the exclude filter");
         }
 
         return new ProductLoadResult(products, problems, load, itemsLoad);

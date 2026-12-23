@@ -54,7 +54,7 @@ public static class SitePublisher
         if (!loaded.Ok)
         {
             ConfigIssue first = loaded.Issues.First(i => i.Severity == IssueSeverity.Error);
-            return Refused($"the setup has {loaded.Issues.Count(i => i.Severity == IssueSeverity.Error)} error(s), the first: {first.Where}: {first.Message}");
+            return Refused($"the setup has {Counted.Of(loaded.Issues.Count(i => i.Severity == IssueSeverity.Error), "error")}, the first: {first.Where}: {first.Message}");
         }
 
         if (OutsideTheSite(loaded.Config!, folder).FirstOrDefault() is { } outside)

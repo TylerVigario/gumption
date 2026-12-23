@@ -266,7 +266,7 @@ public sealed partial class DesignerViewModel
             int notes = Problems.Count(p => p.Section == entry.Section && !p.Blocks);
             (entry.Note, entry.NoteKind) = (entry.Section, blocking, notes) switch
             {
-                (_, > 0, _) => (Count(blocking, "problem"), SectionNoteKind.Problem),
+                (_, > 0, _) => (Counted.Of(blocking, "problem"), SectionNoteKind.Problem),
                 (StationSection.Review, _, _) when held > 0 => ($"{held} held", SectionNoteKind.Caution),
                 (StationSection.Review, _, _) when check > 0 => ($"{check} to check", SectionNoteKind.Caution),
                 (_, _, > 0) => ($"{notes} to check", SectionNoteKind.Caution),
@@ -427,12 +427,12 @@ public sealed partial class DesignerViewModel
         int filters = s.Products.Include.Count + s.Products.Exclude.Count;
         if (filters > 0)
         {
-            parts.Add(Count(filters, "filter"));
+            parts.Add(Counted.Of(filters, "filter"));
         }
 
         if (s.Products.Rules.Count > 0)
         {
-            parts.Add(Count(s.Products.Rules.Count, "rule"));
+            parts.Add(Counted.Of(s.Products.Rules.Count, "rule"));
         }
 
         if (!string.IsNullOrWhiteSpace(s.Products.ItemValues))
@@ -447,16 +447,14 @@ public sealed partial class DesignerViewModel
     {
         string design = Config!.FindTemplate(s.Template)?.Name ?? s.Template;
         int kinds = s.TemplateCodes.Count;
-        return kinds == 0 ? $"{design}." : $"{design}, and {Count(kinds, "kind")} of product with a design of {(kinds == 1 ? "its" : "their")} own.";
+        return kinds == 0 ? $"{design}." : $"{design}, and {Counted.Of(kinds, "kind")} of product with a design of {(kinds == 1 ? "its" : "their")} own.";
     }
 
     /// <summary>A station's status for the station list: its blocking problems and whether it has unsaved changes.</summary>
     private string StatusOf(StationProfile s, int blocking)
     {
-        string problems = blocking == 0 ? string.Empty : Count(blocking, "problem");
+        string problems = blocking == 0 ? string.Empty : Counted.Of(blocking, "problem");
         string changed = _dirty.Contains(s) || !_saved.ContainsKey(s) ? "changed" : string.Empty;
         return string.Join(", ", new[] { problems, changed }.Where(x => x.Length > 0));
     }
-
-    private static string Count(int n, string what) => n == 1 ? $"1 {what}" : $"{n} {what}s";
 }

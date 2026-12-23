@@ -216,12 +216,10 @@ internal sealed partial class S3Remote : SiteRemote
 
     private static string Span(TimeSpan by) => by.TotalMinutes switch
     {
-        < 120 => Plural((int)Math.Round(by.TotalMinutes), "minute"),
-        < 48 * 60 => Plural((int)Math.Round(by.TotalHours), "hour"),
-        _ => Plural((int)Math.Round(by.TotalDays), "day"),
+        < 120 => Counted.Of((int)Math.Round(by.TotalMinutes), "minute"),
+        < 48 * 60 => Counted.Of((int)Math.Round(by.TotalHours), "hour"),
+        _ => Counted.Of((int)Math.Round(by.TotalDays), "day"),
     };
-
-    private static string Plural(int n, string unit) => string.Create(CultureInfo.InvariantCulture, $"{n} {unit}{(n == 1 ? string.Empty : "s")}");
 
     [GeneratedRegex("<Code>([^<]*)</Code>")]
     private static partial Regex ErrorCode();

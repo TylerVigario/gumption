@@ -310,7 +310,7 @@ public sealed class IncludeFilterTests
 
         ProductLoadResult result = ProductLoader.Load(config, station);
         Assert.Equal(["Kept"], result.Products.Select(p => p.Name));
-        Assert.Contains(result.Problems, p => p.Contains("2 row(s) left out", StringComparison.Ordinal));
+        Assert.Contains(result.Problems, p => p.Contains("2 rows left out", StringComparison.Ordinal));
     }
 
     /// <summary>

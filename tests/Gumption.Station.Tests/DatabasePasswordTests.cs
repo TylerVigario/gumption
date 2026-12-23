@@ -138,7 +138,7 @@ public sealed class DatabasePasswordTests
 
         setup.Designer.NewDatabasePassword = password;
         await setup.Designer.TestListCommand.ExecuteAsync(null);
-        Assert.Equal("Read 2 item(s), with the columns code, name, price, uom, net_wt, template, ingredients.", setup.Designer.ListTest);
+        Assert.Equal("Read 2 items, with the columns code, name, price, uom, net_wt, template, ingredients.", setup.Designer.ListTest);
         await setup.NextCommand.ExecuteAsync(null);
         Assert.NotEqual(SetupStep.Products, setup.Step);
 

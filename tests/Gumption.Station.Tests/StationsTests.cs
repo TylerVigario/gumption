@@ -406,7 +406,7 @@ public sealed class StationsTests
         design.ProductsPath = "items/north.csv";
         Assert.Contains(design.Products, p => p.Code == "100001");
         Assert.Contains("price", design.ListColumns);
-        Assert.Matches(@"^\d+ product\(s\) read; the first \d are below\.", design.ListSummary);
+        Assert.Matches(@"^\d+ products? read; the first \d are below\.", design.ListSummary);
         Assert.False(design.ListUnread);
         before = DateTime.UtcNow;
         design.ProductsSource = "A database";
@@ -489,7 +489,7 @@ public sealed class StationsTests
 
         await design.TestListCommand.ExecuteAsync(null);
 
-        Assert.StartsWith("Read 2 item(s), with the columns ItemNum, ItemName, Price. Not a whole list: ", design.ListTest, StringComparison.Ordinal);
+        Assert.StartsWith("Read 2 items, with the columns ItemNum, ItemName, Price. Not a whole list: ", design.ListTest, StringComparison.Ordinal);
         Assert.Equal(["Roasted Almonds", "Honey Cashews"], design.Products.Select(p => p.Name));
         Assert.Contains("ItemName", design.ListColumns);
 
@@ -639,7 +639,7 @@ public sealed class StationsTests
 
         design.ProductsDelimiter = design.Delimiters.Single(d => d.Name == "tab");
         Assert.False(design.ListUnread);
-        Assert.StartsWith($"{list.Rows.Count} product(s) read", design.ListSummary, StringComparison.Ordinal);
+        Assert.StartsWith($"{list.Rows.Count} products read", design.ListSummary, StringComparison.Ordinal);
         Assert.DoesNotContain("separated by", design.ListSummary, StringComparison.Ordinal);
         Assert.Equal(list.Rows.Take(5).Select(r => r[0]), design.ListProducts.Select(p => p.Code));
         Assert.True(design.IsDirty);

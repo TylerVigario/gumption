@@ -371,7 +371,7 @@ public sealed partial class MainViewModel : ObservableObject
             _session.FactsFromCopy && _session.FactsConfirmed is { } facts ? $"; facts from this station's copy, confirmed {OfflineAge(facts)} ago" : string.Empty);
         StatusMessage = _session.RouteWarnings.Count > 0
             ? $"Printer: {_session.RouteWarnings[0]}"
-            : $"{_all.Count} products loaded{copies}" + (warnings > 0 ? $", {warnings} warning(s) in the preflight tool" : string.Empty);
+            : $"{_all.Count} products loaded{copies}" + (warnings > 0 ? $", {Counted.Of(warnings, "warning")} in the preflight tool" : string.Empty);
 
         ApplyFilter();
         _ = RunPreflightAsync();

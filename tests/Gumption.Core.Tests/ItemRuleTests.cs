@@ -349,7 +349,7 @@ public sealed class ItemRuleLoadTests
         Dictionary<string, Product> by = result.Products.ToDictionary(p => p.Code);
 
         Assert.Equal(["101", "102", "103", "104", "105"], by.Keys);
-        Assert.Contains(result.Problems, p => p.Contains("1 row(s) left out by the exclude filter", StringComparison.Ordinal));
+        Assert.Contains(result.Problems, p => p.Contains("1 row left out by the exclude filter", StringComparison.Ordinal));
 
         // From the name.
         Assert.Empty(by["101"].Holds);

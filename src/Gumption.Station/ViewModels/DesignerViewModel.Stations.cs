@@ -466,7 +466,7 @@ public sealed partial class DesignerViewModel
             };
             ListSummary = read.Products.Count == 0
                 ? $"No products were read from it.{problems}"
-                : $"{read.Products.Count} product(s) read; the first {ListProducts.Count} are below.{problems}";
+                : $"{Counted.Of(read.Products.Count, "product")} read; the first {ListProducts.Count} are below.{problems}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
         {
