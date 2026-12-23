@@ -247,6 +247,10 @@ public partial class DesignWindow : Window
     {
         if (sender is FrameworkElement { DataContext: ZoneViewModel zone })
         {
+            // The keyboard goes where the element was pressed, so the arrow keys move it
+            // even if a list had them; a field being typed in hands on its text first, to
+            // the element it was editing.
+            Surface.Focus();
             _vm.SelectedZone = zone;
         }
     }
@@ -308,34 +312,44 @@ public partial class DesignWindow : Window
             return;
         }
 
-        if (Keyboard.FocusedElement is TextBox or ComboBox || _vm.SelectedZone is null)
+        if (_vm.SelectedZone is null)
         {
             return;
         }
 
-        double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
-        switch (e.Key)
+        KeysAt at = KeysAtNow();
+        if (DesignKeys.Move(at, e.Key, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) is { } step)
         {
-            case Key.Left:
-                _vm.Nudge(-step, 0);
-                break;
-            case Key.Right:
-                _vm.Nudge(step, 0);
-                break;
-            case Key.Up:
-                _vm.Nudge(0, -step);
-                break;
-            case Key.Down:
-                _vm.Nudge(0, step);
-                break;
-            case Key.Delete:
-                _vm.DeleteZoneCommand.Execute(null);
-                break;
-            default:
-                return;
+            _vm.Nudge(step.X, step.Y);
+            e.Handled = true;
+        }
+        else if (DesignKeys.Deletes(at, e.Key))
+        {
+            _vm.DeleteZoneCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Where the keyboard is, for the arrow keys and Delete (<see cref="DesignKeys"/>).</summary>
+    private KeysAt KeysAtNow()
+    {
+        if (Keyboard.FocusedElement is not DependencyObject focused)
+        {
+            return KeysAt.Label;
         }
 
-        e.Handled = true;
+        // A drop-down's items are in a pop-up of their own, outside the screen's tree.
+        if (focused is TextBoxBase or PasswordBox or ComboBox or ComboBoxItem)
+        {
+            return KeysAt.Field;
+        }
+
+        return FindAncestor<ListBox>(focused) switch
+        {
+            null => KeysAt.Label,
+            var list when ReferenceEquals(list, ElementsList) => KeysAt.Elements,
+            _ => KeysAt.List,
+        };
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();

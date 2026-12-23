@@ -342,8 +342,10 @@
             </TextBlock>
           </Border>
 
+          <!-- It takes the keyboard, as a press on it or the Tab key gives it, for the arrow
+               keys and Delete to act on the selected element. -->
           <ScrollViewer x:Name="Surface" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#D3D8DE"
-                        PanningMode="Both">
+                        PanningMode="Both" Focusable="True" AutomationProperties.Name="Label being designed">
             <Border Margin="48,48,48,96" HorizontalAlignment="Center" VerticalAlignment="Top" Background="White"
                     BorderBrush="#8D96A1" BorderThickness="1">
               <Border.Effect>
@@ -534,7 +536,7 @@
               </UniformGrid>
               <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
               <TextBlock x:Name="ElementsLabel" Grid.Row="4" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
-              <ListBox Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.LabeledBy="{Binding ElementName=ElementsLabel}"
+              <ListBox x:Name="ElementsList" Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.LabeledBy="{Binding ElementName=ElementsLabel}"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
                 <ListBox.ItemContainerStyle>
                   <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
