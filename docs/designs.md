@@ -59,7 +59,9 @@ gives the keyboard to the label. In a field the keys are the field's, and in a l
 move through the list: Down in Elements goes to the next element, and Delete there
 deletes the one selected.
 The station the screen was opened from reloads when it closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
-over it, one at a time.
+over it, one at a time. While the on-screen keyboard is up, its Hide key takes the place
+of the panel's Keyboard button; on a screen too short to show a field above it, as at
+800 x 552, the toolbar and the status line step aside too, until Hide brings them back.
 
 ## How the legal type size binds the build
 
