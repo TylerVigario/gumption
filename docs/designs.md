@@ -58,6 +58,9 @@ Delete deletes it, unless a field or a list has the keyboard; a press on an elem
 gives the keyboard to the label. In a field the keys are the field's, and in a list they
 move through the list: Down in Elements goes to the next element, and Delete there
 deletes the one selected.
+The label is the station's preview, in its printer's dots: smoothed while it is shrunk
+to fit the screen, so small text and a barcode's bars stay whole, and drawn dot for dot
+once zoomed in to a screen pixel a dot or more.
 The station the screen was opened from reloads when it closes. On a desk monitor its panels sit beside the label; below 1200 px wide they slide
 over it, one at a time. While the on-screen keyboard is up, its Hide key takes the place
 of the panel's Keyboard button; on a screen too short to show a field above it, as at

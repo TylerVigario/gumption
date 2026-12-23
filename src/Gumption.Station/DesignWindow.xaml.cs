@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using Gumption.Station.ViewModels;
 using Microsoft.Win32;
 
@@ -73,6 +74,14 @@ public partial class DesignWindow : Window
         viewModel.Confirm = message => ConfirmWindow.Ask(this, message);
         viewModel.Choose = (message, first, second) => ConfirmWindow.Ask(this, message, first, second);
         Keys.HideRequested += (_, _) => ShowKeyboard(false);
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(DesignerViewModel.Zoom) or nameof(DesignerViewModel.Preview) or nameof(DesignerViewModel.CanvasWidth))
+            {
+                ScalePreview();
+            }
+        };
+        ScalePreview();
 
         // The label pans under a finger, but the scroll viewer marks the start of a pan
         // handled, so this listens to handled events too.
@@ -419,6 +428,17 @@ public partial class DesignWindow : Window
     private void OnZoomIn(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Min(6, _vm.Zoom * 1.25);
 
     private void OnZoomOut(object sender, RoutedEventArgs e) => _vm.Zoom = Math.Max(0.5, _vm.Zoom / 1.25);
+
+    /// <summary>Smoothed while the label is shrunk, dot for dot once zoomed in.</summary>
+    private void ScalePreview() =>
+        RenderOptions.SetBitmapScalingMode(PreviewImage, PreviewScaling.For(
+            _vm.Zoom, _vm.CanvasWidth, (_vm.Preview as BitmapSource)?.PixelWidth ?? 0, VisualTreeHelper.GetDpi(this).DpiScaleX));
+
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        ScalePreview();
+    }
 
     /// <summary>The whole label in view, with the margin around it.</summary>
     private void OnZoomFit(object sender, RoutedEventArgs e)
