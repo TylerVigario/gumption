@@ -285,8 +285,14 @@ jobs:
           dotnet-version: ${{ steps.sdk.outputs.version }}
       - name: The gate
         # ci.yml runs it on every pull request; a release runs it again on what it builds.
+        # RealServerTests skips here, with no servers to test against: starting them would run
+        # code from tools/test-servers' Python packages in the job that builds the release's
+        # files. ci.yml runs it, in a job that builds nothing anyone installs.
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
+        env:
+          # For gh, which the audit asks GitHub's advisory database with.
+          GH_TOKEN: ${{ github.token }}
         run: |
           dotnet build Gumption.slnx
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -1,0 +1,14 @@
+# What serve.py runs. requirements.txt holds these and everything they need, each at one
+# version and held to its hashes, written from this file by pip-compile (its header says the
+# command). Change this file, then run that command; Dependabot does both. pyftpdlib comes
+# only as source, and is built with the setuptools build.txt holds.
+asyncssh
+cheroot
+# moto's server, without the "server" extra, which brings every AWS service's packages.
+flask
+flask-cors
+moto[s3]
+pyftpdlib
+# pyftpdlib's TLS.
+pyopenssl
+wsgidav

@@ -1,11 +1,13 @@
-# Dependabot watches three things:
+# Dependabot watches four things:
 # - the NuGet packages, whose versions Directory.Packages.props sets, exactly, for every
 #   project;
 # - the .NET SDK global.json names, which CI builds with exactly. A developer's machine may
 #   build with a newer one (rollForward), but what CI proves, and what a release is built by,
 #   is that one;
 # - the actions the workflows run, each named by its release tag, with the commit
-#   .github/workflows/actions.lock records for it rewritten in the same pull request.
+#   .github/workflows/actions.lock records for it rewritten in the same pull request;
+# - the Python packages of the servers CI tests against, which tools/test-servers pins by hash
+#   and pip-compile writes.
 #
 # It does not watch:
 # - gh-actions-lock, which CI fetches at a version and digest written in ci.yml. It is not a
@@ -23,7 +25,8 @@
 # at install. What a package can run is its MSBuild targets, at build; that is read when the
 # package is added or a major version is taken. And nothing here moves on its own between
 # updates: every version is exact, and nuget.org never replaces a published version, so there
-# is no lockfile to regenerate.
+# is no lockfile to regenerate. The Python packages do have one, since a version there can gain
+# files: tools/test-servers/README.md says how they are installed, and what runs when they are.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -70,6 +73,23 @@ updates:
       # The SDK stays on the major of the .NET Gumption targets, 10, for the reason above.
       - dependency-name: "dotnet-sdk"
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: pip
+    directory: /tools/test-servers
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    commit-message:
+      # Not "build", which the changelog lists: nothing here ships.
+      prefix: test
+      include: scope
+    groups:
+      # One pull request a month for all of them, majors included. They are the parts of four
+      # servers, most brought in by another, and RealServerTests says whether the set works.
+      test-servers:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /

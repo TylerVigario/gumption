@@ -341,6 +341,13 @@ asks: publish mine, or keep theirs.
     looked at. Found by reading SSH.NET 2026.0.1 and FluentFTP 55.1.0; the lock's steps
     are tested with a stand-in that lets go when a test says, and what ran against
     servers is in [`not-proven.md`](not-proven.md).
+  - A WebDAV publish is refused as stale by the server, which compares the pointer's ETag.
+    A server whose ETag is the file's time in whole seconds and its size, as WsgiDAV
+    4.4.1's is, gives two pointers of one size written in the same second the same one,
+    so it accepts a publish made against the first over the second. That takes a publish
+    finished within a second of the one before it, and another computer that read the
+    pointer between them. Gumption does not guard against it. Found on 2026-12-24, when
+    `RealServerTests` failed against WsgiDAV in one run of three.
   - Old snapshots stay at the shared location; Gumption never deletes one. There is no
     screen to go back to one.
   - A missing font refuses an install at the station that lacks it, not at the publisher,

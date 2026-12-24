@@ -44,10 +44,13 @@ CI builds the solution and runs every test on Windows for each pull request, eac
 its own, and checks that every workflow is in `.github/workflows/actions.lock`. A test that
 needs what a runner lacks, such as Office's Franklin Gothic, skips and says why.
 
-CI also fails on every known vulnerability in the packages Gumption restores, at any severity,
-until the package is updated or `tools/audit/set-aside.jsonc` sets the advisory aside with why it
-does not touch Gumption and a date. A build only warns of one. `tools/audit/README.md` says what
-to do when it fails.
+CI starts real FTP, SFTP, WebDAV and S3 servers for the tests of sharing a site, which skip
+without them. `tools/test-servers/README.md` says how to run those tests here.
+
+CI also fails on every known vulnerability in the packages Gumption restores or its test
+servers install, at any severity, until the package is updated or
+`tools/audit/set-aside.jsonc` sets the advisory aside with why it does not touch Gumption and
+a date. A build only warns of one. `tools/audit/README.md` says what to do when it fails.
 
 A workflow names each action by its release tag, and the lockfile records the commit that tag
 named. A workflow you add or change is recorded by `gh actions-lock`, which writes the file;

@@ -110,15 +110,17 @@ README's *Status* says it in short.
     process installed on its computer, at its next check. With `refuseAfterDays` set to
     86 s, it held labels at the first check past the limit while it ran. It released
     them at the next check, or at once on Reload, when the share came back.
-  - Tested against real server software running on the same computer:
+  - Tested on every CI run since 2026-12-24, and by hand before, against real server
+    software running on the same computer (`tools/test-servers`):
     - pyftpdlib, for FTP with TLS;
     - asyncssh, for SFTP with a password and with a key file;
     - WsgiDAV, for WebDAV over HTTPS;
     - moto, for S3.
 
-    Against each, the test publishes, follows, and refuses a stale replace, and an
-    untrusted key is refused. To run those tests, set `GUMPTION_TEST_REMOTES` to a JSON
-    file listing servers, as `RealServerTests` describes.
+    Against each, the test publishes, follows, and has a stale replace refused, and an
+    untrusted key is refused. Over FTP and SFTP, a lock left ten minutes before is
+    broken, and one just taken is not. To run it against other servers, set
+    `GUMPTION_TEST_REMOTES` to a JSON file listing them, as `RealServerTests` describes.
   - Tried on 2026-12-24 against pyftpdlib 2.2.0, serving plain FTP, once as it comes and
     once with MDTM switched off, and asyncssh 2.25.0, on a computer at UTC-8, with a lock
     file put beside the pointer before a publish (D8):

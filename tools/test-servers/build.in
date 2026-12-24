@@ -1,0 +1,5 @@
+# What pip builds pyftpdlib with, which comes only as source. start.ps1 installs it first, so
+# that pip builds with it rather than fetching a build tool of its own choosing
+# (--no-build-isolation). build.txt pins it by hash, written from this file as
+# requirements.txt is.
+setuptools

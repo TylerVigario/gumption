@@ -1,7 +1,8 @@
 # The vulnerability audit
 
-`audit.ps1` fails on every known vulnerability in the packages Gumption restores, at any
-severity, unless `set-aside.jsonc` sets it aside with a reason and a date. It is CI's required
+`audit.ps1` fails on every known vulnerability in the packages Gumption restores, and in the
+Python packages its test servers install (`tools/test-servers`), at any severity, unless
+`set-aside.jsonc` sets it aside with a reason and a date. It is CI's required
 check `Every known vulnerability is fixed or set aside`, and part of the release's gate.
 
 ```sh
@@ -11,9 +12,11 @@ pwsh tools/audit/audit.ps1
 It restores the solution, asks NuGet (`dotnet list package --vulnerable --include-transitive`)
 for every package any project restores that an advisory names, indirect packages included, and
 judges each advisory against the entries. The advisories are GitHub's, as nuget.org publishes
-them. It needs nuget.org, so it is not in the pre-push hook. And its answer can change without
-a commit: an advisory is published, or an entry's date passes. So CI also runs it on `main`
-once a week.
+them. For the Python packages it asks GitHub's advisory database itself, through `gh`, naming
+each version `requirements.txt` and `build.txt` pin: pip writes no such report. So it needs
+nuget.org and `gh` signed in, or `GH_TOKEN` set, and it is not in the pre-push hook. And its
+answer can change without a commit: an advisory is published, or an entry's date passes. So CI
+also runs it on `main` once a week.
 
 ## When it fails
 
@@ -45,6 +48,8 @@ stale is often Dependabot's, which cannot edit the file.
 - **GitHub's alerts cannot do it.** GitHub's dependency graph reads the package names in the
   project files, but not the versions `Directory.Packages.props` sets, nor any indirect
   package. NuGet's own graph is the one restore builds.
+- **The test servers' packages count too.** They never ship, but neither do the packages only
+  the test projects restore, and those are read. CI runs the code of both.
 - **The answer is committed.** An entry is reviewed like any change and kept in the history
   with its reason. A dismissal on GitHub alone is none of that, and stays dismissed whatever the
   tree becomes. The alert is dismissed as well, so the open alerts are only the ones nobody has

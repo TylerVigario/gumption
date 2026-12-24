@@ -87,18 +87,23 @@ internal sealed class StandInServer : IDisposable
 
             try
             {
-                Handle(context.Request, context.Response);
+                if (Handle(context.Request, context.Response) is { } file)
+                {
+                    await SendAsync(context.Response, file);
+                }
+
                 context.Response.Close();
             }
-            catch (Exception ex) when (ex is HttpListenerException or IOException or ObjectDisposedException or InvalidOperationException)
+            catch (Exception ex) when (ex is HttpListenerException or IOException or ObjectDisposedException or InvalidOperationException or OperationCanceledException)
             {
-                // The client gave up partway, as a test of giving up makes it.
+                // The client gave up partway, as a test of giving up makes it, or the server is closing.
                 context.Response.Abort();
             }
         }
     }
 
-    private void Handle(HttpListenerRequest request, HttpListenerResponse response)
+    /// <summary>Answers a request, and returns the file to send, if there is one, for <see cref="SendAsync"/> to send.</summary>
+    private byte[]? Handle(HttpListenerRequest request, HttpListenerResponse response)
     {
         string path = Uri.UnescapeDataString(request.Url!.AbsolutePath);
         using var body = new MemoryStream();
@@ -116,13 +121,13 @@ internal sealed class StandInServer : IDisposable
             {
                 response.StatusCode = 403;
                 response.OutputStream.Write("<Error><Code>RequestTimeTooSkewed</Code><Message>The difference between the request time and the server&#39;s time is too large.</Message></Error>"u8);
-                return;
+                return null;
             }
 
             if (_s3 && request.Headers["x-amz-content-sha256"] != Convert.ToHexStringLower(SHA256.HashData(content)))
             {
                 response.StatusCode = 400; // what a real service says to a payload hash that does not match
-                return;
+                return null;
             }
 
             switch (request.HttpMethod)
@@ -144,16 +149,7 @@ internal sealed class StandInServer : IDisposable
                             response.ContentLength64 = file.Length;
                         }
 
-                        for (int at = 0; at < file.Length; at += TrickleBytes > 0 ? TrickleBytes : file.Length)
-                        {
-                            if (at > 0 && _closing.Token.WaitHandle.WaitOne(TricklePause))
-                            {
-                                return;
-                            }
-
-                            response.OutputStream.Write(file, at, Math.Min(TrickleBytes > 0 ? TrickleBytes : file.Length, file.Length - at));
-                            response.OutputStream.Flush();
-                        }
+                        return file;
                     }
                     else if (_s3 && DenyMissing)
                     {
@@ -165,13 +161,13 @@ internal sealed class StandInServer : IDisposable
                         response.StatusCode = 404;
                     }
 
-                    return;
+                    return null;
 
                 case "PUT":
                     if (!_s3 && !_folders.Contains(path[..(path.LastIndexOf('/') + 1)]))
                     {
                         response.StatusCode = 409;
-                        return;
+                        return null;
                     }
 
                     bool exists = _files.TryGetValue(path, out byte[]? current);
@@ -179,12 +175,12 @@ internal sealed class StandInServer : IDisposable
                         || (request.Headers["If-Match"] is { } match && (!exists || match != Tag(current!))))
                     {
                         response.StatusCode = 412;
-                        return;
+                        return null;
                     }
 
                     _files[path] = content;
                     response.StatusCode = 201;
-                    return;
+                    return null;
 
                 case "MKCOL":
                     // As a real server: a folder is made only inside one that exists.
@@ -192,17 +188,37 @@ internal sealed class StandInServer : IDisposable
                     if (Locked.Contains(folder))
                     {
                         response.StatusCode = 403;
-                        return;
+                        return null;
                     }
 
                     string parent = folder[..(folder.TrimEnd('/').LastIndexOf('/') + 1)];
                     response.StatusCode = _folders.Contains(folder) ? 405 : !_folders.Contains(parent) ? 409 : _folders.Add(folder) ? 201 : 405;
-                    return;
+                    return null;
 
                 default:
                     response.StatusCode = 405;
-                    return;
+                    return null;
             }
+        }
+    }
+
+    /// <summary>
+    /// Sends a file, <see cref="TrickleBytes"/> at a time with <see cref="TricklePause"/>
+    /// between, awaiting the pause rather than holding a thread through it: a test that holds
+    /// the thread pool's threads starves the tests running beside it.
+    /// </summary>
+    private async Task SendAsync(HttpListenerResponse response, byte[] file)
+    {
+        int piece = TrickleBytes > 0 ? TrickleBytes : file.Length;
+        for (int at = 0; at < file.Length; at += piece)
+        {
+            if (at > 0)
+            {
+                await Task.Delay(TricklePause, _closing.Token);
+            }
+
+            await response.OutputStream.WriteAsync(file.AsMemory(at, Math.Min(piece, file.Length - at)), _closing.Token);
+            await response.OutputStream.FlushAsync(_closing.Token);
         }
     }
 
@@ -214,7 +230,7 @@ public sealed class RemoteTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>Publish, follow, publish again, and be refused a publish from an older copy.</summary>
-    internal static async Task PublishFollowAndConflict(RemoteSpec spec, string? secret, string machine, string desk)
+    internal static async Task PublishFollowAndConflict(RemoteSpec spec, string? secret, string machine, string desk, bool etagsBySecond = false)
     {
         Sites.CopyStarter(desk);
         PublishResult first;
@@ -230,6 +246,14 @@ public sealed class RemoteTests
         Assert.Equal(first.Pointer!.Snapshot, station.State.Installed!.Snapshot);
 
         File.AppendAllText(Path.Combine(desk, "sample", "products.csv"), "\n");
+        if (etagsBySecond)
+        {
+            // Its ETag is the file's time in whole seconds and its size, so a pointer of the same
+            // size written in the same second would have the first's, and a replace made against
+            // the first would not be refused (D8). That is the server's limit, not what this tests.
+            await Task.Delay(TimeSpan.FromSeconds(1.1), Ct);
+        }
+
         using (SiteRemote target = SiteRemotes.Open(spec, secret))
         {
             RemoteObject? before = await target.ReadAsync(SitePointer.FileName, Ct);
@@ -428,10 +452,32 @@ public sealed class RemoteTests
 /// with that key named. Skipped with no file, so the suite needs no network. Each
 /// location's folder should be one kept for testing: the test publishes to it, and makes
 /// it if it is not there.
+/// <para>
+/// <c>tools/test-servers/serve.py</c> starts a server of each kind on this computer and
+/// writes the list, as CI does on every run. It gives three more fields:
+/// <c>folder</c>, the folder on this computer that an FTP or SFTP location is, where the test
+/// leaves a lock as another computer would; <c>withoutMdtm</c>, for an FTP server that does
+/// not say when a file was written; <c>etagsBySecond</c>, for a WebDAV server whose ETag
+/// changes only with a file's time in whole seconds or its size, as WsgiDAV's does; and
+/// <c>clockNotChecked</c>, for an S3 server that takes a request signed by a clock far off, as
+/// Amazon and Silo do not.
+/// </para>
 /// </summary>
 public sealed class RealServerTests
 {
-    private sealed record Server(string Location, string? User, string? Password, string? KeyFile, string? TrustedKey, string? Region, string? Endpoint, bool AllowUnencrypted);
+    private sealed record Server(
+        string Location,
+        string? User,
+        string? Password,
+        string? KeyFile,
+        string? TrustedKey,
+        string? Region,
+        string? Endpoint,
+        bool AllowUnencrypted,
+        string? Folder,
+        bool WithoutMdtm,
+        bool EtagsBySecond,
+        bool ClockNotChecked);
 
     [Fact]
     public async Task EveryServerListedWorks()
@@ -468,10 +514,15 @@ public sealed class RealServerTests
                     Assert.Equal(trusted, refused.Presented);
                 }
 
-                await RemoteTests.PublishFollowAndConflict(spec, s.Password, temp.File("station"), temp.File("desk"));
+                await RemoteTests.PublishFollowAndConflict(spec, s.Password, temp.File("station"), temp.File("desk"), s.EtagsBySecond);
                 TestContext.Current.SendDiagnosticMessage($"{s.Location}: publish, follow and conflict all worked");
 
-                if (s.Location.StartsWith("s3://", StringComparison.OrdinalIgnoreCase))
+                if (s.Folder is { Length: > 0 } folder)
+                {
+                    await LocksLeftByAnotherComputer(spec, s.Password, folder, s.WithoutMdtm);
+                }
+
+                if (s.Location.StartsWith("s3://", StringComparison.OrdinalIgnoreCase) && !s.ClockNotChecked)
                 {
                     // A computer whose clock runs 41 minutes slow is told so, by the service's
                     // own clock, not sent to check its keys.
@@ -490,5 +541,54 @@ public sealed class RealServerTests
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>
+    /// A lock beside the pointer, left there as another computer would: one left ten minutes
+    /// ago is broken and the publish made, and one just taken is waited for and the publish
+    /// refused. Where the server does not say how old a file is, neither is broken (D8).
+    /// </summary>
+    private static async Task LocksLeftByAnotherComputer(RemoteSpec spec, string? secret, string folder, bool withoutMdtm)
+    {
+        string lockFile = Path.Combine(folder, SitePointer.FileName + ".lock");
+        foreach ((string left, TimeSpan age) in new[] { ("ten minutes ago", TimeSpan.FromMinutes(10)), ("just now", TimeSpan.Zero) })
+        {
+            if (withoutMdtm && age == TimeSpan.Zero)
+            {
+                continue; // refused as the lock left long ago is, for the same reason
+            }
+
+            using SiteRemote remote = SiteRemotes.Open(spec, secret);
+            RemoteObject current = (await remote.ReadAsync(SitePointer.FileName, TestContext.Current.CancellationToken))!;
+            File.WriteAllText(lockFile, "another computer");
+            File.SetLastWriteTimeUtc(lockFile, DateTime.UtcNow - age);
+            try
+            {
+                Task<bool> replace = remote.ReplaceAsync(SitePointer.FileName, current.Content, current, TestContext.Current.CancellationToken);
+                if (withoutMdtm)
+                {
+                    var refused = await Assert.ThrowsAsync<SiteRemoteException>(() => replace);
+                    Assert.Contains("the server does not say how old current.json.lock is", refused.Message, StringComparison.Ordinal);
+                    Assert.True(File.Exists(lockFile), "a lock whose age the server does not say was broken");
+                }
+                else if (age > SiteLock.Stale)
+                {
+                    Assert.True(await replace, "the publish over a lock left behind was refused as stale");
+                    Assert.False(File.Exists(lockFile), "the lock left behind is still there, or the publish's own was not let go");
+                }
+                else
+                {
+                    var refused = await Assert.ThrowsAsync<SiteRemoteException>(() => replace);
+                    Assert.Contains("another computer is publishing to", refused.Message, StringComparison.Ordinal);
+                    Assert.True(File.Exists(lockFile), "a lock just taken was broken");
+                }
+
+                TestContext.Current.SendDiagnosticMessage($"{spec.Location}: a lock left {left} was {(File.Exists(lockFile) ? "waited for, and the publish refused" : "broken, and the publish made")}");
+            }
+            finally
+            {
+                File.Delete(lockFile);
+            }
+        }
     }
 }

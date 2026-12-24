@@ -1,14 +1,17 @@
 <#
 .SYNOPSIS
-    Fails on every known vulnerability in the packages Gumption restores that set-aside.jsonc
-    does not set aside, and on every entry there that is not a valid answer.
+    Fails on every known vulnerability in the packages Gumption restores, and in the Python
+    packages its test servers install, that set-aside.jsonc does not set aside, and on every
+    entry there that is not a valid answer.
 
 .DESCRIPTION
     CI's "Every known vulnerability is fixed or set aside", and the release's gate. README.md
     beside this script says why it works as it does.
 
     Restores the solution, then asks NuGet for every package each project restores, indirect
-    ones included, that an advisory names, at any severity. Each advisory found needs an entry
+    ones included, that an advisory names, at any severity. Then it asks GitHub's advisory
+    database, through gh, for every Python package the test servers pin (tools/test-servers),
+    at the version pinned. Each advisory found needs an entry
     in set-aside.jsonc: the advisory, why the code it affects is not reached in Gumption, and a
     date at most three months out. An entry whose date has passed fails, whether or not the
     advisory is still found.
@@ -19,6 +22,13 @@
 .PARAMETER Report
     A report written by `dotnet list package --vulnerable --include-transitive --format json`,
     read instead of restoring and asking NuGet. For proving the script.
+
+.PARAMETER Requirements
+    The pip requirements files whose pins are read: the test servers' when not given.
+
+.PARAMETER PythonReport
+    What `gh api advisories` answered for those pins, one advisory a line as this script asks
+    for them, read instead of asking. For proving the script.
 
 .PARAMETER Today
     The date the entries are judged by, as yyyy-MM-dd. Today in UTC when not given. For
@@ -32,6 +42,10 @@ param(
     [string] $Solution = (Join-Path $PSScriptRoot '../../Gumption.slnx'),
     [string] $SetAside = (Join-Path $PSScriptRoot 'set-aside.jsonc'),
     [string] $Report,
+    [string[]] $Requirements = @(
+        (Join-Path $PSScriptRoot '../test-servers/requirements.txt'),
+        (Join-Path $PSScriptRoot '../test-servers/build.txt')),
+    [string] $PythonReport,
     [string] $Today
 )
 
@@ -118,6 +132,53 @@ foreach ($project in $projects) {
     }
 }
 
+# The test servers' Python packages, which CI installs to run RealServerTests. pip writes no
+# report of the advisories against what it installs, as NuGet does, so GitHub's advisory
+# database, the one NuGet's report reads, is asked for each version pinned, all in one request.
+$pins = @(foreach ($list in $Requirements) {
+    foreach ($line in Get-Content -LiteralPath $list) {
+        if ($line -match '^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;\\]+)') {
+            [pscustomobject]@{
+                Name    = $Matches[1].ToLowerInvariant() -replace '[-_.]+', '-'
+                Version = $Matches[2]
+                File    = Split-Path -Leaf $list
+            }
+        }
+    }
+})
+if ($pins.Count -eq 0) {
+    Write-Failure "No package is pinned in $($Requirements -join ', '), so no Python package was checked."
+}
+$advisories = @()
+if ($PythonReport) {
+    $advisories = Get-Content -LiteralPath $PythonReport
+} elseif ($pins.Count) {
+    $affects = ($pins | ForEach-Object { "$($_.Name)@$($_.Version)" }) -join ','
+    $answer = gh api -X GET advisories --paginate -f ecosystem=pip -f "affects=$affects" -f per_page=100 `
+        -q '.[] | {advisory: .html_url, severity: .severity, packages: [.vulnerabilities[].package.name]} | tojson'
+    if ($LASTEXITCODE) {
+        # What gh wrote then is GitHub's error, not advisories.
+        Write-Failure "GitHub's advisory database could not be asked about the test servers' packages, so none was checked; gh says why above. It needs gh signed in, or GH_TOKEN set, as CI sets it."
+    } else {
+        $advisories = $answer
+    }
+}
+foreach ($line in @($advisories | Where-Object { $_ })) {
+    $advisory = $line | ConvertFrom-Json
+    $url = Get-Text $advisory 'advisory'
+    foreach ($name in @(Get-List $advisory 'packages')) {
+        foreach ($pin in @($pins | Where-Object Name -EQ ($name.ToLowerInvariant() -replace '[-_.]+', '-'))) {
+            if (-not $found.Contains($url)) {
+                $found[$url] = [pscustomobject]@{
+                    Severity = (Get-Text $advisory 'severity').ToLowerInvariant()
+                    Where    = [Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
+                }
+            }
+            [void] $found[$url].Where.Add("$($pin.Name) $($pin.Version) (test servers, in $($pin.File))")
+        }
+    }
+}
+
 # The entries, each judged on its own, whether or not its advisory is found.
 $entries = @(Get-List (Get-Content -Raw -LiteralPath $SetAside | ConvertFrom-Json) 'setAside')
 $answered = @{}
@@ -146,7 +207,7 @@ foreach ($entry in $entries) {
         if ($present) {
             Write-Failure "$advisory was set aside until $until, which has passed. Read it again: update the package, or write why the code it affects is still not reached, with a new date."
         } else {
-            Write-Failure "$advisory was set aside until $until, which has passed, and no package Gumption restores is affected by it now: remove the entry."
+            Write-Failure "$advisory was set aside until $until, which has passed, and no package Gumption restores or installs is affected by it now: remove the entry."
         }
     } elseif ($date -gt $latest) {
         Write-Failure "$advisory is set aside until $until, more than three months out. The latest an entry written today may give is $($latest.ToString('yyyy-MM-dd'))."
@@ -154,7 +215,7 @@ foreach ($entry in $entries) {
         $answered[$advisory] = $entry
     }
     if (-not $present -and $null -ne $answered[$advisory]) {
-        Write-Output "::warning::$advisory is set aside in $file, and no package Gumption restores is affected by it now: remove the entry."
+        Write-Output "::warning::$advisory is set aside in $file, and no package Gumption restores or installs is affected by it now: remove the entry."
     }
 }
 
@@ -171,8 +232,9 @@ foreach ($advisory in $found.Keys) {
 }
 
 if ($script:failed) { exit 1 }
+$checked = "the packages the $($projects.Count) projects restore and the test servers' $($pins.Count) Python packages"
 if ($found.Count -eq 0) {
-    Write-Output "No known vulnerability in any package the $($projects.Count) projects restore."
+    Write-Output "No known vulnerability in $checked."
 } else {
-    Write-Output "Every known vulnerability in the packages the $($projects.Count) projects restore is set aside, each until a date."
+    Write-Output "Every known vulnerability in $checked is set aside, each until a date."
 }
