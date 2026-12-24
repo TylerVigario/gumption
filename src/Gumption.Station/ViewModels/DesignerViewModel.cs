@@ -416,7 +416,9 @@ public sealed partial class DesignerViewModel : ObservableObject
             // The preview starts as this machine's station, so it shows what this machine prints.
             string? machine = keepStation ?? _options.Station ?? _local.Station ?? Config.DefaultStation;
             SelectedStation = Stations.FirstOrDefault(s => s.Id.Equals(machine, StringComparison.OrdinalIgnoreCase)) ?? Stations.FirstOrDefault();
-            SelectedTemplate = Templates.FirstOrDefault(t => t.Id.Equals(keepTemplate, StringComparison.OrdinalIgnoreCase)) ?? Templates.FirstOrDefault();
+            // The design on screen, or opened alone, the one that station prints.
+            string? design = keepTemplate ?? SelectedStation?.Template;
+            SelectedTemplate = Templates.FirstOrDefault(t => t.Id.Equals(design, StringComparison.OrdinalIgnoreCase)) ?? Templates.FirstOrDefault();
             SelectedStock = SelectedTemplate?.Stock is { IsMissing: false } stock ? stock : Stocks.FirstOrDefault();
             if (Products.FirstOrDefault(p => p.Code.Equals(keepProduct, StringComparison.OrdinalIgnoreCase)) is { } product)
             {

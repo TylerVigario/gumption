@@ -41,8 +41,8 @@ do is set regulated text below the 1/16" floor.
 
 Designs are changed where they are printed (D6). **Design** in the
 station's menu, behind the same PIN as Settings, opens it on the design and product
-on screen; at a desk, `Gumption.exe --design` opens it alone, and asks for the PIN too
-if that machine has one. **Preview for station** draws the label for any station in the
+on screen; at a desk, `Gumption.exe --design` opens it alone, on the design that
+machine's station prints, and asks for the PIN too if that machine has one. **Preview for station** draws the label for any station in the
 configuration: its products, its values such as the packer line, and its printer's dpi;
 **Stations...** beside it changes the stations ([Stations](sites-and-stations.md#stations)).
 This machine's station is drawn as it prints, with its own Settings' printer, and a

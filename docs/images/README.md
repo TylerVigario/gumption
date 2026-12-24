@@ -6,9 +6,10 @@ products, so they show nobody's data, and taken again when a screen they show ch
 | File | What | Window |
 |---|---|---|
 | `station.png` | the station screen, with Trail Mix picked | 1280 x 800 |
-| `design.png` | the Design screen, on the 4 x 6 design with its net weight line selected | 1440 x 900 |
+| `design.png` | the Design screen, on the 4 x 6 product label with its net weight line selected | 1440 x 900 |
 
-Both were taken on 2026-12-18, at 100% display scaling, like this:
+`station.png` was taken on 2026-12-18 and `design.png` on 2026-12-24, at 100% display
+scaling, like this:
 
 1. **Copy `config/` to a scratch folder**, and answer its setup in its station's file:
    `products.path` is `sample/products.csv`, `values.packedBy` a made-up packer line, and
@@ -23,7 +24,8 @@ Both were taken on 2026-12-18, at 100% display scaling, like this:
 3. **Start Gumption on it**, with a settings file of its own, so this computer's site and
    settings stay as they are: `Gumption.exe --config L:\gumption.jsonc --settings
    L:\settings.json`, with `--design` for the Design screen.
-4. **Size the window and pick what to show**, with `tools/ui/drive.ps1`:
+4. **Size the window and pick what to show**: `tools/ui/shot.ps1 -Width <w> -Height <h>`
+   sizes it without bringing it to the front, and `tools/ui/drive.ps1` picks
    `select:100002 Trail Mix` on the station screen, and an element in the Design screen's
    list. Then capture it with `tools/ui/shot.ps1 -NoResize`.
 
