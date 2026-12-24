@@ -99,8 +99,15 @@ on the list as read, with one of them before and after. **Edit** opens a card to
 step's fields, **Move up** and **Move down** move it one place, and **Add a rule** adds
 one of each step at the end. An extract or a lookup also asks whether failing holds the
 product or keeps what was there; a replace or a trim always gives its value. The weight
-rule's fields are set above the cards, where the weight's source is chosen. The `cases`
-are written in the station's file.
+rule's fields are set above the cards, where the weight's source is chosen.
+
+The examples are cards below the rules. **Keep as an example**, in a product's row in
+Review once it is opened, keeps the fields the rules read, as the list gives them, and
+what the rules give the product now; **Add an example** adds one to set by hand. A card
+the rules disagree with says each field that differs, and the station is not saved until
+they agree. **Take what the rules give** puts what they give in the example's place, for
+when the rules are right and the example is not: taken from rules that are wrong, it says
+they are right. No example is checked, or kept, while a rule has a problem.
 
 ## From a database
 

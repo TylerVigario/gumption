@@ -376,6 +376,77 @@ public sealed class ItemRuleLoadTests
         Assert.Equal(["weight-from-name: name \"Rock Candy\" has no weight in oz or lb at the end: give its fixedWeight in the item values"], by["105"].Holds);
     }
 
+    /// <summary>
+    /// An example made from a product holds the fields the rules read as the list gave them,
+    /// not as the item values corrected them, and what the rules give them now: the rules
+    /// agree with it as made. Rules that cannot run make none.
+    /// </summary>
+    [Fact]
+    public void AnExampleMadeFromAProductIsTheListsFieldsAndWhatTheRulesGiveThem()
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("items.csv"),
+            "code,description,dept,price\r\n" +
+            "101,Raw Almonds 28oz,Bagged,9.99\r\n" +
+            "102,Dry Roasted No Salt Almonds 14,Bagged,9.99\r\n" +
+            "103,Fudge Vanilla 8oz,Fudge,5.00\r\n");
+        File.WriteAllText(dir.File("values.csv"),
+            "itemNumber,fixedWeight,name\r\n" +
+            "102,14,Dry Roasted No Salt Almonds\r\n");
+        List<ItemRule> rules =
+        [
+            new ItemRule { Step = RuleStep.Quantity, Tag = "weight-from-name", From = "name", Rest = "name", Units = ["oz"], CutAt = 30, Where = new(StringComparer.OrdinalIgnoreCase) { ["dept"] = "^Bagged$" } },
+            new ItemRule { Step = RuleStep.Lookup, From = "dept", Into = "shelf", Table = new(StringComparer.OrdinalIgnoreCase) { ["Bagged"] = "Nuts", ["Fudge"] = "Sweets" } },
+        ];
+        var station = new StationProfile
+        {
+            Id = "s",
+            Name = "S",
+            Template = "t",
+            Printer = new PrinterProfile(),
+            Products = new ProductSourceSpec
+            {
+                Path = "items.csv",
+                Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code", ["name"] = "description" },
+                Rules = rules,
+                ItemValues = "values.csv",
+            },
+        };
+        Dictionary<string, Product> by = ProductLoader.Load(new LabelConfig { BaseDirectory = dir.Path }, station).Products.ToDictionary(p => p.Code);
+        ItemRuleSet set = ItemRuleSet.Compile(rules);
+
+        RuleCase read = ItemRuleCheck.ExampleOf(rules, by["101"])!;
+        Assert.Equal(new Dictionary<string, string> { ["name"] = "Raw Almonds 28oz", ["dept"] = "Bagged" }, read.Given);
+        Assert.Equal(new Dictionary<string, string> { ["fixedWeight"] = "28", ["name"] = "Raw Almonds", ["shelf"] = "Nuts" }, read.Expect);
+        Assert.False(read.Refused);
+        Assert.Null(ItemRuleCheck.Case(set, read));
+
+        // The item values give its weight and name; the rules, from the list, refuse it.
+        Assert.Empty(by["102"].Holds);
+        RuleCase cut = ItemRuleCheck.ExampleOf(rules, by["102"])!;
+        Assert.Equal("Dry Roasted No Salt Almonds 14", cut.Given["name"]);
+        Assert.True(cut.Refused);
+        Assert.Empty(cut.Expect);
+        Assert.Null(ItemRuleCheck.Case(set, cut));
+
+        // Outside the weight rule's where: it says the rules give it no weight.
+        RuleCase fudge = ItemRuleCheck.ExampleOf(rules, by["103"])!;
+        Assert.Equal(new Dictionary<string, string> { ["fixedWeight"] = string.Empty, ["name"] = "Fudge Vanilla 8oz", ["shelf"] = "Sweets" }, fudge.Expect);
+        Assert.Null(ItemRuleCheck.Case(set, fudge));
+
+        Assert.Null(ItemRuleCheck.ExampleOf([.. rules, new ItemRule { Step = RuleStep.Replace, From = "name", Pattern = "(" }], by["101"]));
+
+        // Every field the rules give otherwise is said, not only the first; and a refusal.
+        Assert.Empty(ItemRuleCheck.Differences(set, read));
+        read.Expect["fixedWeight"] = "27";
+        read.Expect["shelf"] = "Bins";
+        Assert.Equal(["fixedWeight is to be \"27\", and the rules give \"28\"", "shelf is to be \"Bins\", and the rules give \"Nuts\""], ItemRuleCheck.Differences(set, read));
+        cut.Refused = false;
+        cut.Expect["name"] = "Dry Roasted No Salt Almonds";
+        Assert.Equal([ItemRuleCheck.Case(set, cut)!], ItemRuleCheck.Differences(set, cut));
+        Assert.StartsWith("the rules refuse it: weight-from-name: ", ItemRuleCheck.Differences(set, cut)[0], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ItemValuesThatCannotBeReadGiveNothingAndSaySo()
     {

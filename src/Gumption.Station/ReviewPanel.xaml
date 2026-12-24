@@ -9,7 +9,9 @@
   <!--
     Stations' Review (D17, D18): every product of the station's list as its filters, rules
     and item values read it, the held first, then what is to check. A product that is held
-    is never printed until what it lacks is given; the reason is said beside it.
+    is never printed until what it lacks is given; the reason is said beside it. A row opens
+    to keep its product as an example of what the rules give it, as shown here, which Rules
+    then checks.
   -->
   <UserControl.Resources>
     <!-- What was read or noted: taking no room when there is nothing to say. -->
@@ -26,6 +28,36 @@
         </Trigger>
       </Style.Triggers>
     </Style>
+
+    <!--
+      A product's row: a finger's height at least, the whole width, that opens under itself
+      what can be done with the product, so a list of 200 stays a list to read.
+    -->
+    <Style TargetType="ToggleButton" x:Key="ProductRow">
+      <Setter Property="MinHeight" Value="48" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="6" Padding="4,6">
+              <ContentPresenter VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource AccentSoft}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource Selected}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </UserControl.Resources>
 
   <StackPanel>
@@ -36,36 +68,50 @@
     <ItemsControl ItemsSource="{Binding RuleRows}" Focusable="False">
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type vm:RuleRow}">
-          <Border BorderBrush="#ECEEF1" BorderThickness="0,0,0,1" Padding="0,6">
+          <Border BorderBrush="#ECEEF1" BorderThickness="0,0,0,1" Padding="0,2">
             <StackPanel>
-              <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{StaticResource Muted}" />
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Width="90" TextAlignment="Right" FontWeight="SemiBold">
-                  <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding Status}" Value="Held">
-                          <Setter Property="Foreground" Value="{StaticResource Danger}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding Status}" Value="To check">
-                          <Setter Property="Foreground" Value="{StaticResource Caution}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding Status}" Value="Read">
-                          <Setter Property="Foreground" Value="{StaticResource Go}" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </TextBlock.Style>
-                </TextBlock>
-                <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-              </DockPanel>
-              <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
-                         Visibility="{Binding HasBefore, Converter={StaticResource BoolToVisibility}}">
-                <Run Text="In the list: " /><Run Text="{Binding Before, Mode=OneWay}" />
-              </TextBlock>
-              <TextBlock Margin="110,2,0,0" FontSize="13" Text="{Binding Reason}" TextWrapping="Wrap"
-                         Visibility="{Binding HasReason, Converter={StaticResource BoolToVisibility}}" />
+              <ToggleButton x:Name="Row" Style="{StaticResource ProductRow}" AutomationProperties.Name="{Binding}">
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{StaticResource Muted}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Width="90" TextAlignment="Right" FontWeight="SemiBold">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="Held">
+                              <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="To check">
+                              <Setter Property="Foreground" Value="{StaticResource Caution}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Read">
+                              <Setter Property="Foreground" Value="{StaticResource Go}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                  </DockPanel>
+                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                             Visibility="{Binding HasBefore, Converter={StaticResource BoolToVisibility}}">
+                    <Run Text="In the list: " /><Run Text="{Binding Before, Mode=OneWay}" />
+                  </TextBlock>
+                  <TextBlock Margin="110,2,0,0" FontSize="13" Text="{Binding Reason}" TextWrapping="Wrap"
+                             Visibility="{Binding HasReason, Converter={StaticResource BoolToVisibility}}" />
+                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{StaticResource Muted}" Text="An example the rules must agree with"
+                             Visibility="{Binding Kept, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+              </ToggleButton>
+              <StackPanel Margin="114,4,0,6" Visibility="{Binding IsChecked, ElementName=Row, Converter={StaticResource BoolToVisibility}}">
+                <Button Style="{StaticResource KeyButton}" FontSize="15" Padding="14,0" HorizontalAlignment="Left"
+                        Content="Keep as an example" AutomationProperties.Name="{Binding KeepName}"
+                        Command="{Binding DataContext.KeepExampleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Code}"
+                        Visibility="{Binding CanKeep, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="The example is under Rules, with the others."
+                           Visibility="{Binding Kept, Converter={StaticResource BoolToVisibility}}" />
+              </StackPanel>
             </StackPanel>
           </Border>
         </DataTemplate>

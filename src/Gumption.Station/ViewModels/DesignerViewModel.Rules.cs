@@ -154,12 +154,28 @@ public sealed partial class UnitChoice(string unit, bool chosen, Action changed)
     public override string ToString() => Unit;
 }
 
-/// <summary>One product as the rules read it: its name before and after, its weight, and whether it may print.</summary>
-public sealed record RuleRow(string Code, string Name, string Before, string Weight, string Status, string Reason)
+/// <summary>One product as the rules read it: its name before and after, its weight, whether it may print, and whether it is an example.</summary>
+public sealed record RuleRow(string Code, string Name, string Before, string Weight, string Status, string Reason, bool Kept = false)
 {
     public bool HasBefore => Before.Length > 0;
 
+    /// <summary>It may be kept as an example of what the rules give it: it is not one already.</summary>
+    public bool CanKeep => !Kept;
+
+    /// <summary>What the button that keeps it as an example is named by, since every row has one.</summary>
+    public string KeepName => $"Keep {Code} as an example";
+
     public bool HasReason => Reason.Length > 0;
+
+    /// <summary>
+    /// A row is itself and no other, though the rows made again as the products are read are
+    /// equal in every value. UI Automation keeps a list item's peer by its item: one equal to
+    /// a row it had seen was given the old peer, which found no row on screen, and so a
+    /// screen reader found nothing in it, not even the button that opens it.
+    /// </summary>
+    public bool Equals(RuleRow? other) => ReferenceEquals(this, other);
+
+    public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
 
     public override string ToString() => $"{Code} {Name}: {Status}";
 }
@@ -212,9 +228,12 @@ public sealed partial class DesignerViewModel
 
     partial void OnSelectedRuleViewChanged(RuleView? value)
     {
-        if (!_showingRuleViews)
+        // None chosen is never a person's choice: it is the view list's ListBox, emptied as
+        // the products are read again, writing null back. Taken as a choice, it forgot the
+        // view chosen, so keeping a product as an example from All went back to Held.
+        if (!_showingRuleViews && value is not null)
         {
-            _ruleViewChosen = value?.Name;
+            _ruleViewChosen = value.Name;
         }
 
         ShowRuleRows();
@@ -451,6 +470,7 @@ public sealed partial class DesignerViewModel
         WeightNote = string.Empty;
         if (Config is null || SelectedStation is not { } s)
         {
+            ShowExampleEditors();
             OnRulePropertiesChanged();
             return;
         }
@@ -501,6 +521,7 @@ public sealed partial class DesignerViewModel
         }
 
         ShowRuleCards();
+        ShowExampleEditors();
         ShowItemValues();
         OnRulePropertiesChanged();
     }
@@ -928,6 +949,7 @@ public sealed partial class DesignerViewModel
         ShowRuleRows();
         ShowSections();
         ShowRuleCards();
+        ShowExampleStatus();
     }
 
     private void ShowRuleRows()
@@ -940,13 +962,13 @@ public sealed partial class DesignerViewModel
         }
 
         string[] names = [.. s.Products.Rules.Select((r, i) => r.NameAt(i) + ": ")];
-        IEnumerable<RuleRow> rows = _listRead
-            .Select(p => Row(p, ToCheck(p, names)))
-            .Where(r => view.Name == "All" || r.Status == view.Name)
-            .OrderBy(r => r.Status switch { "Held" => 0, "To check" => 1, _ => 2 });
-        foreach (RuleRow row in rows.Take(MostRuleRows))
+        IEnumerable<(Product Product, RuleRow Row)> rows = _listRead
+            .Select(p => (p, Row(p, ToCheck(p, names))))
+            .Where(r => view.Name == "All" || r.Item2.Status == view.Name)
+            .OrderBy(r => r.Item2.Status switch { "Held" => 0, "To check" => 1, _ => 2 });
+        foreach ((Product product, RuleRow row) in rows.Take(MostRuleRows))
         {
-            RuleRows.Add(row);
+            RuleRows.Add(row with { Kept = IsExample(product, s) });
         }
 
         RuleRowsNote = view.Count > MostRuleRows ? $"The first {MostRuleRows} of {view.Count} are shown." : string.Empty;
