@@ -81,8 +81,9 @@ that a release's files are the ones its source builds.
 
 ## Starting out
 
-[`config/`](config) is the starter: one station, a 4 x 6 product label and a 2 x 1
-shelf tag, and four made-up products to try them with. Gumption opens on it into its
+[`config/`](config) is the starter: one station, a 4 x 6 product label, a 4 x 6 back
+label with a Nutrition Facts panel, a 2 x 1 shelf tag, and four made-up products to try
+them with, three of them with made-up panels. Gumption opens on it into its
 **guided setup** (D15), which asks what only a business can answer: its product list,
 who packed the food, and its printer. To try Gumption first, choose the made-up sample
 products, type any packer line, and choose **Pictures** for the printer to save labels as
@@ -136,8 +137,9 @@ A site can live anywhere, such as on a file share, and several computers can fol
   made by a workflow with an App, published, signed for, and built again byte for byte;
   and stations kept as files Gumption writes, edited on its Design screen.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
-  items and packages, imported snapshots, and the law as versioned rule packs. It
-  comes before the Nutrition Facts panel, which needs it.
+  items and packages, imported snapshots, and the law as versioned rule packs. The
+  Nutrition Facts panel does not wait for it: Gumption draws a finished panel, which
+  Larder or the site makes, and the model says what Larder would make it from.
 
 ## Building from source
 

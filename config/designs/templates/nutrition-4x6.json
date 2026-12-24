@@ -1,0 +1,55 @@
+{
+  "id": "nutrition-4x6",
+  "name": "Nutrition label 4 x 6",
+  "stock": "label-4x6",
+  "zones": [
+    {
+      "id": "nutrition",
+      "type": "nutritionFacts",
+      "x": "12diu",
+      "y": "12diu",
+      "width": "236diu",
+      "height": "552diu",
+      "when": "{panel}",
+      "panel": "panel",
+      "panelGraphics": "fda-appendix-b",
+      "face": { "family": "Noto Sans", "source": "gumption" },
+      "boldFace": { "family": "Noto Sans", "weight": "Bold", "source": "gumption" }
+    },
+    {
+      "id": "name",
+      "x": "260diu",
+      "y": "12diu",
+      "width": "112diu",
+      "height": "84diu",
+      "text": "{name}",
+      "face": { "family": "Noto Sans", "weight": "Bold", "source": "gumption" },
+      "minSize": "8pt",
+      "maxSize": "14pt"
+    },
+    {
+      "id": "ingredients",
+      "x": "260diu",
+      "y": "104diu",
+      "width": "112diu",
+      "height": "330diu",
+      "text": "Ingredients: {ingredients}\n{allergens}",
+      "face": { "family": "Noto Sans", "source": "gumption" },
+      "maxSize": "9pt",
+      "regulated": true
+    },
+    {
+      "id": "packer",
+      "x": "260diu",
+      "y": "440diu",
+      "width": "112diu",
+      "height": "124diu",
+      "text": "{station.packedBy}",
+      "face": { "family": "Noto Sans", "source": "gumption" },
+      "maxSize": "8pt",
+      "vAlign": "bottom",
+      "regulated": true
+    }
+  ],
+  "notes": "A starting point for the back of a package whose front carries the name and net weight, such as the 4 x 6 product label: the information panel of 21 CFR 101.2, with the Nutrition Facts panel from each product's panel field, drawn at the law's sizes or larger, and beside it the name, the ingredients and allergens at the legal minimum size or larger, and the packer line. The panel's rules are Appendix B's, which the design names because the law sets no thickness for them. The panel prints only for a product that has one, as its condition {panel} says, so the made-up gift box prints without; where every food needs a panel, leave the condition empty, and a product missing its panel is refused rather than printed without one. Change anything on the Design screen."
+}

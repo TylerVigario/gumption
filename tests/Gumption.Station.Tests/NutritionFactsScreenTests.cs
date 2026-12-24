@@ -1,5 +1,4 @@
 using Gumption.Configuration;
-using Gumption.Data;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
 using Gumption.Typography;
@@ -130,9 +129,9 @@ public sealed class NutritionFactsScreenTests
     }
 
     /// <summary>
-    /// The preview draws the panel in the product's field. Until a product with one is chosen,
-    /// it says what is missing: the stand-in product has none, so a test print never carries
-    /// figures no one wrote.
+    /// The preview draws the panel in the product's field: the starter's made-up sample has
+    /// one for each food and none for its gift box. The stand-in drawn while no product is
+    /// chosen has none, so a test print never carries figures no one wrote.
     /// </summary>
     [Fact]
     public void ThePreviewDrawsTheProductsOwnPanel()
@@ -146,22 +145,18 @@ public sealed class NutritionFactsScreenTests
         design.AddElementCommand.Execute("NutritionFacts");
         design.SelectedZone!.Panel = "panel";
         design.SelectedZone.PanelGraphics = PanelGraphicsNames.AppendixB;
-        void Draw()
+        string? Drawn(string? code)
         {
+            design.SelectedProduct = code is null ? null : design.Products.Single(p => p.Code == code);
+
             // Drawn now, rather than on the screen's timer.
             design.SelectedTemplate = null;
             design.SelectedTemplate = t;
+            return design.Zones.Single(z => z.Id == "nutrition").Problem;
         }
 
-        Draw();
-        Assert.Contains("has no Nutrition Facts panel in panel", design.Zones.Single(z => z.Id == "nutrition").Problem, StringComparison.Ordinal);
-
-        design.SelectedProduct = Product.FromFields("200001", new Dictionary<string, string>
-        {
-            ["name"] = "Trail Mix",
-            ["panel"] = SamplePanels.Standard().ToJson(),
-        });
-        Draw();
-        Assert.Null(design.Zones.Single(z => z.Id == "nutrition").Problem);
+        Assert.Null(Drawn("100002"));
+        Assert.Contains("has no Nutrition Facts panel in panel", Drawn("100004"), StringComparison.Ordinal);
+        Assert.Contains("has no Nutrition Facts panel in panel", Drawn(null), StringComparison.Ordinal);
     }
 }

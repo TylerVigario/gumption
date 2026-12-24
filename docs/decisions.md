@@ -2021,6 +2021,15 @@ them, and how label and scale software fits one to a label.*
     must name;
   - **a made-up panel in the stand-in product the preview draws while none is chosen:** a
     test print draws the same stand-in, and would carry figures no one wrote.
+- **The starter shows a panel** (added 2026-12-24): its made-up foods carry made-up
+  panels, rounded as 101.9(c) rounds, in a `panel` column of the sample item list, and its
+  `nutrition-4x6` design prints them on a back label, beside the name, ingredients and
+  packer line, so anyone trying Gumption sees a panel without data of their own. Ruled out:
+  - **a sample facts table:** the guided setup would wire a facts source for the sample
+    alone, and the sample's columns are named for the fields the designs read, so they
+    need no mapping;
+  - **the panel on the 4 x 6 product label:** a vertical panel in Noto Sans needs about
+    5.3" of its 6", leaving no room for the net weight, price and barcode.
 - **Not yet:** aggregate displays and vitamins side by side.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.
