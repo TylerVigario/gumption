@@ -1423,8 +1423,8 @@ change.
   - `cases`: examples the rules must agree with, run when the configuration loads;
   - `itemValues`: a file of values given item by item.
 
-  Stations sets the filters, the weight rule and the item values, and shows the whole list
-  as they read it, the held first.
+  Stations sets the filters, the rules and the item values, and shows the whole list as
+  they read it, the held first.
 - **The weight and the name come from one match.** `quantity` returns the weight, in exact
   ounces, and what is left of the name, so the two cannot disagree. It reads a number and
   a unit the rule names at the end of a field, after a space or run into a letter other
@@ -1472,6 +1472,55 @@ change.
   snapshot only once its configuration loads without an error (D8). An example the rules
   read otherwise is an error, so a rule changed at one shop that reads a known name wrongly
   never replaces a working site at another.
+- **Stations sets every rule, in the order they run** (built 2026-12-24). The rules are
+  cards in one list, the weight rule among them, since a rule reads what the rules before
+  it wrote, and moving one past the weight rule changes what it reads.
+  - A card says what its rule does, its problems, and what it changed on the list as read:
+    how many products, with one product's value before and after, and how many it held.
+  - **Edit** opens one card at a time, in place, with its step's fields: the field it
+    reads and writes, a pattern, a replacement, a table, which products. An extract or a
+    lookup, which can fail, also asks whether failing holds the product; a replace or a
+    trim always gives its value.
+  - **Move up** and **Move down** move a rule one place, and **Add a rule** has a button
+    for each step, adding it at the end. The weight rule's card moves, but its fields
+    stay above it, where the weight's source is chosen.
+
+  Research, from each product's own documentation, read on 2026-12-24 unless marked
+  *summary*:
+  - **One list, run top to bottom:** Power Query's applied steps
+    ([Applied steps](https://learn.microsoft.com/en-us/power-query/applied-steps)),
+    Tableau Prep's changes, BarTender's Search and Replace actions
+    ([Search and Replace](https://help.seagullscientific.com/2022/en/Content/HIDD_SEARCH_REPLACE_TRANSFORM.htm))
+    and Zapier's steps.
+  - **Moving a step:** BarTender moves an action with up and down buttons, and Power Query
+    with Move before and Move after. Power Query, Tableau Prep and Zapier also drag.
+  - **Where a step is set:** in a dialog of its own (Power Query, BarTender, Loftware's
+    [functions](https://help.loftware.com/cloud/Designer/Dynamic-Data-Sources/Functions.html)),
+    or in a side panel (KNIME, Zapier).
+  - **What a step did:** the data as it stands at the step chosen (Power Query, KNIME,
+    Make), or a test run on demand (BarTender's Test, Zapier's Data in and Data out).
+  - **What a failing step does is chosen:** OpenRefine keeps the original, gives the
+    error or a blank; Make's Resume puts a value in its place; Zapier's lookup table has a
+    fallback.
+  - **Not found in any of them:** anything about touch; a switch to turn one step off;
+    and examples kept as tests that run when the configuration loads. Alteryx's Test
+    tool, named tests that fail a workflow when it runs, comes closest
+    ([Test tool](https://help.alteryx.com/designer/current/en/tools/developer/test-tool.html)).
+    Loftware's and BarTender's support sites refused the requests for some pages.
+
+  Ruled out:
+  - **dragging, and actions behind a hover or a right-click** (Zapier, Tableau Prep,
+    Power Query). A finger has no hover, a long press is found by few, and a screen
+    reader reaches a button but not a drag. One place at a time is slower over a long
+    way, but a station has a handful of rules.
+  - **a dialog or a side panel for a rule.** At 800 x 552 there is no room for a panel
+    beside the station list, and a dialog hides the cards it would change. The page's
+    filters and weight rule were already set in place.
+  - **the products as they stand at each rule**, as Power Query shows its data at a step.
+    Review shows every product as all the rules read it, and each card counts what its
+    own rule changed, which says the same of one rule without a second list.
+  - **a switch to turn a rule off**, which none of them has. Removing a rule does the
+    same, and a rule kept but not run is one more to read wrongly.
 - **Ruled out:**
   - **a site's scripts** (Jint, ClearScript, Roslyn, IronPython, Lua). Several shops may
     publish a shared site, and every station that follows it runs what it downloads. In
@@ -1495,9 +1544,8 @@ change.
     net quantity is a statement the law requires to be accurate.
 - **What follows:**
   - Patterns, here as in `include`, run in linear time ([`product-data.md`](product-data.md)).
-  - Not built: the other steps on screen; Stations lists them, and they are written in
-    the station's file. A filter is one pattern a column, every column's together; OR
-    across columns is not built.
+  - Not built: the examples on screen; they are written in the station's file. A filter
+    is one pattern a column, every column's together; OR across columns is not built.
 - **Reopen when:**
   - a site needs a change the steps cannot express. Then a bounded expression language
     (CEL, pinned, its conformance suite in CI), or a script run out of process, with a
@@ -1520,7 +1568,8 @@ the list to the label:
   every problem, each opening its section;
 - **List**: where its products come from, which column holds what, and the list as it
   reads;
-- **Rules**: which of the list's rows it reads, the weight rule and the item values (D17);
+- **Rules**: which of the list's rows it reads, the weight rule, the other rules and the
+  item values (D17);
 - **Review**: its products as the rules read them, the held first;
 - **Labels**: the values its labels print, such as the packer line, the design for a
   product that names none, and the design for each kind of product.

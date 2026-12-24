@@ -142,6 +142,158 @@ public sealed class ItemRulesStationTests
     }
 
     /// <summary>
+    /// The rules are set on Stations, in the order they run (D17): one added for each step and
+    /// opened to set, its problems and what it changed on the list on its card; moved a place
+    /// at a time, the weight rule among them; for some products only; and removed. Saved, the
+    /// station's file has them as set.
+    /// </summary>
+    [Fact]
+    public async Task TheRulesAreAddedSetMovedAndRemovedOnStationsEachSayingWhatItChanged()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string configFile = Path.Combine(site, "gumption.jsonc");
+        File.WriteAllLines(Path.Combine(site, "items", "bagged.csv"),
+        [
+            "code,name,price,uom,net_wt,template,dept,ingredients",
+            "300001,Raw Almonds 28oz,9.99,FW,,A,BG,Almonds.",
+            "300002,Smoked Almonds 12oz,9.99,FW,,A,BG,Almonds.",
+            "300003,Fudge Vanilla 8oz,5.00,FW,,A,FD,Sugar.",
+        ]);
+        DesignerViewModel design = TestStation.Own(temp.File("station"), configFile, new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        StationProfile north = design.SelectedStation!;
+        design.ProductsPath = "items/bagged.csv";
+        Assert.False(design.HasRuleCards);
+        Assert.Equal(["Take fields out of a field", "Replace text in a field", "Trim the spaces off a field", "Look up a value in a table"], RuleCard.Adds.Select(a => a.ToString()));
+
+        // The weight rule is a card in its place, set above.
+        design.WeightSource = DesignerViewModel.WeightSources[1];
+        design.WeightUnits.Single(u => u.Unit == "oz").Chosen = true;
+        RuleCard weight = Assert.Single(design.RuleCards);
+        Assert.True(weight.IsWeightRule);
+        Assert.False(weight.Editable);
+        Assert.StartsWith("Set above", weight.EditedElsewhere, StringComparison.Ordinal);
+        Assert.Equal("weight-from-name: reads a weight in oz off the end of name, into fixedWeight.", weight.Summary);
+        Assert.Equal("On the list as read, it changes 3 of 3 products, such as 300001's fixedWeight, given as \"28\"; it holds 0.", weight.Preview);
+        Assert.False(weight.CanMoveUp || weight.CanMoveDown);
+
+        // A replace rule, opened to set: until it has a pattern, that is its problem.
+        design.AddRuleCommand.Execute(RuleStep.Replace);
+        RuleCard replace = design.RuleCards[1];
+        Assert.True(replace.IsOpen);
+        Assert.False(design.RuleCards[0].IsOpen);
+        var named = new List<string>();
+        replace.PropertyChanged += (_, e) => named.Add(e.PropertyName ?? string.Empty);
+        replace.OpenCommand.Execute(null);
+        Assert.Equal(("Edit", "Edit rules[1]"), (replace.OpenWords, replace.OpenName));
+        Assert.Contains(nameof(RuleCard.OpenName), named);
+        replace.OpenCommand.Execute(null);
+        Assert.Equal("Done rules[1]", replace.OpenName);
+        Assert.Equal((RuleStep.Replace, "name"), (north.Products.Rules[1].Step, north.Products.Rules[1].From));
+        Assert.Equal("pattern: names no pattern", replace.Problems);
+        Assert.Contains(design.Problems, p => p.Section == StationSection.Rules && p.Text == "rules[1].pattern: names no pattern");
+        Assert.Equal((true, true, false, false), (replace.HasPattern, replace.HasWith, replace.HasTable, replace.CanFail));
+
+        replace.Pattern = "^Raw ";
+        replace.RuleName = "drop-raw";
+        Assert.Equal(("^Raw ", "drop-raw"), (north.Products.Rules[1].Pattern, north.Products.Rules[1].Tag));
+        Assert.Empty(replace.Problems);
+        Assert.Equal("drop-raw: replaces \"^Raw \" in name with \"\".", replace.Summary);
+        Assert.Equal("On the list as read, it changes 1 of 3 products, such as 300001's name, \"Raw Almonds\" made \"Almonds\"; it holds 0.", replace.Preview);
+        Assert.Equal("Almonds", design.Products.Single(p => p.Code == "300001").Name);
+
+        // A pattern that cannot run is kept as typed, and its problem said.
+        replace.Pattern = "(";
+        Assert.StartsWith("pattern: ", replace.Problems, StringComparison.Ordinal);
+        Assert.Equal("(", replace.Pattern);
+        replace.Pattern = "^Raw ";
+
+        // Moved before the weight rule, it reads the name as the list gives it.
+        replace.MoveUpCommand.Execute(null);
+        Assert.Equal([RuleStep.Replace, RuleStep.Quantity], north.Products.Rules.Select(r => r.Step));
+        RuleCard moved = design.RuleCards[0];
+        Assert.True(moved.IsOpen);
+        Assert.Equal((false, true), (moved.CanMoveUp, moved.CanMoveDown));
+        Assert.Equal("On the list as read, it changes 1 of 3 products, such as 300001's name, \"Raw Almonds 28oz\" made \"Almonds 28oz\"; it holds 0.", moved.Preview);
+        Assert.Equal(("Almonds", "28"), (design.Products.Single(p => p.Code == "300001").Name, design.Products.Single(p => p.Code == "300001").Get("fixedWeight")));
+
+        // A lookup, for its table; and an extract, for the fudge only.
+        design.AddRuleCommand.Execute(RuleStep.Lookup);
+        RuleCard lookup = design.RuleCards[2];
+        Assert.True(lookup.CanFail);
+        Assert.Contains("table: is empty", lookup.Problems, StringComparison.Ordinal);
+        Assert.Contains("into: names no field to write", lookup.Problems, StringComparison.Ordinal);
+        lookup.From = "dept";
+        lookup.Into = "department";
+        lookup.AddEntryCommand.Execute(null);
+        lookup.Table[0].Value = "BG";
+        lookup.Table[0].StandsFor = "Bagged nuts";
+        lookup.AddEntryCommand.Execute(null);
+        Assert.Equal("Bagged nuts", Assert.Single(north.Products.Rules[2].Table).Value);
+
+        // A problem with the rule as a whole is said on its card without the rule's place.
+        lookup.Into = "itemNumber";
+        Assert.Contains(design.Problems, p => p.Text.StartsWith("rules[2]: writes itemNumber", StringComparison.Ordinal));
+        Assert.StartsWith("writes itemNumber", lookup.Problems, StringComparison.Ordinal);
+        lookup.Into = "department";
+        lookup.Failure = RuleCard.Failures[1];
+        Assert.Equal(RuleFailure.Keep, north.Products.Rules[2].OnFailure);
+        Assert.Equal("On the list as read, it changes 2 of 3 products, such as 300001's department, given as \"Bagged nuts\"; it holds 0, and keeps 1 as they were, to check.", lookup.Preview);
+        lookup.Table[1].Value = "FD";
+        lookup.Table[1].StandsFor = "Fudge";
+        Assert.Equal(new Dictionary<string, string> { ["BG"] = "Bagged nuts", ["FD"] = "Fudge" }, north.Products.Rules[2].Table);
+        lookup.RemoveEntryCommand.Execute(lookup.Table[1]);
+        Assert.Equal(["BG"], north.Products.Rules[2].Table.Keys);
+        Assert.Equal("BG stands for Bagged nuts", lookup.Table[0].ToString());
+
+        design.AddRuleCommand.Execute(RuleStep.Extract);
+        RuleCard extract = design.RuleCards[3];
+        Assert.Equal([false, false, false, true], design.RuleCards.Select(c => c.IsOpen));
+        extract.Pattern = " (?<flavor>\\w+)$";
+        Assert.Equal("It gives flavor.", extract.Gives);
+        extract.Scope = DesignerViewModel.WeightScopes[1];
+        RowFilter fudge = Assert.Single(extract.Where);
+        fudge.Column = "dept";
+        fudge.Values.Single(v => v.Value == "FD").Chosen = true;
+        Assert.Equal("^(?:FD)$", north.Products.Rules[3].Where["dept"]);
+        Assert.Empty(north.Products.Rules.Single(r => r.Step == RuleStep.Quantity).Where);
+        Assert.Equal("Vanilla", design.Products.Single(p => p.Code == "300003").Get("flavor"));
+        Assert.Empty(design.Products.Single(p => p.Code == "300002").Get("flavor"));
+
+        // Writing a statement the law requires, it cannot keep what was there when it fails.
+        extract.Pattern = " (?<fixedWeight>\\d+)oz$";
+        Assert.Equal("fixedWeight", extract.Regulated);
+        Assert.StartsWith("It writes fixedWeight, a statement the law requires", extract.FailureNote, StringComparison.Ordinal);
+        extract.Failure = RuleCard.Failures[1];
+        Assert.StartsWith("onFailure: writes fixedWeight", extract.Problems, StringComparison.Ordinal);
+        extract.Failure = RuleCard.Failures[0];
+        extract.Pattern = " (?<flavor>\\w+)$";
+
+        // Saved as set, and read back the same.
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        LoadResult loaded = ConfigLoader.Load(configFile);
+        Assert.True(loaded.Ok, string.Join(Environment.NewLine, loaded.Issues));
+        List<ItemRule> saved = loaded.Config!.FindStation("north")!.Products.Rules;
+        Assert.Equal([RuleStep.Replace, RuleStep.Quantity, RuleStep.Lookup, RuleStep.Extract], saved.Select(r => r.Step));
+        Assert.Equal(("drop-raw", "^Raw "), (saved[0].Tag, saved[0].Pattern));
+        Assert.Equal(("dept", "department", RuleFailure.Keep), (saved[2].From, saved[2].Into, saved[2].OnFailure));
+        Assert.Equal("^(?:FD)$", saved[3].Where["dept"]);
+
+        design.SelectedStation = design.Stations.Single(s => s.Id == "south");
+        design.SelectedStation = design.Stations.Single(s => s.Id == "north");
+        Assert.Equal(4, design.RuleCards.Count);
+        Assert.Equal(["dept"], design.RuleCards[3].Where.Select(w => w.Column));
+        Assert.Equal(DesignerViewModel.WeightScopes[1], design.RuleCards[3].Scope);
+
+        // Removed, and the next takes its place.
+        design.RuleCards[0].RemoveCommand.Execute(null);
+        Assert.Equal([RuleStep.Quantity, RuleStep.Lookup, RuleStep.Extract], north.Products.Rules.Select(r => r.Step));
+        Assert.Equal("rules[2]: takes flavor out of name, by \" (?<flavor>\\w+)$\", for products whose dept match.", design.RuleCards[2].Summary);
+    }
+
+    /// <summary>
     /// A weight rule whose units name a count's word reads counts too (D19), and the review
     /// says what each product's net quantity was read as: a weight, a count, or both.
     /// </summary>

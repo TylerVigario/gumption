@@ -12,6 +12,9 @@ namespace Gumption.Data;
 /// <param name="Instead">Other fields the item values may give in place of <paramref name="Fields"/>: the count, for a rule that reads a weight or a count.</param>
 public sealed record RuleMiss(string Rule, IReadOnlyList<string> Fields, string Reason, IReadOnlyList<string>? Instead = null);
 
+/// <summary>A value a rule changed as it ran: the field, what it was then, and what the rule made it.</summary>
+public sealed record RuleChange(string Rule, string Field, string Was, string Now);
+
 /// <summary>What a station's rules did to one product.</summary>
 public sealed class RuleOutcome
 {
@@ -26,6 +29,9 @@ public sealed class RuleOutcome
 
     /// <summary>Each field a rule changed, and its value before the rules.</summary>
     public Dictionary<string, string> Before { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each value a rule changed, in the order the rules ran: what each did, where a later one may have changed it again.</summary>
+    public List<RuleChange> Changes { get; } = [];
 }
 
 /// <summary>
@@ -282,6 +288,11 @@ public sealed partial class ItemRuleSet
         if (!outcome.Before.ContainsKey(field) && before != value)
         {
             outcome.Before[field] = before;
+        }
+
+        if (before != value)
+        {
+            outcome.Changes.Add(new RuleChange(c.Name, field, before, value));
         }
 
         fields[field] = value;

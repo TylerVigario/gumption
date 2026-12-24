@@ -8,10 +8,11 @@
              d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
   <!--
     Stations' Rules (D17, D18): which of the list's rows a station reads, the rule that reads
-    each product's weight from the end of a field such as its name, and the item values
-    file. A rule that cannot read a value holds its product rather than guess; the products
-    as the rules read them are on Review. Other rules are written in the station's file by
-    hand; they are listed here and kept as they are.
+    each product's weight from the end of a field such as its name, the station's rules in
+    the order they run, and the item values file. A rule that cannot read a value holds its
+    product rather than guess; the products as the rules read them are on Review. Each rule
+    is a card that opens to set its fields, one at a time, and moves a place at a time, by
+    buttons a finger can take rather than by dragging.
   -->
   <UserControl.Resources>
     <Style TargetType="TextBox" x:Key="Field">
@@ -111,6 +112,124 @@
         </StackPanel>
       </Border>
     </DataTemplate>
+
+    <!-- A card's own buttons: a finger's size, beside each other, wrapping on a narrow page. -->
+    <Style TargetType="Button" x:Key="CardAction" BasedOn="{StaticResource KeyButton}">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="Margin" Value="0,0,8,4" />
+    </Style>
+
+    <!-- A rule: what it does, in a line; its problems; what it did to the list as read; and, opened, its fields. -->
+    <DataTemplate x:Key="RuleCardTemplate" DataType="{x:Type vm:RuleCard}">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,8" Margin="0,4,0,4">
+        <StackPanel>
+          <TextBlock Text="{Binding Summary}" FontSize="16" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Problems}" Style="{StaticResource Said}" Foreground="{StaticResource Caution}" />
+          <TextBlock Text="{Binding Preview}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{Binding EditedElsewhere}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+          <WrapPanel Margin="0,8,0,0">
+            <Button Style="{StaticResource CardAction}" Content="{Binding OpenWords}" Command="{Binding OpenCommand}"
+                    AutomationProperties.Name="{Binding OpenName}" Visibility="{Binding Editable, Converter={StaticResource BoolToVisibility}}" />
+            <Button Style="{StaticResource CardAction}" Content="Move up" Command="{Binding MoveUpCommand}" IsEnabled="{Binding CanMoveUp}"
+                    AutomationProperties.Name="{Binding MoveUpName}" />
+            <Button Style="{StaticResource CardAction}" Content="Move down" Command="{Binding MoveDownCommand}" IsEnabled="{Binding CanMoveDown}"
+                    AutomationProperties.Name="{Binding MoveDownName}" />
+          </WrapPanel>
+
+          <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
+            <TextBlock x:Name="RuleNameLabel" Style="{StaticResource SettingLabel}" Text="Rule name" />
+            <TextBlock Style="{StaticResource SettingHelp}" Text="What the review, and a product it holds, call the rule. Left empty, its place in the order, such as rules[2]." />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+              </Grid.ColumnDefinitions>
+              <TextBox Style="{StaticResource Field}" Text="{Binding RuleName, UpdateSourceTrigger=LostFocus}"
+                       AutomationProperties.LabeledBy="{Binding ElementName=RuleNameLabel}" />
+            </Grid>
+
+            <TextBlock x:Name="RuleFromLabel" Style="{StaticResource SettingLabel}" Text="Field it reads" />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+              </Grid.ColumnDefinitions>
+              <ComboBox IsEditable="True" Text="{Binding From, UpdateSourceTrigger=LostFocus}" FontSize="17"
+                        ItemsSource="{Binding DataContext.RuleFields, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        AutomationProperties.LabeledBy="{Binding ElementName=RuleFromLabel}" />
+            </Grid>
+
+            <StackPanel Visibility="{Binding HasPattern, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock x:Name="RulePatternLabel" Style="{StaticResource SettingLabel}" Text="Pattern" />
+              <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding PatternHelp}" />
+              <TextBox Style="{StaticResource Field}" Text="{Binding Pattern, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
+                       AutomationProperties.LabeledBy="{Binding ElementName=RulePatternLabel}" />
+              <TextBlock Text="{Binding Gives}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding HasWith, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock x:Name="RuleWithLabel" Style="{StaticResource SettingLabel}" Text="Replace each match with" />
+              <TextBlock Style="{StaticResource SettingHelp}" Text="Left empty, each match is taken out. $1, or ${name}, puts back what a group matched." />
+              <TextBox Style="{StaticResource Field}" Text="{Binding With, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
+                       AutomationProperties.LabeledBy="{Binding ElementName=RuleWithLabel}" />
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding HasInto, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock x:Name="RuleIntoLabel" Style="{StaticResource SettingLabel}" Text="Field it writes" />
+              <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding IntoHelp}" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+                </Grid.ColumnDefinitions>
+                <ComboBox IsEditable="True" Text="{Binding Into, UpdateSourceTrigger=LostFocus}" FontSize="17"
+                          ItemsSource="{Binding DataContext.RuleFields, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          AutomationProperties.LabeledBy="{Binding ElementName=RuleIntoLabel}" />
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding HasTable, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Table" />
+              <TextBlock Style="{StaticResource SettingHelp}" Text="Each value of the field it reads, matched without regard to case, and what it stands for. A value not in the table is one it cannot give." />
+              <ItemsControl ItemsSource="{Binding Table}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:LookupEntry}">
+                    <Grid Margin="0,2">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBox Style="{StaticResource Field}" Text="{Binding Value, UpdateSourceTrigger=LostFocus}" Margin="0,3,6,3"
+                               AutomationProperties.Name="Value" />
+                      <TextBox Grid.Column="1" Style="{StaticResource Field}" Text="{Binding StandsFor, UpdateSourceTrigger=LostFocus}"
+                               AutomationProperties.Name="What the value stands for" />
+                      <Button Grid.Column="2" Style="{StaticResource RowAction}" Content="Remove" AutomationProperties.Name="{Binding StringFormat=Remove {0}}"
+                              Command="{Binding DataContext.RemoveEntryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Style="{StaticResource Wide}" Content="Add a row" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding AddEntryCommand}" />
+            </StackPanel>
+
+            <TextBlock Style="{StaticResource SettingLabel}" Text="For which products" />
+            <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:RuleCard.Scopes}" SelectedItem="{Binding Scope}"
+                     AutomationProperties.Name="For which products" />
+            <ItemsControl ItemsSource="{Binding Where}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
+
+            <StackPanel Visibility="{Binding CanFail, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Style="{StaticResource SettingLabel}" Text="When the rule cannot give a value" />
+              <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:RuleCard.Failures}" SelectedItem="{Binding Failure}"
+                       AutomationProperties.Name="When the rule cannot give a value" />
+              <TextBlock Text="{Binding FailureNote}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+            </StackPanel>
+
+            <Button Style="{StaticResource CardAction}" Content="Remove the rule" Command="{Binding RemoveCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                    AutomationProperties.Name="{Binding RemoveName}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
   </UserControl.Resources>
 
   <StackPanel IsEnabled="{Binding CanChangeList}">
@@ -168,27 +287,25 @@
       <TextBlock Text="{Binding WeightNote}" Style="{StaticResource Said}" Foreground="{StaticResource Caution}" />
     </StackPanel>
 
-    <!-- Rules written by hand -->
-    <StackPanel>
-      <StackPanel.Style>
-        <Style TargetType="StackPanel">
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding OtherRules.Count}" Value="0">
-              <Setter Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </StackPanel.Style>
-      <TextBlock Style="{StaticResource SettingLabel}" Text="Other rules" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="Written in the station's file: kept as they are, and run in the order written." />
-      <ItemsControl ItemsSource="{Binding OtherRules}" Focusable="False">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate>
-            <TextBlock Text="{Binding}" FontSize="15" TextWrapping="Wrap" Margin="0,3" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+    <!-- The rules, in their order -->
+    <TextBlock Style="{StaticResource SettingLabel}" Text="Rules, in the order they run" Margin="0,18,0,0" FontSize="19" />
+    <TextBlock Style="{StaticResource SettingHelp}"
+               Text="Each rule changes a field of every product, or of the products its filter matches, after the list's columns are read: it takes fields out of a field, replaces text in one, trims its spaces, or looks a value up in a table. A rule reads what the rules before it wrote. One that cannot give its value holds the product, unless it says otherwise." />
+    <ItemsControl ItemsSource="{Binding RuleCards}" ItemTemplate="{StaticResource RuleCardTemplate}" Focusable="False" />
+    <TextBlock Style="{StaticResource SettingLabel}" Text="Add a rule" />
+    <ItemsControl ItemsSource="{x:Static vm:RuleCard.Adds}" Focusable="False">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Button Style="{StaticResource Wide}" Content="{Binding Words}" Margin="0,0,8,8"
+                  Command="{Binding DataContext.AddRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Step}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
 
     <!-- Item values -->
     <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingLabel}" Text="Item values" Margin="0,18,0,0" FontSize="19" />
