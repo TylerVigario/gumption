@@ -107,6 +107,13 @@ public sealed class NutritionPanel
     /// <summary>"Calories per gram: Fat 9, Carbohydrate 4, Protein 4", 101.9(d)(10); optional.</summary>
     public string? CaloriesPerGram { get; init; }
 
+    /// <summary>
+    /// The calories per gram "vertically in columns", as 101.9(d)(10) also allows: "Fat" and
+    /// "9", then the others, a line each under <see cref="CaloriesPerGram"/>, which is then
+    /// their heading, "Calories per gram:"; optional.
+    /// </summary>
+    public List<PanelPair>? CaloriesPerGramLines { get; init; }
+
     /// <summary>Reads a panel, or says why it cannot be read.</summary>
     public static NutritionPanel? Parse(string json, out string? problem)
     {
@@ -166,6 +173,19 @@ public sealed class NutritionPanel
             return nesting;
         }
 
+        if (CaloriesPerGramLines is { Count: > 0 })
+        {
+            if (linear)
+            {
+                return "the panel has caloriesPerGramLines, which the linear display does not print, being text and not columns; put them in caloriesPerGram, as in \"Calories per gram: Fat 9, Carbohydrate 4, Protein 4\"";
+            }
+
+            if (string.IsNullOrWhiteSpace(CaloriesPerGram))
+            {
+                return "the panel has caloriesPerGramLines and no caloriesPerGram to say what they are, as in \"Calories per gram:\"";
+            }
+        }
+
         bool dual = PanelDisplays.IsDual(Display);
         if (ColumnsProblem(dual) is { } columns)
         {
@@ -188,6 +208,12 @@ public sealed class NutritionPanel
             ("footnote", Footnote, false),
             ("caloriesPerGram", CaloriesPerGram, false),
         };
+
+        for (int i = 0; i < (CaloriesPerGramLines?.Count ?? 0); i++)
+        {
+            parts.Add(($"caloriesPerGramLines[{i}].label", CaloriesPerGramLines![i]?.Label, true));
+            parts.Add(($"caloriesPerGramLines[{i}].amount", CaloriesPerGramLines[i]?.Amount, true));
+        }
 
         for (int i = 0; i < (Columns?.Count ?? 0); i++)
         {

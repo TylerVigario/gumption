@@ -235,7 +235,10 @@ public sealed class PanelGraphicsRules
     /// <summary>The tabular displays' bars, under the column headings and above the vitamins and minerals.</summary>
     public required Cited<double> TabularBarPoints { get; init; }
 
-    /// <summary>The space between the tabular displays' columns, in ems of the nutrient type.</summary>
+    /// <summary>
+    /// The space between the tabular displays' columns, in ems of the nutrient type; and between
+    /// the calories per gram's, in ems of theirs.
+    /// </summary>
     public required Cited<double> ColumnGapEms { get; init; }
 
     /// <summary>The vertical lines between a dual-column display's columns.</summary>

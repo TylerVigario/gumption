@@ -101,13 +101,14 @@ renamed or reused.
   (D3). Gumption's proposal, as built, is `gumption.nutrition-panel/1`
   ([Product data](product-data.md#nutrition-facts)): every part as text in the order it
   prints, a nutrient's indent, and the display by GS1's code. Larder, at its start, may
-  change it; the `format` says which version a panel is in. Version 1 grew five times
+  change it; the `format` says which version a panel is in. Version 1 grew six times
   before any release read it (the last, 0.4.2, came before it): the calories' `basis` and
   the "Not a significant source" statement, which the tabular and simplified displays
   print; the linear display, in which there is no Daily Value heading and each daily value
   says "DV"; the dual columns, a panel's `columns` and each line's `values`; a column's
-  own calories `basis`, which the tabular dual columns print under its figure; and a
-  column's own `servings` and `servingSize`, each food's in the aggregate display.
+  own calories `basis`, which the tabular dual columns print under its figure; a
+  column's own `servings` and `servingSize`, each food's in the aggregate display; and
+  `caloriesPerGramLines`, the calories per gram in columns.
   From the first release that reads it, a change is a new version.
 - **Larder lines a dual-column panel's columns up.** A data pool sends each column as a
   whole set of nutrients, keyed by a code (GS1's `nutrientHeader`, one for each

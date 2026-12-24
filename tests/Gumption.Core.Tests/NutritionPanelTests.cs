@@ -1050,6 +1050,82 @@ public sealed class NutritionPanelTests
         Assert.False(IsBold(Find(layout, "Polyunsaturated Fat 3g").Text), "an indented voluntary nutrient is not bold");
     }
 
+    /// <summary>The panel with its calories per gram in columns, fat's figure made two digits so their alignment shows.</summary>
+    private static string PerGramInColumns(string panel) => Changed(panel, p =>
+    {
+        p["caloriesPerGram"] = "Calories per gram:";
+        p["caloriesPerGramLines"] = new JsonArray(
+            new JsonObject { ["label"] = "Fat", ["amount"] = "10" },
+            new JsonObject { ["label"] = "Carbohydrate", ["amount"] = "4" },
+            new JsonObject { ["label"] = "Protein", ["amount"] = "4" });
+    });
+
+    private static string PanelIn(string display) => display switch
+    {
+        PanelDisplays.Tabular => Tabular(),
+        PanelDisplays.Simplified => Simplified(),
+        PanelDisplays.SideBySide => SideBySide(),
+        PanelDisplays.DualColumn => Dual(),
+        PanelDisplays.TabularDualColumn => TabularDual(),
+        PanelDisplays.Aggregate => Aggregate(),
+        PanelDisplays.LinearSmallPackages => Linear(),
+        _ => Changed(p => p["display"] = display),
+    };
+
+    [Theory]
+    [InlineData(PanelDisplays.Standard, 2.8)]
+    [InlineData(PanelDisplays.VoluntaryElements, 2.8)]
+    [InlineData(PanelDisplays.SideBySide, 2.8)]
+    [InlineData(PanelDisplays.Simplified, 2.8)]
+    [InlineData(PanelDisplays.DualColumn, 4)]
+    [InlineData(PanelDisplays.Aggregate, 4.5)]
+    [InlineData(PanelDisplays.Tabular, 7)]
+    [InlineData(PanelDisplays.TabularDualColumn, 9)]
+    public void TheCaloriesPerGramInColumnsAreALineEachUnderTheirHeading(string display, double inches)
+    {
+        // 101.9(d)(10): "vertically in columns", under a hairline.
+        var box = new Rect(10, 10, inches * 96, 8 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(PerGramInColumns(PanelIn(display))));
+        NothingOverlaps(layout);
+
+        int at = layout.Texts.ToList().FindIndex(t => t.Text.Text == "Calories per gram:");
+        (string Text, Rect Ink, Point Origin)[] drawn =
+            [.. layout.Texts.Skip(at).Take(7).Select(t => (t.Text.Text, t.Text.BuildGeometry(t.Origin).Bounds, t.Origin))];
+        Assert.Equal(["Calories per gram:", "Fat", "10", "Carbohydrate", "4", "Protein", "4"], drawn.Select(t => t.Text));
+
+        // The names under the heading, in one column; the figures in the next, their right edges together.
+        Assert.All(new[] { 1, 3, 5 }, i => Assert.Equal(drawn[0].Origin.X, drawn[i].Origin.X, 6));
+        double[] rights = [.. new[] { 2, 4, 6 }.Select(i => layout.Texts[at + i].Origin.X + layout.Texts[at + i].Text.Width)];
+        Assert.All(rights, right => Assert.Equal(rights[0], right, 6));
+        Assert.True(drawn[2].Ink.Left > drawn[3].Ink.Right, "the figures' column clears the longest name");
+
+        // A line each, a name level with its figure.
+        foreach (int i in new[] { 1, 3, 5 })
+        {
+            Assert.Equal(drawn[i].Origin.Y, drawn[i + 1].Origin.Y, 6);
+            Assert.True(drawn[i].Ink.Top > drawn[i == 1 ? 0 : i - 2].Ink.Bottom, $"{drawn[i].Text} is on a line of its own");
+        }
+
+        Assert.True(drawn[6].Ink.Bottom < box.Y + layout.Height, "the last line is inside the box");
+        Assert.Contains(layout.Rules, r => r.Width > r.Height && Math.Round(r.Height * 203 / 96) == 1 && r.Bottom < drawn[0].Ink.Top && r.Y > drawn[0].Ink.Top - 12);
+    }
+
+    [Fact]
+    public void TheCaloriesPerGramInColumnsAreRefusedWhereTheyCannotBeDrawnOrRead()
+    {
+        Assert.Contains("which the linear display does not print", Read(PerGramInColumns(Linear())).Problem(), StringComparison.Ordinal);
+        Assert.Contains("no caloriesPerGram to say what they are", Read(Changed(PerGramInColumns(Sample().ToJson()), p => p.Remove("caloriesPerGram"))).Problem(), StringComparison.Ordinal);
+        Assert.Contains("no caloriesPerGramLines[1].amount", Read(Changed(PerGramInColumns(Sample().ToJson()), p => p["caloriesPerGramLines"]![1]!.AsObject().Remove("amount"))).Problem(), StringComparison.Ordinal);
+        Assert.Contains("no caloriesPerGramLines[2].label", Read(Changed(PerGramInColumns(Sample().ToJson()), p => p["caloriesPerGramLines"]![2] = null)).Problem(), StringComparison.Ordinal);
+
+        (FaceMetrics regular, FaceMetrics bold) = Arial2();
+        string wide = Changed(PerGramInColumns(Sample().ToJson()), p => p["caloriesPerGramLines"]![0]!["label"] = "Fat, of which the medium-chain triglycerides are most of it, by weight");
+        (PanelDrawer.Layout? layout, string? refusal) =
+            PanelDrawer.Lay(Read(wide), regular, bold, new Rect(10, 10, 2.8 * 96, 8 * 96), 203, RulePack.UsFda.NutritionFacts.AppendixB);
+        Assert.Null(layout);
+        Assert.Contains("The calories per gram in columns needs", refusal, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ALineTooWideWrapsWithItsDailyValueOnTheFirstLineAndTheRestAStepIn()
     {

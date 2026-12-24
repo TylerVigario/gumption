@@ -2257,7 +2257,23 @@ them, and how label and scale software fits one to a label.*
   - **wrapping in the other displays:** the tabular and dual-column displays set the
     amounts in columns of their own, and the side-by-side's pairs and the linear paragraph
     have their own refusals; none of their samples wraps a nutrient.
-- **Not yet:** the calories per gram "vertically in columns", as (d)(10) also allows.
+- **The calories per gram may be in columns** (added 2026-12-24), as (d)(10) allows,
+  "horizontally" or "vertically in columns": the nutrients' names in one column and their
+  figures in the next, a line each, under "Calories per gram:". Which way is the panel's
+  to say, by giving the lines (`caloriesPerGramLines`). FDA draws none: all 16 pictures in
+  the [1993 rule](https://www.foodrisk.org/resources/sendFile/88) that wrote the words, and
+  101.9's samples today, set them horizontally or leave them out, and the rule's text does
+  not explain the words. (d)(8) uses them of the vitamins and minerals, which are "arrayed
+  vertically", one under another with the figures in a column, "or may be listed
+  horizontally", so they are read the same here. Ruled out:
+  - **each name over its figure, three columns across:** it is horizontal in (d)(8)'s
+    sense;
+  - **the figures at the panel's right edge, as the daily values are:** a figure there
+    reads as a percent Daily Value, and is far from its name in a wide panel;
+  - **taking the one line of text apart into columns:** it reads a structure into words,
+    as with breaking it after its colon, above;
+  - **the design choosing:** a design prints every product's panel, and could set only
+    those that came with lines.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.
 
