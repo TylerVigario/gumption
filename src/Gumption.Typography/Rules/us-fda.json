@@ -58,48 +58,91 @@
   },
 
   "nutritionFacts": {
-    "law": "21 CFR 101.9 in the eCFR, current to 2026-12-21; Appendix B to Part 101 in the CFR's edition of 2025-04-01",
+    "law": "21 CFR 101.9 in the eCFR, current to 2026-12-21, and its sample labels in the CFR's edition of 2025-04-01; Appendix B to Part 101 in the CFR's edition of 2025-04-01",
     "read": "2026-12-23",
-    "standard": {
-      "cite": "21 CFR 101.9(d)(12), the standard vertical display",
-      "headingSize": {
-        "value": "no-smaller-than-all-other-print-except-the-calories-amount",
-        "cite": "21 CFR 101.9(d)(2)",
-        "text": "set in a type size no smaller than all other print size in the nutrition label except for the numerical information for \"Calories\""
+    "headingSize": {
+      "value": "no-smaller-than-all-other-print-except-the-calories-amount",
+      "cite": "21 CFR 101.9(d)(2)",
+      "text": "set in a type size no smaller than all other print size in the nutrition label except for the numerical information for \"Calories\""
+    },
+    "servingSizeIfItDoesNotFitPoints": {
+      "value": 8,
+      "cite": "21 CFR 101.9(d)(3)(ii)",
+      "text": "If the \"Serving size\" declaration does not fit in the allocated space a type size of no smaller than 8 point may be used on packages of any size"
+    },
+    "amountPerServingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(4)" },
+    "dailyValueHeadingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(6)" },
+    "nutrientPoints": { "value": 8, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(7) and (d)(8)" },
+    "footnotePoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(9)" },
+    "caloriesPerGramPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(10)" },
+    "notSignificantSourcePoints": {
+      "value": 8,
+      "cite": "21 CFR 101.9(c)(6)(i) and (c)(6)(iii)",
+      "text": "the statement \"Not a significant source of dietary fiber\" shall be placed at the bottom of the table of nutrient values in the same type size"
+    },
+    "leadingPoints": {
+      "value": 1,
+      "cite": "21 CFR 101.9(d)(1)(ii)(C)",
+      "text": "At least one point leading (i.e., space between two lines of text)"
+    },
+    "nutrientLeadingPoints": {
+      "value": 4,
+      "cite": "21 CFR 101.9(d)(1)(ii)(C)",
+      "text": "at least four points leading shall be utilized for the information required by paragraphs (d)(7) and (d)(8)"
+    },
+    "bold": {
+      "value": ["heading", "servingSize", "amountPerServing", "calories", "caloriesBasis", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
+      "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1)",
+      "text": "No other information shall be highlighted"
+    },
+    "displays": {
+      "US_FDA_NFP_2020_STANDARD": {
+        "cite": "21 CFR 101.9(d)(12), the standard vertical display",
+        "headingWidth": {
+          "value": "full-width-unless-impractical",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
       },
-      "headingWidth": {
-        "value": "full-width-unless-impractical",
-        "cite": "21 CFR 101.9(d)(2)",
-        "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+      "US_FDA_NFP_2020_SIMPLIFIED": {
+        "cite": "21 CFR 101.9(f)(5), the simplified format, \"presented in the same manner as specified in paragraphs (d) or (e)\": here as (d)(12), as the sample of (f)(4) is",
+        "headingWidth": {
+          "value": "full-width-unless-impractical",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
       },
-      "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
-      "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
-      "servingSizeIfItDoesNotFitPoints": {
-        "value": 8,
-        "cite": "21 CFR 101.9(d)(3)(ii)",
-        "text": "If the \"Serving size\" declaration does not fit in the allocated space a type size of no smaller than 8 point may be used on packages of any size"
+      "US_FDA_NFP_2020_TABULAR": {
+        "cite": "21 CFR 101.9(d)(11)(iii), the tabular display",
+        "headingWidth": {
+          "value": "any",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "except for labels presented according to the format provided for in paragraphs (d)(11), (d)(13)(ii), (e)(6)(ii), (j)(13)(ii)(A)(1), and (j)(13)(ii)(A)(2)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 9, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 10, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
       },
-      "amountPerServingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(4)" },
-      "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
-      "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
-      "dailyValueHeadingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(6)" },
-      "nutrientPoints": { "value": 8, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(7) and (d)(8)" },
-      "footnotePoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(9)" },
-      "caloriesPerGramPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(10)" },
-      "leadingPoints": {
-        "value": 1,
-        "cite": "21 CFR 101.9(d)(1)(ii)(C)",
-        "text": "At least one point leading (i.e., space between two lines of text)"
-      },
-      "nutrientLeadingPoints": {
-        "value": 4,
-        "cite": "21 CFR 101.9(d)(1)(ii)(C)",
-        "text": "at least four points leading shall be utilized for the information required by paragraphs (d)(7) and (d)(8)"
-      },
-      "bold": {
-        "value": ["heading", "servingSize", "amountPerServing", "calories", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
-        "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii)",
-        "text": "No other information shall be highlighted"
+      "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES": {
+        "cite": "21 CFR 101.9(j)(13)(ii)(A)(1), the tabular display for small packages",
+        "headingWidth": {
+          "value": "any",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "except for labels presented according to the format provided for in paragraphs (d)(11), (d)(13)(ii), (e)(6)(ii), (j)(13)(ii)(A)(1), and (j)(13)(ii)(A)(2)"
+        },
+        "servingsPerContainerPoints": { "value": 9, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 9, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 10, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 14, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
       }
     },
     "appendixB": {
@@ -128,6 +171,16 @@
         "value": 1,
         "cite": "Appendix B's figure",
         "text": "not annotated: each level of indent is read as about an em of the nutrient type"
+      },
+      "tabularBarPoints": {
+        "value": 3,
+        "cite": "the sample labels of 21 CFR 101.9(d)(11)(iii) and (j)(13)(ii)(A)(1)",
+        "text": "not annotated, and outside Appendix B, which draws only the vertical display: measured against the rows' spacing, the bars under the column headings and above the vitamins and minerals are drawn as the 3 point rule is"
+      },
+      "columnGapEms": {
+        "value": 1,
+        "cite": "the sample labels of 21 CFR 101.9(d)(11)(iii) and (j)(13)(ii)(A)(1)",
+        "text": "not annotated: the space between the tabular display's columns is read as about an em of the nutrient type"
       }
     }
   }

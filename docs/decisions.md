@@ -1903,8 +1903,10 @@ them, and how label and scale software fits one to a label.*
 - **The display comes with the panel.** Which of FDA's displays a package may use rests on
   its whole surface available for labeling (the 40 and 12 sq in tests of 101.9(j)(13)),
   its claims and its exemptions, none of which a label shows. The panel names its display
-  by GS1's code. Gumption draws the standard vertical display, `US_FDA_NFP_2020_STANDARD`,
-  refuses the others until it can draw them, and never changes display to make a panel fit.
+  by GS1's code. Gumption draws the displays the `us-fda` pack holds sizes for: the standard
+  vertical display, the simplified format drawn as it is, and the two tabular displays
+  (added the same day, after the first was merged). It refuses the others until it can draw
+  them, and never changes display to make a panel fit.
 - **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
   printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
   only relief, 101.2(f), is not one a label takes. So the footnote's 6 point prints at
@@ -1949,8 +1951,12 @@ them, and how label and scale software fits one to a label.*
   - **Appendix B as a silent default:** it is a recommendation, and what the law leaves to
     the labeler is the design's to name, as fonts are (D4);
   - **checking which nutrients appear:** what a panel says is Larder's (D3); Gumption checks
-    only that each part it draws is there and is one line of readable text.
-- **Not yet:** the tabular and linear displays, dual columns, the simplified format's
-  footnote, vitamins side by side, and the Design screen's controls for the element.
+    only that each part it draws is there and is one line of readable text;
+  - **abbreviating a name to make a panel fit**, such as "Total Carbohydrate" to "Total
+    Carb.": 101.9(j)(13)(ii)(B) allows it, but a word is the panel's maker's to choose. At
+    the 1/16" floor a tabular panel in Arial needs about 5.3" of width and with the
+    abbreviations in Arial Narrow about 4.4", so a site that needs them writes them in.
+- **Not yet:** the linear display, dual columns, aggregate displays, vitamins side by side,
+  and the Design screen's controls for the element.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.

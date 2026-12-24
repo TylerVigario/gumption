@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gumption.Data;
+using Gumption.Typography.Rules;
 
 namespace Gumption.Nutrition;
 
@@ -31,9 +32,6 @@ public sealed class NutritionPanel
     /// <summary>What this version of Gumption reads.</summary>
     public const string CurrentFormat = "gumption.nutrition-panel/1";
 
-    /// <summary>The standard vertical display, 21 CFR 101.9(d)(12), by GS1's code for it.</summary>
-    public const string StandardDisplay = "US_FDA_NFP_2020_STANDARD";
-
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -46,9 +44,9 @@ public sealed class NutritionPanel
     public string? Format { get; init; }
 
     /// <summary>
-    /// Which of FDA's displays the package may use, by GS1's code: <see cref="StandardDisplay"/>,
-    /// or another such as <c>US_FDA_NFP_2020_TABULAR</c>. Decided with what the panel says,
-    /// from the package's area, its claims and its exemptions, which a label cannot show.
+    /// Which of FDA's displays the package may use, by GS1's code: one of <see cref="PanelDisplays"/>.
+    /// Decided with what the panel says, from the package's area, its claims and its
+    /// exemptions, which a label cannot show.
     /// </summary>
     public string? Display { get; init; }
 
@@ -61,11 +59,11 @@ public sealed class NutritionPanel
     /// <summary>"Serving size", and "2/3 cup (55g)" to its right.</summary>
     public PanelPair? ServingSize { get; init; }
 
-    /// <summary>"Amount per serving".</summary>
+    /// <summary>"Amount per serving"; in a tabular display, the columns' heading, such as "Amount/serving".</summary>
     public string? AmountPerServing { get; init; }
 
-    /// <summary>"Calories", and "230" to its right.</summary>
-    public PanelPair? Calories { get; init; }
+    /// <summary>"Calories", and "230" to its right; in a tabular display, "per serving" under "Calories".</summary>
+    public PanelCalories? Calories { get; init; }
 
     /// <summary>"% Daily Value*", or another heading 101.9(d)(6) allows.</summary>
     public string? DailyValueHeading { get; init; }
@@ -76,7 +74,13 @@ public sealed class NutritionPanel
     /// <summary>Vitamin D, calcium, iron, potassium and any others, in the order they print.</summary>
     public List<PanelRow> VitaminsAndMinerals { get; init; } = [];
 
-    /// <summary>The footnote, from its asterisk; left out where 101.9(d)(9) allows.</summary>
+    /// <summary>
+    /// "Not a significant source of ...", where 101.9(c)(6) or (f)(4) calls for it: printed at
+    /// the bottom of the nutrients, before the footnote; optional.
+    /// </summary>
+    public string? NotSignificantSource { get; init; }
+
+    /// <summary>The footnote, from its asterisk; left out where 101.9(d)(9) allows, or "*% DV = % Daily Value" where (f)(5) asks for it.</summary>
     public string? Footnote { get; init; }
 
     /// <summary>"Calories per gram: Fat 9, Carbohydrate 4, Protein 4", 101.9(d)(10); optional.</summary>
@@ -113,9 +117,14 @@ public sealed class NutritionPanel
             return $"the panel is in format \"{Format}\"; this Gumption reads \"{CurrentFormat}\"";
         }
 
-        if (!string.Equals(Display, StandardDisplay, StringComparison.Ordinal))
+        if (Display is null || !RulePack.UsFda.NutritionFacts.Displays.ContainsKey(Display))
         {
-            return $"the panel's display is \"{Display}\", which Gumption cannot draw yet; it draws {StandardDisplay}, the standard vertical display";
+            return $"the panel's display is \"{Display}\", which Gumption cannot draw yet; it draws {string.Join(", ", PanelDisplays.All)}";
+        }
+
+        if (Calories?.Basis is not null && !PanelDisplays.IsTabular(Display))
+        {
+            return "the panel has a calories.basis, which only a tabular display prints; the vertical displays say it in amountPerServing";
         }
 
         var parts = new List<(string Name, string? Text, bool Required)>
@@ -126,8 +135,10 @@ public sealed class NutritionPanel
             ("servingSize.amount", ServingSize?.Amount, true),
             ("amountPerServing", AmountPerServing, true),
             ("calories.label", Calories?.Label, true),
+            ("calories.basis", Calories?.Basis, false),
             ("calories.amount", Calories?.Amount, true),
             ("dailyValueHeading", DailyValueHeading, true),
+            ("notSignificantSource", NotSignificantSource, false),
             ("footnote", Footnote, false),
             ("caloriesPerGram", CaloriesPerGram, false),
         };
@@ -182,7 +193,7 @@ public sealed class NutritionPanel
 
             if (text.Any(char.IsControl))
             {
-                return $"the panel's {name} is more than one line, or holds a control character; each part is one line, and the footnote wraps by itself";
+                return $"the panel's {name} is more than one line, or holds a control character; each part is one line, and a long one wraps by itself";
             }
         }
 
@@ -196,6 +207,41 @@ public sealed class PanelPair
     public string? Label { get; init; }
 
     public string? Amount { get; init; }
+}
+
+/// <summary>"Calories" and its figure, "230"; in a tabular display, with "per serving" under "Calories".</summary>
+public sealed class PanelCalories
+{
+    public string? Label { get; init; }
+
+    /// <summary>"per serving", printed under the label in a tabular display, as its samples do; none in the others.</summary>
+    public string? Basis { get; init; }
+
+    public string? Amount { get; init; }
+}
+
+/// <summary>
+/// The displays Gumption draws, by GS1's code for each: the same codes a GS1 data pool uses
+/// to say which panel a product carries. The rule pack holds each one's sizes.
+/// </summary>
+public static class PanelDisplays
+{
+    /// <summary>The standard vertical display, 21 CFR 101.9(d)(12).</summary>
+    public const string Standard = "US_FDA_NFP_2020_STANDARD";
+
+    /// <summary>The simplified format, 21 CFR 101.9(f), drawn as the standard vertical display is.</summary>
+    public const string Simplified = "US_FDA_NFP_2020_SIMPLIFIED";
+
+    /// <summary>The tabular display, 21 CFR 101.9(d)(11)(iii), where there is not about 3" of height.</summary>
+    public const string Tabular = "US_FDA_NFP_2020_TABULAR";
+
+    /// <summary>The tabular display for small packages, 21 CFR 101.9(j)(13)(ii)(A)(1).</summary>
+    public const string TabularSmallPackages = "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES";
+
+    public static IReadOnlyList<string> All { get; } = [Standard, Simplified, Tabular, TabularSmallPackages];
+
+    /// <summary>Whether the display sets the heading, serving size and calories to the left of two columns of nutrients.</summary>
+    public static bool IsTabular(string display) => display is Tabular or TabularSmallPackages;
 }
 
 /// <summary>A nutrient's line: "Total Fat 8g" and its percent Daily Value, "10%".</summary>

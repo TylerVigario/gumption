@@ -137,37 +137,12 @@ public sealed class NutritionFactsRules
 
     public required string Read { get; init; }
 
-    public required StandardDisplayRules Standard { get; init; }
-
-    /// <summary>
-    /// The rules, clearances and box FDA recommends. Not the law: 101.9(d)(1) gives a bar, a
-    /// hairline or a box and no thickness, so a design names the graphics it is drawn with.
-    /// </summary>
-    public required PanelGraphicsRules AppendixB { get; init; }
-}
-
-/// <summary>The standard vertical display's type, 21 CFR 101.9(d). Every size is a minimum, in points.</summary>
-public sealed class StandardDisplayRules
-{
-    public required string Cite { get; init; }
-
-    /// <summary><c>no-smaller-than-all-other-print-except-the-calories-amount</c>.</summary>
+    /// <summary><c>no-smaller-than-all-other-print-except-the-calories-amount</c>, in every display.</summary>
     public required Cited<string> HeadingSize { get; init; }
-
-    /// <summary><c>full-width-unless-impractical</c>.</summary>
-    public required Cited<string> HeadingWidth { get; init; }
-
-    public required Cited<double> ServingsPerContainerPoints { get; init; }
-
-    public required Cited<double> ServingSizePoints { get; init; }
 
     public required Cited<double> ServingSizeIfItDoesNotFitPoints { get; init; }
 
     public required Cited<double> AmountPerServingPoints { get; init; }
-
-    public required Cited<double> CaloriesPoints { get; init; }
-
-    public required Cited<double> CaloriesAmountPoints { get; init; }
 
     public required Cited<double> DailyValueHeadingPoints { get; init; }
 
@@ -178,6 +153,9 @@ public sealed class StandardDisplayRules
 
     public required Cited<double> CaloriesPerGramPoints { get; init; }
 
+    /// <summary>"Not a significant source of ...", in the nutrients' size.</summary>
+    public required Cited<double> NotSignificantSourcePoints { get; init; }
+
     /// <summary>The space between two lines of text.</summary>
     public required Cited<double> LeadingPoints { get; init; }
 
@@ -187,7 +165,38 @@ public sealed class StandardDisplayRules
     /// <summary>What is printed bold, by its part of the panel; nothing else may be.</summary>
     public required Cited<string[]> Bold { get; init; }
 
+    /// <summary>
+    /// The displays Gumption draws, by GS1's code for each, with the sizes that differ between
+    /// them. A panel in a display not here is refused.
+    /// </summary>
+    public required Dictionary<string, DisplayRules> Displays { get; init; }
+
+    /// <summary>
+    /// The rules, clearances and box FDA recommends. Not the law: 101.9(d)(1) gives a bar, a
+    /// hairline or a box and no thickness, so a design names the graphics it is drawn with.
+    /// </summary>
+    public required PanelGraphicsRules AppendixB { get; init; }
+
     public bool IsBold(string part) => Bold.Value.Contains(part, StringComparer.Ordinal);
+}
+
+/// <summary>One display's type, where 21 CFR 101.9 sets it apart from the others. Every size is a minimum, in points.</summary>
+public sealed class DisplayRules
+{
+    public required string Cite { get; init; }
+
+    /// <summary><c>full-width-unless-impractical</c>, or <c>any</c> where 101.9(d)(2) excepts the display.</summary>
+    public required Cited<string> HeadingWidth { get; init; }
+
+    public required Cited<double> ServingsPerContainerPoints { get; init; }
+
+    public required Cited<double> ServingSizePoints { get; init; }
+
+    public required Cited<double> CaloriesPoints { get; init; }
+
+    public required Cited<double> CaloriesAmountPoints { get; init; }
+
+    public bool FullWidthHeading => string.Equals(HeadingWidth.Value, "full-width-unless-impractical", StringComparison.Ordinal);
 }
 
 /// <summary>A panel's rules and spacing, in points.</summary>
@@ -213,4 +222,10 @@ public sealed class PanelGraphicsRules
 
     /// <summary>Each level of indent, in ems of the nutrient type.</summary>
     public required Cited<double> IndentEms { get; init; }
+
+    /// <summary>The tabular displays' bars, under the column headings and above the vitamins and minerals.</summary>
+    public required Cited<double> TabularBarPoints { get; init; }
+
+    /// <summary>The space between the tabular displays' columns, in ems of the nutrient type.</summary>
+    public required Cited<double> ColumnGapEms { get; init; }
 }
