@@ -121,6 +121,60 @@ public sealed class NutritionPanelTests
         }
     });
 
+    /// <summary>
+    /// The sample in dual columns, per serving and per container, worded as 101.9(e)(6)(i)'s sample
+    /// is: no "Amount per serving", "% DV*" over each column, and "Incl. Added Sugars" with its
+    /// amounts in the columns. The container holds two servings, so its figures are twice the serving's.
+    /// </summary>
+    private static string Dual(string display = PanelDisplays.DualColumn, string first = "Per serving", string second = "Per container") => Changed(p =>
+    {
+        p["display"] = display;
+        p["servings"] = "2 servings per container";
+        p.Remove("amountPerServing");
+        p["calories"]!.AsObject().Remove("amount");
+        p["columns"] = new JsonArray(
+            new JsonObject { ["heading"] = first, ["calories"] = new JsonObject { ["amount"] = "170" } },
+            new JsonObject { ["heading"] = second, ["calories"] = new JsonObject { ["amount"] = "340" } });
+        p["dailyValueHeading"] = "% DV*";
+        foreach (JsonNode? row in p["nutrients"]!.AsArray().Concat(p["vitaminsAndMinerals"]!.AsArray()))
+        {
+            string? amount = row!["amount"]?.GetValue<string>();
+            string? dv = row["dailyValue"]?.GetValue<string>();
+            if (row["name"]!.GetValue<string>() == "Includes 0g Added Sugars")
+            {
+                row["name"] = "Incl. Added Sugars";
+                amount = "0g";
+            }
+            else if (row["name"]!.GetValue<string>() == "Total Carbohydrate")
+            {
+                row["name"] = "Total Carb.";
+            }
+
+            row.AsObject().Remove("amount");
+            row.AsObject().Remove("dailyValue");
+            row["values"] = new JsonArray(Value(amount, dv), Value(Twice(amount), Twice(dv)));
+        }
+
+        static JsonObject Value(string? amount, string? dv)
+        {
+            var value = new JsonObject();
+            if (amount is not null)
+            {
+                value["amount"] = amount;
+            }
+
+            if (dv is not null)
+            {
+                value["dailyValue"] = dv;
+            }
+
+            return value;
+        }
+
+        static string? Twice(string? figure) => figure is null ? null : System.Text.RegularExpressions.Regex.Replace(
+            figure, @"^[0-9.]+", m => (double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture) * 2).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    });
+
     /// <summary>A layout's texts in reading order, as lines: a text ends one where the next starts below it.</summary>
     private static List<List<(FormattedText Text, Point Origin)>> Lines(PanelDrawer.Layout layout) =>
         [.. layout.Texts
@@ -312,7 +366,15 @@ public sealed class NutritionPanelTests
     {
         { "no-calories", "the panel has no calories.label" },
         { "unknown-member", "cannot be read" },
-        { "dual-column", "which Gumption cannot draw yet" },
+        { "tabular-dual-column", "which Gumption cannot draw yet" },
+        { "dual-one-column", "it needs two or more" },
+        { "dual-amount-per-serving", "which the dual-column displays do not print" },
+        { "dual-calories-amount", "each column has its own" },
+        { "dual-a-value-short", "has 1 values and the panel has 2 columns" },
+        { "dual-own-amount", "of its own" },
+        { "dual-calories-label-in-a-column", "prints once, from calories.label" },
+        { "columns-in-standard", "the panel has columns, which only a dual-column display prints" },
+        { "values-in-standard", "has values, which only a dual-column display prints" },
         { "linear-dv-heading", "which the linear display does not print" },
         { "linear-nested-under-a-daily-value", "which has a daily value" },
         { "linear-nested-first", "with no nutrient above it" },
@@ -331,7 +393,20 @@ public sealed class NutritionPanelTests
         {
             "no-calories" => Changed(p => p.Remove("calories")),
             "unknown-member" => Changed(p => p["italicTrans"] = true),
-            "dual-column" => Changed(p => p["display"] = "US_FDA_NFP_2020_DUAL_COLUMN"),
+            "tabular-dual-column" => Changed(Dual(), p => p["display"] = "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN"),
+            "dual-one-column" => Changed(Dual(), p => p["columns"]!.AsArray().RemoveAt(1)),
+            "dual-amount-per-serving" => Changed(Dual(), p => p["amountPerServing"] = "Amount per serving"),
+            "dual-calories-amount" => Changed(Dual(), p => p["calories"]!["amount"] = "170"),
+            "dual-a-value-short" => Changed(Dual(), p => p["nutrients"]![3]!["values"]!.AsArray().RemoveAt(1)),
+            "dual-own-amount" => Changed(Dual(), p => p["nutrients"]![3]!["amount"] = "0mg"),
+            "dual-calories-label-in-a-column" => Changed(Dual(), p => p["columns"]![0]!["calories"]!["label"] = "Calories"),
+            "columns-in-standard" => Changed(Dual(), p =>
+            {
+                p["display"] = PanelDisplays.Standard;
+                p["amountPerServing"] = "Amount per serving";
+                p["calories"]!["amount"] = "170";
+            }),
+            "values-in-standard" => Changed(p => p["nutrients"]![0]!["values"] = new JsonArray(new JsonObject { ["amount"] = "13g" })),
             "linear-dv-heading" => Changed(p => p["display"] = PanelDisplays.LinearSmallPackages),
             "linear-nested-under-a-daily-value" => Changed(Linear(), p => p["nutrients"]![7]!["dailyValue"] = "2% DV"),
             "linear-nested-first" => Changed(p =>
@@ -538,6 +613,115 @@ public sealed class NutritionPanelTests
         Assert.True(statement.Y > potassium.Y && footnote.Y > statement.Y);
         Assert.Equal(statement.X, footnote.X, 3);
         Assert.Equal(Lines(layout)[0][0].Origin.X, statement.X, 3);
+    }
+
+    /// <summary>The vertical lines between a dual-column panel's columns, left to right: tall rules inside its box.</summary>
+    private static List<Rect> ColumnLines(PanelDrawer.Layout layout, Rect box) =>
+        [.. layout.Rules.Where(r => r.Height > r.Width && r.X > box.X + 2 && r.Right < box.Right - 2).OrderBy(r => r.X)];
+
+    [Fact]
+    public void ADualColumnPanelSetsEachColumnsFiguresBesideTheNamesBetweenVerticalLines()
+    {
+        // 101.9(e)(6)(i)'s sample, per serving and per container. In Arial at the 1/16" floor it needs about 2.7" inside its box.
+        var box = new Rect(10, 10, 3.0 * 96, 6 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(Dual()));
+        NothingOverlaps(layout);
+
+        // (e)(3), (e)(6): the columns "separated by vertical lines", drawn as the hairline is, one dot at 203 dpi.
+        List<Rect> lines = ColumnLines(layout, box);
+        Assert.Equal(2, lines.Count);
+        Assert.All(lines, line => Assert.Equal(1, Math.Round(line.Width * 203 / 96)));
+        (double first, double second) = (lines[0].X, lines[1].X);
+
+        bool Between(string text, double left, double right) =>
+            layout.Texts.Where(t => t.Text.Text == text).Any(t => t.Origin.X > left && t.Origin.X + t.Text.Width < right);
+
+        foreach (string name in new[] { "Calories", "Total Fat", "Incl. Added Sugars", "Total Carb.", "Potassium" })
+        {
+            Assert.True(Between(name, box.X, first), $"\"{name}\" is among the names, left of the first line");
+        }
+
+        foreach (string text in new[] { "Per serving", "170", "13g", "17%", "% DV*", "210mg" })
+        {
+            Assert.True(Between(text, first, second), $"\"{text}\" is in the first column");
+        }
+
+        foreach (string text in new[] { "340", "26g", "34%", "% DV*", "420mg" })
+        {
+            Assert.True(Between(text, second, box.Right), $"\"{text}\" is in the second column");
+        }
+
+        // "Calories" stands on its figures' baseline, as the samples set it.
+        double Baseline(string text) => Find(layout, text).Origin.Y + Find(layout, text).Text.Baseline;
+        Assert.Equal(Baseline("Calories"), Baseline("170"), 3);
+        Assert.Equal(Baseline("Calories"), Baseline("340"), 3);
+
+        // The bars and hairlines across the columns stop short of the lines; the bar over them and the one under them do not.
+        foreach (Rect rule in layout.Rules.Where(r => r.Width > r.Height && r.Y > lines[0].Y && r.Bottom < lines[0].Bottom))
+        {
+            Assert.All(lines, line => Assert.False(rule.X < line.X && rule.Right > line.Right, $"the rule at {rule} crosses the line at {line.X}"));
+        }
+
+        Assert.Equal(3, layout.Rules.Count(r => r.Width > r.Height && Math.Round(r.Height * 203 / 96) == 8 && r.Y > lines[0].Y && r.Bottom < lines[0].Bottom));
+
+        // Bold is (d)(1)(iv)'s: the column headings stand in for "Amount per serving"; the amounts and the vitamins' daily values are not bold.
+        foreach (string text in new[] { "Per serving", "Per", "% DV*", "Total Fat", "17%", "34%", "170", "Calories" })
+        {
+            Assert.True(IsBold(layout.Texts.First(t => t.Text.Text == text).Text), $"\"{text}\" is bold");
+        }
+
+        foreach (string text in new[] { "13g", "26g", "Saturated Fat", "Vitamin D", "12%" })
+        {
+            Assert.False(IsBold(layout.Texts.First(t => t.Text.Text == text).Text), $"\"{text}\" is not bold");
+        }
+
+        ZoneOutcome outcome = Outcome(Render(Element(width: "3in", height: "5.6in"), Dual(), 203));
+        Assert.True(outcome.Status == ZoneStatus.Drawn, $"{outcome.Status}: {outcome.Detail}");
+        Assert.EndsWith("in 2 columns (Per serving, Per container)", outcome.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AColumnsHeadingWrapsToItsColumnAndTheHeadingsEndOnOneBaseline()
+    {
+        // 101.9(e)(5)'s sample, two forms of the same food; its headings take two lines each there too.
+        var box = new Rect(0, 0, 3.0 * 96, 6 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(Dual(PanelDisplays.DualColumnTwoForms, "Per 1/4 cup dry mix", "Per baked portion")));
+        NothingOverlaps(layout);
+        List<Rect> lines = ColumnLines(layout, box);
+
+        (FormattedText Text, Point Origin) dryMix = Find(layout, "dry mix");
+        (FormattedText Text, Point Origin) portion = Find(layout, "portion");
+        Assert.Equal(dryMix.Origin.Y + dryMix.Text.Baseline, portion.Origin.Y + portion.Text.Baseline, 3);
+        Assert.True(Find(layout, "Per 1/4 cup").Origin.Y < dryMix.Origin.Y);
+
+        // Each line is set right in its column, as its figure is.
+        double RightEdge(string text) => Find(layout, text).Origin.X + Find(layout, text).Text.Width;
+        Assert.Equal(RightEdge("170"), RightEdge("dry mix"), 3);
+        Assert.Equal(RightEdge("340"), RightEdge("portion"), 3);
+        Assert.True(Find(layout, "Per baked").Origin.X > lines[1].Right);
+    }
+
+    [Fact]
+    public void ADualColumnPanelMayHaveMoreColumnsAndOneWithoutRoomIsRefused()
+    {
+        // (e)(1): "two or more column headings".
+        NutritionPanel three = Read(Changed(Dual(PanelDisplays.DualColumnTwoForms), p =>
+        {
+            p["columns"]!.AsArray().Add(new JsonObject { ["heading"] = "Per 100g", ["calories"] = new JsonObject { ["amount"] = "570" } });
+            foreach (JsonNode? row in p["nutrients"]!.AsArray().Concat(p["vitaminsAndMinerals"]!.AsArray()))
+            {
+                row!["values"]!.AsArray().Add(new JsonObject { ["amount"] = "1g" });
+            }
+        }));
+        var wide = new Rect(0, 0, 4.0 * 96, 6 * 96);
+        PanelDrawer.Layout layout = Lay(wide, 203, three);
+        NothingOverlaps(layout);
+        Assert.Equal(3, ColumnLines(layout, wide).Count);
+
+        ZoneOutcome narrow = Outcome(Render(Element(width: "2.5in"), Dual(), 203));
+        Assert.Equal(ZoneStatus.Refused, narrow.Status);
+        Assert.Contains("a line across the names and 2 columns needs", narrow.Detail, StringComparison.Ordinal);
+        Assert.Contains("make the element wider", narrow.Detail, StringComparison.Ordinal);
     }
 
     [Fact]

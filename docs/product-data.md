@@ -293,8 +293,9 @@ one shared by several.
 - **`display`**: which of FDA's displays the package may use, by GS1's code, decided with
   what the panel says, since it rests on the package's area, claims and exemptions.
   Gumption draws `US_FDA_NFP_2020_STANDARD`, `_SIMPLIFIED`, `_TABULAR`,
-  `_TABULAR_SMALL_PACKAGES` and `_LINEAR_SMALL_PACKAGES`
-  ([Designs](designs.md#a-nutrition-facts-panel)), and refuses others for now.
+  `_TABULAR_SMALL_PACKAGES`, `_LINEAR_SMALL_PACKAGES`, `_DUAL_COLUMN` and
+  `_DUAL_COLUMN_TWO_FORMS` ([Designs](designs.md#a-nutrition-facts-panel)), and refuses
+  others for now.
 - **The wording is the display's, and the panel's.** In a tabular display
   `amountPerServing` heads the nutrients' columns ("Amount/serving"), and `calories` has a
   **`basis`**, "per serving", printed under "Calories" as the tabular samples have it; a
@@ -309,6 +310,29 @@ one shared by several.
   nutrient at `level` 2 prints in the parentheses of the one before it, "Total Sugars 2g
   (Incl. 2g Added Sugars, 4% DV)", so that one must be there and have no daily value of
   its own.
+- **In a dual-column display** the panel lists its **`columns`** once, left to right, each
+  with its `heading`, what its figures are per, and its `calories`, the figure alone; and
+  each line has one of its **`values`** for each column, in the same order, in place of
+  its own `amount` and `dailyValue`. "Calories" prints once, from `calories.label`, and the
+  `dailyValueHeading` ("% DV*" in the samples) over each column. There is no
+  `amountPerServing`, which is refused: the columns' headings stand in its place, as
+  101.9(d)(4) allows. Added Sugars' name holds no amount ("Incl. Added Sugars"), since its
+  amounts are in its values. A column with nothing on a line is `{}`; a line with fewer or
+  more values than there are columns is refused. The columns come lined up, as they print:
+  Gumption does not match one column's lines to another's.
+
+  ```json
+  "calories": { "label": "Calories" },
+  "columns": [
+    { "heading": "Per serving", "calories": { "amount": "220" } },
+    { "heading": "Per container", "calories": { "amount": "440" } }
+  ],
+  "dailyValueHeading": "% DV*",
+  "nutrients": [
+    { "name": "Total Fat", "values": [ { "amount": "5g", "dailyValue": "6%" }, { "amount": "10g", "dailyValue": "13%" } ] },
+    { "name": "Trans Fat", "level": 1, "values": [ { "amount": "0g" }, { "amount": "0g" } ] }
+  ]
+  ```
 - **`servings`** may be left out on a single-serving container, **`footnote`** where
   101.9(d)(9) allows, or set to "*% DV = % Daily Value" where (f)(5) asks for it.
   **`notSignificantSource`** ("Not a significant source of added sugars"), where 101.9(c)(6)

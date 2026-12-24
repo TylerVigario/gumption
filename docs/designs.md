@@ -109,9 +109,10 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   to Part 101's 7 and 3 point bars, 1/4 point hairlines and 1/2 point box, 2 points between
   type and rules (1 in the footnote), each in whole printer dots and at least one. Appendix
   B draws only the vertical display; the tabular displays' bars are drawn at 3 points, as
-  101.9's tabular samples measure, and their columns an em apart.
+  101.9's tabular samples measure, and their columns an em apart; the lines between dual
+  columns as the hairline is, as 101.9(e)'s samples measure.
 
-The panel names its display (D22), and Gumption draws five, refusing the others until it
+The panel names its display (D22), and Gumption draws seven, refusing the others until it
 can draw them:
 
 | Display | Drawn as |
@@ -121,8 +122,10 @@ can draw them:
 | `US_FDA_NFP_2020_TABULAR`, 101.9(d)(11)(iii) | a block on the left with the heading on two lines, the servings, the serving size and the calories; the nutrients in two columns, each under its own headings; the vitamins and minerals on a line under both, a bullet between each |
 | `US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(1) | the same, with 9 point servings and a 14 point calories figure, as (d)(1)(iii) and (d)(3) allow it |
 | `US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(2) | one paragraph in the box, the parts in order: a comma after each and a period after the last, a daily value in parentheses after its amount, Added Sugars inside Total Sugars' parentheses. A part goes to the next line whole where it fits there, and breaks between its words only where it is wider than a line. Its sizes are the small tabular display's |
+| `US_FDA_NFP_2020_DUAL_COLUMN`, 101.9(e)(6)(i) | the vertical panel with its figures in columns beside the names, per serving and per container, or per serving and per unit: each column's heading over its calories figure, then its Daily Value heading, then each line's amount set left and daily value set right, with a vertical line before each column. The bars and hairlines across the columns stop short of the lines, as the samples draw them. The columns are as wide as each other; a heading wraps to its column |
+| `US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS`, 101.9(e)(5) | the same, for two or more forms of the same food ("Per 1/4 cup dry mix", "Per baked portion"), combinations of food, units, or groups with daily values of their own |
 
-Each part's type is the size 101.9 sets for it in that display (in the vertical display,
+Each part's type is the size 101.9 sets for it in that display (in the vertical and dual-column displays,
 10 point for the servings and serving size, 16 and 22 for the calories; in the tabular,
 9 for the serving size and 10 for "Calories"; in every display 8 for the nutrients, the
 vitamins and minerals and a "Not a significant source" statement, and 6 for the small
@@ -132,8 +135,9 @@ and rounded up to whole dots. So the small print comes out larger than FDA's sam
 calories figure; in the vertical display it is set the panel's full width unless the panel
 would then not fit, and in the tabular as wide as its block unless that makes the block
 the tallest part. Bold is what 101.9(d)(1)(iv) lists: the headings, the serving size, the
-calories, the nutrients that are not indented, and their percent Daily Values; and "per
-serving" under "Calories", as the tabular samples set it. The linear sample sets "Amount
+calories, the nutrients that are not indented, and their percent Daily Values; "per
+serving" under "Calories", as the tabular samples set it; and the dual columns' headings,
+which stand where (d)(4) puts "Amount per serving" and take its 6 point. The linear sample sets "Amount
 per serving" and the percent Daily Values regular; (d)(1)(iv) says they shall be bold, so
 Gumption sets them bold there too.
 
@@ -148,7 +152,7 @@ the footnote and the calories per gram each start a line of their own after the 
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
 one that does not fit is refused, and says the height or width it needs. Type at the
-1/16" floor takes room. Measured on 2026-12-23 with the tests' made-up panel, which lists
+1/16" floor takes room. Measured on 2026-12-23, the dual columns on 2026-12-24, with the tests' made-up panel, which lists
 every nutrient the standard display requires, at 203 dpi (at 300 the widths are within
 0.1"); the widths are the element's, box and all:
 
@@ -162,13 +166,18 @@ every nutrient the standard display requires, at 203 dpi (at 300 the widths are 
 | Tabular for small packages, Arial Narrow, the abbreviations, no footnote | 4.3" | 1.7" | 1.5" tall at 4.9" |
 | Linear, Arial, the abbreviations | under 1" | 4.6" at 1" | 2.4" tall at 2", 1.8" at 3", 1.2" at 4" |
 | Linear, Arial Narrow, the abbreviations | under 1" | 3.7" at 1" | 2.3" tall at 2", 1.4" at 3", 1.1" at 4" |
+| Dual columns, per serving and per container, Noto Sans | 2.9" | 5.5" | 5.3" tall at 3.5" |
+| Dual columns, Arial | 2.8" | 5.2" | 5.2" tall at 3", 5.1" at 3.5" |
+| Dual columns, Arial Narrow | 2.5" | 5.4" | 5.2" tall at 3" |
 
 A narrower face, such as Arial Narrow (family `Arial`, `"stretch": "Condensed"`), and the
 abbreviations 101.9(j)(13)(ii)(B) allows ("Total Carb.", "Incl. 2g Added Sugars"), written
 into the panel, bring a tabular panel under 5 inches wide; none measured fits in 4. A
 linear panel wraps to any width its widest word fits, and in Arial takes about 5 square
 inches from 2" to 4" wide; 101.9(j)(13)(ii)(A) allows it "only if the label will not
-accommodate a tabular display". Dual columns are not drawn yet (D22). The Design screen draws a panel
+accommodate a tabular display". Dual columns take about 0.8" more width than one column,
+and about the same height. The tabular dual-column display, 101.9(e)(6)(ii), is not drawn
+yet (D22). The Design screen draws a panel
 element and shows its position and size, but cannot add one or set its panel and graphics
 yet: write those into the design's file.
 

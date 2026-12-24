@@ -1904,17 +1904,19 @@ them, and how label and scale software fits one to a label.*
   its whole surface available for labeling (the 40 and 12 sq in tests of 101.9(j)(13)),
   its claims and its exemptions, none of which a label shows. The panel names its display
   by GS1's code. Gumption draws the displays the `us-fda` pack holds sizes for: the standard
-  vertical display, the simplified format drawn as it is, the two tabular displays and the
-  linear display (added after the first was merged, the tabular the same day). It refuses
-  the others until it can draw them, and never changes display to make a panel fit.
+  vertical display, the simplified format drawn as it is, the two tabular displays, the
+  linear display and the two vertical dual-column displays (added after the first was
+  merged: the tabular the same day, the dual columns the day after). It refuses the others
+  until it can draw them, and never changes display to make a panel fit.
 - **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
   printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
   only relief, 101.2(f), is not one a label takes. So the footnote's 6 point prints at
   8.16 point in Noto Sans and 8.51 in Arial at 203 dpi (measured 2026-12-23), and a panel
   is larger than FDA's samples. The heading is no smaller than any other type but the
   calories figure, and set full width unless the panel then does not fit (101.9(d)(2)).
-  Bold is 101.9(d)(1)(iv)'s list, and "per serving" under "Calories", which the tabular
-  samples set bold; nothing else. The linear sample sets "Amount per serving" and the
+  Bold is 101.9(d)(1)(iv)'s list, "per serving" under "Calories", which the tabular
+  samples set bold, and the dual columns' headings, which stand where (d)(4) puts "Amount
+  per serving" and which their samples set bold; nothing else. The linear sample sets "Amount per serving" and the
   percent Daily Values regular, and they are bold there too: (d)(1)(iv) says they "shall
   be", and a sample illustrates the layout.
 - **In the linear display the words are the panel's and the punctuation is Gumption's**, as
@@ -1923,7 +1925,26 @@ them, and how label and scale software fits one to a label.*
   Sugars' parentheses. A daily value says "4% DV" itself, and there is no Daily Value
   heading. The commas and parentheses follow from the parts' order and indent, which the
   panel already gives, as the rules between them do in the other displays.
-- **The bars, hairlines and box are the design's** (`panelGraphics`, no default), since the
+- **A dual-column panel arrives with its columns lined up**, as 101.9(e)'s samples print
+  them: the columns listed once, each with its heading and its calories figure, and on each
+  line one value, an amount and a daily value, for each column in their order. Two or more
+  columns, as (e)(1) allows. Gumption sets the names on the left and the columns to their
+  right, as wide as each other, a vertical line before each, drawn as the hairline is, as
+  the samples measure (the law gives them no thickness).
+  - **Why:** a data pool sends each column as a whole set of nutrients keyed by a code
+    (GS1's `nutrientHeader`, one for each preparation state or basis; Open Food Facts'
+    [nutrition input sets](https://openfoodfacts.github.io/documentation/docs/Product-Opener/schemas/schemas/product_nutrition_v3.5/)
+    the same way, as sold or prepared, per serving or per 100 g), and leaves the receiver to join them: its example sends a
+    cereal "Cereal Alone" and prepared, in two headers
+    ([GS1 TIIG](https://ref.gs1.org/guidelines/tiig/), release 37, read). The one store
+    system found that prints dual columns, the scales Rice Lake's guide to the 2020 panel
+    covers, gives the second column a form of its own, its title, calories and figures in the
+    same fields as the first's ("Form 2 tab - for dual column format",
+    [Rice Lake](https://www.ricelake.com/media/ieved5gs/2020_nutrition_details-conversion_procedure_31march20.pdf),
+    read). Joining sets is deciding which become columns, in what order, and what a line
+    missing from one means: what the panel says, which is Larder's (D3). Larder holds the
+    codes a join needs; Gumption holds only the printed names.
+
   law gives none of them a thickness. `fda-appendix-b` takes Appendix B to Part 101's: 7 and
   3 point bars, 1/4 point hairlines, a 1/2 point box within 3 points of the type, and 2
   points between type and rules, 1 in the footnote. Each is drawn in whole dots and at
@@ -1963,6 +1984,13 @@ them, and how label and scale software fits one to a label.*
     only that each part it draws is there and is one line of readable text;
   - **Gumption adding "DV" to a linear panel's daily values:** it is a word, and the panel's
     maker's (D3);
+  - **a dual-column panel as one whole panel for each column, joined by Gumption:** the
+    join would match lines by their printed names, and decide what the panel says;
+  - **every panel's lines as lists of values, one-long in a single column:** it changes the
+    shape every panel so far is written in, for nothing a single column draws;
+  - **printing "Amount per serving" over a dual-column panel:** (d)(4) does not ask for it
+    there, and its samples have no place for it; a panel that has one is refused rather than
+    left to print somewhere a reader would not look for it;
   - **the maker writing a linear panel's commas and parentheses into its parts:** they
     depend on what comes before and after a part, and on Added Sugars' place in Total
     Sugars' parentheses, so a part's text would change with its neighbours;
@@ -1970,7 +1998,7 @@ them, and how label and scale software fits one to a label.*
     Carb.": 101.9(j)(13)(ii)(B) allows it, but a word is the panel's maker's to choose. At
     the 1/16" floor a tabular panel in Arial needs about 5.3" of width and with the
     abbreviations in Arial Narrow about 4.4", so a site that needs them writes them in.
-- **Not yet:** dual columns, aggregate displays, vitamins side by side, and the Design
-  screen's controls for the element.
+- **Not yet:** the tabular dual-column display, 101.9(e)(6)(ii); aggregate displays;
+  vitamins side by side; and the Design screen's controls for the element.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.
