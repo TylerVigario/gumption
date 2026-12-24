@@ -1904,10 +1904,10 @@ them, and how label and scale software fits one to a label.*
   its whole surface available for labeling (the 40 and 12 sq in tests of 101.9(j)(13)),
   its claims and its exemptions, none of which a label shows. The panel names its display
   by GS1's code. Gumption draws the displays the `us-fda` pack holds sizes for: the standard
-  vertical display, the simplified format drawn as it is, the two tabular displays, the
-  linear display, the three dual-column displays, two vertical and one tabular, and the
-  aggregate display (added after the first was merged: the tabular the same day, the dual
-  columns and the aggregate the day after). It
+  vertical display and its side-by-side sample, the simplified format drawn as it is, the
+  two tabular displays, the linear display, the three dual-column displays, two vertical and
+  one tabular, and the aggregate display (added after the first was merged: the tabular the
+  same day, the others the day after). It
   refuses the others until it can draw them, and never changes display to make a panel fit.
 - **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
   printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
@@ -1975,6 +1975,19 @@ them, and how label and scale software fits one to a label.*
     set is not Gumption's to choose, and no larger one is needed for the floor;
   - **the footnote beside the vitamins, as the sample sets it:** it saves height only
     where the names leave room beside the vitamins, and (d)(9) puts it after them.
+- **The side-by-side display sets the vitamins and minerals two to a line** (added
+  2026-12-24), as 101.9(d)(8) lists them "horizontally in two columns", vitamin D and
+  calcium first, and the side-by-side sample of (d)(12) sets them: each pair's first set left
+  and its second set right, a daily value after its amount, a bullet between them at one
+  place on every line, halfway across the room the widest items leave, and a hairline
+  between the lines. The pairs are the panel's first two, the next two and so on, in the
+  order it lists them; one left over goes alone on the last line. The sample's "Vit. D" and
+  "Potas." are the panel's to write, as (j)(13)(ii)(B) allows there. Ruled out:
+  - **the bullet at the panel's centre:** it fits fewer panels than one set in the room the
+    items leave, and the reader sees no difference, the items being set to the edges either
+    way;
+  - **pairs chosen by Gumption, by name or by width:** (d)(8) names the pairs by their order,
+    which is the panel's.
 - **The bars, hairlines and box are the design's** (`panelGraphics`, no default), since the
   law gives none of them a thickness. `fda-appendix-b` takes Appendix B to Part 101's: 7 and
   3 point bars, 1/4 point hairlines, a 1/2 point box within 3 points of the type, and 2
@@ -2055,8 +2068,7 @@ them, and how label and scale software fits one to a label.*
     need no mapping;
   - **the panel on the 4 x 6 product label:** a vertical panel in Noto Sans needs about
     5.3" of its 6", leaving no room for the net weight, price and barcode.
-- **Not yet:** the displays GS1 has codes for that Gumption does not draw: the vitamins and
-  minerals side by side, the voluntary elements, and the panels for infants to 12 months
-  and children 1 to 3 years.
+- **Not yet:** the displays GS1 has codes for that Gumption does not draw: the voluntary
+  elements, and the panels for infants to 12 months and children 1 to 3 years.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.

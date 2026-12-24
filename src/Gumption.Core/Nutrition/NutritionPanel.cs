@@ -448,6 +448,13 @@ public static class PanelDisplays
     /// <summary>The standard vertical display, 21 CFR 101.9(d)(12).</summary>
     public const string Standard = "US_FDA_NFP_2020_STANDARD";
 
+    /// <summary>
+    /// The standard vertical display with its vitamins and minerals two to a line, listed
+    /// "horizontally in two columns" as 21 CFR 101.9(d)(8) allows and the side-by-side sample of
+    /// (d)(12) sets them.
+    /// </summary>
+    public const string SideBySide = "US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE";
+
     /// <summary>The simplified format, 21 CFR 101.9(f), drawn as the standard vertical display is.</summary>
     public const string Simplified = "US_FDA_NFP_2020_SIMPLIFIED";
 
@@ -479,7 +486,7 @@ public static class PanelDisplays
     public const string Aggregate = "US_FDA_NFP_2020_AGGREGATE";
 
     public static IReadOnlyList<string> All { get; } =
-        [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms, TabularDualColumn, Aggregate];
+        [Standard, SideBySide, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms, TabularDualColumn, Aggregate];
 
     /// <summary>
     /// Whether the display sets the heading, serving size and calories to the left of two columns

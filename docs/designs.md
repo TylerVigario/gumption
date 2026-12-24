@@ -122,12 +122,13 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   101.9's tabular samples measure, and their columns an em apart; the lines between dual
   columns as the hairline is, as 101.9(e)'s samples measure.
 
-The panel names its display (D22), and Gumption draws nine, refusing the others until it
+The panel names its display (D22), and Gumption draws ten, refusing the others until it
 can draw them:
 
 | Display | Drawn as |
 |---|---|
 | `US_FDA_NFP_2020_STANDARD`, 101.9(d)(12) | the vertical panel: heading, servings and serving size, calories, the nutrients, the vitamins and minerals, the footnote |
+| `US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE`, 101.9(d)(8) and (d)(12) | the vertical panel with its vitamins and minerals two to a line, as (d)(8) lists them "horizontally in two columns" and the side-by-side sample sets them: vitamin D and calcium on the first line, iron and potassium on the second, each pair's first set left and its second set right, a daily value after its amount, and a bullet between them at the same place on every line. One left over goes alone on the last line. About 0.4" shorter than the vertical panel |
 | `US_FDA_NFP_2020_SIMPLIFIED`, 101.9(f) | the same, as its sample is: where there are no vitamins and minerals, a 3 point bar, not the 7, closes the nutrients |
 | `US_FDA_NFP_2020_TABULAR`, 101.9(d)(11)(iii) | a block on the left with the heading on two lines, the servings, the serving size and the calories; the nutrients in two columns, each under its own headings; the vitamins and minerals on a line under both, a bullet between each |
 | `US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(1) | the same, with 9 point servings and a 14 point calories figure, as (d)(1)(iii) and (d)(3) allow it |
@@ -172,8 +173,8 @@ the footnote and the calories per gram each start a line of their own after the 
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
 one that does not fit is refused, and says the height or width it needs. Type at the
-1/16" floor takes room. Measured on 2026-12-23, the dual columns and the aggregate on
-2026-12-24, with the tests' made-up panel, which lists every nutrient the standard display
+1/16" floor takes room. Measured on 2026-12-23, the side-by-side, dual-column and
+aggregate displays on 2026-12-24, with the tests' made-up panel, which lists every nutrient the standard display
 requires (in the aggregate, for three foods), at 203 dpi
 (at 300 the widths are within 0.1"); the widths are the element's, box and all:
 
@@ -181,6 +182,8 @@ requires (in the aggregate, for three foods), at 203 dpi
 |---|---|---|---|
 | Standard, Noto Sans | 2.2" | 5.4" | 5.3" tall at 2.6" |
 | Standard, Arial | 2.0" | 5.2" | 5.1" tall at 2.6" |
+| Side by side, the sample's "Vit. D" and "Potas.", Noto Sans | 2.2" | 5.0" | 4.9" tall at 2.6" |
+| Side by side, the same, Arial | 2.0" | 4.8" | 4.7" tall at 2.6" |
 | Tabular, Noto Sans, with the footnote | 5.4" | 2.2" | 1.9" tall at 6.4" |
 | Tabular, Arial, with the footnote | 5.3" | 2.1" | 1.6" tall at 6.4" |
 | Tabular, Arial Narrow, FDA's abbreviations, with the footnote | 4.4" | 2.2" | 2.0" tall at 4.9" |
@@ -203,7 +206,8 @@ into the panel, bring a tabular panel under 5 inches wide; none measured fits in
 linear panel wraps to any width its widest word fits, and in Arial takes about 5 square
 inches from 2" to 4" wide; 101.9(j)(13)(ii)(A) allows it "only if the label will not
 accommodate a tabular display". Dual columns take about 0.8" more width than one column,
-and about the same height; in the tabular display, about 2" more. An aggregate panel of
+and about the same height; in the tabular display, about 2" more. Side by side, "Vitamin D"
+and "Potassium" written out make the pairs the panel's widest lines, 2.45" in Arial. An aggregate panel of
 three foods is about as tall as one column and needs 3.9" of width in Arial, 3.3" in
 Arial Narrow and 4.0" in Noto Sans: on a label 4" wide, all of it or more.
 

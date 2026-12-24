@@ -292,8 +292,8 @@ one shared by several.
   would otherwise leave off in silence.
 - **`display`**: which of FDA's displays the package may use, by GS1's code, decided with
   what the panel says, since it rests on the package's area, claims and exemptions.
-  Gumption draws `US_FDA_NFP_2020_STANDARD`, `_SIMPLIFIED`, `_TABULAR`,
-  `_TABULAR_SMALL_PACKAGES`, `_LINEAR_SMALL_PACKAGES`, `_DUAL_COLUMN`,
+  Gumption draws `US_FDA_NFP_2020_STANDARD`, `_STANDARD_SIDE_BY_SIDE`, `_SIMPLIFIED`,
+  `_TABULAR`, `_TABULAR_SMALL_PACKAGES`, `_LINEAR_SMALL_PACKAGES`, `_DUAL_COLUMN`,
   `_DUAL_COLUMN_TWO_FORMS`, `_TABULAR_DUAL_COLUMN` and `_AGGREGATE`
   ([Designs](designs.md#a-nutrition-facts-panel)), and refuses others for now.
 - **The wording is the display's, and the panel's.** In a tabular display
@@ -301,7 +301,9 @@ one shared by several.
   **`basis`**, "per serving", printed under "Calories" as the tabular samples have it; a
   basis in another display is refused. The abbreviations 101.9(j)(13)(ii)(B) allows, such
   as "Total Carb." and "Incl. 2g Added Sugars", are written into the names, and they are
-  often what lets a tabular panel fit.
+  often what lets a tabular panel fit. In the side-by-side display the vitamins and
+  minerals print two to a line in the order the panel lists them, so vitamin D and calcium
+  come first, as 101.9(d)(8) asks; "Vit. D" and "Potas." are allowed there too.
 - **In the linear display** the panel's words are still its own and the punctuation
   between them is Gumption's, as the sample sets it: a comma after each part, parentheses
   round a daily value, a period at the end. So each `dailyValue` says what prints inside

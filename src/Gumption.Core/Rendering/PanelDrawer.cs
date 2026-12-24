@@ -9,9 +9,9 @@ namespace Gumption.Rendering;
 
 /// <summary>
 /// Lays out a finished Nutrition Facts panel in the display it names, at the printer's
-/// resolution (D22): the standard vertical display, 21 CFR 101.9(d)(12), with the simplified
-/// format drawn as it is, and the vertical dual columns of (e)(5) and (e)(6)(i); the tabular
-/// displays, (d)(11)(iii) and (j)(13)(ii)(A)(1), and the tabular dual columns, (e)(6)(ii); the
+/// resolution (D22): the standard vertical display, 21 CFR 101.9(d)(12), with its side-by-side
+/// sample's vitamins and minerals two to a line and the simplified format drawn as it is, and
+/// the vertical dual columns of (e)(5) and (e)(6)(i); the tabular displays, (d)(11)(iii) and (j)(13)(ii)(A)(1), and the tabular dual columns, (e)(6)(ii); the
 /// aggregate display, (d)(13)(ii); or the linear display, (j)(13)(ii)(A)(2).
 /// </summary>
 /// <remarks>
@@ -332,6 +332,10 @@ internal static class PanelDrawer
             return best == rows.Count ? [rows] : [rows[..best], rows[best..]];
         }
 
+        /// <summary>A vitamin or mineral as one item, its daily value after its amount, as the tabular and side-by-side samples set them.</summary>
+        protected static string Item(PanelRow row) =>
+            string.Join(' ', new[] { row.Name, row.Amount, row.DailyValue }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
         /// <summary>A name in the names' column of a dual-column display, bold where it is not indented.</summary>
         protected FormattedText Name(PanelRow row, bool vitamin, double size) =>
             Text(row.Name!, !vitamin && row.Level == 0 ? F("unindentedNutrientNames") : Regular, size);
@@ -574,8 +578,9 @@ internal static class PanelDrawer
     }
 
     /// <summary>
-    /// The standard vertical display, 21 CFR 101.9(d)(12), the simplified format drawn as it is
-    /// (f)(5), and the dual columns drawn as (e) has it, "consistent with" (d) but for the columns.
+    /// The standard vertical display, 21 CFR 101.9(d)(12), and its side-by-side sample; the
+    /// simplified format drawn as it is (f)(5); and the dual columns drawn as (e) has it,
+    /// "consistent with" (d) but for the columns.
     /// </summary>
     private sealed class Vertical(
         NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics, bool fullWidthHeading)
@@ -726,6 +731,12 @@ internal static class PanelDrawer
             }
 
             // 101.9(d)(8): a bar between the nutrients and the vitamins and minerals.
+            if (p.VitaminsAndMinerals.Count > 0 && p.Display == PanelDisplays.SideBySide)
+            {
+                flow.Bar(Snap(Graphics.ThickBarPoints.Value), Clearance);
+                return Pairs(flow, nutrient);
+            }
+
             if (p.VitaminsAndMinerals.Count > 0)
             {
                 flow.Bar(Snap(Graphics.ThickBarPoints.Value), Clearance);
@@ -882,6 +893,59 @@ internal static class PanelDrawer
             }
 
             flow.Spans = null;
+            return null;
+        }
+
+        /// <summary>
+        /// The vitamins and minerals two to a line, as 101.9(d)(8) lists them "horizontally in two
+        /// columns", "vitamin D and calcium ... on the first line and iron and potassium ... on the
+        /// second", and the side-by-side sample of (d)(12) sets them: the first of each pair set
+        /// left, the second set right, and a bullet between them at the same place on every line,
+        /// halfway across the room the widest items leave; a hairline between the lines. An odd
+        /// one out goes alone on the last line.
+        /// </summary>
+        private string? Pairs(Flow flow, double size)
+        {
+            List<PanelRow> rows = Panel.VitaminsAndMinerals;
+            var lines = new List<(FormattedText First, FormattedText? Second)>();
+            for (int i = 0; i < rows.Count; i += 2)
+            {
+                lines.Add((Text(Item(rows[i]), Regular, size), i + 1 < rows.Count ? Text(Item(rows[i + 1]), Regular, size) : null));
+            }
+
+            FormattedText bullet = Text("\u2022", Regular, size);
+            double firsts = lines.Max(line => line.First.Width);
+            double seconds = lines.Max(line => line.Second?.Width ?? 0);
+            double need = seconds == 0 ? firsts : firsts + Gap(size) + bullet.Width + Gap(size) + seconds;
+            if (need > Width + 0.01)
+            {
+                return NeedsWidth("the vitamins and minerals two to a line", need, size);
+            }
+
+            double from = Left + firsts + Gap(size);
+            double to = Right - seconds - Gap(size) - bullet.Width;
+            double bulletX = (from + to) / 2;
+            bool first = true;
+            foreach ((FormattedText left, FormattedText? right) in lines)
+            {
+                List<(FormattedText, double)> parts = [(left, Left)];
+                if (right is not null)
+                {
+                    parts.Add((bullet, bulletX));
+                    parts.Add((right, Right - right.Width));
+                }
+
+                if (first)
+                {
+                    flow.AfterRule([.. parts], size, Clearance);
+                    first = false;
+                }
+                else
+                {
+                    flow.AfterHairline([.. parts], size, NutrientLeading, Clearance, Left);
+                }
+            }
+
             return null;
         }
 
@@ -2224,9 +2288,6 @@ internal static class PanelDrawer
         private double HeadingWidth(double size) => _headingLines.Max(line => Text(line, F("heading"), size).Width);
 
         /// <summary>"Vitamin D 0mcg 0%", one of the line under the columns.</summary>
-        private static string Item(PanelRow row) =>
-            string.Join(' ', new[] { row.Name, row.Amount, row.DailyValue }.Where(part => !string.IsNullOrWhiteSpace(part)));
-
         /// <summary>The vitamins and minerals, a bullet between each, broken only between them, as the samples break them.</summary>
         private List<string> VitaminLines(double width)
         {

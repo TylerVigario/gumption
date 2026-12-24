@@ -27,9 +27,9 @@ table. That is enough to print statements someone else wrote. It is not enough f
 
 - **A Nutrition Facts panel.** Larder computes what it says; Gumption draws it, in a
   format the package allows, at legal type sizes. Since D22 a column can carry the
-  finished panel as JSON, and Gumption draws the standard, simplified, tabular, linear,
-  dual-column and aggregate displays from it; what Larder computes it from is the rest of
-  this design.
+  finished panel as JSON, and Gumption draws the standard, side-by-side, simplified,
+  tabular, linear, dual-column and aggregate displays from it; what Larder computes it
+  from is the rest of this design.
 - **Rules that change.** When FDA changes a rounding rule or a daily value, Larder
   computes again from stored inputs; when a type-size or net-quantity rule changes,
   Gumption draws again. Stored outputs cannot be re-rounded.
@@ -599,13 +599,13 @@ citation:
     placed in the bottom 30% of the panel (101.7(f));
   - its wording as set out under *Net quantity*.
 - **Nutrition Facts, done 2026-12-23 for the standard, simplified, tabular and linear
-  displays, and 2026-12-24 for the dual columns and the aggregate display (D22):** each
-  part's minimum size in each display, the heading's, the leading and what is bold, from
-  101.9(d), (e) and (j)(13) [read], and Appendix B's rules, which a design names, with the
-  tabular bars and the dual columns' lines measured from 101.9's samples; the linear
-  display's punctuation from its sample. **Later:** the vitamins and minerals side by
-  side. Rounding, serving sizes, claims, assortments (101.9(h)) and recipe-computed figures (101.9(g)(8)) are
-  Larder's.
+  displays, and 2026-12-24 for the side-by-side, dual-column and aggregate displays
+  (D22):** each part's minimum size in each display, the heading's, the leading and what
+  is bold, from 101.9(d), (e) and (j)(13) [read], and Appendix B's rules, which a design
+  names, with the tabular bars and the dual columns' lines measured from 101.9's samples;
+  the linear display's punctuation from its sample. **Later:** GS1's displays for the
+  voluntary elements and for infants and young children. Rounding, serving sizes, claims,
+  assortments (101.9(h)) and recipe-computed figures (101.9(g)(8)) are Larder's.
 
 **`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product
 decision, not a free warning string. Its wording depends on the form (full or short),
