@@ -11,8 +11,8 @@ namespace Gumption.Rendering;
 /// Lays out a finished Nutrition Facts panel in the display it names, at the printer's
 /// resolution (D22): the standard vertical display, 21 CFR 101.9(d)(12), with the simplified
 /// format drawn as it is, and the vertical dual columns of (e)(5) and (e)(6)(i); the tabular
-/// displays, (d)(11)(iii) and (j)(13)(ii)(A)(1), and the tabular dual columns, (e)(6)(ii); or the
-/// linear display, (j)(13)(ii)(A)(2).
+/// displays, (d)(11)(iii) and (j)(13)(ii)(A)(1), and the tabular dual columns, (e)(6)(ii); the
+/// aggregate display, (d)(13)(ii); or the linear display, (j)(13)(ii)(A)(2).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -75,6 +75,11 @@ internal static class PanelDrawer
         if (panel.Display == PanelDisplays.TabularDualColumn)
         {
             return new TabularColumns(panel, regular, bold, box, dpi, graphics).Build();
+        }
+
+        if (panel.Display == PanelDisplays.Aggregate)
+        {
+            return new AggregateColumns(panel, regular, bold, box, dpi, graphics).Build();
         }
 
         if (panel.Display == PanelDisplays.LinearSmallPackages)
@@ -361,6 +366,61 @@ internal static class PanelDrawer
             return lines;
         }
 
+        /// <summary>
+        /// Under the bar that closes the nutrients, the statement and the footnote, a hairline
+        /// between them, as the simplified format's sample sets them (101.9(f)(4)); then the
+        /// calories per gram. Across the panel's whole width.
+        /// </summary>
+        protected string? Foot(Flow flow, double statement, double footnote, double caloriesPerGram)
+        {
+            NutritionPanel p = Panel;
+            if (p.NotSignificantSource is not null || p.Footnote is not null)
+            {
+                flow.Bar(Snap(Graphics.FootnoteBarPoints.Value), Clearance);
+            }
+
+            if (p.NotSignificantSource is { } notSignificant)
+            {
+                if (WidestWord(notSignificant, Regular, statement) > Width + 0.01)
+                {
+                    return NeedsWidth($"\"{notSignificant}\"", WidestWord(notSignificant, Regular, statement), statement);
+                }
+
+                flow.Block(Wrapped(notSignificant, Regular, statement, Width, Leading), statement, FootClearance);
+            }
+
+            if (p.Footnote is { } note)
+            {
+                if (WidestWord(note, Regular, footnote) > Width + 0.01)
+                {
+                    return NeedsWidth($"\"{note}\"", WidestWord(note, Regular, footnote), footnote);
+                }
+
+                FormattedText text = Wrapped(note, Regular, footnote, Width, Leading);
+                if (p.NotSignificantSource is null)
+                {
+                    flow.Block(text, footnote, FootClearance);
+                }
+                else
+                {
+                    flow.BlockAfterHairline(text, footnote, Leading, FootClearance);
+                }
+            }
+
+            if (p.CaloriesPerGram is { } perGram)
+            {
+                FormattedText text = Text(perGram, Regular, caloriesPerGram);
+                if (text.Width > Width + 0.01)
+                {
+                    return NeedsWidth($"\"{perGram}\"", text.Width, caloriesPerGram);
+                }
+
+                flow.AfterHairline([(text, Left)], caloriesPerGram, Leading, FootClearance, Left);
+            }
+
+            return null;
+        }
+
         protected string NeedsWidth(string what, double need, double size) =>
             $"{what} needs {need / 96:0.000}\" of width at {P(size)}, and the panel has {Width / 96:0.000}\" inside its box; make the element wider";
 
@@ -414,6 +474,9 @@ internal static class PanelDrawer
             (double above, double below) = ink(size);
             Place(parts, Math.Max(Baseline + Pt(size) + leading, InkBottom + leading + above), below);
         }
+
+        /// <summary>A line on a baseline the display works out itself, its ink reaching that far below it.</summary>
+        public void At((FormattedText Text, double X)[] parts, double baseline, double below) => Place(parts, baseline, below);
 
         public void AfterRule((FormattedText Text, double X)[] parts, double size, double clearance)
         {
@@ -620,53 +683,7 @@ internal static class PanelDrawer
                 return Refuse(middle);
             }
 
-            // The statement and the footnote under the bar that closes the nutrients, a hairline
-            // between them, as the simplified format's sample sets them (101.9(f)(4)).
-            if (p.NotSignificantSource is not null || p.Footnote is not null)
-            {
-                flow.Bar(Snap(Graphics.FootnoteBarPoints.Value), Clearance);
-            }
-
-            if (p.NotSignificantSource is { } notSignificant)
-            {
-                if (WidestWord(notSignificant, Regular, statement) > Width + 0.01)
-                {
-                    return Refuse(NeedsWidth($"\"{notSignificant}\"", WidestWord(notSignificant, Regular, statement), statement));
-                }
-
-                flow.Block(Wrapped(notSignificant, Regular, statement, Width, Leading), statement, FootClearance);
-            }
-
-            if (p.Footnote is { } note)
-            {
-                if (WidestWord(note, Regular, footnote) > Width + 0.01)
-                {
-                    return Refuse(NeedsWidth($"\"{note}\"", WidestWord(note, Regular, footnote), footnote));
-                }
-
-                FormattedText text = Wrapped(note, Regular, footnote, Width, Leading);
-                if (p.NotSignificantSource is null)
-                {
-                    flow.Block(text, footnote, FootClearance);
-                }
-                else
-                {
-                    flow.BlockAfterHairline(text, footnote, Leading, FootClearance);
-                }
-            }
-
-            if (p.CaloriesPerGram is { } perGram)
-            {
-                FormattedText text = Text(perGram, Regular, caloriesPerGram);
-                if (text.Width > Width + 0.01)
-                {
-                    return Refuse(NeedsWidth($"\"{perGram}\"", text.Width, caloriesPerGram));
-                }
-
-                flow.AfterHairline([(text, Left)], caloriesPerGram, Leading, FootClearance, Left);
-            }
-
-            return Finish(sheet, flow.InkBottom);
+            return Foot(flow, statement, footnote, caloriesPerGram) is { } foot ? Refuse(foot) : Finish(sheet, flow.InkBottom);
         }
 
         /// <summary>From "Amount per serving" to the last mineral, in the one column of (d)(12).</summary>
@@ -895,6 +912,261 @@ internal static class PanelDrawer
             }
 
             return null;
+        }
+    }
+
+    /// <summary>
+    /// The aggregate display, 21 CFR 101.9(d)(13)(ii), as its sample sets it: on the left the
+    /// vertical display's heading, servings, serving size, "Amount per serving" and "Calories",
+    /// over the names; to their right a column for each food, its identity beside the heading,
+    /// set right and wrapped to the column, the last lines on the heading's baseline; its own
+    /// servings and serving size on the panel's lines for them, where it has them; its calories
+    /// figure on "Calories"' baseline; its Daily Value heading; and each line's amount and daily
+    /// value. After a bar the vitamins and minerals, in the same columns; then the footnote
+    /// beneath, across the panel, as (d)(9) places it. The columns are as wide as each other, a
+    /// vertical line before each from the panel's top to its last mineral, and the bars and
+    /// hairlines across them stop short of the lines, as the sample draws them.
+    /// </summary>
+    private sealed class AggregateColumns(NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics)
+        : Builder(panel, regular, bold, box, dpi, graphics)
+    {
+        public override (Layout? Layout, string? Refusal) Build()
+        {
+            NutritionPanel p = Panel;
+            List<PanelColumn> columns = p.Columns!;
+            int n = columns.Count;
+            List<(PanelRow Row, bool Vitamin)> rows = [.. p.Nutrients.Select(r => (r, false)), .. p.VitaminsAndMinerals.Select(r => (r, true))];
+
+            // ---- the sizes ----
+            double identity = Size(Law.FoodIdentityPoints.Value, [.. columns.Select(c => (Regular, c.Heading!))]);
+            string[] servingsTexts = [.. new[] { p.Servings }.Concat(columns.Select(c => c.Servings)).OfType<string>()];
+            double servings = servingsTexts.Length > 0 ? Size(Display.ServingsPerContainerPoints.Value, [.. servingsTexts.Select(s => (Regular, s))]) : 0;
+            (FaceMetrics, string)[] servingSizeTexts =
+                [.. new[] { p.ServingSize!.Label, p.ServingSize.Amount }.Concat(columns.Select(c => c.ServingSize?.Amount)).OfType<string>().Select(t => (F("servingSize"), t))];
+            double servingSize = Size(Display.ServingSizePoints.Value, servingSizeTexts);
+            double amountPerServing = Size(Law.AmountPerServingPoints.Value, (F("amountPerServing"), p.AmountPerServing!));
+            double calories = Size(Display.CaloriesPoints.Value, (F("calories"), p.Calories!.Label!));
+            double caloriesAmount = Size(Display.CaloriesAmountPoints.Value, [.. columns.Select(c => (F("caloriesAmount"), c.Calories!.Amount!))]);
+            double dailyValueHeading = Size(Law.DailyValueHeadingPoints.Value, (F("dailyValueHeading"), p.DailyValueHeading!));
+            double nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
+            double statement = p.NotSignificantSource is { } ns ? Size(Law.NotSignificantSourcePoints.Value, (Regular, ns)) : 0;
+            double footnote = p.Footnote is { } fn ? Size(Law.FootnotePoints.Value, (Regular, fn)) : 0;
+            double caloriesPerGram = p.CaloriesPerGram is { } cg ? Size(Law.CaloriesPerGramPoints.Value, (Regular, cg)) : 0;
+
+            // 101.9(d)(2): no smaller than all other print but the calories figures, the foods' names too.
+            double heading = Size(
+                new[] { identity, servings, servingSize, amountPerServing, calories, dailyValueHeading, nutrient, statement, footnote, caloriesPerGram }.Max(),
+                (F("heading"), p.Heading!));
+
+            // ---- the widths: the names' and the columns', at the serving size's size ----
+            FormattedText headingText = Text(p.Heading!, F("heading"), heading);
+            FormattedText perServing = Text(p.AmountPerServing!, F("amountPerServing"), amountPerServing);
+            FormattedText caloriesLabel = Text(p.Calories.Label!, F("calories"), calories);
+            double namesBut = new[] { headingText.Width, perServing.Width, caloriesLabel.Width, p.Servings is { } panelServings ? Text(panelServings, Regular, servings).Width : 0 }
+                .Concat(rows.Select(r => Indent(r.Row, nutrient) + Name(r.Row, r.Vitamin, nutrient).Width))
+                .Max();
+            double valuesBut = Text(p.DailyValueHeading!, F("dailyValueHeading"), dailyValueHeading).Width;
+            for (int i = 0; i < n; i++)
+            {
+                valuesBut = Math.Max(valuesBut, WidestWord(columns[i].Heading!, Regular, identity));
+                valuesBut = Math.Max(valuesBut, columns[i].Servings is { } s ? Text(s, Regular, servings).Width : 0);
+                valuesBut = Math.Max(valuesBut, Text(columns[i].Calories!.Amount!, F("caloriesAmount"), caloriesAmount).Width);
+                foreach ((PanelRow row, bool vitamin) in rows)
+                {
+                    (FormattedText? amount, FormattedText? dv) = Value(row.Values![i], vitamin, nutrient);
+                    valuesBut = Math.Max(valuesBut, (amount?.Width ?? 0) + (amount is null || dv is null ? 0 : Gap(nutrient)) + (dv?.Width ?? 0));
+                }
+            }
+
+            double line = Snap(Graphics.ColumnLinePoints.Value);
+            double dot = 96.0 / Dpi;
+            (double Names, double Values, double Need) Measure(double size)
+            {
+                double label = Text(p.ServingSize.Label!, F("servingSize"), size).Width;
+                double names = Math.Max(namesBut, label + (p.ServingSize.Amount is { } shared ? Gap(size) + Text(shared, F("servingSize"), size).Width : 0));
+                double values = columns.Select(c => c.ServingSize?.Amount is { } a ? Text(a, F("servingSize"), size).Width : 0).Append(valuesBut).Max();
+
+                // Each line has the rules' clearance either side of it, and a dot for setting it on the printer's grid.
+                return (names, values, names + (n * (Clearance + line + Clearance + values + dot)));
+            }
+
+            (double names, double values, double need) = Measure(servingSize);
+            if (need > Width + 0.01)
+            {
+                // 101.9(d)(3)(ii): 8 point where the serving size does not fit at 10.
+                double smaller = Size(Law.ServingSizeIfItDoesNotFitPoints.Value, servingSizeTexts);
+                (double Names, double Values, double Need) atSmaller = Measure(smaller);
+                if (atSmaller.Need < need)
+                {
+                    (names, values, need) = atSmaller;
+                    servingSize = smaller;
+                }
+            }
+
+            if (need > Width + 0.01)
+            {
+                return Refuse(NeedsWidth($"a line across the names and {n} foods' columns", need, nutrient));
+            }
+
+            // What is over goes to every column alike, the names' too.
+            double extra = (Width - need) / (n + 1);
+            var lineX = new double[n];
+            var from = new double[n];
+            var to = new double[n];
+            double x = Left + names + extra;
+            for (int i = 0; i < n; i++)
+            {
+                lineX[i] = SnapY(x + Clearance);
+                from[i] = lineX[i] + line + Clearance;
+                to[i] = i == n - 1 ? Right : from[i] + values + extra + dot;
+                x = to[i];
+            }
+
+            double namesRight = lineX[0] - Clearance;
+            var sheet = new Sheet();
+            Flow flow = NewFlow(sheet, Left, Right);
+            flow.Spans = [(Left, namesRight), .. from.Zip(to)];
+
+            // ---- the heading, and each food's name beside it ----
+            List<string>[] identities = [.. columns.Select((c, i) => Wrap(c.Heading!, Regular, identity, to[i] - from[i]))];
+            int most = identities.Max(lines => lines.Count);
+            (double headingAbove, double headingBelow) = Ink(heading);
+            (double identityAbove, double identityBelow) = Ink(identity);
+            double step = Math.Max(Pt(identity) + Leading, identityBelow + Leading + identityAbove);
+            double baseline = Top + Math.Max(headingAbove, identityAbove + ((most - 1) * step));
+            List<(FormattedText, double)> headingLine = [(headingText, Left)];
+            for (int i = 0; i < n; i++)
+            {
+                for (int k = 0; k < identities[i].Count; k++)
+                {
+                    FormattedText text = Text(identities[i][k], Regular, identity);
+                    int up = identities[i].Count - 1 - k;
+                    if (up == 0)
+                    {
+                        headingLine.Add((text, to[i] - text.Width));
+                    }
+                    else
+                    {
+                        sheet.Texts.Add((text, new Point(to[i] - text.Width, baseline - (up * step) - text.Baseline)));
+                    }
+                }
+            }
+
+            flow.At([.. headingLine], baseline, Math.Max(headingBelow, identityBelow));
+
+            // ---- the servings and the serving size, the panel's on the left and each food's in its column ----
+            if (servings > 0)
+            {
+                List<(FormattedText, double)> servingsLine = [];
+                if (p.Servings is { } own)
+                {
+                    servingsLine.Add((Text(own, Regular, servings), Left));
+                }
+
+                for (int i = 0; i < n; i++)
+                {
+                    if (columns[i].Servings is { } s)
+                    {
+                        FormattedText text = Text(s, Regular, servings);
+                        servingsLine.Add((text, to[i] - text.Width));
+                    }
+                }
+
+                flow.AfterHairline([.. servingsLine], servings, Leading, Clearance, Left);
+            }
+
+            List<(FormattedText, double)> servingLine = [(Text(p.ServingSize.Label!, F("servingSize"), servingSize), Left)];
+            if (p.ServingSize.Amount is { } sharedSize)
+            {
+                // 101.9(d)(3)(ii): right justified.
+                FormattedText text = Text(sharedSize, F("servingSize"), servingSize);
+                servingLine.Add((text, namesRight - text.Width));
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                if (columns[i].ServingSize?.Amount is { } food)
+                {
+                    FormattedText text = Text(food, F("servingSize"), servingSize);
+                    servingLine.Add((text, to[i] - text.Width));
+                }
+            }
+
+            if (servings > 0)
+            {
+                flow.Line([.. servingLine], servingSize, Leading);
+            }
+            else
+            {
+                flow.AfterHairline([.. servingLine], servingSize, Leading, Clearance, Left);
+            }
+
+            flow.Bar(Snap(Graphics.ThickBarPoints.Value), Clearance);
+
+            // ---- "Amount per serving" over "Calories", and each food's figure on its baseline, up to the bar ----
+            flow.AfterRule([(perServing, Left)], amountPerServing, Clearance);
+            (double caloriesAbove, double caloriesBelow) = Ink(calories);
+            (double figureAbove, double figureBelow) = Ink(caloriesAmount);
+            double caloriesBaseline = Math.Max(
+                Math.Max(flow.Baseline + Pt(calories) + Leading, flow.InkBottom + Leading + caloriesAbove),
+                flow.RuleBottom + Clearance + figureAbove);
+            List<(FormattedText, double)> caloriesLine = [(caloriesLabel, Left)];
+            List<(FormattedText, double)> dvLine = [];
+            for (int i = 0; i < n; i++)
+            {
+                FormattedText figure = Text(columns[i].Calories!.Amount!, F("caloriesAmount"), caloriesAmount);
+                caloriesLine.Add((figure, to[i] - figure.Width));
+                FormattedText dvHeading = Text(p.DailyValueHeading!, F("dailyValueHeading"), dailyValueHeading);
+                dvLine.Add((dvHeading, to[i] - dvHeading.Width));
+            }
+
+            flow.At([.. caloriesLine], caloriesBaseline, Math.Max(caloriesBelow, figureBelow));
+            flow.Bar(Snap(Graphics.ThinBarPoints.Value), Clearance);
+            flow.AfterRule([.. dvLine], dailyValueHeading, Clearance);
+
+            // ---- the nutrients, then, after a bar, the vitamins and minerals, in the same columns ----
+            bool first = true;
+            foreach ((PanelRow row, bool vitamin) in rows)
+            {
+                double indent = Indent(row, nutrient);
+                List<(FormattedText, double)> parts = [(Name(row, vitamin, nutrient), Left + indent)];
+                for (int i = 0; i < n; i++)
+                {
+                    (FormattedText? value, FormattedText? dv) = Value(row.Values![i], vitamin, nutrient);
+                    if (value is not null)
+                    {
+                        parts.Add((value, from[i]));
+                    }
+
+                    if (dv is not null)
+                    {
+                        parts.Add((dv, to[i] - dv.Width));
+                    }
+                }
+
+                if (vitamin && first)
+                {
+                    flow.Bar(Snap(Graphics.ThickBarPoints.Value), Clearance);
+                    flow.AfterRule([.. parts], nutrient, Clearance);
+                    first = false;
+                }
+                else
+                {
+                    // Appendix B shortens the rule above Added Sugars, the deepest indent, to start at it.
+                    flow.AfterHairline([.. parts], nutrient, NutrientLeading, Clearance, row.Level >= PanelRow.DeepestLevel ? Left + indent : Left);
+                }
+            }
+
+            // From the panel's top to the last line, which the rule under it, or the box, clears.
+            double top = SnapY(Top);
+            double bottom = SnapY(flow.InkBottom);
+            foreach (double at in lineX)
+            {
+                sheet.Rules.Add(new Rect(at, top, line, bottom - top));
+            }
+
+            flow.Spans = null;
+            return Foot(flow, statement, footnote, caloriesPerGram) is { } foot ? Refuse(foot) : Finish(sheet, flow.InkBottom);
         }
     }
 

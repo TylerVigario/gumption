@@ -147,6 +147,37 @@ public sealed class NutritionPanelTests
         p["columns"]![1]!["calories"]!["basis"] = "per container";
     });
 
+    /// <summary>
+    /// Three made-up foods in one aggregate panel, as 101.9(d)(13)(ii)'s sample sets its three
+    /// cereals: "Amount per serving" printed, "Serving size" and "1/4 cup" shared, and each
+    /// food's servings and weight in its column. The first two foods' lines are the dual
+    /// sample's, and the third's like the first's.
+    /// </summary>
+    private static string Aggregate() => Changed(Dual(), p =>
+    {
+        p["display"] = PanelDisplays.Aggregate;
+        p["servings"] = "Servings per container";
+        p["servingSize"]!["amount"] = "1/4 cup";
+        p["amountPerServing"] = "Amount per serving";
+        p["columns"] = new JsonArray(
+            Food("Roasted Almonds", "about 8", "(30g)", "170"),
+            Food("Salted Cashews", "about 6", "(28g)", "340"),
+            Food("Trail Mix", "about 4", "(35g)", "150"));
+        foreach (JsonNode? row in p["nutrients"]!.AsArray().Concat(p["vitaminsAndMinerals"]!.AsArray()))
+        {
+            JsonArray values = row!["values"]!.AsArray();
+            values.Add(values[0]!.DeepClone());
+        }
+
+        static JsonObject Food(string name, string servings, string weight, string calories) => new()
+        {
+            ["heading"] = name,
+            ["servings"] = servings,
+            ["servingSize"] = new JsonObject { ["amount"] = weight },
+            ["calories"] = new JsonObject { ["amount"] = calories },
+        };
+    });
+
     /// <summary>A layout's texts in reading order, as lines: a text ends one where the next starts below it.</summary>
     private static List<List<(FormattedText Text, Point Origin)>> Lines(PanelDrawer.Layout layout) =>
         [.. layout.Texts
@@ -338,7 +369,12 @@ public sealed class NutritionPanelTests
     {
         { "no-calories", "the panel has no calories.label" },
         { "unknown-member", "cannot be read" },
-        { "aggregate", "which Gumption cannot draw yet" },
+        { "side-by-side", "which Gumption cannot draw yet" },
+        { "aggregate-one-food", "it needs one for each food" },
+        { "aggregate-no-serving-size", "the panel has no columns[1].servingSize.amount" },
+        { "aggregate-no-amount-per-serving", "the panel has no amountPerServing" },
+        { "aggregate-serving-size-label-in-a-column", "prints once, from servingSize.label" },
+        { "servings-in-a-dual-column", "which only the aggregate display prints" },
         { "tabular-dual-panel-basis", "each column's prints under its own figure" },
         { "basis-in-a-vertical-dual-column", "only the tabular dual-column display prints" },
         { "dual-one-column", "it needs two or more" },
@@ -367,7 +403,25 @@ public sealed class NutritionPanelTests
         {
             "no-calories" => Changed(p => p.Remove("calories")),
             "unknown-member" => Changed(p => p["italicTrans"] = true),
-            "aggregate" => Changed(p => p["display"] = "US_FDA_NFP_2020_AGGREGATE"),
+            "side-by-side" => Changed(p => p["display"] = "US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE"),
+            "aggregate-one-food" => Changed(Aggregate(), p =>
+            {
+                p["columns"]!.AsArray().RemoveAt(2);
+                p["columns"]!.AsArray().RemoveAt(1);
+                foreach (JsonNode? row in p["nutrients"]!.AsArray().Concat(p["vitaminsAndMinerals"]!.AsArray()))
+                {
+                    row!["values"]!.AsArray().RemoveAt(2);
+                    row["values"]!.AsArray().RemoveAt(1);
+                }
+            }),
+            "aggregate-no-serving-size" => Changed(Aggregate(), p =>
+            {
+                p["servingSize"]!.AsObject().Remove("amount");
+                p["columns"]![1]!.AsObject().Remove("servingSize");
+            }),
+            "aggregate-no-amount-per-serving" => Changed(Aggregate(), p => p.Remove("amountPerServing")),
+            "aggregate-serving-size-label-in-a-column" => Changed(Aggregate(), p => p["columns"]![0]!["servingSize"]!["label"] = "Serving size"),
+            "servings-in-a-dual-column" => Changed(Dual(), p => p["columns"]![0]!["servings"] = "about 2"),
             "tabular-dual-panel-basis" => Changed(TabularDual(), p => p["calories"]!["basis"] = "per serving"),
             "basis-in-a-vertical-dual-column" => Changed(TabularDual(), p => p["display"] = PanelDisplays.DualColumn),
             "dual-one-column" => Changed(Dual(), p => p["columns"]!.AsArray().RemoveAt(1)),
@@ -750,6 +804,112 @@ public sealed class NutritionPanelTests
         Assert.Equal(ZoneStatus.Refused, narrow.Status);
         Assert.Contains("the tabular panel needs", narrow.Detail, StringComparison.Ordinal);
         Assert.Contains("make the element wider", narrow.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnAggregatePanelSetsEachFoodInAColumnUnderItsNameBesideTheHeading()
+    {
+        // 101.9(d)(13)(ii)'s sample, three foods. In Arial at the 1/16" floor it needs about 3.9" of width.
+        var box = new Rect(10, 10, 4.2 * 96, 6 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(Aggregate()));
+        NothingOverlaps(layout);
+        (FormattedText Text, Point Origin) At(string text) => Find(layout, text);
+        Rect Ink(string text) => At(text).Text.BuildGeometry(At(text).Origin).Bounds;
+        double Right(string text) => At(text).Origin.X + At(text).Text.Width;
+        double Baseline(string text) => At(text).Origin.Y + At(text).Text.Baseline;
+
+        // A vertical line before each food's column, from the panel's top beside the heading to its last mineral.
+        List<Rect> lines = ColumnLines(layout, box);
+        Assert.Equal(3, lines.Count);
+        Assert.All(lines, line => Assert.True(line.Y <= Ink("Nutrition Facts").Top && line.X > Ink("Nutrition Facts").Right, $"the line at {line} starts beside the heading"));
+        Assert.All(lines, line => Assert.True(line.Bottom >= Ink("Potassium").Bottom, $"the line at {line} reaches the last mineral"));
+        double ColumnRight(int i) => i + 1 < lines.Count ? lines[i + 1].X : box.Right;
+        bool In(string text, int i) => layout.Texts.Any(t => t.Text.Text == text && t.Origin.X > lines[i].Right && t.Origin.X + t.Text.Width < ColumnRight(i));
+
+        // Each food's name beside the heading, set right and wrapped to its column, the last lines on the heading's baseline.
+        Assert.True(In("Roasted", 0) && In("Almonds", 0) && In("Salted", 1) && In("Cashews", 1) && In("Trail Mix", 2));
+        foreach (string last in new[] { "Almonds", "Cashews", "Trail Mix" })
+        {
+            Assert.Equal(Baseline("Nutrition Facts"), Baseline(last), 3);
+        }
+
+        Assert.True(Baseline("Roasted") < Baseline("Almonds"));
+        Assert.Equal(Right("Almonds"), Right("Roasted"), 3);
+
+        // The servings and the serving size: the panel's on the left, "1/4 cup" set right of the names; each food's in its column.
+        foreach ((string text, int column) in new[] { ("about 8", 0), ("(30g)", 0), ("170", 0), ("about 6", 1), ("(28g)", 1), ("340", 1), ("about 4", 2), ("(35g)", 2), ("150", 2) })
+        {
+            Assert.True(In(text, column), $"\"{text}\" is in column {column}");
+        }
+
+        Assert.Equal(Baseline("Servings per container"), Baseline("about 8"), 3);
+        Assert.Equal(Baseline("Serving size"), Baseline("(35g)"), 3);
+        Assert.Equal(Baseline("Serving size"), Baseline("1/4 cup"), 3);
+        Assert.True(Right("1/4 cup") < lines[0].X);
+
+        // "Amount per serving" over "Calories", which stands on its figures' baseline, as the sample sets it.
+        Assert.True(Baseline("Amount per serving") < Baseline("Calories"));
+        Assert.Equal(Baseline("Calories"), Baseline("170"), 3);
+        Assert.Equal(Baseline("Calories"), Baseline("150"), 3);
+        Assert.Equal(3, layout.Texts.Count(t => t.Text.Text == "% DV*"));
+
+        // The vitamins and minerals in the same columns, and the footnote beneath them across the panel.
+        Assert.True(Right("Potassium") < lines[0].X && In("210mg", 0) && In("420mg", 1));
+        (FormattedText Text, Point Origin) note = layout.Texts.Single(t => t.Text.Text.StartsWith("*The % Daily Value", StringComparison.Ordinal));
+        Assert.True(note.Origin.Y > lines[0].Bottom && note.Origin.X < lines[0].X && note.Origin.X + note.Text.Width > lines[2].X);
+
+        // Bold is (d)(1)(iv)'s and (d)(3)(ii)'s: each food's weight with the serving size; its name and amounts not.
+        foreach (string text in new[] { "Nutrition Facts", "Serving size", "1/4 cup", "(30g)", "Amount per serving", "Calories", "170", "% DV*", "Total Fat", "17%" })
+        {
+            Assert.True(IsBold(layout.Texts.First(t => t.Text.Text == text).Text), $"\"{text}\" is bold");
+        }
+
+        foreach (string text in new[] { "Roasted", "Trail Mix", "Servings per container", "about 8", "13g", "Saturated Fat", "Vitamin D", "12%" })
+        {
+            Assert.False(IsBold(layout.Texts.First(t => t.Text.Text == text).Text), $"\"{text}\" is not bold");
+        }
+
+        ZoneOutcome outcome = Outcome(Render(Element(width: "4.2in", height: "5.6in"), Aggregate(), 203, "4.6in", "6in"));
+        Assert.True(outcome.Status == ZoneStatus.Drawn, $"{outcome.Status}: {outcome.Detail}");
+        Assert.EndsWith("in 3 columns (Roasted Almonds, Salted Cashews, Trail Mix)", outcome.Text, StringComparison.Ordinal);
+
+        ZoneOutcome narrow = Outcome(Render(Element(width: "3.2in"), Aggregate(), 203));
+        Assert.Equal(ZoneStatus.Refused, narrow.Status);
+        Assert.Contains("a line across the names and 3 foods' columns needs", narrow.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhereTheFoodsServingSizesDoNotFitTheyAndTheLabelGoToEightPoint()
+    {
+        // Each food's whole serving size in its column, none shared: at 10 point they set the columns' width.
+        NutritionPanel panel = Read(Changed(Aggregate(), p =>
+        {
+            p["servingSize"]!.AsObject().Remove("amount");
+            p["columns"]![0]!["servingSize"]!["amount"] = "1/4 cup (30g)";
+            p["columns"]![1]!["servingSize"]!["amount"] = "1/4 cup (28g)";
+            p["columns"]![2]!["servingSize"]!["amount"] = "1/3 cup (35g)";
+        }));
+        (FaceMetrics regular, FaceMetrics bold) = Arial2();
+        double Height(PanelDrawer.Layout layout, string text) => layout.Texts.First(t => t.Text.Text == text).Text.Height;
+
+        PanelDrawer.Layout wide = Lay(new Rect(0, 0, 6 * 96, 6 * 96), 203, panel);
+        PanelDrawer.Layout? narrowest = null;
+        for (double inches = 6; inches > 3; inches -= 0.02)
+        {
+            (PanelDrawer.Layout? layout, _) = PanelDrawer.Lay(panel, regular, bold, new Rect(0, 0, inches * 96, 6 * 96), 203, RulePack.UsFda.NutritionFacts.AppendixB);
+            if (layout is null)
+            {
+                break;
+            }
+
+            narrowest = layout;
+        }
+
+        // 101.9(d)(3)(ii): "If the 'Serving size' declaration does not fit ... no smaller than 8 point", its label with it.
+        Assert.NotNull(narrowest);
+        Assert.True(Height(narrowest, "1/4 cup (30g)") < Height(wide, "1/4 cup (30g)"));
+        Assert.Equal(Height(narrowest, "1/4 cup (30g)"), Height(narrowest, "Serving size"), 3);
+        Assert.Equal(Height(wide, "1/4 cup (30g)"), Height(wide, "Serving size"), 3);
     }
 
     [Fact]

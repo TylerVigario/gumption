@@ -27,8 +27,9 @@ table. That is enough to print statements someone else wrote. It is not enough f
 
 - **A Nutrition Facts panel.** Larder computes what it says; Gumption draws it, in a
   format the package allows, at legal type sizes. Since D22 a column can carry the
-  finished panel as JSON, and Gumption draws the standard, simplified, tabular, linear and
-  dual-column displays from it; what Larder computes it from is the rest of this design.
+  finished panel as JSON, and Gumption draws the standard, simplified, tabular, linear,
+  dual-column and aggregate displays from it; what Larder computes it from is the rest of
+  this design.
 - **Rules that change.** When FDA changes a rounding rule or a daily value, Larder
   computes again from stored inputs; when a type-size or net-quantity rule changes,
   Gumption draws again. Stored outputs cannot be re-rounded.
@@ -101,12 +102,13 @@ renamed or reused.
   (D3). Gumption's proposal, as built, is `gumption.nutrition-panel/1`
   ([Product data](product-data.md#nutrition-facts)): every part as text in the order it
   prints, a nutrient's indent, and the display by GS1's code. Larder, at its start, may
-  change it; the `format` says which version a panel is in. Version 1 grew four times
+  change it; the `format` says which version a panel is in. Version 1 grew five times
   before any release read it (the last, 0.4.2, came before it): the calories' `basis` and
   the "Not a significant source" statement, which the tabular and simplified displays
   print; the linear display, in which there is no Daily Value heading and each daily value
-  says "DV"; the dual columns, a panel's `columns` and each line's `values`; and a
-  column's own calories `basis`, which the tabular dual columns print under its figure.
+  says "DV"; the dual columns, a panel's `columns` and each line's `values`; a column's
+  own calories `basis`, which the tabular dual columns print under its figure; and a
+  column's own `servings` and `servingSize`, each food's in the aggregate display.
   From the first release that reads it, a change is a new version.
 - **Larder lines a dual-column panel's columns up.** A data pool sends each column as a
   whole set of nutrients, keyed by a code (GS1's `nutrientHeader`, one for each
@@ -597,12 +599,12 @@ citation:
     placed in the bottom 30% of the panel (101.7(f));
   - its wording as set out under *Net quantity*.
 - **Nutrition Facts, done 2026-12-23 for the standard, simplified, tabular and linear
-  displays, and 2026-12-24 for the dual columns (D22):** each part's minimum size in each
-  display, the heading's, the leading and what is bold, from 101.9(d), (e) and (j)(13)
-  [read], and Appendix B's rules, which a design names, with the tabular bars and the dual
-  columns' lines measured from 101.9's samples; the linear display's punctuation from its
-  sample. **Later:** aggregate displays and vitamins side by side. Rounding, serving
-  sizes, claims, assortments (101.9(h)) and recipe-computed figures (101.9(g)(8)) are
+  displays, and 2026-12-24 for the dual columns and the aggregate display (D22):** each
+  part's minimum size in each display, the heading's, the leading and what is bold, from
+  101.9(d), (e) and (j)(13) [read], and Appendix B's rules, which a design names, with the
+  tabular bars and the dual columns' lines measured from 101.9's samples; the linear
+  display's punctuation from its sample. **Later:** the vitamins and minerals side by
+  side. Rounding, serving sizes, claims, assortments (101.9(h)) and recipe-computed figures (101.9(g)(8)) are
   Larder's.
 
 **`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product

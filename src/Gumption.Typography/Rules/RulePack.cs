@@ -149,6 +149,12 @@ public sealed class NutritionFactsRules
     /// <summary>The dual-column displays' column headings, "Per serving" and "Per container", in place of "Amount per serving".</summary>
     public required Cited<double> ColumnHeadingPoints { get; init; }
 
+    /// <summary>
+    /// Each food's identity over its column in the aggregate display: 0, since 101.9 sets it no
+    /// size, so it is the 1/16" floor's alone, as all the panel's type is at least.
+    /// </summary>
+    public required Cited<double> FoodIdentityPoints { get; init; }
+
     /// <summary>The nutrients, and the vitamins and minerals.</summary>
     public required Cited<double> NutrientPoints { get; init; }
 

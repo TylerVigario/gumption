@@ -56,13 +56,17 @@ public sealed class NutritionPanel
     /// <summary>"8 servings per container"; left out on a single-serving container, 101.9(d)(3)(i).</summary>
     public string? Servings { get; init; }
 
-    /// <summary>"Serving size", and "2/3 cup (55g)" to its right.</summary>
+    /// <summary>
+    /// "Serving size", and "2/3 cup (55g)" to its right; in an aggregate display the amount the
+    /// foods share, "1 box", or none where each food's is in its column.
+    /// </summary>
     public PanelPair? ServingSize { get; init; }
 
     /// <summary>
     /// "Amount per serving"; in a tabular display, the columns' heading, such as
     /// "Amount/serving"; in the linear display, before "Calories", such as "Amount per serving:";
-    /// none in a dual-column display, whose columns' headings stand in its place (101.9(d)(4)).
+    /// none in a dual-column display, whose columns' headings stand in its place (101.9(d)(4)),
+    /// but for the aggregate display, whose columns' headings name the foods.
     /// </summary>
     public string? AmountPerServing { get; init; }
 
@@ -74,7 +78,8 @@ public sealed class NutritionPanel
 
     /// <summary>
     /// A dual-column display's columns, in the order they print, left to right: what each is per
-    /// and its calories (101.9(e)(1)). None in the other displays.
+    /// and its calories (101.9(e)(1)); in the aggregate display, each food and its serving
+    /// (101.9(d)(13)(ii)). None in the other displays.
     /// </summary>
     public List<PanelColumn>? Columns { get; init; }
 
@@ -162,13 +167,14 @@ public sealed class NutritionPanel
             return columns;
         }
 
+        bool aggregate = Display == PanelDisplays.Aggregate;
         var parts = new List<(string Name, string? Text, bool Required)>
         {
             ("heading", Heading, true),
             ("servings", Servings, false),
             ("servingSize.label", ServingSize?.Label, true),
-            ("servingSize.amount", ServingSize?.Amount, true),
-            ("amountPerServing", AmountPerServing, !dual),
+            ("servingSize.amount", ServingSize?.Amount, !aggregate),
+            ("amountPerServing", AmountPerServing, !dual || aggregate),
             ("calories.label", Calories?.Label, true),
             ("calories.basis", Calories?.Basis, false),
             ("calories.amount", Calories?.Amount, !dual),
@@ -183,6 +189,8 @@ public sealed class NutritionPanel
             parts.Add(($"columns[{i}].heading", Columns![i].Heading, true));
             parts.Add(($"columns[{i}].calories.amount", Columns[i].Calories?.Amount, true));
             parts.Add(($"columns[{i}].calories.basis", Columns[i].Calories?.Basis, false));
+            parts.Add(($"columns[{i}].servings", Columns[i].Servings, false));
+            parts.Add(($"columns[{i}].servingSize.amount", Columns[i].ServingSize?.Amount, aggregate && ServingSize?.Amount is null));
         }
 
         if (Nutrients.Count == 0)
@@ -257,7 +265,8 @@ public sealed class NutritionPanel
     /// A dual-column display has two or more columns, each with its heading and its calories, and
     /// on every line one value for each column, in their order; no other display has either. The
     /// columns arrive lined up, as they print: Gumption does not join one column's lines to
-    /// another's, which would mean matching nutrients by their printed names.
+    /// another's, which would mean matching nutrients by their printed names. Only the aggregate
+    /// display gives a column servings and a serving size of its own.
     /// </summary>
     private string? ColumnsProblem(bool dual)
     {
@@ -282,13 +291,21 @@ public sealed class NutritionPanel
         }
 
         int count = Columns?.Count ?? 0;
+        string plural = count == 1 ? string.Empty : "s";
+        if (count < 2 && Display == PanelDisplays.Aggregate)
+        {
+            return $"the panel's display is aggregate and it has {count} column{plural}; it needs one for each food, two or more, " +
+                "each with the food's name and calories, as in { \"heading\": \"Roasted Almonds\", \"servingSize\": { \"amount\": \"(30g)\" }, \"calories\": { \"amount\": \"170\" } }";
+        }
+
         if (count < 2)
         {
-            return $"the panel's display is dual-column and it has {count} column{(count == 1 ? string.Empty : "s")}; it needs two or more, " +
+            return $"the panel's display is dual-column and it has {count} column{plural}; it needs two or more, " +
                 "each with its heading and calories, as in { \"heading\": \"Per serving\", \"calories\": { \"amount\": \"220\" } }";
         }
 
-        if (AmountPerServing is not null)
+        bool aggregate = Display == PanelDisplays.Aggregate;
+        if (AmountPerServing is not null && !aggregate)
         {
             return "the panel has an amountPerServing, which the dual-column displays do not print: each column's heading says what its figures are per, in its place (21 CFR 101.9(d)(4))";
         }
@@ -313,6 +330,16 @@ public sealed class NutritionPanel
             if (Columns[i].Calories?.Basis is not null && Display != PanelDisplays.TabularDualColumn)
             {
                 return $"columns[{i}].calories has a basis, which only the tabular dual-column display prints, under the column's figure";
+            }
+
+            if (!aggregate && (Columns[i].Servings is not null || Columns[i].ServingSize is not null))
+            {
+                return $"columns[{i}] has servings or a servingSize, which only the aggregate display prints, for each food in its column";
+            }
+
+            if (Columns[i].ServingSize?.Label is not null)
+            {
+                return $"columns[{i}].servingSize has a label; \"Serving size\" prints once, from servingSize.label";
             }
         }
 
@@ -376,11 +403,23 @@ public sealed class PanelPair
 
 /// <summary>
 /// One of a dual-column display's columns: its heading, what its figures are per ("Per serving",
-/// "Per container", "Per 1/4 cup dry mix"), and its calories, the figure alone.
+/// "Per container", "Per 1/4 cup dry mix"), and its calories, the figure alone. In the aggregate
+/// display the heading is the food's identity, "Roasted Almonds", and the column may have the
+/// food's servings and serving size.
 /// </summary>
 public sealed class PanelColumn
 {
     public string? Heading { get; init; }
+
+    /// <summary>In the aggregate display, the food's "about 4 servings per container", printed in its column on the panel's servings line; optional.</summary>
+    public string? Servings { get; init; }
+
+    /// <summary>
+    /// In the aggregate display, the food's serving size, the amount alone, "(35g)" or
+    /// "1/4 cup (30g)", printed in its column on the panel's serving size line; "Serving size"
+    /// being the panel's. Required where the panel's serving size has no amount.
+    /// </summary>
+    public PanelPair? ServingSize { get; init; }
 
     /// <summary>
     /// The column's calories, "220", printed under its heading: the amount alone, "Calories" being
@@ -433,8 +472,14 @@ public static class PanelDisplays
     /// </summary>
     public const string DualColumnTwoForms = "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS";
 
+    /// <summary>
+    /// One panel for two or more separately packaged foods, or packages used interchangeably,
+    /// each food in a column of its own under its name, 21 CFR 101.9(d)(13).
+    /// </summary>
+    public const string Aggregate = "US_FDA_NFP_2020_AGGREGATE";
+
     public static IReadOnlyList<string> All { get; } =
-        [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms, TabularDualColumn];
+        [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms, TabularDualColumn, Aggregate];
 
     /// <summary>
     /// Whether the display sets the heading, serving size and calories to the left of two columns
@@ -444,7 +489,7 @@ public static class PanelDisplays
     public static bool IsTabular(string display) => display is Tabular or TabularSmallPackages;
 
     /// <summary>Whether the display sets each line's figures in two or more columns, one for each of <see cref="NutritionPanel.Columns"/>.</summary>
-    public static bool IsDual(string display) => display is DualColumn or DualColumnTwoForms or TabularDualColumn;
+    public static bool IsDual(string display) => display is DualColumn or DualColumnTwoForms or TabularDualColumn or Aggregate;
 }
 
 /// <summary>A nutrient's line: "Total Fat 8g" and its percent Daily Value, "10%".</summary>

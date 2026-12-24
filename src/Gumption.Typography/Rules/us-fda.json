@@ -59,7 +59,7 @@
 
   "nutritionFacts": {
     "law": "21 CFR 101.9 in the eCFR, current to 2026-12-21, and its sample labels in the CFR's edition of 2025-04-01; Appendix B to Part 101 in the CFR's edition of 2025-04-01",
-    "read": "2026-12-23; (e), the dual columns, 2026-12-24",
+    "read": "2026-12-23; (e), the dual columns, and (d)(13), the aggregate display, 2026-12-24",
     "headingSize": {
       "value": "no-smaller-than-all-other-print-except-the-calories-amount",
       "cite": "21 CFR 101.9(d)(2)",
@@ -76,6 +76,11 @@
       "value": 6,
       "cite": "21 CFR 101.9(d)(1)(iii), for (d)(4), whose \"Amount per serving\" the column headings of (e)(1) stand in for",
       "text": "except this information is not required for the dual column formats shown in paragraphs (e)(5), (e)(6)(i), and (e)(6)(ii)"
+    },
+    "foodIdentityPoints": {
+      "value": 0,
+      "cite": "21 CFR 101.9(d)(13)(ii), which sets it no size: the 1/16\" of 101.2(c) alone, the least for all the panel's type",
+      "text": "the identity of each food shall be specified immediately to the right of the \"Nutrition Facts\" heading"
     },
     "nutrientPoints": { "value": 8, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(7) and (d)(8)" },
     "footnotePoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(9)" },
@@ -97,7 +102,7 @@
     },
     "bold": {
       "value": ["heading", "servingSize", "amountPerServing", "columnHeadings", "calories", "caloriesBasis", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
-      "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1); for the column headings of (e)(1), (d)(4), whose \"Amount per serving\" they stand in for, as the dual-column samples of (e)(5) and (e)(6)(i) set them. The linear sample of (j)(13)(ii)(A)(2) sets \"Amount per serving\" and the percent Daily Values in regular type; (d)(1)(iv) says they shall be bold, and they are",
+      "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1); for the column headings of (e)(1), (d)(4), whose \"Amount per serving\" they stand in for, as the dual-column samples of (e)(5) and (e)(6)(i) set them. The linear sample of (j)(13)(ii)(A)(2) sets \"Amount per serving\" and the percent Daily Values in regular type; (d)(1)(iv) says they shall be bold, and they are. The aggregate sample of (d)(13)(ii) sets each food's weight in regular type; (d)(3)(ii) says the serving size shall be bold, and it is. Each food's identity there is regular: (d)(1)(iv) does not list it",
       "text": "No other information shall be highlighted"
     },
     "displays": {
@@ -184,6 +189,18 @@
         "servingSizePoints": { "value": 9, "cite": "21 CFR 101.9(d)(3)(ii)" },
         "caloriesPoints": { "value": 10, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
         "caloriesAmountPoints": { "value": 14, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
+      "US_FDA_NFP_2020_AGGREGATE": {
+        "cite": "21 CFR 101.9(d)(13)(ii), the aggregate display, for two or more separately packaged foods or packages used interchangeably, in the format of (d) \"to the maximum extent possible\"",
+        "headingWidth": {
+          "value": "any",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "except for labels presented according to the format provided for in paragraphs (d)(11), (d)(13)(ii), (e)(6)(ii), (j)(13)(ii)(A)(1), and (j)(13)(ii)(A)(2)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
       },
       "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES": {
         "cite": "21 CFR 101.9(j)(13)(ii)(A)(2), the linear display for small packages",
