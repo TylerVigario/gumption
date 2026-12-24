@@ -111,7 +111,7 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   B draws only the vertical display; the tabular displays' bars are drawn at 3 points, as
   101.9's tabular samples measure, and their columns an em apart.
 
-The panel names its display (D22), and Gumption draws four, refusing the others until it
+The panel names its display (D22), and Gumption draws five, refusing the others until it
 can draw them:
 
 | Display | Drawn as |
@@ -120,6 +120,7 @@ can draw them:
 | `US_FDA_NFP_2020_SIMPLIFIED`, 101.9(f) | the same, as its sample is: where there are no vitamins and minerals, a 3 point bar, not the 7, closes the nutrients |
 | `US_FDA_NFP_2020_TABULAR`, 101.9(d)(11)(iii) | a block on the left with the heading on two lines, the servings, the serving size and the calories; the nutrients in two columns, each under its own headings; the vitamins and minerals on a line under both, a bullet between each |
 | `US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(1) | the same, with 9 point servings and a 14 point calories figure, as (d)(1)(iii) and (d)(3) allow it |
+| `US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(2) | one paragraph in the box, the parts in order: a comma after each and a period after the last, a daily value in parentheses after its amount, Added Sugars inside Total Sugars' parentheses. A part goes to the next line whole where it fits there, and breaks between its words only where it is wider than a line. Its sizes are the small tabular display's |
 
 Each part's type is the size 101.9 sets for it in that display (in the vertical display,
 10 point for the servings and serving size, 16 and 22 for the calories; in the tabular,
@@ -132,7 +133,9 @@ calories figure; in the vertical display it is set the panel's full width unless
 would then not fit, and in the tabular as wide as its block unless that makes the block
 the tallest part. Bold is what 101.9(d)(1)(iv) lists: the headings, the serving size, the
 calories, the nutrients that are not indented, and their percent Daily Values; and "per
-serving" under "Calories", as the tabular samples set it.
+serving" under "Calories", as the tabular samples set it. The linear sample sets "Amount
+per serving" and the percent Daily Values regular; (d)(1)(iv) says they shall be bold, so
+Gumption sets them bold there too.
 
 In the vertical display, a "Not a significant source" statement and the footnote print
 under the bar that closes the nutrients, a hairline between them, as the simplified
@@ -140,7 +143,8 @@ format's sample sets them. In a tabular display the footnote goes to the right o
 nutrients, as the sample of 101.9(d)(11)(iii) sets it, or beneath the vitamins and
 minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter. (d)(11)(i)
 and (ii), which move a vertical display's footnote to its right, set it off with a line;
-the tabular sample has none, and Gumption draws none.
+the tabular sample has none, and Gumption draws none. In the linear display the statement,
+the footnote and the calories per gram each start a line of their own after the paragraph.
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
 one that does not fit is refused, and says the height or width it needs. Type at the
@@ -156,11 +160,15 @@ every nutrient the standard display requires, at 203 dpi (at 300 the widths are 
 | Tabular, Arial, with the footnote | 5.3" | 2.1" | 1.6" tall at 6.4" |
 | Tabular, Arial Narrow, FDA's abbreviations, with the footnote | 4.4" | 2.2" | 2.0" tall at 4.9" |
 | Tabular for small packages, Arial Narrow, the abbreviations, no footnote | 4.3" | 1.7" | 1.5" tall at 4.9" |
+| Linear, Arial, the abbreviations | under 1" | 4.6" at 1" | 2.4" tall at 2", 1.8" at 3", 1.2" at 4" |
+| Linear, Arial Narrow, the abbreviations | under 1" | 3.7" at 1" | 2.3" tall at 2", 1.4" at 3", 1.1" at 4" |
 
 A narrower face, such as Arial Narrow (family `Arial`, `"stretch": "Condensed"`), and the
 abbreviations 101.9(j)(13)(ii)(B) allows ("Total Carb.", "Incl. 2g Added Sugars"), written
-into the panel, bring a tabular panel under 5 inches wide; none measured fits in 4. The
-linear display and dual columns are not drawn yet (D22). The Design screen draws a panel
+into the panel, bring a tabular panel under 5 inches wide; none measured fits in 4. A
+linear panel wraps to any width its widest word fits, and in Arial takes about 5 square
+inches from 2" to 4" wide; 101.9(j)(13)(ii)(A) allows it "only if the label will not
+accommodate a tabular display". Dual columns are not drawn yet (D22). The Design screen draws a panel
 element and shows its position and size, but cannot add one or set its panel and graphics
 yet: write those into the design's file.
 

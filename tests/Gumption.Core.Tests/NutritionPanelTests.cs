@@ -59,9 +59,11 @@ public sealed class NutritionPanelTests
     }
 
     /// <summary>The sample panel as JSON, changed.</summary>
-    private static string Changed(Action<JsonObject> change)
+    private static string Changed(Action<JsonObject> change) => Changed(Sample().ToJson(), change);
+
+    private static string Changed(string panel, Action<JsonObject> change)
     {
-        JsonObject json = JsonNode.Parse(Sample().ToJson())!.AsObject();
+        JsonObject json = JsonNode.Parse(panel)!.AsObject();
         change(json);
         return json.ToJsonString();
     }
@@ -82,6 +84,64 @@ public sealed class NutritionPanelTests
         p["notSignificantSource"] = "Not a significant source of vitamin D, calcium, iron, and potassium";
         p["footnote"] = "*%DV = %Daily Value";
     });
+
+    /// <summary>
+    /// The sample in the linear display, worded as 101.9(j)(13)(ii)(A)(2)'s sample is: "DV" in
+    /// each daily value, no Daily Value heading or footnote, and (j)(13)(ii)(B)'s abbreviations.
+    /// </summary>
+    private static string Linear() => Changed(p =>
+    {
+        p["display"] = PanelDisplays.LinearSmallPackages;
+        p.Remove("dailyValueHeading");
+        p.Remove("footnote");
+        p["servings"] = "Servings: 6";
+        p["servingSize"]!["label"] = "Serv. size:";
+        p["amountPerServing"] = "Amount per serving:";
+        var abbreviations = new Dictionary<string, string>
+        {
+            ["Saturated Fat"] = "Sat. Fat",
+            ["Cholesterol"] = "Cholest.",
+            ["Total Carbohydrate"] = "Total Carb.",
+            ["Dietary Fiber"] = "Fiber",
+            ["Includes 0g Added Sugars"] = "Incl. 0g Added Sugars",
+            ["Vitamin D"] = "Vit. D",
+            ["Potassium"] = "Potas.",
+        };
+        foreach (JsonNode? row in p["nutrients"]!.AsArray().Concat(p["vitaminsAndMinerals"]!.AsArray()))
+        {
+            if (abbreviations.TryGetValue(row!["name"]!.GetValue<string>(), out string? shorter))
+            {
+                row["name"] = shorter;
+            }
+
+            if (row["dailyValue"] is JsonNode dv)
+            {
+                row["dailyValue"] = dv.GetValue<string>() + " DV";
+            }
+        }
+    });
+
+    /// <summary>A layout's texts in reading order, as lines: a text ends one where the next starts below it.</summary>
+    private static List<List<(FormattedText Text, Point Origin)>> Lines(PanelDrawer.Layout layout) =>
+        [.. layout.Texts
+            .GroupBy(t => Math.Round(t.Origin.Y + t.Text.Baseline, 1))
+            .OrderBy(g => g.Key)
+            .Select(g => g.OrderBy(t => t.Origin.X).ToList())];
+
+    /// <summary>
+    /// Whether a text is in Arial Bold: its ink for its height is the bold's, at any size. Not its
+    /// width, since Arial's figures are as wide in either.
+    /// </summary>
+    private static bool IsBold(FormattedText text)
+    {
+        static double Ink(FormattedText set) => set.BuildGeometry(default).GetArea() / (set.Height * set.Height);
+
+        double Ratio(FontWeight weight) => Ink(new FormattedText(text.Text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface(new FontFamily("Arial"), FontStyles.Normal, weight, FontStretches.Normal), 20, Brushes.Black, 1.0));
+
+        double ratio = Ink(text);
+        return Math.Abs(ratio - Ratio(FontWeights.Bold)) < Math.Abs(ratio - Ratio(FontWeights.Normal));
+    }
 
     private static NutritionPanel Read(string json) => NutritionPanel.Parse(json, out _)!;
 
@@ -252,7 +312,10 @@ public sealed class NutritionPanelTests
     {
         { "no-calories", "the panel has no calories.label" },
         { "unknown-member", "cannot be read" },
-        { "linear", "which Gumption cannot draw yet" },
+        { "dual-column", "which Gumption cannot draw yet" },
+        { "linear-dv-heading", "which the linear display does not print" },
+        { "linear-nested-under-a-daily-value", "which has a daily value" },
+        { "linear-nested-first", "with no nutrient above it" },
         { "basis-in-standard", "only a tabular display prints" },
         { "later-format", "this Gumption reads \"gumption.nutrition-panel/1\"" },
         { "two-lines", "more than one line" },
@@ -268,7 +331,15 @@ public sealed class NutritionPanelTests
         {
             "no-calories" => Changed(p => p.Remove("calories")),
             "unknown-member" => Changed(p => p["italicTrans"] = true),
-            "linear" => Changed(p => p["display"] = "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES"),
+            "dual-column" => Changed(p => p["display"] = "US_FDA_NFP_2020_DUAL_COLUMN"),
+            "linear-dv-heading" => Changed(p => p["display"] = PanelDisplays.LinearSmallPackages),
+            "linear-nested-under-a-daily-value" => Changed(Linear(), p => p["nutrients"]![7]!["dailyValue"] = "2% DV"),
+            "linear-nested-first" => Changed(p =>
+            {
+                p["display"] = PanelDisplays.LinearSmallPackages;
+                p.Remove("dailyValueHeading");
+                p["nutrients"]![0]!["level"] = 2;
+            }),
             "basis-in-standard" => Changed(p => p["calories"]!["basis"] = "per serving"),
             "later-format" => Changed(p => p["format"] = "gumption.nutrition-panel/2"),
             "two-lines" => Changed(p => p["nutrients"]![0]!["name"] = "Total\nFat"),
@@ -387,6 +458,86 @@ public sealed class NutritionPanelTests
         (FormattedText potassium, Point potassiumAt) = Find(layout, "Potassium 210mg");
         Assert.True(statementAt.Y > potassiumAt.Y);
         Assert.Equal(potassium.Height, statement.Height, 3);
+    }
+
+    [Fact]
+    public void TheLinearDisplayStringsThePanelAsItsSampleDoes()
+    {
+        // 101.9(j)(13)(ii)(A)(2)'s sample: one paragraph, a comma after each part, Added Sugars in
+        // Total Sugars' parentheses, a period after the last.
+        ZoneOutcome outcome = Outcome(Render(Element(width: "3.6in", height: "1.6in"), Linear(), 305, "4in", "2in"));
+        Assert.True(outcome.Status == ZoneStatus.Drawn, $"{outcome.Status}: {outcome.Detail}");
+
+        PanelDrawer.Layout layout = Lay(new Rect(0, 0, 3.6 * 96, 1.6 * 96), 203, Read(Linear()));
+        NothingOverlaps(layout);
+        var lines = Lines(layout);
+        Assert.Equal(
+            "Nutrition Facts Servings: 6, Serv. size: 1/4 cup (30g), Amount per serving: Calories 170, " +
+            "Total Fat 13g (17% DV), Sat. Fat 1.5g (8% DV), Trans Fat 0g, Cholest. 0mg (0% DV), Sodium 95mg (4% DV), " +
+            "Total Carb. 7g (3% DV), Fiber 3g (11% DV), Total Sugars 1g (Incl. 0g Added Sugars, 0% DV), Protein 6g, " +
+            "Vit. D 0mcg (0% DV), Calcium 70mg (6% DV), Iron 1.1mg (6% DV), Potas. 210mg (4% DV).",
+            string.Join(" ", lines.SelectMany(line => line).Select(t => t.Text.Text)));
+
+        // Bold is what 101.9(d)(1)(iv) lists: the heading, the serving size, "Amount per serving",
+        // the calories, the names that are not indented and the nutrients' daily values. The
+        // sample sets the last two regular; the text says bold.
+        foreach (string bold in new[] { "Nutrition Facts", "Serv. size: 1/4 cup (30g),", "Amount per serving:", "Calories", "170,", "Total Fat", "(17% DV),", "(8% DV)," })
+        {
+            Assert.True(IsBold(Find(layout, bold).Text), $"\"{bold}\" is not bold");
+        }
+
+        foreach (string regular in new[] { "Servings: 6,", "13g", "Sat. Fat 1.5g", "Trans Fat 0g,", "Total Sugars 1g (Incl. 0g Added Sugars," })
+        {
+            Assert.False(IsBold(Find(layout, regular).Text), $"\"{regular}\" is bold");
+        }
+
+        Assert.False(IsBold(layout.Texts.Single(t => t.Text.Text.StartsWith("Vit. D 0mcg (0% DV),", StringComparison.Ordinal)).Text), "a vitamin's daily value is bold");
+
+        // Each part moves to the next line whole, so every line ends after one.
+        Assert.All(lines, line => Assert.Matches("[,.]$", line[^1].Text.Text));
+        Assert.True(lines.Count >= 4);
+
+        // "Calories" at 10 point, its figure at 14 (101.9(d)(1)(iii)), on one baseline; no rule but the box.
+        (FormattedText calories, Point caloriesAt) = Find(layout, "Calories");
+        (FormattedText figure, Point figureAt) = Find(layout, "170,");
+        Assert.Equal(caloriesAt.Y + calories.Baseline, figureAt.Y + figure.Baseline, 3);
+        Assert.InRange(figure.Height / calories.Height, 1.3, 1.45);
+        Assert.Equal(4, layout.Rules.Count);
+    }
+
+    [Fact]
+    public void ALinearPartWiderThanALineBreaksBetweenItsWordsAndAWordWiderThanThePanelIsRefused()
+    {
+        // 1.3": "Total Sugars 1g (Incl. 0g Added Sugars, 0% DV)," is wider than a line.
+        PanelDrawer.Layout layout = Lay(new Rect(0, 0, 1.3 * 96, 4 * 96), 203, Read(Linear()));
+        NothingOverlaps(layout);
+        Assert.All(layout.Texts, t => Assert.True(t.Origin.X + t.Text.Width <= (1.3 * 96) + 0.01, $"\"{t.Text.Text}\" runs past the panel"));
+        string all = string.Join(" ", Lines(layout).SelectMany(line => line).Select(t => t.Text.Text));
+        Assert.Contains("Total Sugars 1g (Incl. 0g Added Sugars, 0% DV), Protein 6g,", all, StringComparison.Ordinal);
+
+        (FaceMetrics regular, FaceMetrics bold) = Arial2();
+        (PanelDrawer.Layout? none, string? refusal) = PanelDrawer.Lay(Read(Linear()), regular, bold, new Rect(0, 0, 0.6 * 96, 4 * 96), 203, RulePack.UsFda.NutritionFacts.AppendixB);
+        Assert.Null(none);
+        Assert.Contains("\"Nutrition\" needs", refusal, StringComparison.Ordinal);
+        Assert.Contains("make the element wider", refusal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InTheLinearDisplayAStatementAndTheFootnoteFollowOnLinesOfTheirOwn()
+    {
+        string json = Changed(Linear(), p =>
+        {
+            p["notSignificantSource"] = "Not a significant source of other nutrients";
+            p["footnote"] = "*% DV = % Daily Value";
+        });
+        PanelDrawer.Layout layout = Lay(new Rect(0, 0, 3.6 * 96, 2 * 96), 203, Read(json));
+        NothingOverlaps(layout);
+        (_, Point potassium) = layout.Texts.Single(t => t.Text.Text.EndsWith("Potas. 210mg (4% DV).", StringComparison.Ordinal));
+        (_, Point statement) = Find(layout, "Not a significant source of other nutrients");
+        (_, Point footnote) = Find(layout, "*% DV = % Daily Value");
+        Assert.True(statement.Y > potassium.Y && footnote.Y > statement.Y);
+        Assert.Equal(statement.X, footnote.X, 3);
+        Assert.Equal(Lines(layout)[0][0].Origin.X, statement.X, 3);
     }
 
     [Fact]

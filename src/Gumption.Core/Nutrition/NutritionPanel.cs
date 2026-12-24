@@ -59,13 +59,19 @@ public sealed class NutritionPanel
     /// <summary>"Serving size", and "2/3 cup (55g)" to its right.</summary>
     public PanelPair? ServingSize { get; init; }
 
-    /// <summary>"Amount per serving"; in a tabular display, the columns' heading, such as "Amount/serving".</summary>
+    /// <summary>
+    /// "Amount per serving"; in a tabular display, the columns' heading, such as
+    /// "Amount/serving"; in the linear display, before "Calories", such as "Amount per serving:".
+    /// </summary>
     public string? AmountPerServing { get; init; }
 
     /// <summary>"Calories", and "230" to its right; in a tabular display, "per serving" under "Calories".</summary>
     public PanelCalories? Calories { get; init; }
 
-    /// <summary>"% Daily Value*", or another heading 101.9(d)(6) allows.</summary>
+    /// <summary>
+    /// "% Daily Value*", or another heading 101.9(d)(6) allows; none in the linear display,
+    /// whose daily values each say "DV".
+    /// </summary>
     public string? DailyValueHeading { get; init; }
 
     /// <summary>Total Fat to Protein, in the order they print.</summary>
@@ -124,7 +130,18 @@ public sealed class NutritionPanel
 
         if (Calories?.Basis is not null && !PanelDisplays.IsTabular(Display))
         {
-            return "the panel has a calories.basis, which only a tabular display prints; the vertical displays say it in amountPerServing";
+            return "the panel has a calories.basis, which only a tabular display prints; the other displays say it in amountPerServing";
+        }
+
+        bool linear = Display == PanelDisplays.LinearSmallPackages;
+        if (linear && DailyValueHeading is not null)
+        {
+            return "the panel has a dailyValueHeading, which the linear display does not print; each daily value says \"DV\" in its own text, as in \"4% DV\"";
+        }
+
+        if (linear && LinearNestingProblem() is { } nesting)
+        {
+            return nesting;
         }
 
         var parts = new List<(string Name, string? Text, bool Required)>
@@ -137,7 +154,7 @@ public sealed class NutritionPanel
             ("calories.label", Calories?.Label, true),
             ("calories.basis", Calories?.Basis, false),
             ("calories.amount", Calories?.Amount, true),
-            ("dailyValueHeading", DailyValueHeading, true),
+            ("dailyValueHeading", DailyValueHeading, !linear),
             ("notSignificantSource", NotSignificantSource, false),
             ("footnote", Footnote, false),
             ("caloriesPerGram", CaloriesPerGram, false),
@@ -199,6 +216,34 @@ public sealed class NutritionPanel
 
         return null;
     }
+
+    /// <summary>
+    /// The linear display prints a nutrient at level 2 in the parentheses of the one before it,
+    /// "Total Sugars 2g (Incl. 2g Added Sugars, 4% DV)", as its sample does: so that one must
+    /// be there, have no daily value of its own, and hold no other.
+    /// </summary>
+    private string? LinearNestingProblem()
+    {
+        for (int i = 0; i < Nutrients.Count; i++)
+        {
+            if (Nutrients[i].Level != PanelRow.DeepestLevel)
+            {
+                continue;
+            }
+
+            if (i == 0 || Nutrients[i - 1].Level == PanelRow.DeepestLevel)
+            {
+                return $"nutrients[{i}] is at level 2 with no nutrient above it to print inside; the linear display prints it in the parentheses of the nutrient before it, as in \"Total Sugars 2g (Incl. 2g Added Sugars, 4% DV)\"";
+            }
+
+            if (!string.IsNullOrWhiteSpace(Nutrients[i - 1].DailyValue))
+            {
+                return $"nutrients[{i}] is at level 2 under nutrients[{i - 1}], which has a daily value; the linear display prints a level 2 nutrient in the parentheses of the one before it, where that one's daily value would go";
+            }
+        }
+
+        return null;
+    }
 }
 
 /// <summary>A label and the figure printed to its right: "Serving size" and "2/3 cup (55g)".</summary>
@@ -238,7 +283,10 @@ public static class PanelDisplays
     /// <summary>The tabular display for small packages, 21 CFR 101.9(j)(13)(ii)(A)(1).</summary>
     public const string TabularSmallPackages = "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES";
 
-    public static IReadOnlyList<string> All { get; } = [Standard, Simplified, Tabular, TabularSmallPackages];
+    /// <summary>The linear display for small packages, 21 CFR 101.9(j)(13)(ii)(A)(2): the panel as one paragraph.</summary>
+    public const string LinearSmallPackages = "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES";
+
+    public static IReadOnlyList<string> All { get; } = [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages];
 
     /// <summary>Whether the display sets the heading, serving size and calories to the left of two columns of nutrients.</summary>
     public static bool IsTabular(string display) => display is Tabular or TabularSmallPackages;
@@ -256,7 +304,10 @@ public sealed class PanelRow
     /// <summary>"8g", printed after the name; none where the name holds it.</summary>
     public string? Amount { get; init; }
 
-    /// <summary>"10%", in the column under the Daily Value heading; none where there is no Daily Value.</summary>
+    /// <summary>
+    /// "10%", in the column under the Daily Value heading; in the linear display "10% DV", in
+    /// parentheses after the amount; none where there is no Daily Value.
+    /// </summary>
     public string? DailyValue { get; init; }
 
     /// <summary>
