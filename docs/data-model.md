@@ -27,7 +27,7 @@ table. That is enough to print statements someone else wrote. It is not enough f
 
 - **A Nutrition Facts panel.** Larder computes what it says; Gumption draws it, in a
   format the package allows, at legal type sizes. Since D22 a column can carry the
-  finished panel as JSON, and Gumption draws the standard, simplified and tabular
+  finished panel as JSON, and Gumption draws the standard, simplified, tabular and linear
   displays from it; what Larder computes it from is the rest of this design.
 - **Rules that change.** When FDA changes a rounding rule or a daily value, Larder
   computes again from stored inputs; when a type-size or net-quantity rule changes,
@@ -101,10 +101,11 @@ renamed or reused.
   (D3). Gumption's proposal, as built, is `gumption.nutrition-panel/1`
   ([Product data](product-data.md#nutrition-facts)): every part as text in the order it
   prints, a nutrient's indent, and the display by GS1's code. Larder, at its start, may
-  change it; the `format` says which version a panel is in. Version 1 grew once, on
-  2026-12-23, before any release read it: the calories' `basis` and the "Not a significant
-  source" statement, which the tabular and simplified displays print. From the first
-  release that reads it, a change is a new version.
+  change it; the `format` says which version a panel is in. Version 1 grew twice before
+  any release read it (the last, 0.4.2, came before it): the calories' `basis` and the "Not
+  a significant source" statement, which the tabular and simplified displays print; and
+  the linear display, in which there is no Daily Value heading and each daily value says
+  "DV". From the first release that reads it, a change is a new version.
 - **Not in it yet: what each figure means.** GS1's data pool sends each nutrient as a code,
   a number, a unit and a precision (exact, approximately, less than), and ESHA's Genesis
   sends the printed text beside the rounded and the raw number. Gumption draws text and
@@ -589,8 +590,9 @@ citation:
 - **Nutrition Facts, done 2026-12-23 for the standard, simplified and tabular displays
   (D22):** each part's minimum size in each display, the heading's, the leading and what is
   bold, from 101.9(d) and (j)(13) [read], and Appendix B's rules, which a design names,
-  with the tabular bars measured from 101.9's samples. **Later:** the linear and
-  dual-column displays, aggregate displays and vitamins side by side. Rounding, serving
+  with the tabular bars measured from 101.9's samples; the linear display's punctuation from
+  its sample. **Later:** the dual-column displays, aggregate displays and vitamins side by
+  side. Rounding, serving
   sizes, claims, assortments (101.9(h)) and recipe-computed figures (101.9(g)(8)) are
   Larder's.
 

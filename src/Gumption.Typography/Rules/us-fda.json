@@ -92,7 +92,7 @@
     },
     "bold": {
       "value": ["heading", "servingSize", "amountPerServing", "calories", "caloriesBasis", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
-      "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1)",
+      "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1). The linear sample of (j)(13)(ii)(A)(2) sets \"Amount per serving\" and the percent Daily Values in regular type; (d)(1)(iv) says they shall be bold, and they are",
       "text": "No other information shall be highlighted"
     },
     "displays": {
@@ -134,6 +134,18 @@
       },
       "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES": {
         "cite": "21 CFR 101.9(j)(13)(ii)(A)(1), the tabular display for small packages",
+        "headingWidth": {
+          "value": "any",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "except for labels presented according to the format provided for in paragraphs (d)(11), (d)(13)(ii), (e)(6)(ii), (j)(13)(ii)(A)(1), and (j)(13)(ii)(A)(2)"
+        },
+        "servingsPerContainerPoints": { "value": 9, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 9, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 10, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 14, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
+      "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES": {
+        "cite": "21 CFR 101.9(j)(13)(ii)(A)(2), the linear display for small packages",
         "headingWidth": {
           "value": "any",
           "cite": "21 CFR 101.9(d)(2)",

@@ -292,15 +292,23 @@ one shared by several.
   would otherwise leave off in silence.
 - **`display`**: which of FDA's displays the package may use, by GS1's code, decided with
   what the panel says, since it rests on the package's area, claims and exemptions.
-  Gumption draws `US_FDA_NFP_2020_STANDARD`, `_SIMPLIFIED`, `_TABULAR` and
-  `_TABULAR_SMALL_PACKAGES` ([Designs](designs.md#a-nutrition-facts-panel)), and refuses
-  others for now.
+  Gumption draws `US_FDA_NFP_2020_STANDARD`, `_SIMPLIFIED`, `_TABULAR`,
+  `_TABULAR_SMALL_PACKAGES` and `_LINEAR_SMALL_PACKAGES`
+  ([Designs](designs.md#a-nutrition-facts-panel)), and refuses others for now.
 - **The wording is the display's, and the panel's.** In a tabular display
   `amountPerServing` heads the nutrients' columns ("Amount/serving"), and `calories` has a
   **`basis`**, "per serving", printed under "Calories" as the tabular samples have it; a
   basis in another display is refused. The abbreviations 101.9(j)(13)(ii)(B) allows, such
   as "Total Carb." and "Incl. 2g Added Sugars", are written into the names, and they are
   often what lets a tabular panel fit.
+- **In the linear display** the panel's words are still its own and the punctuation
+  between them is Gumption's, as the sample sets it: a comma after each part, parentheses
+  round a daily value, a period at the end. So each `dailyValue` says what prints inside
+  its parentheses ("4% DV"), the labels carry their own colons ("Serv. size:", "Amount per
+  serving:", "Servings: 12"), and there is no `dailyValueHeading`, which is refused. A
+  nutrient at `level` 2 prints in the parentheses of the one before it, "Total Sugars 2g
+  (Incl. 2g Added Sugars, 4% DV)", so that one must be there and have no daily value of
+  its own.
 - **`servings`** may be left out on a single-serving container, **`footnote`** where
   101.9(d)(9) allows, or set to "*% DV = % Daily Value" where (f)(5) asks for it.
   **`notSignificantSource`** ("Not a significant source of added sugars"), where 101.9(c)(6)

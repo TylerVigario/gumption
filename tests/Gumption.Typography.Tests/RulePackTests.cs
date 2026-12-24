@@ -103,17 +103,22 @@ public sealed class RulePackTests
             ["heading", "servingSize", "amountPerServing", "calories", "caloriesBasis", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
             panel.Bold.Value);
         Assert.Equal("No other information shall be highlighted", panel.Bold.Text);
+
+        // The linear sample prints "Amount per serving" and the daily values regular; the text says bold.
+        Assert.Contains("(d)(1)(iv) says they shall be bold, and they are", panel.Bold.Cite, StringComparison.Ordinal);
     }
 
     /// <summary>
     /// Each display's own sizes: (d)(1)(iii) and (d)(3) set the tabular displays' calories and
-    /// serving size apart, and the small packages' servings and calories figure too.
+    /// serving size apart, and the small packages' servings and calories figure too, tabular
+    /// and linear alike.
     /// </summary>
     [Theory]
     [InlineData("US_FDA_NFP_2020_STANDARD", "21 CFR 101.9(d)(12)", "full-width-unless-impractical", 10, 10, 16, 22)]
     [InlineData("US_FDA_NFP_2020_SIMPLIFIED", "21 CFR 101.9(f)(5)", "full-width-unless-impractical", 10, 10, 16, 22)]
     [InlineData("US_FDA_NFP_2020_TABULAR", "21 CFR 101.9(d)(11)(iii)", "any", 10, 9, 10, 22)]
     [InlineData("US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES", "21 CFR 101.9(j)(13)(ii)(A)(1)", "any", 9, 9, 10, 14)]
+    [InlineData("US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "21 CFR 101.9(j)(13)(ii)(A)(2)", "any", 9, 9, 10, 14)]
     public void EachDisplaysSizesAreItsOwn(string code, string cite, string headingWidth, double servings, double servingSize, double calories, double caloriesAmount)
     {
         DisplayRules d = Pack.NutritionFacts.Displays[code];
@@ -128,7 +133,7 @@ public sealed class RulePackTests
     [Fact]
     public void ThePackDrawsTheseDisplaysAndNoOthers() =>
         Assert.Equal(
-            ["US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
+            ["US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
             Pack.NutritionFacts.Displays.Keys.Order(StringComparer.Ordinal));
 
     /// <summary>Read from the CFR's 2025-04-01 edition of Appendix B, as GPO publishes it, on 2026-12-23.</summary>

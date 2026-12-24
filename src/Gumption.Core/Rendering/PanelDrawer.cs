@@ -10,7 +10,8 @@ namespace Gumption.Rendering;
 /// <summary>
 /// Lays out a finished Nutrition Facts panel in the display it names, at the printer's
 /// resolution (D22): the standard vertical display, 21 CFR 101.9(d)(12), with the simplified
-/// format drawn as it is; or the tabular displays, (d)(11)(iii) and (j)(13)(ii)(A)(1).
+/// format drawn as it is; the tabular displays, (d)(11)(iii) and (j)(13)(ii)(A)(1); or the
+/// linear display, (j)(13)(ii)(A)(2).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -68,6 +69,11 @@ internal static class PanelDrawer
         if (PanelDisplays.IsTabular(panel.Display!))
         {
             return new Tabular(panel, regular, bold, box, dpi, graphics).Build();
+        }
+
+        if (panel.Display == PanelDisplays.LinearSmallPackages)
+        {
+            return new Linear(panel, regular, bold, box, dpi, graphics).Build();
         }
 
         bool fullWidth = RulePack.UsFda.NutritionFacts.Displays[panel.Display!].FullWidthHeading;
@@ -621,6 +627,295 @@ internal static class PanelDrawer
             }
 
             return null;
+        }
+    }
+
+    /// <summary>
+    /// The linear display for small packages, 21 CFR 101.9(j)(13)(ii)(A)(2), as its sample sets
+    /// it: the panel as one paragraph in its box, its parts in order, a comma after each and a
+    /// period after the last; a daily value in parentheses after its amount, and a nutrient at
+    /// level 2, Added Sugars, in the parentheses of the one before it. A part goes to the next
+    /// line whole where it fits there, and breaks between its words only where it is wider than
+    /// a line. A statement, the footnote and the calories per gram follow, each on its own lines.
+    /// </summary>
+    private sealed class Linear(NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics)
+        : Builder(panel, regular, bold, box, dpi, graphics)
+    {
+        /// <summary>A word, or the part of one, in one face and size; and whether a space comes before it.</summary>
+        private readonly record struct Piece(string Text, FaceMetrics Face, double Size, bool SpaceBefore);
+
+        public override (Layout? Layout, string? Refusal) Build()
+        {
+            NutritionPanel p = Panel;
+
+            // ---- the sizes ----
+            double servings = p.Servings is { } s ? Size(Display.ServingsPerContainerPoints.Value, (Regular, s)) : 0;
+            double servingSize = Size(Display.ServingSizePoints.Value, (F("servingSize"), p.ServingSize!.Label!), (F("servingSize"), p.ServingSize.Amount!));
+            double header = Size(Law.AmountPerServingPoints.Value, (F("amountPerServing"), p.AmountPerServing!));
+            double calories = Size(Display.CaloriesPoints.Value, (F("calories"), p.Calories!.Label!));
+            double figure = Size(Display.CaloriesAmountPoints.Value, (F("caloriesAmount"), p.Calories.Amount!));
+            double nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
+            double statement = p.NotSignificantSource is { } n ? Size(Law.NotSignificantSourcePoints.Value, (Regular, n)) : 0;
+            double footnote = p.Footnote is { } f ? Size(Law.FootnotePoints.Value, (Regular, f)) : 0;
+            double perGram = p.CaloriesPerGram is { } c ? Size(Law.CaloriesPerGramPoints.Value, (Regular, c)) : 0;
+
+            // 101.9(d)(2): no smaller than all other print but the calories figure; any width.
+            double heading = Size(
+                new[] { servings, servingSize, header, calories, nutrient, statement, footnote, perGram }.Max(),
+                (F("heading"), p.Heading!));
+
+            // ---- the parts, in order, as the sample strings them ----
+            var items = new List<List<(string Text, FaceMetrics Face, double Size)>>
+            {
+                new() { (p.Heading!, F("heading"), heading) },
+            };
+            if (p.Servings is { } servingsText)
+            {
+                items.Add([(servingsText, Regular, servings)]);
+            }
+
+            items.Add([($"{p.ServingSize.Label} {p.ServingSize.Amount}", F("servingSize"), servingSize)]);
+            items.Add([(p.AmountPerServing!, F("amountPerServing"), header), (" " + p.Calories.Label, F("calories"), calories), (" " + p.Calories.Amount, F("caloriesAmount"), figure)]);
+            for (int i = 0; i < p.Nutrients.Count; i++)
+            {
+                PanelRow row = p.Nutrients[i];
+                if (row.Level == PanelRow.DeepestLevel)
+                {
+                    continue;
+                }
+
+                var inside = new List<(string Text, FaceMetrics Face)>();
+                if (i + 1 < p.Nutrients.Count && p.Nutrients[i + 1].Level == PanelRow.DeepestLevel)
+                {
+                    PanelRow inner = p.Nutrients[i + 1];
+                    bool dv = inner.DailyValue is { Length: > 0 };
+                    inside.Add((NameAndAmount(inner) + (dv ? "," : string.Empty), Regular));
+                    if (dv)
+                    {
+                        inside.Add((" " + inner.DailyValue, F("nutrientDailyValues")));
+                    }
+                }
+                else if (row.DailyValue is { Length: > 0 } dailyValue)
+                {
+                    inside.Add((dailyValue, F("nutrientDailyValues")));
+                }
+
+                items.Add(Item(row, row.Level == 0 ? F("unindentedNutrientNames") : Regular, inside, nutrient));
+            }
+
+            foreach (PanelRow row in p.VitaminsAndMinerals)
+            {
+                List<(string, FaceMetrics)> inside = row.DailyValue is { Length: > 0 } dailyValue ? [(dailyValue, Regular)] : [];
+                items.Add(Item(row, Regular, inside, nutrient));
+            }
+
+            // A comma after each part but the heading, in its last word's type; a period after the last.
+            for (int i = 1; i < items.Count; i++)
+            {
+                (string text, FaceMetrics face, double size) = items[i][^1];
+                items[i][^1] = (text + (i == items.Count - 1 ? "." : ","), face, size);
+            }
+
+            // ---- the lines ----
+            var lines = new List<List<Piece>> { new() };
+            foreach (List<Piece> item in items.Select(Pieces))
+            {
+                List<Piece> line = lines[^1];
+                if (Fits([.. line, .. item]))
+                {
+                    line.AddRange(item);
+                    continue;
+                }
+
+                if (Fits(item))
+                {
+                    lines.Add(item);
+                    continue;
+                }
+
+                // Wider than a line: on from where the last part ended, breaking between its words.
+                foreach (List<Piece> word in Words(item))
+                {
+                    if (line.Count > 0 && !Fits([.. line, .. word]))
+                    {
+                        line = [];
+                        lines.Add(line);
+                    }
+
+                    if (line.Count == 0 && !Fits(word))
+                    {
+                        return Refuse(NeedsWidth($"\"{string.Concat(word.Select(piece => piece.Text))}\"", LineWidth(word), word.Max(piece => piece.Size)));
+                    }
+
+                    line.AddRange(word);
+                }
+            }
+
+            var sheet = new Sheet();
+            double baseline = double.NaN;
+            double inkBottom = Top;
+            foreach (List<Piece> line in lines.Where(line => line.Count > 0))
+            {
+                double size = line.Max(piece => piece.Size);
+                double above = line.Max(piece => Ink(piece.Size).Above);
+                double below = line.Max(piece => Ink(piece.Size).Below);
+                baseline = double.IsNaN(baseline) ? Top + above : Math.Max(baseline + Pt(size) + Leading, inkBottom + Leading + above);
+                foreach ((FormattedText text, double x) in Segments(line))
+                {
+                    sheet.Texts.Add((text, new Point(Left + x, baseline - text.Baseline)));
+                }
+
+                inkBottom = baseline + below;
+            }
+
+            // ---- under it: the statement (101.9(c)(6)), the footnote, the calories per gram ----
+            foreach ((string? text, double size) in new[] { (p.NotSignificantSource, statement), (p.Footnote, footnote), (p.CaloriesPerGram, perGram) })
+            {
+                if (text is null)
+                {
+                    continue;
+                }
+
+                double widest = WidestWord(text, Regular, size);
+                if (widest > Width + 0.01)
+                {
+                    return Refuse(NeedsWidth($"A word of \"{text}\"", widest, size));
+                }
+
+                (double above, double below) = Ink(size);
+                FormattedText block = Wrapped(text, Regular, size, Width, Leading);
+                double at = Math.Max(baseline + Pt(size) + Leading, inkBottom + Leading + above);
+                var origin = new Point(Left, at - block.Baseline);
+                sheet.Texts.Add((block, origin));
+                inkBottom = Math.Max(origin.Y + block.Height + block.OverhangAfter, origin.Y + block.Baseline);
+                baseline = inkBottom - below;
+            }
+
+            return Finish(sheet, inkBottom);
+        }
+
+        private static string NameAndAmount(PanelRow row) => row.Amount is { Length: > 0 } amount ? $"{row.Name} {amount}" : row.Name!;
+
+        /// <summary>A nutrient's name, in its type; its amount; and what goes in its parentheses after them.</summary>
+        private List<(string Text, FaceMetrics Face, double Size)> Item(
+            PanelRow row, FaceMetrics nameFace, List<(string Text, FaceMetrics Face)> inside, double size)
+        {
+            var runs = new List<(string, FaceMetrics, double)> { (row.Name!, nameFace, size) };
+            if (row.Amount is { Length: > 0 } amount)
+            {
+                runs.Add((" " + amount, Regular, size));
+            }
+
+            for (int i = 0; i < inside.Count; i++)
+            {
+                string text = inside[i].Text;
+                if (i == 0)
+                {
+                    text = " (" + text;
+                }
+
+                if (i == inside.Count - 1)
+                {
+                    text += ")";
+                }
+
+                runs.Add((text, inside[i].Face, size));
+            }
+
+            return runs;
+        }
+
+        /// <summary>
+        /// The runs of a part, as words: a word in two faces is two pieces with no space between.
+        /// A space comes before the part's first word, after the part before it; none at a line's start.
+        /// </summary>
+        private static List<Piece> Pieces(List<(string Text, FaceMetrics Face, double Size)> runs)
+        {
+            var pieces = new List<Piece>();
+            bool space = false;
+            foreach ((string text, FaceMetrics face, double size) in runs)
+            {
+                string[] words = text.Split(' ');
+                for (int w = 0; w < words.Length; w++)
+                {
+                    space |= w > 0;
+                    if (words[w].Length == 0)
+                    {
+                        continue;
+                    }
+
+                    pieces.Add(new Piece(words[w], face, size, space || pieces.Count == 0));
+                    space = false;
+                }
+            }
+
+            return pieces;
+        }
+
+        private static IEnumerable<List<Piece>> Words(List<Piece> pieces)
+        {
+            List<Piece>? word = null;
+            foreach (Piece piece in pieces)
+            {
+                if (word is null || piece.SpaceBefore)
+                {
+                    if (word is not null)
+                    {
+                        yield return word;
+                    }
+
+                    word = [];
+                }
+
+                word.Add(piece);
+            }
+
+            if (word is not null)
+            {
+                yield return word;
+            }
+        }
+
+        private bool Fits(List<Piece> line) => LineWidth(line) <= Width + 0.01;
+
+        private double LineWidth(List<Piece> line) =>
+            Segments(line) is { Count: > 0 } segments ? segments[^1].X + segments[^1].Text.Width : 0;
+
+        /// <summary>
+        /// A line's pieces set as texts, one for each run of a face and size: a space inside a
+        /// run is the run's own, and one between two runs is the width of a space in the second.
+        /// </summary>
+        private List<(FormattedText Text, double X)> Segments(List<Piece> line)
+        {
+            var segments = new List<(FormattedText, double)>();
+            var text = new System.Text.StringBuilder();
+            Piece? run = null;
+            double x = 0;
+            foreach (Piece piece in line)
+            {
+                if (run is { } same && same.Face == piece.Face && same.Size == piece.Size)
+                {
+                    text.Append(piece.SpaceBefore ? " " : string.Empty).Append(piece.Text);
+                    continue;
+                }
+
+                if (run is { } done)
+                {
+                    FormattedText set = Text(text.ToString(), done.Face, done.Size);
+                    segments.Add((set, x));
+                    x += set.Width + (piece.SpaceBefore ? Text(" ", piece.Face, piece.Size).WidthIncludingTrailingWhitespace : 0);
+                }
+
+                run = piece;
+                text.Clear().Append(piece.Text);
+            }
+
+            if (run is { } last)
+            {
+                segments.Add((Text(text.ToString(), last.Face, last.Size), x));
+            }
+
+            return segments;
         }
     }
 
