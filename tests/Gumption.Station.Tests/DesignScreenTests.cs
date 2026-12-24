@@ -16,6 +16,27 @@ public sealed class DesignScreenTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>
+    /// Opened alone, as at a desk, the screen starts on the design this machine's station
+    /// prints, not on whichever design comes first; the starter's first by name is its back
+    /// label, which no station prints.
+    /// </summary>
+    [Fact]
+    public void OpenedAloneItStartsOnTheStationsDesign()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).Design();
+        design.Start(null);
+
+        Assert.Equal("nutrition-4x6", design.Templates[0].Id);
+        Assert.Equal(("station", "product-4x6"), (design.SelectedStation?.Id, design.SelectedTemplate?.Id));
+
+        design.SelectedTemplate = design.Templates.Single(t => t.Id == "shelf-2x1");
+        design.Start(null); // a reload comes back to the design on screen
+        Assert.Equal("shelf-2x1", design.SelectedTemplate?.Id);
+    }
+
+    /// <summary>
     /// Only what saving would write differently is unsaved. A tap on an element is a drag
     /// that never moved; leaving a field, or closing the keyboard on it, hands back the
     /// text it showed; and a change undone by hand leaves nothing to save.

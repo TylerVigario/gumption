@@ -36,7 +36,9 @@ if ($p.MainWindowHandle -eq 0) { throw "no main window for process $ProcessId" }
 
 $h = if ($Handle -ne 0) { [IntPtr]$Handle } else { $p.MainWindowHandle }
 if (-not $NoResize) {
-    [ShotWin]::ShowWindow($h, 9) | Out-Null   # restore
+    # SW_SHOWNOACTIVATE: restored from maximized or minimized like SW_RESTORE, but not
+    # activated, so the window does not take the keyboard from whoever is typing.
+    [ShotWin]::ShowWindow($h, 4) | Out-Null
     [ShotWin]::MoveWindow($h, 0, 0, $Width, $Height, $true) | Out-Null
 }
 Start-Sleep -Seconds 2
