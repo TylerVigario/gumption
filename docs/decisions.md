@@ -1905,8 +1905,9 @@ them, and how label and scale software fits one to a label.*
   its claims and its exemptions, none of which a label shows. The panel names its display
   by GS1's code. Gumption draws the displays the `us-fda` pack holds sizes for: the standard
   vertical display, the simplified format drawn as it is, the two tabular displays, the
-  linear display and the three dual-column displays, two vertical and one tabular (added
-  after the first was merged: the tabular the same day, the dual columns the day after). It
+  linear display, the three dual-column displays, two vertical and one tabular, and the
+  aggregate display (added after the first was merged: the tabular the same day, the dual
+  columns and the aggregate the day after). It
   refuses the others until it can draw them, and never changes display to make a panel fit.
 - **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
   printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
@@ -1950,7 +1951,31 @@ them, and how label and scale software fits one to a label.*
     read). Joining sets is deciding which become columns, in what order, and what a line
     missing from one means: what the panel says, which is Larder's (D3). Larder holds the
     codes a join needs; Gumption holds only the printed names.
-
+- **An aggregate panel is a dual-column panel whose columns are foods** (added
+  2026-12-24): one panel for two or more separately packaged foods, or packages used
+  interchangeably (101.9(d)(13)), with each food's name over its column, "immediately to
+  the right of the "Nutrition Facts" heading", and its amounts and daily values under it.
+  Gumption sets it as the sample of (d)(13)(ii) does: the heading, servings, serving size,
+  "Amount per serving" and "Calories" on the left, over the names; each food's name set
+  right in its column and wrapped to it; its own servings and serving size, where the
+  panel gives them, on the panel's lines for them, beside the panel's ("Servings per
+  container", "Serving size 1/4 cup"); its calories figure on "Calories"' baseline; a
+  vertical line before each column from the panel's top. 101.9 sets the names no size, so
+  they print at the 1/16" floor, which in Arial and Noto Sans is above the nutrients' 8
+  point; each food's serving size is bold, as (d)(3)(ii) asks of the serving size, though
+  the sample sets the weights regular. Where it differs from the sample, it follows (d), "to
+  the maximum extent possible" as (d)(13)(ii) asks: a hairline under the heading, where
+  the sample draws a bar under each name, and the footnote beneath the vitamins across the
+  panel, where the sample sets it beside them in the room the names leave. Ruled out:
+  - **each food as a panel of its own, joined by Gumption:** as for the dual columns, the
+    join is deciding what the panel says;
+  - **the servings and serving size the panel's alone:** a box of three bags holds a
+    different number of servings of each, and (d)(3) asks for each food's;
+  - **the names at the nutrients' 8 point, or the servings' 10:** a size the law does not
+    set is not Gumption's to choose, and no larger one is needed for the floor;
+  - **the footnote beside the vitamins, as the sample sets it:** it saves height only
+    where the names leave room beside the vitamins, and (d)(9) puts it after them.
+- **The bars, hairlines and box are the design's** (`panelGraphics`, no default), since the
   law gives none of them a thickness. `fda-appendix-b` takes Appendix B to Part 101's: 7 and
   3 point bars, 1/4 point hairlines, a 1/2 point box within 3 points of the type, and 2
   points between type and rules, 1 in the footnote. Each is drawn in whole dots and at
@@ -2030,6 +2055,8 @@ them, and how label and scale software fits one to a label.*
     need no mapping;
   - **the panel on the 4 x 6 product label:** a vertical panel in Noto Sans needs about
     5.3" of its 6", leaving no room for the net weight, price and barcode.
-- **Not yet:** aggregate displays and vitamins side by side.
+- **Not yet:** the displays GS1 has codes for that Gumption does not draw: the vitamins and
+  minerals side by side, the voluntary elements, and the panels for infants to 12 months
+  and children 1 to 3 years.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.

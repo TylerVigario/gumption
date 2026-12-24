@@ -122,7 +122,7 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   101.9's tabular samples measure, and their columns an em apart; the lines between dual
   columns as the hairline is, as 101.9(e)'s samples measure.
 
-The panel names its display (D22), and Gumption draws eight, refusing the others until it
+The panel names its display (D22), and Gumption draws nine, refusing the others until it
 can draw them:
 
 | Display | Drawn as |
@@ -135,22 +135,26 @@ can draw them:
 | `US_FDA_NFP_2020_DUAL_COLUMN`, 101.9(e)(6)(i) | the vertical panel with its figures in columns beside the names, per serving and per container, or per serving and per unit: each column's heading over its calories figure, then its Daily Value heading, then each line's amount set left and daily value set right, with a vertical line before each column. The bars and hairlines across the columns stop short of the lines, as the samples draw them. The columns are as wide as each other; a heading wraps to its column |
 | `US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS`, 101.9(e)(5) | the same, for two or more forms of the same food ("Per 1/4 cup dry mix", "Per baked portion"), combinations of food, units, or groups with daily values of their own |
 | `US_FDA_NFP_2020_TABULAR_DUAL_COLUMN`, 101.9(e)(6)(ii) | the tabular display's block on the left, with "Calories" over each column's figure side by side, its basis ("per serving") under it and a line between them; the nutrients in two groups, each with the names and, for each column, its heading over the Daily Value heading, then each line's amount and daily value; after a bar, the vitamins and minerals in the same columns, shared between the groups; a line between the groups and none between a group's own columns, as the sample draws them; the footnote beneath, after a bar. Its sizes are the tabular display's |
+| `US_FDA_NFP_2020_AGGREGATE`, 101.9(d)(13)(ii) | one panel for two or more foods in a package, such as a variety pack or a gift box of separately packed foods: on the left the vertical display's heading, servings, serving size, "Amount per serving" and "Calories", over the names; to their right a column for each food, its name beside the heading, set right and wrapped to the column, then its own servings and serving size where the panel gives them, on the panel's lines for them, its calories figure, its Daily Value heading, and each line's amount and daily value, with a vertical line before each column from the panel's top; after a bar the vitamins and minerals in the same columns, and the footnote beneath, across the panel. Its sizes are the vertical display's |
 
-Each part's type is the size 101.9 sets for it in that display (in the vertical and dual-column displays,
-10 point for the servings and serving size, 16 and 22 for the calories; in the tabular,
-9 for the serving size and 10 for "Calories"; in every display 8 for the nutrients, the
-vitamins and minerals and a "Not a significant source" statement, and 6 for the small
-print), raised to the face's 1/16" floor where that is larger, as all required type is,
-and rounded up to whole dots. So the small print comes out larger than FDA's samples:
-8.16 point in Noto Sans at 203 dpi. The heading is no smaller than anything but the
-calories figure; in the vertical display it is set the panel's full width unless the panel
-would then not fit, and in the tabular as wide as its block unless that makes the block
-the tallest part. Bold is what 101.9(d)(1)(iv) lists: the headings, the serving size, the
-calories, the nutrients that are not indented, and their percent Daily Values; "per
-serving" under "Calories", as the tabular samples set it; and the dual columns' headings,
-which stand where (d)(4) puts "Amount per serving" and take its 6 point. The linear sample sets "Amount
-per serving" and the percent Daily Values regular; (d)(1)(iv) says they shall be bold, so
-Gumption sets them bold there too.
+Each part's type is the size 101.9 sets for it in that display (in the vertical,
+dual-column and aggregate displays, 10 point for the servings and serving size, 16 and 22
+for the calories; in the tabular, 9 for the serving size and 10 for "Calories"; in every
+display 8 for the nutrients, the vitamins and minerals and a "Not a significant source"
+statement, and 6 for the small print), raised to the face's 1/16" floor where that is
+larger, as all required type is, and rounded up to whole dots. So the small print comes
+out larger than FDA's samples: 8.16 point in Noto Sans at 203 dpi. 101.9 sets no size for
+the foods' names in an aggregate display, so they print at the floor alone. The heading is
+no smaller than anything but the calories figure; in the vertical display it is set the
+panel's full width unless the panel would then not fit, and in the tabular as wide as its
+block unless that makes the block the tallest part. Bold is what 101.9(d)(1)(iv) lists:
+the headings, the serving size, the calories, the nutrients that are not indented, and
+their percent Daily Values; "per serving" under "Calories", as the tabular samples set it;
+and the dual columns' headings, which stand where (d)(4) puts "Amount per serving" and
+take its 6 point. The linear sample sets "Amount per serving" and the percent Daily Values
+regular; (d)(1)(iv) says they shall be bold, so Gumption sets them bold there too. The
+aggregate sample sets each food's weight regular; (d)(3)(ii) says the serving size shall
+be bold, so it is, and the foods' names, which (d)(1)(iv) does not list, are regular.
 
 In the vertical display, a "Not a significant source" statement and the footnote print
 under the bar that closes the nutrients, a hairline between them, as the simplified
@@ -160,14 +164,17 @@ minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter. (d)
 and (ii), which move a vertical display's footnote to its right, set it off with a line;
 the tabular sample has none, and Gumption draws none. The tabular dual columns' footnote
 goes beneath, as their sample sets it, after the bar the other displays draw before it:
-(d)(9) asks for a bar, though the sample's line there is drawn as its hairlines are. In the
+(d)(9) asks for a bar, though the sample's line there is drawn as its hairlines are. The
+aggregate display's footnote goes beneath the vitamins and minerals too, after a bar, as
+(d)(9) places it; its sample sets it beside them, in the room the names leave. In the
 linear display the statement,
 the footnote and the calories per gram each start a line of their own after the paragraph.
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
 one that does not fit is refused, and says the height or width it needs. Type at the
-1/16" floor takes room. Measured on 2026-12-23, the dual columns on 2026-12-24, with the
-tests' made-up panel, which lists every nutrient the standard display requires, at 203 dpi
+1/16" floor takes room. Measured on 2026-12-23, the dual columns and the aggregate on
+2026-12-24, with the tests' made-up panel, which lists every nutrient the standard display
+requires (in the aggregate, for three foods), at 203 dpi
 (at 300 the widths are within 0.1"); the widths are the element's, box and all:
 
 | Display, face | Narrowest | Its height | Wider |
@@ -186,6 +193,9 @@ tests' made-up panel, which lists every nutrient the standard display requires, 
 | Tabular dual columns, Noto Sans, with the footnote | 7.6" | 2.4" | |
 | Tabular dual columns, Arial, with the footnote | 7.4" | 2.3" | |
 | Tabular dual columns, Arial Narrow, with the footnote | 6.6" | 2.3" | 2.3" tall at 7" |
+| Aggregate, three foods, Noto Sans | 4.0" | 5.0" | 4.8" tall at 5.5" |
+| Aggregate, three foods, Arial | 3.9" | 4.8" | 4.7" tall at 4.6" |
+| Aggregate, three foods, Arial Narrow | 3.3" | 4.9" | 4.7" tall at 4.6" |
 
 A narrower face, such as Arial Narrow (family `Arial`, `"stretch": "Condensed"`), and the
 abbreviations 101.9(j)(13)(ii)(B) allows ("Total Carb.", "Incl. 2g Added Sugars"), written
@@ -193,7 +203,9 @@ into the panel, bring a tabular panel under 5 inches wide; none measured fits in
 linear panel wraps to any width its widest word fits, and in Arial takes about 5 square
 inches from 2" to 4" wide; 101.9(j)(13)(ii)(A) allows it "only if the label will not
 accommodate a tabular display". Dual columns take about 0.8" more width than one column,
-and about the same height; in the tabular display, about 2" more.
+and about the same height; in the tabular display, about 2" more. An aggregate panel of
+three foods is about as tall as one column and needs 3.9" of width in Arial, 3.3" in
+Arial Narrow and 4.0" in Noto Sans: on a label 4" wide, all of it or more.
 
 ## How the legal type size binds the build
 

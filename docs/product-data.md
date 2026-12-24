@@ -294,7 +294,7 @@ one shared by several.
   what the panel says, since it rests on the package's area, claims and exemptions.
   Gumption draws `US_FDA_NFP_2020_STANDARD`, `_SIMPLIFIED`, `_TABULAR`,
   `_TABULAR_SMALL_PACKAGES`, `_LINEAR_SMALL_PACKAGES`, `_DUAL_COLUMN`,
-  `_DUAL_COLUMN_TWO_FORMS` and `_TABULAR_DUAL_COLUMN`
+  `_DUAL_COLUMN_TWO_FORMS`, `_TABULAR_DUAL_COLUMN` and `_AGGREGATE`
   ([Designs](designs.md#a-nutrition-facts-panel)), and refuses others for now.
 - **The wording is the display's, and the panel's.** In a tabular display
   `amountPerServing` heads the nutrients' columns ("Amount/serving"), and `calories` has a
@@ -335,6 +335,27 @@ one shared by several.
     { "name": "Total Fat", "values": [ { "amount": "5g", "dailyValue": "6%" }, { "amount": "10g", "dailyValue": "13%" } ] },
     { "name": "Trans Fat", "level": 1, "values": [ { "amount": "0g" }, { "amount": "0g" } ] }
   ]
+  ```
+- **In the aggregate display**, one panel for two or more foods in a package (101.9(d)(13)),
+  each of the `columns` is a food: its `heading` is the food's name, printed beside
+  "Nutrition Facts", with its `calories` and, on each line, its `values`, as in the dual
+  columns. Unlike them the panel has its `amountPerServing`, printed over "Calories" as in
+  the standard display. A column may have the food's own **`servings`** ("about 8") and
+  **`servingSize`**, the amount alone (`{ "amount": "(30g)" }`), printed in its column on
+  the panel's lines for them, beside the panel's own (`"servings": "Servings per
+  container"`, a `servingSize` of "Serving size" and "1/4 cup"). The panel's serving size
+  may have no `amount` where every column has one. A column's serving size has no `label`,
+  and servings or a serving size in another display's columns are refused.
+
+  ```json
+  "servings": "Servings per container",
+  "servingSize": { "label": "Serving size", "amount": "1/4 cup" },
+  "amountPerServing": "Amount per serving",
+  "calories": { "label": "Calories" },
+  "columns": [
+    { "heading": "Roasted Almonds", "servings": "about 8", "servingSize": { "amount": "(30g)" }, "calories": { "amount": "170" } },
+    { "heading": "Trail Mix", "servings": "about 4", "servingSize": { "amount": "(35g)" }, "calories": { "amount": "150" } }
+  ],
   ```
 - **`servings`** may be left out on a single-serving container, **`footnote`** where
   101.9(d)(9) allows, or set to "*% DV = % Daily Value" where (f)(5) asks for it.

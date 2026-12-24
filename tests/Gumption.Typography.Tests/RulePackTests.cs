@@ -76,12 +76,15 @@ public sealed class RulePackTests
         Assert.Equal("21 CFR 101.7(n)", Pack.NetQuantity.Abbreviations.Cite);
     }
 
-    /// <summary>Read against the eCFR's 101.9, current to 2026-12-21, on 2026-12-23; its (e), the dual columns, on 2026-12-24.</summary>
+    /// <summary>
+    /// Read against the eCFR's 101.9, current to 2026-12-21, on 2026-12-23; its (e), the dual
+    /// columns, and (d)(13), the aggregate display, on 2026-12-24.
+    /// </summary>
     [Fact]
     public void ThePanelsTypeSizesAre101_9d()
     {
         NutritionFactsRules panel = Pack.NutritionFacts;
-        Assert.Equal("2026-12-23; (e), the dual columns, 2026-12-24", panel.Read);
+        Assert.Equal("2026-12-23; (e), the dual columns, and (d)(13), the aggregate display, 2026-12-24", panel.Read);
         Assert.Equal("no-smaller-than-all-other-print-except-the-calories-amount", panel.HeadingSize.Value);
         Assert.Equal("21 CFR 101.9(d)(2)", panel.HeadingSize.Cite);
         Assert.Equal((8, "21 CFR 101.9(d)(3)(ii)"), (panel.ServingSizeIfItDoesNotFitPoints.Value, panel.ServingSizeIfItDoesNotFitPoints.Cite));
@@ -100,6 +103,11 @@ public sealed class RulePackTests
         Assert.Contains("for (d)(4), whose \"Amount per serving\" the column headings of (e)(1) stand in for", panel.ColumnHeadingPoints.Cite, StringComparison.Ordinal);
         Assert.Contains("not required for the dual column formats", panel.ColumnHeadingPoints.Text, StringComparison.Ordinal);
 
+        // (d)(13)(ii) places each food's identity and sets it no size: the 1/16" floor is all.
+        Assert.Equal(0, panel.FoodIdentityPoints.Value);
+        Assert.StartsWith("21 CFR 101.9(d)(13)(ii), which sets it no size", panel.FoodIdentityPoints.Cite, StringComparison.Ordinal);
+        Assert.Contains("immediately to the right of the \"Nutrition Facts\" heading", panel.FoodIdentityPoints.Text, StringComparison.Ordinal);
+
         Assert.Equal((8, "21 CFR 101.9(c)(6)(i) and (c)(6)(iii)"), (panel.NotSignificantSourcePoints.Value, panel.NotSignificantSourcePoints.Cite));
         Assert.EndsWith("in the same type size", panel.NotSignificantSourcePoints.Text, StringComparison.Ordinal);
         Assert.Equal((1, "21 CFR 101.9(d)(1)(ii)(C)"), (panel.LeadingPoints.Value, panel.LeadingPoints.Cite));
@@ -112,6 +120,7 @@ public sealed class RulePackTests
         // The linear sample prints "Amount per serving" and the daily values regular; the text says bold.
         Assert.Contains("(d)(1)(iv) says they shall be bold, and they are", panel.Bold.Cite, StringComparison.Ordinal);
         Assert.Contains("for the column headings of (e)(1), (d)(4)", panel.Bold.Cite, StringComparison.Ordinal);
+        Assert.Contains("(d)(3)(ii) says the serving size shall be bold, and it is", panel.Bold.Cite, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -130,6 +139,7 @@ public sealed class RulePackTests
     [InlineData("US_FDA_NFP_2020_DUAL_COLUMN", "21 CFR 101.9(e)(6)(i)", "full-width-unless-impractical", 10, 10, 16, 22)]
     [InlineData("US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "21 CFR 101.9(e)(5)", "full-width-unless-impractical", 10, 10, 16, 22)]
     [InlineData("US_FDA_NFP_2020_TABULAR_DUAL_COLUMN", "21 CFR 101.9(e)(6)(ii)", "any", 10, 9, 10, 22)]
+    [InlineData("US_FDA_NFP_2020_AGGREGATE", "21 CFR 101.9(d)(13)(ii)", "any", 10, 10, 16, 22)]
     public void EachDisplaysSizesAreItsOwn(string code, string cite, string headingWidth, double servings, double servingSize, double calories, double caloriesAmount)
     {
         DisplayRules d = Pack.NutritionFacts.Displays[code];
@@ -144,7 +154,7 @@ public sealed class RulePackTests
     [Fact]
     public void ThePackDrawsTheseDisplaysAndNoOthers() =>
         Assert.Equal(
-            ["US_FDA_NFP_2020_DUAL_COLUMN", "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
+            ["US_FDA_NFP_2020_AGGREGATE", "US_FDA_NFP_2020_DUAL_COLUMN", "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
             Pack.NutritionFacts.Displays.Keys.Order(StringComparer.Ordinal));
 
     /// <summary>Read from the CFR's 2025-04-01 edition of Appendix B, as GPO publishes it, on 2026-12-23.</summary>
