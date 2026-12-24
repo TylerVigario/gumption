@@ -82,32 +82,54 @@ public sealed class RulePackTests
     {
         NutritionFactsRules panel = Pack.NutritionFacts;
         Assert.Equal("2026-12-23", panel.Read);
-        StandardDisplayRules s = panel.Standard;
-        Assert.Equal("no-smaller-than-all-other-print-except-the-calories-amount", s.HeadingSize.Value);
-        Assert.Equal("21 CFR 101.9(d)(2)", s.HeadingSize.Cite);
-        Assert.Equal("full-width-unless-impractical", s.HeadingWidth.Value);
-        Assert.Equal((10, "21 CFR 101.9(d)(3)(i)"), (s.ServingsPerContainerPoints.Value, s.ServingsPerContainerPoints.Cite));
-        Assert.Equal((10, "21 CFR 101.9(d)(3)(ii)"), (s.ServingSizePoints.Value, s.ServingSizePoints.Cite));
-        Assert.Equal((8, "21 CFR 101.9(d)(3)(ii)"), (s.ServingSizeIfItDoesNotFitPoints.Value, s.ServingSizeIfItDoesNotFitPoints.Cite));
-        Assert.Equal(6, s.AmountPerServingPoints.Value);
-        Assert.Equal(16, s.CaloriesPoints.Value);
-        Assert.Equal(22, s.CaloriesAmountPoints.Value);
-        Assert.Equal(6, s.DailyValueHeadingPoints.Value);
-        Assert.Equal(8, s.NutrientPoints.Value);
-        Assert.Equal(6, s.FootnotePoints.Value);
-        Assert.Equal(6, s.CaloriesPerGramPoints.Value);
-        foreach (Cited<double> size in new[] { s.AmountPerServingPoints, s.CaloriesPoints, s.CaloriesAmountPoints, s.DailyValueHeadingPoints, s.NutrientPoints, s.FootnotePoints, s.CaloriesPerGramPoints })
+        Assert.Equal("no-smaller-than-all-other-print-except-the-calories-amount", panel.HeadingSize.Value);
+        Assert.Equal("21 CFR 101.9(d)(2)", panel.HeadingSize.Cite);
+        Assert.Equal((8, "21 CFR 101.9(d)(3)(ii)"), (panel.ServingSizeIfItDoesNotFitPoints.Value, panel.ServingSizeIfItDoesNotFitPoints.Cite));
+        Assert.Equal(6, panel.AmountPerServingPoints.Value);
+        Assert.Equal(6, panel.DailyValueHeadingPoints.Value);
+        Assert.Equal(8, panel.NutrientPoints.Value);
+        Assert.Equal(6, panel.FootnotePoints.Value);
+        Assert.Equal(6, panel.CaloriesPerGramPoints.Value);
+        foreach (Cited<double> size in new[] { panel.AmountPerServingPoints, panel.DailyValueHeadingPoints, panel.NutrientPoints, panel.FootnotePoints, panel.CaloriesPerGramPoints })
         {
             Assert.StartsWith("21 CFR 101.9(d)(1)(iii)", size.Cite, StringComparison.Ordinal);
         }
 
-        Assert.Equal((1, "21 CFR 101.9(d)(1)(ii)(C)"), (s.LeadingPoints.Value, s.LeadingPoints.Cite));
-        Assert.Equal((4, "21 CFR 101.9(d)(1)(ii)(C)"), (s.NutrientLeadingPoints.Value, s.NutrientLeadingPoints.Cite));
+        Assert.Equal((8, "21 CFR 101.9(c)(6)(i) and (c)(6)(iii)"), (panel.NotSignificantSourcePoints.Value, panel.NotSignificantSourcePoints.Cite));
+        Assert.EndsWith("in the same type size", panel.NotSignificantSourcePoints.Text, StringComparison.Ordinal);
+        Assert.Equal((1, "21 CFR 101.9(d)(1)(ii)(C)"), (panel.LeadingPoints.Value, panel.LeadingPoints.Cite));
+        Assert.Equal((4, "21 CFR 101.9(d)(1)(ii)(C)"), (panel.NutrientLeadingPoints.Value, panel.NutrientLeadingPoints.Cite));
         Assert.Equal(
-            ["heading", "servingSize", "amountPerServing", "calories", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
-            s.Bold.Value);
-        Assert.Equal("No other information shall be highlighted", s.Bold.Text);
+            ["heading", "servingSize", "amountPerServing", "calories", "caloriesBasis", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
+            panel.Bold.Value);
+        Assert.Equal("No other information shall be highlighted", panel.Bold.Text);
     }
+
+    /// <summary>
+    /// Each display's own sizes: (d)(1)(iii) and (d)(3) set the tabular displays' calories and
+    /// serving size apart, and the small packages' servings and calories figure too.
+    /// </summary>
+    [Theory]
+    [InlineData("US_FDA_NFP_2020_STANDARD", "21 CFR 101.9(d)(12)", "full-width-unless-impractical", 10, 10, 16, 22)]
+    [InlineData("US_FDA_NFP_2020_SIMPLIFIED", "21 CFR 101.9(f)(5)", "full-width-unless-impractical", 10, 10, 16, 22)]
+    [InlineData("US_FDA_NFP_2020_TABULAR", "21 CFR 101.9(d)(11)(iii)", "any", 10, 9, 10, 22)]
+    [InlineData("US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES", "21 CFR 101.9(j)(13)(ii)(A)(1)", "any", 9, 9, 10, 14)]
+    public void EachDisplaysSizesAreItsOwn(string code, string cite, string headingWidth, double servings, double servingSize, double calories, double caloriesAmount)
+    {
+        DisplayRules d = Pack.NutritionFacts.Displays[code];
+        Assert.StartsWith(cite, d.Cite, StringComparison.Ordinal);
+        Assert.Equal((headingWidth, "21 CFR 101.9(d)(2)"), (d.HeadingWidth.Value, d.HeadingWidth.Cite));
+        Assert.Equal((servings, "21 CFR 101.9(d)(3)(i)"), (d.ServingsPerContainerPoints.Value, d.ServingsPerContainerPoints.Cite));
+        Assert.Equal((servingSize, "21 CFR 101.9(d)(3)(ii)"), (d.ServingSizePoints.Value, d.ServingSizePoints.Cite));
+        Assert.Equal((calories, "21 CFR 101.9(d)(1)(iii), for (d)(5)"), (d.CaloriesPoints.Value, d.CaloriesPoints.Cite));
+        Assert.Equal((caloriesAmount, "21 CFR 101.9(d)(1)(iii), for (d)(5)"), (d.CaloriesAmountPoints.Value, d.CaloriesAmountPoints.Cite));
+    }
+
+    [Fact]
+    public void ThePackDrawsTheseDisplaysAndNoOthers() =>
+        Assert.Equal(
+            ["US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
+            Pack.NutritionFacts.Displays.Keys.Order(StringComparer.Ordinal));
 
     /// <summary>Read from the CFR's 2025-04-01 edition of Appendix B, as GPO publishes it, on 2026-12-23.</summary>
     [Fact]
@@ -128,5 +150,14 @@ public sealed class RulePackTests
         Assert.Equal((1, "Appendix B's figure"), (b.IndentEms.Value, b.IndentEms.Cite));
         Assert.StartsWith("not annotated", b.FootnoteBarPoints.Text, StringComparison.Ordinal);
         Assert.StartsWith("not annotated", b.IndentEms.Text, StringComparison.Ordinal);
+
+        // Outside Appendix B, which draws only the vertical display: read from 101.9's tabular samples.
+        Assert.Equal(3, b.TabularBarPoints.Value);
+        Assert.Equal(1, b.ColumnGapEms.Value);
+        foreach (Cited<double> measured in new[] { b.TabularBarPoints, b.ColumnGapEms })
+        {
+            Assert.Equal("the sample labels of 21 CFR 101.9(d)(11)(iii) and (j)(13)(ii)(A)(1)", measured.Cite);
+            Assert.StartsWith("not annotated", measured.Text, StringComparison.Ordinal);
+        }
     }
 }

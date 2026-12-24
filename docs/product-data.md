@@ -291,17 +291,27 @@ one shared by several.
   refused, as is a member this version does not know: it might be something the label
   would otherwise leave off in silence.
 - **`display`**: which of FDA's displays the package may use, by GS1's code, decided with
-  what the panel says, since it rests on the package's area, claims and exemptions. Gumption
-  draws `US_FDA_NFP_2020_STANDARD` and refuses others for now.
+  what the panel says, since it rests on the package's area, claims and exemptions.
+  Gumption draws `US_FDA_NFP_2020_STANDARD`, `_SIMPLIFIED`, `_TABULAR` and
+  `_TABULAR_SMALL_PACKAGES` ([Designs](designs.md#a-nutrition-facts-panel)), and refuses
+  others for now.
+- **The wording is the display's, and the panel's.** In a tabular display
+  `amountPerServing` heads the nutrients' columns ("Amount/serving"), and `calories` has a
+  **`basis`**, "per serving", printed under "Calories" as the tabular samples have it; a
+  basis in another display is refused. The abbreviations 101.9(j)(13)(ii)(B) allows, such
+  as "Total Carb." and "Incl. 2g Added Sugars", are written into the names, and they are
+  often what lets a tabular panel fit.
 - **`servings`** may be left out on a single-serving container, **`footnote`** where
-  101.9(d)(9) allows, and **`caloriesPerGram`** ("Calories per gram: Fat 9, Carbohydrate 4,
-  Protein 4") is optional. Every other part is required.
+  101.9(d)(9) allows, or set to "*% DV = % Daily Value" where (f)(5) asks for it.
+  **`notSignificantSource`** ("Not a significant source of added sugars"), where 101.9(c)(6)
+  or (f)(4) calls for it, and **`caloriesPerGram`** ("Calories per gram: Fat 9, Carbohydrate
+  4, Protein 4") are optional. Every other part is required.
 - **`nutrients`** and **`vitaminsAndMinerals`** are lines in the order they print: a `name`,
   an `amount` printed after it, and a `dailyValue` in the column on the right, each left
   out where the line has none. A nutrient's **`level`** is 0 for one that is not indented,
   whose name prints bold, 1 for one under it such as Saturated Fat, and 2 for Added Sugars,
   under Total Sugars. Added Sugars carries its amount in its name, as it prints.
-- Each part is one line of text; the footnote wraps by itself. A part that is missing, has
+- Each part is one line of text; the footnote and the statement wrap by themselves. A part that is missing, has
   more than one line, or has a character that could not be read refuses the label and
   says which. Which nutrients appear is not checked: that is the panel's maker's.
 

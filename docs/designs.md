@@ -107,24 +107,62 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   to the labeler, so it has no default: the configuration warns while it is unset, and a
   label with the element is refused. `fda-appendix-b` is the one choice so far: Appendix B
   to Part 101's 7 and 3 point bars, 1/4 point hairlines and 1/2 point box, 2 points between
-  type and rules (1 in the footnote), each in whole printer dots and at least one.
+  type and rules (1 in the footnote), each in whole printer dots and at least one. Appendix
+  B draws only the vertical display; the tabular displays' bars are drawn at 3 points, as
+  101.9's tabular samples measure, and their columns an em apart.
 
-Gumption draws the **standard vertical display** (21 CFR 101.9(d)(12)), and refuses a panel
-that names another until it can draw it. Each part's type is the size 101.9(d) sets for it
-(10 point for the servings and serving size, 16 and 22 for the calories, 8 for the
-nutrients and the vitamins and minerals, 6 for the small print), raised to the face's
-1/16" floor where that is larger, as all required type is, and rounded up to whole dots.
-So the small print comes out larger than FDA's samples: 8.16 point in Noto Sans at 203
-dpi. The heading is no smaller than anything but the calories figure, and set the panel's
-full width unless the panel would then not fit. Bold is what 101.9(d)(1)(iv) lists:
-the headings, the serving size, the calories, the nutrients that are not indented, and
-their percent Daily Values. The panel is drawn from the element's top, the element's
-width, and as tall as it needs; one that does not fit is refused, and says the height or
-width it needs. The tests' made-up panel, which lists every nutrient the standard display
-requires, needs about 2.6 x 5.3 inches in Noto Sans at 203 dpi. The tabular and linear
-displays FDA allows where there is less room are not drawn yet (D22). The Design screen
-draws a panel element and shows its position and size, but cannot add one or set its
-panel and graphics yet: write those into the design's file.
+The panel names its display (D22), and Gumption draws four, refusing the others until it
+can draw them:
+
+| Display | Drawn as |
+|---|---|
+| `US_FDA_NFP_2020_STANDARD`, 101.9(d)(12) | the vertical panel: heading, servings and serving size, calories, the nutrients, the vitamins and minerals, the footnote |
+| `US_FDA_NFP_2020_SIMPLIFIED`, 101.9(f) | the same, as its sample is: where there are no vitamins and minerals, a 3 point bar, not the 7, closes the nutrients |
+| `US_FDA_NFP_2020_TABULAR`, 101.9(d)(11)(iii) | a block on the left with the heading on two lines, the servings, the serving size and the calories; the nutrients in two columns, each under its own headings; the vitamins and minerals on a line under both, a bullet between each |
+| `US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(1) | the same, with 9 point servings and a 14 point calories figure, as (d)(1)(iii) and (d)(3) allow it |
+
+Each part's type is the size 101.9 sets for it in that display (in the vertical display,
+10 point for the servings and serving size, 16 and 22 for the calories; in the tabular,
+9 for the serving size and 10 for "Calories"; in every display 8 for the nutrients, the
+vitamins and minerals and a "Not a significant source" statement, and 6 for the small
+print), raised to the face's 1/16" floor where that is larger, as all required type is,
+and rounded up to whole dots. So the small print comes out larger than FDA's samples:
+8.16 point in Noto Sans at 203 dpi. The heading is no smaller than anything but the
+calories figure; in the vertical display it is set the panel's full width unless the panel
+would then not fit, and in the tabular as wide as its block unless that makes the block
+the tallest part. Bold is what 101.9(d)(1)(iv) lists: the headings, the serving size, the
+calories, the nutrients that are not indented, and their percent Daily Values; and "per
+serving" under "Calories", as the tabular samples set it.
+
+In the vertical display, a "Not a significant source" statement and the footnote print
+under the bar that closes the nutrients, a hairline between them, as the simplified
+format's sample sets them. In a tabular display the footnote goes to the right of the
+nutrients, as the sample of 101.9(d)(11)(iii) sets it, or beneath the vitamins and
+minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter. (d)(11)(i)
+and (ii), which move a vertical display's footnote to its right, set it off with a line;
+the tabular sample has none, and Gumption draws none.
+
+The panel is drawn from the element's top, the element's width, and as tall as it needs;
+one that does not fit is refused, and says the height or width it needs. Type at the
+1/16" floor takes room. Measured on 2026-12-23 with the tests' made-up panel, which lists
+every nutrient the standard display requires, at 203 dpi (at 300 the widths are within
+0.1"); the widths are the element's, box and all:
+
+| Display, face | Narrowest | Its height | Wider |
+|---|---|---|---|
+| Standard, Noto Sans | 2.2" | 5.4" | 5.3" tall at 2.6" |
+| Standard, Arial | 2.0" | 5.2" | 5.1" tall at 2.6" |
+| Tabular, Noto Sans, with the footnote | 5.4" | 2.2" | 1.9" tall at 6.4" |
+| Tabular, Arial, with the footnote | 5.3" | 2.1" | 1.6" tall at 6.4" |
+| Tabular, Arial Narrow, FDA's abbreviations, with the footnote | 4.4" | 2.2" | 2.0" tall at 4.9" |
+| Tabular for small packages, Arial Narrow, the abbreviations, no footnote | 4.3" | 1.7" | 1.5" tall at 4.9" |
+
+A narrower face, such as Arial Narrow (family `Arial`, `"stretch": "Condensed"`), and the
+abbreviations 101.9(j)(13)(ii)(B) allows ("Total Carb.", "Incl. 2g Added Sugars"), written
+into the panel, bring a tabular panel under 5 inches wide; none measured fits in 4. The
+linear display and dual columns are not drawn yet (D22). The Design screen draws a panel
+element and shows its position and size, but cannot add one or set its panel and graphics
+yet: write those into the design's file.
 
 ## How the legal type size binds the build
 

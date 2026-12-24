@@ -30,9 +30,9 @@ README's *Status* says it in short.
   are drawn into the label's picture as any face is, and that picture is what every route
   sends.
 - **A Nutrition Facts panel has not printed (D22).** It has been drawn only into the
-  pictures the tests make, at 203, 300 and 305 dpi, in Arial and Noto Sans, and looked at
-  on 2026-12-23: its hairlines one dot, its bars whole dots, its type at or above each
-  face's 1/16" floor. How a one-dot hairline and 8-point type come out on a thermal
+  pictures the tests make, at 203, 300 and 305 dpi, in Arial, Arial Narrow and Noto Sans,
+  in the standard, simplified and tabular displays, and looked at on 2026-12-23: its
+  hairlines one dot, its bars whole dots, its type at or above each face's 1/16" floor. How a one-dot hairline and 8-point type come out on a thermal
   printer's stock, and whether a reader finds the panel easy to read there, is not known.
   No panel has come from Larder, which does not make them yet.
 - **The o is counted in the dots sent, not on the label.** The floor is raised until the
