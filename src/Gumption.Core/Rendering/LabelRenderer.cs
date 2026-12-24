@@ -579,7 +579,8 @@ public sealed class LabelRenderer
             dc.DrawText(text, origin);
         }
 
-        string summary = $"{panel.Heading}: {panel.Nutrients.Count} nutrients, {panel.VitaminsAndMinerals.Count} vitamins and minerals";
+        string columns = panel.Columns is { Count: > 0 } c ? $", in {c.Count} columns ({string.Join(", ", c.Select(column => column.Heading))})" : string.Empty;
+        string summary = $"{panel.Heading}: {panel.Nutrients.Count} nutrients, {panel.VitaminsAndMinerals.Count} vitamins and minerals{columns}";
         return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true);
     }
 

@@ -61,16 +61,26 @@ public sealed class NutritionPanel
 
     /// <summary>
     /// "Amount per serving"; in a tabular display, the columns' heading, such as
-    /// "Amount/serving"; in the linear display, before "Calories", such as "Amount per serving:".
+    /// "Amount/serving"; in the linear display, before "Calories", such as "Amount per serving:";
+    /// none in a dual-column display, whose columns' headings stand in its place (101.9(d)(4)).
     /// </summary>
     public string? AmountPerServing { get; init; }
 
-    /// <summary>"Calories", and "230" to its right; in a tabular display, "per serving" under "Calories".</summary>
+    /// <summary>
+    /// "Calories", and "230" to its right; in a tabular display, "per serving" under "Calories";
+    /// in a dual-column display, the label alone, each column having its own figure.
+    /// </summary>
     public PanelCalories? Calories { get; init; }
 
     /// <summary>
-    /// "% Daily Value*", or another heading 101.9(d)(6) allows; none in the linear display,
-    /// whose daily values each say "DV".
+    /// A dual-column display's columns, in the order they print, left to right: what each is per
+    /// and its calories (101.9(e)(1)). None in the other displays.
+    /// </summary>
+    public List<PanelColumn>? Columns { get; init; }
+
+    /// <summary>
+    /// "% Daily Value*", or another heading 101.9(d)(6) allows, such as "% DV*"; over each
+    /// column in a dual-column display; none in the linear display, whose daily values each say "DV".
     /// </summary>
     public string? DailyValueHeading { get; init; }
 
@@ -144,21 +154,33 @@ public sealed class NutritionPanel
             return nesting;
         }
 
+        bool dual = PanelDisplays.IsDual(Display);
+        if (ColumnsProblem(dual) is { } columns)
+        {
+            return columns;
+        }
+
         var parts = new List<(string Name, string? Text, bool Required)>
         {
             ("heading", Heading, true),
             ("servings", Servings, false),
             ("servingSize.label", ServingSize?.Label, true),
             ("servingSize.amount", ServingSize?.Amount, true),
-            ("amountPerServing", AmountPerServing, true),
+            ("amountPerServing", AmountPerServing, !dual),
             ("calories.label", Calories?.Label, true),
             ("calories.basis", Calories?.Basis, false),
-            ("calories.amount", Calories?.Amount, true),
+            ("calories.amount", Calories?.Amount, !dual),
             ("dailyValueHeading", DailyValueHeading, !linear),
             ("notSignificantSource", NotSignificantSource, false),
             ("footnote", Footnote, false),
             ("caloriesPerGram", CaloriesPerGram, false),
         };
+
+        for (int i = 0; i < (Columns?.Count ?? 0); i++)
+        {
+            parts.Add(($"columns[{i}].heading", Columns![i].Heading, true));
+            parts.Add(($"columns[{i}].calories.amount", Columns[i].Calories?.Amount, true));
+        }
 
         if (Nutrients.Count == 0)
         {
@@ -176,6 +198,7 @@ public sealed class NutritionPanel
             parts.Add(($"nutrients[{i}].name", row.Name, true));
             parts.Add(($"nutrients[{i}].amount", row.Amount, false));
             parts.Add(($"nutrients[{i}].dailyValue", row.DailyValue, false));
+            AddValues($"nutrients[{i}]", row);
         }
 
         for (int i = 0; i < VitaminsAndMinerals.Count; i++)
@@ -189,6 +212,7 @@ public sealed class NutritionPanel
             parts.Add(($"vitaminsAndMinerals[{i}].name", row.Name, true));
             parts.Add(($"vitaminsAndMinerals[{i}].amount", row.Amount, false));
             parts.Add(($"vitaminsAndMinerals[{i}].dailyValue", row.DailyValue, false));
+            AddValues($"vitaminsAndMinerals[{i}]", row);
         }
 
         foreach ((string name, string? text, bool required) in parts)
@@ -211,6 +235,99 @@ public sealed class NutritionPanel
             if (text.Any(char.IsControl))
             {
                 return $"the panel's {name} is more than one line, or holds a control character; each part is one line, and a long one wraps by itself";
+            }
+        }
+
+        return null;
+
+        void AddValues(string line, PanelRow row)
+        {
+            for (int j = 0; j < (row.Values?.Count ?? 0); j++)
+            {
+                parts.Add(($"{line}.values[{j}].amount", row.Values![j].Amount, false));
+                parts.Add(($"{line}.values[{j}].dailyValue", row.Values[j].DailyValue, false));
+            }
+        }
+    }
+
+    /// <summary>
+    /// A dual-column display has two or more columns, each with its heading and its calories, and
+    /// on every line one value for each column, in their order; no other display has either. The
+    /// columns arrive lined up, as they print: Gumption does not join one column's lines to
+    /// another's, which would mean matching nutrients by their printed names.
+    /// </summary>
+    private string? ColumnsProblem(bool dual)
+    {
+        List<(string Name, PanelRow Row)> lines =
+            [.. Nutrients.Select((row, i) => ($"nutrients[{i}]", row)), .. VitaminsAndMinerals.Select((row, i) => ($"vitaminsAndMinerals[{i}]", row))];
+        if (!dual)
+        {
+            if (Columns is not null)
+            {
+                return "the panel has columns, which only a dual-column display prints";
+            }
+
+            foreach ((string name, PanelRow row) in lines)
+            {
+                if (row.Values is not null)
+                {
+                    return $"{name} has values, which only a dual-column display prints; in this display a line's amount and dailyValue are its own";
+                }
+            }
+
+            return null;
+        }
+
+        int count = Columns?.Count ?? 0;
+        if (count < 2)
+        {
+            return $"the panel's display is dual-column and it has {count} column{(count == 1 ? string.Empty : "s")}; it needs two or more, " +
+                "each with its heading and calories, as in { \"heading\": \"Per serving\", \"calories\": { \"amount\": \"220\" } }";
+        }
+
+        if (AmountPerServing is not null)
+        {
+            return "the panel has an amountPerServing, which the dual-column displays do not print: each column's heading says what its figures are per, in its place (21 CFR 101.9(d)(4))";
+        }
+
+        if (Calories?.Amount is not null)
+        {
+            return "the panel has a calories.amount; in a dual-column display each column has its own, in columns[i].calories.amount";
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (Columns![i] is null)
+            {
+                return $"columns[{i}] is null";
+            }
+
+            if (Columns[i].Calories?.Label is not null)
+            {
+                return $"columns[{i}].calories has a label; \"Calories\" prints once, from calories.label";
+            }
+
+            if (Columns[i].Calories?.Basis is not null)
+            {
+                return $"columns[{i}].calories has a basis, which only a tabular display prints";
+            }
+        }
+
+        foreach ((string name, PanelRow row) in lines)
+        {
+            if (row.Amount is not null || row.DailyValue is not null)
+            {
+                return $"{name} has an amount or a dailyValue of its own; in a dual-column display each column's is in the line's values";
+            }
+
+            if ((row.Values?.Count ?? 0) != count)
+            {
+                return $"{name} has {row.Values?.Count ?? 0} values and the panel has {count} columns; a line has one for each column, in their order, {{}} where it has nothing";
+            }
+
+            if (row.Values!.Any(value => value is null))
+            {
+                return $"{name} has a null value; a column with nothing on the line is {{}}";
             }
         }
 
@@ -254,6 +371,18 @@ public sealed class PanelPair
     public string? Amount { get; init; }
 }
 
+/// <summary>
+/// One of a dual-column display's columns: its heading, what its figures are per ("Per serving",
+/// "Per container", "Per 1/4 cup dry mix"), and its calories, the figure alone.
+/// </summary>
+public sealed class PanelColumn
+{
+    public string? Heading { get; init; }
+
+    /// <summary>The column's calories, "220", printed under its heading: the amount alone, "Calories" being the panel's.</summary>
+    public PanelCalories? Calories { get; init; }
+}
+
 /// <summary>"Calories" and its figure, "230"; in a tabular display, with "per serving" under "Calories".</summary>
 public sealed class PanelCalories
 {
@@ -286,10 +415,22 @@ public static class PanelDisplays
     /// <summary>The linear display for small packages, 21 CFR 101.9(j)(13)(ii)(A)(2): the panel as one paragraph.</summary>
     public const string LinearSmallPackages = "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES";
 
-    public static IReadOnlyList<string> All { get; } = [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages];
+    /// <summary>Dual columns per serving and per container, or per serving and per unit, 21 CFR 101.9(e)(6)(i).</summary>
+    public const string DualColumn = "US_FDA_NFP_2020_DUAL_COLUMN";
+
+    /// <summary>
+    /// Dual columns for two or more forms of the same food, such as "as packaged" and "as
+    /// prepared", combinations of food, different units or two groups with RDIs, 21 CFR 101.9(e)(5).
+    /// </summary>
+    public const string DualColumnTwoForms = "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS";
+
+    public static IReadOnlyList<string> All { get; } = [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms];
 
     /// <summary>Whether the display sets the heading, serving size and calories to the left of two columns of nutrients.</summary>
     public static bool IsTabular(string display) => display is Tabular or TabularSmallPackages;
+
+    /// <summary>Whether the display sets each line's figures in two or more columns, one for each of <see cref="NutritionPanel.Columns"/>.</summary>
+    public static bool IsDual(string display) => display is DualColumn or DualColumnTwoForms;
 }
 
 /// <summary>A nutrient's line: "Total Fat 8g" and its percent Daily Value, "10%".</summary>
@@ -298,15 +439,18 @@ public sealed class PanelRow
     /// <summary>The deepest indent: Added Sugars, under Total Sugars, under Total Carbohydrate.</summary>
     public const int DeepestLevel = 2;
 
-    /// <summary>"Total Fat", or "Includes 10g Added Sugars", whose amount is in its name.</summary>
+    /// <summary>
+    /// "Total Fat", or "Includes 10g Added Sugars", whose amount is in its name; in a
+    /// dual-column display "Incl. Added Sugars", its amounts being in its values.
+    /// </summary>
     public string? Name { get; init; }
 
-    /// <summary>"8g", printed after the name; none where the name holds it.</summary>
+    /// <summary>"8g", printed after the name; none where the name holds it, or in a dual-column display.</summary>
     public string? Amount { get; init; }
 
     /// <summary>
     /// "10%", in the column under the Daily Value heading; in the linear display "10% DV", in
-    /// parentheses after the amount; none where there is no Daily Value.
+    /// parentheses after the amount; none where there is no Daily Value, or in a dual-column display.
     /// </summary>
     public string? DailyValue { get; init; }
 
@@ -315,4 +459,18 @@ public sealed class PanelRow
     /// under it, such as Saturated Fat; 2 for Added Sugars, under Total Sugars.
     /// </summary>
     public int Level { get; init; }
+
+    /// <summary>
+    /// In a dual-column display, the line's amount and daily value in each column, in the
+    /// columns' order, in place of its own; none in the other displays.
+    /// </summary>
+    public List<PanelValue>? Values { get; init; }
+}
+
+/// <summary>A line's figures in one column of a dual-column display: "5g", set left, and "6%", set right.</summary>
+public sealed class PanelValue
+{
+    public string? Amount { get; init; }
+
+    public string? DailyValue { get; init; }
 }

@@ -59,7 +59,7 @@
 
   "nutritionFacts": {
     "law": "21 CFR 101.9 in the eCFR, current to 2026-12-21, and its sample labels in the CFR's edition of 2025-04-01; Appendix B to Part 101 in the CFR's edition of 2025-04-01",
-    "read": "2026-12-23",
+    "read": "2026-12-23; (e), the dual columns, 2026-12-24",
     "headingSize": {
       "value": "no-smaller-than-all-other-print-except-the-calories-amount",
       "cite": "21 CFR 101.9(d)(2)",
@@ -72,6 +72,11 @@
     },
     "amountPerServingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(4)" },
     "dailyValueHeadingPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(6)" },
+    "columnHeadingPoints": {
+      "value": 6,
+      "cite": "21 CFR 101.9(d)(1)(iii), for (d)(4), whose \"Amount per serving\" the column headings of (e)(1) stand in for",
+      "text": "except this information is not required for the dual column formats shown in paragraphs (e)(5), (e)(6)(i), and (e)(6)(ii)"
+    },
     "nutrientPoints": { "value": 8, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(7) and (d)(8)" },
     "footnotePoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(9)" },
     "caloriesPerGramPoints": { "value": 6, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(10)" },
@@ -91,8 +96,8 @@
       "text": "at least four points leading shall be utilized for the information required by paragraphs (d)(7) and (d)(8)"
     },
     "bold": {
-      "value": ["heading", "servingSize", "amountPerServing", "calories", "caloriesBasis", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
-      "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1). The linear sample of (j)(13)(ii)(A)(2) sets \"Amount per serving\" and the percent Daily Values in regular type; (d)(1)(iv) says they shall be bold, and they are",
+      "value": ["heading", "servingSize", "amountPerServing", "columnHeadings", "calories", "caloriesBasis", "caloriesAmount", "dailyValueHeading", "unindentedNutrientNames", "nutrientDailyValues"],
+      "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1); for the column headings of (e)(1), (d)(4), whose \"Amount per serving\" they stand in for, as the dual-column samples of (e)(5) and (e)(6)(i) set them. The linear sample of (j)(13)(ii)(A)(2) sets \"Amount per serving\" and the percent Daily Values in regular type; (d)(1)(iv) says they shall be bold, and they are",
       "text": "No other information shall be highlighted"
     },
     "displays": {
@@ -110,6 +115,30 @@
       },
       "US_FDA_NFP_2020_SIMPLIFIED": {
         "cite": "21 CFR 101.9(f)(5), the simplified format, \"presented in the same manner as specified in paragraphs (d) or (e)\": here as (d)(12), as the sample of (f)(4) is",
+        "headingWidth": {
+          "value": "full-width-unless-impractical",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
+      "US_FDA_NFP_2020_DUAL_COLUMN": {
+        "cite": "21 CFR 101.9(e)(6)(i), dual columns per serving and per container, or per serving and per unit",
+        "headingWidth": {
+          "value": "full-width-unless-impractical",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
+      "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS": {
+        "cite": "21 CFR 101.9(e)(5), dual columns for two forms of the same food, combinations of food, different units or two groups with RDIs",
         "headingWidth": {
           "value": "full-width-unless-impractical",
           "cite": "21 CFR 101.9(d)(2)",
@@ -188,6 +217,11 @@
         "value": 3,
         "cite": "the sample labels of 21 CFR 101.9(d)(11)(iii) and (j)(13)(ii)(A)(1)",
         "text": "not annotated, and outside Appendix B, which draws only the vertical display: measured against the rows' spacing, the bars under the column headings and above the vitamins and minerals are drawn as the 3 point rule is"
+      },
+      "columnLinePoints": {
+        "value": 0.25,
+        "cite": "the sample labels of 21 CFR 101.9(e)(5) and (e)(6)(i)",
+        "text": "not annotated, and outside Appendix B, which draws only the vertical display: measured against the hairlines between the rows, the vertical lines between the columns that (e)(3) and (e)(6) ask for are drawn as the hairline is, and the rules across the columns stop short of them by the clearance between type and rules"
       },
       "columnGapEms": {
         "value": 1,

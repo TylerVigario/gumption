@@ -146,6 +146,9 @@ public sealed class NutritionFactsRules
 
     public required Cited<double> DailyValueHeadingPoints { get; init; }
 
+    /// <summary>The dual-column displays' column headings, "Per serving" and "Per container", in place of "Amount per serving".</summary>
+    public required Cited<double> ColumnHeadingPoints { get; init; }
+
     /// <summary>The nutrients, and the vitamins and minerals.</summary>
     public required Cited<double> NutrientPoints { get; init; }
 
@@ -228,4 +231,7 @@ public sealed class PanelGraphicsRules
 
     /// <summary>The space between the tabular displays' columns, in ems of the nutrient type.</summary>
     public required Cited<double> ColumnGapEms { get; init; }
+
+    /// <summary>The vertical lines between a dual-column display's columns.</summary>
+    public required Cited<double> ColumnLinePoints { get; init; }
 }
