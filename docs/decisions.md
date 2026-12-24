@@ -2260,3 +2260,51 @@ them, and how label and scale software fits one to a label.*
 - **Not yet:** the calories per gram "vertically in columns", as (d)(10) also allows.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.
+
+## D23. A setting Gumption does not know is said, and kept
+
+*Decided 2026-12-24 by Tyler Vigario, who said to go on with the warning after
+`includeAny` (D17) showed that an older Gumption would pass over it unseen. That a save
+also took such a setting away was found while building the warning, and shown by a test.*
+
+A site's files outlive the Gumption that reads them. A name in one that Gumption does not
+know is a slip, such as `inclde`, or a newer Gumption's setting, on a shared site whose
+stations are not all updated yet. Until now either was passed over without a word, and a
+save of that station or design, written whole from what was read, took it out of the file:
+one older computer renaming a station would have undone a filter for every store.
+
+- **It is said:** a warning wherever the configuration's problems are listed, with the
+  file, the place, and the nearest setting Gumption knows, where one is a letter or two
+  away.
+- **It is kept:** what was read is written back, in every part of a station, a design, a
+  label size and a computer's own settings. `gumption.jsonc` is never rewritten whole
+  (D14), so it kept them already.
+- **`$schema` is passed over:** editors write it to name a file's schema.
+- **Why a warning and not an error:** an error stops the station printing, and stops a
+  shared site from installing. A slip in a colour's name is no reason for either, nor is a
+  new setting that changes nothing at that station; and a file with a stray name in it,
+  which loads today, would stop a counter on the day it was updated.
+
+Research, from each project's own documentation, read on 2026-12-24:
+- **Warn, and go on:** Cargo warns of an unused key in its manifest "to assist in
+  detecting typos and such"
+  ([The Manifest Format](https://doc.rust-lang.org/cargo/reference/manifest.html)).
+  Kubernetes' API server can ignore an unknown field, warn of it or refuse the request,
+  and warns unless asked otherwise
+  ([Kubernetes API Concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/)).
+- **Keep what is not known:** Protocol Buffers' own example is an old program reading what
+  a new one wrote, and its messages "preserve unknown fields and include them during
+  parsing and in the serialized output"
+  ([Language Guide](https://protobuf.dev/programming-guides/proto3/)).
+
+Ruled out:
+- **a list of settings in each class** for what it does not know: one forgotten in a new
+  class would lose settings again. It is given to every type in one place
+  (`UnknownSettings`), and a test looks at each.
+- **taking a slip for what it probably meant:** a guess at a site's intent, in a file
+  another person may read differently.
+- **a site saying which Gumption it needs**, refused by an older one: worth it only for a
+  setting that must not be passed over, and there is none yet.
+- **Reopen when:** a setting is added that an older Gumption, passing over it, would print
+  a wrong label without. Then a site says the version it needs, and an older station keeps
+  the setup it has.

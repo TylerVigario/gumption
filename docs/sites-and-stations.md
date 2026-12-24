@@ -170,6 +170,14 @@ It holds:
   of its labels for review, and the station is not ready until its setup has it (D15).
 - `printLog`: the CSV every print is added to; leave it out for none.
 
+**A setting Gumption does not know** does nothing, and is warned of wherever the
+configuration's problems are listed, naming the file, the place in it and, for a slip such
+as `inclde`, the setting it is nearest to. It is left in the file when Gumption saves the
+station or the design it is in, since it may be a newer Gumption's: the stations of a
+shared site are rarely all updated at once, and any of them may save (D23). To be rid of
+one, take it out of the file by hand. Gumption 0.4.2 and earlier say nothing of such a
+setting, and a save there takes it out.
+
 `gumption.jsonc` keeps what the whole site shares, set once: its branding, the
 Settings PIN, the default station, how a station treats its copy of a shared site,
 updates, and where the designs are. A station written in its `stations`, as every
