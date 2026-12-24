@@ -294,6 +294,138 @@ public sealed class ItemRulesStationTests
     }
 
     /// <summary>
+    /// The examples are set on Stations (D17): a product kept from Review as the rules read
+    /// it, which they then agree with; one the rules come to read otherwise says how, field
+    /// by field, and takes what they give only when asked; one added and set by hand; and
+    /// none called wrong while the rules have a problem. Saved, the station's file has them.
+    /// </summary>
+    [Fact]
+    public async Task TheExamplesAreKeptFromReviewSetAndCheckedOnStations()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string configFile = Path.Combine(site, "gumption.jsonc");
+        File.WriteAllLines(Path.Combine(site, "items", "bagged.csv"),
+        [
+            "code,name,price,uom,net_wt,template,dept,ingredients",
+            "300001,Raw Almonds 28oz,9.99,FW,,A,BG,Almonds.",
+            "300002,Gummy Worms 2/8oz,3.99,FW,,A,BG,Sugar.",
+            "300003,Fudge Vanilla 8oz,5.00,FW,,A,FD,Sugar.",
+        ]);
+        DesignerViewModel design = TestStation.Own(temp.File("station"), configFile, new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        StationProfile north = design.SelectedStation!;
+        design.ProductsPath = "items/bagged.csv";
+        design.WeightSource = DesignerViewModel.WeightSources[1];
+        design.WeightUnits.Single(u => u.Unit == "oz").Chosen = true;
+        design.SelectedRuleView = design.RuleViews.Single(v => v.Name == "All");
+        Assert.False(design.HasExampleCards);
+        Assert.All(design.RuleRows, r => Assert.True(r.CanKeep));
+        Assert.Equal("Keep 300001 as an example", design.RuleRows.Single(r => r.Code == "300001").KeepName);
+
+        // A row made again is a new row, though its values are the same: UI Automation gave
+        // one equal to a row it had seen the old one's peer, which found nothing on screen.
+        RuleRow row = design.RuleRows[0];
+        Assert.NotEqual(row, row with { });
+
+        // Kept from Review: the fields the rules read, and what they give them now. Review
+        // stays on the view chosen, though its ListBox writes null back as its views are
+        // made again, as it does on screen.
+        design.SelectedRuleView = null;
+        design.KeepExampleCommand.Execute("300001");
+        Assert.Equal("All", design.SelectedRuleView?.Name);
+        ExampleCard almonds = Assert.Single(design.ExampleCards);
+        Assert.Equal(("Example 1", "Given name \"Raw Almonds 28oz\"."), (almonds.Title, almonds.GivenLine));
+        Assert.Equal("The rules give fixedWeight \"28\", name \"Raw Almonds\".", almonds.ExpectLine);
+        Assert.Equal((true, "The rules agree.", false), (almonds.Agrees, almonds.Verdict, almonds.CanTake));
+        Assert.StartsWith("300001 is kept as example 1", design.Status, StringComparison.Ordinal);
+        Assert.True(design.RuleRows.Single(r => r.Code == "300001").Kept);
+        design.KeepExampleCommand.Execute("300001");
+        Assert.Equal("300001 is an example already.", design.Status);
+        design.KeepExampleCommand.Execute("300002");
+        Assert.Equal("The rules hold the product.", design.ExampleCards[1].ExpectLine);
+        Assert.True(design.ExampleCards[1].Agrees);
+
+        // The rules read it otherwise: the card says how, and so does the station's check.
+        design.WeightUnits.Single(u => u.Unit == "lb").Chosen = true;
+        design.WeightUnits.Single(u => u.Unit == "oz").Chosen = false;
+        Assert.False(design.ExampleCards[0].Agrees);
+        Assert.StartsWith("The rules disagree: the rules refuse it: weight-from-name: ", design.ExampleCards[0].Verdict, StringComparison.Ordinal);
+        Assert.True(design.ExampleCards[0].CanTake);
+        Assert.True(design.ExampleCards[1].Agrees);
+        Assert.Contains(design.Problems, p => p.Section == StationSection.Rules && p.Text.StartsWith("cases[0]: the rules refuse it", StringComparison.Ordinal));
+        design.WeightUnits.Single(u => u.Unit == "oz").Chosen = true;
+        Assert.True(design.ExampleCards[0].Agrees);
+        Assert.DoesNotContain(design.Problems, p => p.Text.StartsWith("cases[", StringComparison.Ordinal));
+
+        // While a rule has a problem, no example is called wrong, and none is kept.
+        design.WeightUnits.Single(u => u.Unit == "oz").Chosen = false;
+        design.WeightUnits.Single(u => u.Unit == "lb").Chosen = false;
+        Assert.Equal("Checked once the problems with the rules above are put right.", design.ExampleCards[0].Verdict);
+        Assert.False(design.ExampleCards[0].CanTake);
+        design.KeepExampleCommand.Execute("300003");
+        Assert.StartsWith("300003 is not kept as an example: put right the problems with the rules first", design.Status, StringComparison.Ordinal);
+        Assert.Equal(2, design.ExampleCards.Count);
+        design.WeightUnits.Single(u => u.Unit == "oz").Chosen = true;
+
+        // Set by hand to say otherwise: each field that differs is said; taken, it agrees again.
+        almonds = design.ExampleCards[0];
+        almonds.OpenCommand.Execute(null);
+        Assert.Equal("Done example 1", almonds.OpenName);
+        almonds.Expect.Single(f => f.Field == "fixedWeight").Value = "27";
+        almonds.Expect.Single(f => f.Field == "name").Value = "Almonds";
+        Assert.Equal("The rules disagree: fixedWeight is to be \"27\", and the rules give \"28\"; name is to be \"Almonds\", and the rules give \"Raw Almonds\".", almonds.Verdict);
+        Assert.Equal("27", north.Products.Cases[0].Expect["fixedWeight"]);
+        almonds.TakeCommand.Execute(null);
+        almonds = design.ExampleCards[0];
+        Assert.True(almonds.Agrees);
+        Assert.True(almonds.IsOpen);
+        Assert.Equal(new Dictionary<string, string> { ["fixedWeight"] = "28", ["name"] = "Raw Almonds" }, north.Products.Cases[0].Expect);
+
+        // Added and set by hand: what it gives, then that it holds the product, then removed.
+        design.AddExampleCommand.Execute(null);
+        ExampleCard cashews = design.ExampleCards[2];
+        Assert.True(cashews.IsOpen);
+        Assert.Equal(("No fields given yet.", "It says nothing the rules must give yet."), (cashews.GivenLine, cashews.ExpectLine));
+        Assert.Equal("The rules disagree: the rules refuse it: weight-from-name: name is empty: give its fixedWeight in the item values.", cashews.Verdict);
+        cashews.AddGivenCommand.Execute(null);
+        cashews.Given[0].Field = "name";
+        cashews.Given[0].Value = "Cashews 16oz";
+        cashews.AddGivenCommand.Execute(null);
+        cashews.Given[1].Field = "dept";
+        Assert.Equal(["name"], north.Products.Cases[2].Given.Keys);
+        cashews.RemoveFieldCommand.Execute(cashews.Given[1]);
+        cashews.AddExpectCommand.Execute(null);
+        cashews.Expect[0].Field = "fixedWeight";
+        cashews.Expect[0].Value = "16";
+        Assert.True(cashews.Agrees, cashews.Verdict);
+        cashews.Outcome = ExampleCard.Outcomes[1];
+        Assert.True(north.Products.Cases[2].Refused);
+        Assert.False(cashews.GivesValues);
+        Assert.StartsWith("The rules disagree: is to be refused, and the rules give ", cashews.Verdict, StringComparison.Ordinal);
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("Not saved: \"North Store\" has an error the station could not load with, on Rules: cases[2]: is to be refused, and the rules give fixedWeight \"16\", name \"Cashews\"", design.Status);
+        cashews.Outcome = ExampleCard.Outcomes[0];
+        Assert.True(cashews.Agrees);
+
+        // Saved as set, and read back the same; removed, the next takes its place.
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        LoadResult loaded = ConfigLoader.Load(configFile);
+        Assert.True(loaded.Ok, string.Join(Environment.NewLine, loaded.Issues));
+        List<RuleCase> saved = loaded.Config!.FindStation("north")!.Products.Cases;
+        Assert.Equal(3, saved.Count);
+        Assert.Equal(("Raw Almonds 28oz", "28"), (saved[0].Given["name"], saved[0].Expect["fixedWeight"]));
+        Assert.True(saved[1].Refused);
+        Assert.Equal(("Cashews 16oz", "16"), (saved[2].Given["name"], saved[2].Expect["fixedWeight"]));
+
+        design.ExampleCards[1].RemoveCommand.Execute(null);
+        Assert.Equal(["Example 1", "Example 2"], design.ExampleCards.Select(c => c.Title));
+        Assert.Equal("Given name \"Cashews 16oz\".", design.ExampleCards[1].GivenLine);
+        Assert.False(design.RuleRows.Single(r => r.Code == "300002").Kept);
+    }
+
+    /// <summary>
     /// A weight rule whose units name a count's word reads counts too (D19), and the review
     /// says what each product's net quantity was read as: a weight, a count, or both.
     /// </summary>

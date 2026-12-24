@@ -127,6 +127,67 @@ public static class ItemRuleCheck
         }
     }
 
+    /// <summary>
+    /// An example made from a product as the list gave it: the fields the rules read, with
+    /// their values in the list, and what the rules give them now (<see cref="Expected"/>).
+    /// A field the list leaves empty is left out, as the rules read a missing field as empty.
+    /// Null when the rules cannot run as they stand, such as a pattern that is not valid.
+    /// </summary>
+    public static RuleCase? ExampleOf(IReadOnlyList<ItemRule> rules, Product product)
+    {
+        ItemRuleSet set;
+        try
+        {
+            set = ItemRuleSet.Compile(rules);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+
+        return Expected(set, rules, GivenOf(rules, product));
+    }
+
+    /// <summary>The fields <paramref name="rules"/> read, with their values as the list gave <paramref name="product"/>, those with one.</summary>
+    public static Dictionary<string, string> GivenOf(IEnumerable<ItemRule> rules, Product product)
+    {
+        var given = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string field in rules.SelectMany(r => r.Where.Keys.Prepend(r.From)))
+        {
+            string value = product.Before.TryGetValue(field, out string? was) ? was : product.Get(field);
+            if (value.Length > 0)
+            {
+                given[field] = value;
+            }
+        }
+
+        return given;
+    }
+
+    /// <summary>
+    /// An example of what the rules give <paramref name="given"/> now: that they refuse it, or
+    /// every field any rule writes, as they leave it, an empty one too, so the example says
+    /// what they must not give as well as what they must.
+    /// </summary>
+    public static RuleCase Expected(ItemRuleSet set, IEnumerable<ItemRule> rules, IReadOnlyDictionary<string, string> given)
+    {
+        var fields = new Dictionary<string, string>(given, StringComparer.OrdinalIgnoreCase);
+        RuleOutcome outcome = set.Apply(fields, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+        var example = new RuleCase { Given = new Dictionary<string, string>(given, StringComparer.OrdinalIgnoreCase) };
+        if (outcome.Misses.Count > 0)
+        {
+            example.Refused = true;
+            return example;
+        }
+
+        foreach (string field in rules.SelectMany(ItemRuleSet.Writes).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            example.Expect[field] = fields.TryGetValue(field, out string? value) ? value : string.Empty;
+        }
+
+        return example;
+    }
+
     /// <summary>What the rules make of <paramref name="example"/> that it does not say, or null when they agree.</summary>
     public static string? Case(ItemRuleSet rules, RuleCase example)
     {
@@ -154,6 +215,29 @@ public static class ItemRuleCheck
         }
 
         return example.Expect.Count == 0 ? "says neither what the rules give nor that they refuse it" : null;
+    }
+
+    /// <summary>
+    /// Every way the rules disagree with <paramref name="example"/>, as <see cref="Case"/>
+    /// says the first: each field they give otherwise, or that they refuse it or do not.
+    /// Empty when they agree.
+    /// </summary>
+    public static IReadOnlyList<string> Differences(ItemRuleSet rules, RuleCase example)
+    {
+        var fields = new Dictionary<string, string>(example.Given, StringComparer.OrdinalIgnoreCase);
+        RuleOutcome outcome = rules.Apply(fields, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+        if (example.Refused || outcome.Misses.Count > 0 || example.Expect.Count == 0)
+        {
+            return Case(rules, example) is { } wrong ? [wrong] : [];
+        }
+
+        return
+        [
+            .. example.Expect
+                .Select(kv => (kv.Key, Expected: kv.Value, Got: fields.TryGetValue(kv.Key, out string? v) ? v : string.Empty))
+                .Where(d => !Same(d.Got, d.Expected))
+                .Select(d => $"{d.Key} is to be \"{d.Expected}\", and the rules give \"{d.Got}\""),
+        ];
     }
 
     private static string Describe(Dictionary<string, string> fields, IEnumerable<string> written)

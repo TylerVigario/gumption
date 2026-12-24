@@ -12,7 +12,8 @@
     the order they run, and the item values file. A rule that cannot read a value holds its
     product rather than guess; the products as the rules read them are on Review. Each rule
     is a card that opens to set its fields, one at a time, and moves a place at a time, by
-    buttons a finger can take rather than by dragging.
+    buttons a finger can take rather than by dragging. Under the rules, the examples they
+    must agree with, each a card saying whether they do and, where not, how.
   -->
   <UserControl.Resources>
     <Style TargetType="TextBox" x:Key="Field">
@@ -230,6 +231,77 @@
       </Border>
     </DataTemplate>
 
+    <!-- A field of an example: its name, chosen or typed, its value, and a button to take it out. -->
+    <DataTemplate x:Key="ExampleFieldRow" DataType="{x:Type vm:ExampleField}">
+      <Grid Margin="0,2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ComboBox IsEditable="True" Text="{Binding Field, UpdateSourceTrigger=LostFocus}" FontSize="17" Margin="0,3,6,3"
+                  ItemsSource="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                  AutomationProperties.Name="Field" />
+        <TextBox Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                 AutomationProperties.Name="Value" />
+        <Button Grid.Column="2" Style="{StaticResource RowAction}" Content="Remove" AutomationProperties.Name="{Binding StringFormat=Remove {0}}"
+                Command="{Binding DataContext.RemoveFieldCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+      </Grid>
+    </DataTemplate>
+
+    <!-- An example: the fields given, what the rules must do, whether they agree, and, opened, its fields. -->
+    <DataTemplate x:Key="ExampleCardTemplate" DataType="{x:Type vm:ExampleCard}">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,8" Margin="0,4,0,4">
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding GivenLine}" FontSize="16" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ExpectLine}" FontSize="16" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Verdict}" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource Caution}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Agrees}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Go}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <WrapPanel Margin="0,8,0,0">
+            <Button Style="{StaticResource CardAction}" Content="{Binding OpenWords}" Command="{Binding OpenCommand}"
+                    AutomationProperties.Name="{Binding OpenName}" />
+            <Button Style="{StaticResource CardAction}" Content="Take what the rules give" Command="{Binding TakeCommand}"
+                    AutomationProperties.Name="{Binding TakeName}" Visibility="{Binding CanTake, Converter={StaticResource BoolToVisibility}}" />
+          </WrapPanel>
+          <TextBlock Style="{StaticResource SettingHelp}" Visibility="{Binding CanTake, Converter={StaticResource BoolToVisibility}}"
+                     Text="Take what the rules give only where they are right and the example is not: an example taken from rules that are wrong says they are right." />
+
+          <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
+            <TextBlock Style="{StaticResource SettingLabel}" Text="Fields as the list gives them" />
+            <TextBlock Style="{StaticResource SettingHelp}" Text="The fields the rules read, with their values in the list. A field left out is read as empty." />
+            <ItemsControl ItemsSource="{Binding Given}" ItemTemplate="{StaticResource ExampleFieldRow}" Focusable="False"
+                          Tag="{Binding DataContext.RuleFields, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Button Style="{StaticResource Wide}" Content="Add a field" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding AddGivenCommand}" />
+
+            <TextBlock Style="{StaticResource SettingLabel}" Text="What the rules must do" />
+            <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:ExampleCard.Outcomes}" SelectedItem="{Binding Outcome}"
+                     AutomationProperties.Name="What the rules must do" />
+            <StackPanel Visibility="{Binding GivesValues, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Values the rules give" />
+              <TextBlock Style="{StaticResource SettingHelp}" Text="Each field as the rules must leave it. A field whose value is left empty says the rules give it none." />
+              <ItemsControl ItemsSource="{Binding Expect}" ItemTemplate="{StaticResource ExampleFieldRow}" Focusable="False"
+                            Tag="{Binding DataContext.ExpectFields, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+              <Button Style="{StaticResource Wide}" Content="Add a value" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding AddExpectCommand}" />
+            </StackPanel>
+
+            <Button Style="{StaticResource CardAction}" Content="Remove the example" Command="{Binding RemoveCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                    AutomationProperties.Name="{Binding RemoveName}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
   </UserControl.Resources>
 
   <StackPanel IsEnabled="{Binding CanChangeList}">
@@ -306,6 +378,16 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+
+    <!-- The examples the rules must agree with -->
+    <TextBlock Style="{StaticResource SettingLabel}" Text="Examples the rules must agree with" Margin="0,18,0,0" FontSize="19" />
+    <TextBlock Style="{StaticResource SettingHelp}"
+               Text="Each example is a product's fields as the list gives them, and what the rules must give it, or that they hold it. The rules are checked against every example whenever the station is loaded, at this computer and at each one that follows a shared site, so a rule changed to read one wrongly is an error before it prints. Keep a product as an example from Review, where what the rules give it is shown." />
+    <ItemsControl ItemsSource="{Binding ExampleCards}" ItemTemplate="{StaticResource ExampleCardTemplate}" Focusable="False" />
+    <WrapPanel>
+      <Button Style="{StaticResource Wide}" Content="Add an example" Margin="0,4,8,8" Command="{Binding AddExampleCommand}" />
+      <Button Style="{StaticResource Wide}" Content="Review products" Margin="0,4,8,8" Command="{Binding OpenSectionCommand}" CommandParameter="Review" />
+    </WrapPanel>
 
     <!-- Item values -->
     <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingLabel}" Text="Item values" Margin="0,18,0,0" FontSize="19" />

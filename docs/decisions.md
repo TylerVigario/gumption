@@ -1521,6 +1521,57 @@ change.
     own rule changed, which says the same of one rule without a second list.
   - **a switch to turn a rule off**, which none of them has. Removing a rule does the
     same, and a rule kept but not run is one more to read wrongly.
+- **Stations sets the examples** (built 2026-12-24). The `cases` are cards below the rules
+  they check, each saying the fields it gives, what the rules must do, and whether they
+  do.
+  - **Keep as an example**, in a product's row in Review once it is opened, keeps the
+    fields the rules read, as the list gives them, and what the rules give the product
+    now: its values, or that they hold it. Review is where what the rules give is shown,
+    so keeping one is approving what was seen. It is not kept while a rule has a problem.
+  - A card the rules disagree with says each field that differs, what the example
+    expects and what the rules give, and Save refuses the station until they agree, as
+    loading it would. **Take what the rules give** puts what they give in the example's
+    place, one card at a time, for rules that are right and an example that is not.
+  - **Add an example** adds one to set by hand: the fields as the list gives them,
+    whether the rules give values or hold the product, and the values.
+  - While a rule has a problem, no example is checked, as when the configuration loads.
+
+  Research, from each product's own documentation, read on 2026-12-24:
+  - **An input and what it must give, kept together:** dbt's unit tests, given and
+    expected rows typed by hand ([Unit tests](https://docs.getdbt.com/docs/build/unit-tests)),
+    and SQLMesh's tests ([Testing](https://sqlmesh.readthedocs.io/en/stable/concepts/tests/)).
+  - **Made from a real record, with what runs now as what it must give:** SQLMesh's
+    `create_test` takes rows and works out the output, since "Creating tests manually can
+    be repetitive and error-prone"; Jest's snapshots
+    ([Snapshot testing](https://jestjs.io/docs/snapshot-testing)); ApprovalTests'
+    approved files ([ApprovalTests.Net](https://github.com/approvals/ApprovalTests.Net))
+    and Verify's ([Verify](https://github.com/VerifyTests/Verify)).
+  - **Only the fields that matter:** dbt names the columns that matter and no others, and
+    SQLMesh has `partial: true`.
+  - **What differs, and only that:** dbt shows the rows that differ, SQLMesh what was
+    expected and what came for each column, Verify a diff when one fails.
+  - **Accepting what runs now, beside fixing it:** Jest's `-u`, or its interactive mode,
+    one failure at a time, with the advice to "fix the bug before re-generating
+    snapshots". A new expectation never passes unseen: under `--ci` a new snapshot
+    fails, and an approval test fails until its first output is approved.
+  - **Not found in any of them:** anything about touch; examples run when a configuration
+    loads, though SQLMesh runs its tests each time a plan is made; and an example that
+    expects a refusal, which dbt has no way to say.
+
+  Ruled out:
+  - **accepting every disagreeing example at once**, as ApprovalTests offers a script
+    to approve all its failures. A change to the rules that reads examples otherwise is
+    the moment the examples are for, and Jest's advice is to "fight against the habit of
+    regenerating snapshots". Each card is read and taken alone.
+  - **a rule inferred from examples**, as Power Query's Column from examples and Excel's
+    Flash Fill infer a transformation. A rule guessed from a few names is a guess at a
+    net quantity; the examples check rules a person wrote and can read.
+  - **an expected count**, as Alteryx's Test tool tests a stream's records. A station's
+    list changes every week, and a new product would fail a count of the held where no
+    rule is wrong.
+  - **the button on every row of Review**, built first: it doubled each row's height, and
+    a list of hundreds is read for its held products, not kept from. A row opens to show
+    it instead, as a card opens on Rules.
 - **Ruled out:**
   - **a site's scripts** (Jint, ClearScript, Roslyn, IronPython, Lua). Several shops may
     publish a shared site, and every station that follows it runs what it downloads. In
@@ -1544,8 +1595,8 @@ change.
     net quantity is a statement the law requires to be accurate.
 - **What follows:**
   - Patterns, here as in `include`, run in linear time ([`product-data.md`](product-data.md)).
-  - Not built: the examples on screen; they are written in the station's file. A filter
-    is one pattern a column, every column's together; OR across columns is not built.
+  - A filter is one pattern a column, every column's together; OR across columns is not
+    built.
 - **Reopen when:**
   - a site needs a change the steps cannot express. Then a bounded expression language
     (CEL, pinned, its conformance suite in CI), or a script run out of process, with a
@@ -1568,9 +1619,10 @@ the list to the label:
   every problem, each opening its section;
 - **List**: where its products come from, which column holds what, and the list as it
   reads;
-- **Rules**: which of the list's rows it reads, the weight rule, the other rules and the
-  item values (D17);
-- **Review**: its products as the rules read them, the held first;
+- **Rules**: which of the list's rows it reads, the weight rule, the other rules, the
+  examples they must agree with and the item values (D17);
+- **Review**: its products as the rules read them, the held first, each one able to be
+  kept as an example;
 - **Labels**: the values its labels print, such as the packer line, the design for a
   product that names none, and the design for each kind of product.
 
