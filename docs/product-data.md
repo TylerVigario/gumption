@@ -6,12 +6,30 @@ come from a file, CSV or text separated by tabs, semicolons or pipes, or from a
 database; the facts from CSV. **Larder**, the facts server,
 is next ([`data-model.md`](data-model.md#sources-and-snapshots)).
 
-The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
-filter (column → regular expression) leaves out rows the counter should never see, and an
-`exclude` filter of the same shape leaves out the rows it matches: a row is read when it
-matches every `include` and no `exclude`. Stations sets both, choosing from the values each
-column has in the list, which it writes as a pattern matching exactly them, such as
-`^(?:Bagged|Gifts)$`; a column of more than 40 values takes a pattern typed.
+The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"`
+takes the first that is not empty.
+
+Filters leave out rows the counter should never see. Each names a column and a regular
+expression for its value, and a row is read when it matches every `include`, at least one
+`includeAny` where there are any, and no `exclude`:
+
+```jsonc
+// every row read is current, is bagged or a gift, and is not old stock
+"include": { "status": "^1 " },
+"includeAny": { "dept": "^(?:Bagged)$", "category": "^(?:Gifts)$" },
+"exclude": { "name": "^Old " }
+```
+
+Stations sets all three, each filter marked **Must match**, **This or another** or **Leave
+out**, choosing from the values its column has in the list. It writes them as a pattern
+matching exactly them, such as `^(?:Bagged|Gifts)$`; a column of more than 40 values takes
+a pattern typed. Under the filters, a sentence says which rows they read together, and how
+many of the list's. A column has one filter of each kind, so a second on the same column
+says so and is not kept.
+
+`includeAny` is newer than 0.4.2. That Gumption, or one before it, passes over the setting
+without a word, and reads the rows it would have left out. Update every station that
+follows a shared site before publishing one that uses it.
 
 A site's patterns, in these filters, in the [rules](#rules-and-item-values) and in the
 [facts'](#facts) `include` and `expect`, run on every station

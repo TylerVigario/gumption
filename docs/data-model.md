@@ -518,7 +518,7 @@ have tied every label to a back-office computer being on.
   quoted field, a record of the wrong length, a doubled column, bytes that are not text
   in its encoding), and a list lacking a column the station is set up to read: the item
   number's, a mapped field's (any one of them, for a field mapped to several), or one
-  the `include` filter names. Before, a mapped column the list lacked read as a blank on
+  a filter names. Before, a mapped column the list lacked read as a blank on
   every label and said nothing; it is now a line in the preflight report too. A field
   that may come from the facts is left to them. Exports rename columns: Shopify's help,
   of its product export, says a file with "the old singular Barcode column" is "updated

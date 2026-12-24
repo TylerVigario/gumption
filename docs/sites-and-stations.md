@@ -159,8 +159,9 @@ It holds:
   in `outputFolder`.
 - `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
   e.g. `"windows-1252"`), its `delimiter` (`"comma"` unless set, or `"tab"`,
-  `"semicolon"` or `"pipe"`), its `columns`, `include` and `exclude` filters, `rules`,
-  their `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
+  `"semicolon"` or `"pipe"`), its `columns`, its `include`, `includeAny` and `exclude`
+  filters ([Product data](product-data.md)), its `rules`, their
+  `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
   `facts` join and `offline` copy ([Product data](product-data.md)).
 - `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
   packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose

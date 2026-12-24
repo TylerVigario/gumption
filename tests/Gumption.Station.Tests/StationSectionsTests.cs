@@ -183,6 +183,7 @@ public sealed class StationSectionsTests
     [InlineData("products.facts.encoding", StationSection.List)]
     [InlineData("products.offline.checkMinutes", StationSection.List)]
     [InlineData("products.include", StationSection.Rules)]
+    [InlineData("products.includeAny[dept]", StationSection.Rules)]
     [InlineData("products.exclude[dept]", StationSection.Rules)]
     [InlineData("products.rules[0].units", StationSection.Rules)]
     [InlineData("products.cases[1]", StationSection.Rules)]

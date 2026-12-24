@@ -144,10 +144,12 @@ public sealed class ConfigurationTests
         LabelConfig config = Fixture.Load();
         StationProfile north = config.FindStation("north")!;
         north.Products.Include["status"] = "^(1 ";
+        north.Products.IncludeAny["dept"] = "^(1 ";
         north.Products.Facts!.Expect["label"] = "[house";
 
         IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.include[status]");
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.includeAny[dept]");
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.expect[label]");
     }
 

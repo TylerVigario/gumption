@@ -364,7 +364,7 @@ public sealed partial class DesignerViewModel
         if (first == "products")
         {
             string part = where.Length > "products.".Length ? where["products.".Length..].Split('.', '[')[0] : string.Empty;
-            return part is "include" or "exclude" or "rules" or "cases" or "itemValues" ? StationSection.Rules : StationSection.List;
+            return part is "include" or "includeAny" or "exclude" or "rules" or "cases" or "itemValues" ? StationSection.Rules : StationSection.List;
         }
 
         return first is "template" or "templateCodes" or "values" ? StationSection.Labels : StationSection.Station;
@@ -424,7 +424,7 @@ public sealed partial class DesignerViewModel
     private static string RulesLine(StationProfile s)
     {
         var parts = new List<string>();
-        int filters = s.Products.Include.Count + s.Products.Exclude.Count;
+        int filters = s.Products.Include.Count + s.Products.IncludeAny.Count + s.Products.Exclude.Count;
         if (filters > 0)
         {
             parts.Add(Counted.Of(filters, "filter"));

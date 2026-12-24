@@ -71,7 +71,7 @@
       <Setter Property="Margin" Value="12,0,0,0" />
     </Style>
 
-    <!-- A filter: its column, whether it keeps or leaves out, and its values or its pattern. -->
+    <!-- A filter: its column, what it does with the rows it matches, and its values or its pattern. -->
     <DataTemplate x:Key="FilterRow" DataType="{x:Type vm:RowFilter}">
       <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,4" Margin="0,4,0,4">
         <StackPanel>
@@ -89,7 +89,7 @@
           </Grid>
           <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Uses}" SelectedItem="{Binding UseName}" Margin="0,8,0,0"
                    Visibility="{Binding IsRowFilter, Converter={StaticResource BoolToVisibility}}"
-                   AutomationProperties.Name="Keep or leave out the rows it matches" />
+                   AutomationProperties.Name="What the filter does with the rows it matches" />
           <ItemsControl ItemsSource="{Binding Values}" Focusable="False" Margin="0,4,0,0"
                         Visibility="{Binding Picks, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
@@ -308,9 +308,10 @@
     <!-- Which rows -->
     <TextBlock Style="{StaticResource SettingLabel}" Text="Which of the list's rows are read" Margin="0,18,0,0" FontSize="19" />
     <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Every row is read unless a filter says otherwise: choose a column, such as a department, and the values whose rows to keep, or to leave out. A row is read when it matches every filter that keeps and none that leaves out." />
+               Text="Every row is read unless a filter says otherwise: choose a column, such as a department, and the values it looks for. A row is read when it matches every filter marked Must match, at least one of those marked This or another, and none marked Leave out." />
     <ItemsControl ItemsSource="{Binding Filters}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
-    <Button Style="{StaticResource Wide}" Content="Add a filter" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding AddFilterCommand}" />
+    <TextBlock Text="{Binding RowsRead}" Style="{StaticResource Said}" AutomationProperties.LiveSetting="Polite" />
+    <Button Style="{StaticResource Wide}" Content="Add a filter" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding AddFilterCommand}" />
 
     <!-- The weight -->
     <TextBlock Style="{StaticResource SettingLabel}" Text="Where each product's weight or count comes from" Margin="0,18,0,0" FontSize="19" />
