@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media;
 using Gumption.Configuration;
@@ -1046,6 +1048,55 @@ public sealed class NutritionPanelTests
         Assert.True(ink.Left >= box.X && ink.Right <= box.Right && ink.Bottom <= box.Y + layout.Height);
         Assert.Contains(layout.Rules, r => r.Width > r.Height && Math.Round(r.Height * 203 / 96) == 1 && r.Y > noteInk.Bottom && r.Bottom < ink.Top);
         Assert.False(IsBold(Find(layout, "Polyunsaturated Fat 3g").Text), "an indented voluntary nutrient is not bold");
+    }
+
+    [Fact]
+    public void ALineTooWideWrapsWithItsDailyValueOnTheFirstLineAndTheRestAStepIn()
+    {
+        // (d)(12)'s sample with voluntary provisions: "Folate 200mcg DFE  50%" over
+        // "(120mcg folic acid)", which starts where "Saturated Fat" does.
+        string folate = Changed(p =>
+        {
+            p["display"] = PanelDisplays.VoluntaryElements;
+            p["vitaminsAndMinerals"]!.AsArray().Add(new JsonObject { ["name"] = "Folate", ["amount"] = "200mcg DFE (120mcg folic acid)", ["dailyValue"] = "50%" });
+            p["vitaminsAndMinerals"]!.AsArray().Add(new JsonObject { ["name"] = "Zinc", ["amount"] = "3mg", ["dailyValue"] = "25%" });
+        });
+        var box = new Rect(10, 10, 2.2 * 96, 7 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(folate));
+        NothingOverlaps(layout);
+
+        List<(FormattedText Text, Point Origin)> texts = [.. layout.Texts];
+        int start = texts.FindIndex(t => t.Text.Text.StartsWith("Folate", StringComparison.Ordinal));
+        int zinc = texts.FindIndex(t => t.Text.Text.StartsWith("Zinc", StringComparison.Ordinal));
+        (FormattedText Text, Point Origin) dv = texts[start + 1];
+        List<(FormattedText Text, Point Origin)> lines = [texts[start], .. texts[(start + 2)..zinc]];
+        Assert.Equal(["Folate 200mcg DFE", "(120mcg folic acid)"], lines.Select(l => l.Text.Text));
+
+        // The daily value on the first line's baseline, at the right; the rest a step in, as "Saturated Fat" is.
+        Assert.Equal("50%", dv.Text.Text);
+        Assert.Equal(lines[0].Origin.Y + lines[0].Text.Baseline, dv.Origin.Y + dv.Text.Baseline, 3);
+        Assert.Equal(Find(layout, "17%").Origin.X + Find(layout, "17%").Text.Width, dv.Origin.X + dv.Text.Width, 1);
+        Assert.All(lines.Skip(1), l => Assert.Equal(Find(layout, "Saturated Fat 1.5g").Origin.X, l.Origin.X, 3));
+        Assert.All(lines, l => Assert.True(l.Text.BuildGeometry(l.Origin).Bounds.Right <= box.Right));
+
+        // No hairline between the lines; one between the last and Zinc.
+        Rect first = lines[0].Text.BuildGeometry(lines[0].Origin).Bounds;
+        Rect last = lines[^1].Text.BuildGeometry(lines[^1].Origin).Bounds;
+        Rect zincInk = texts[zinc].Text.BuildGeometry(texts[zinc].Origin).Bounds;
+        Assert.DoesNotContain(layout.Rules, r => r.Width > r.Height && r.Y > first.Top && r.Bottom < last.Bottom);
+        Assert.Contains(layout.Rules, r => r.Width > r.Height && r.Y > last.Bottom && r.Bottom < zincInk.Top);
+
+        // A word too wide for its line cannot wrap: refused, with the width that fits it.
+        string word = Changed(folate, p => p["vitaminsAndMinerals"]![4]!["amount"] = "200mcgDFE(120mcgfolicacid)(120mcgfolicacid)");
+        ZoneOutcome narrow = Outcome(Render(Element(width: "2.2in"), word, 203));
+        Assert.Equal(ZoneStatus.Refused, narrow.Status);
+        Match needs = Regex.Match(narrow.Detail!, "wrapped, needs ([0-9.]+)\" of width at [0-9.]+ pt, and the panel has ([0-9.]+)\"");
+        Assert.True(needs.Success, narrow.Detail);
+        double more = double.Parse(needs.Groups[1].Value, CultureInfo.InvariantCulture) - double.Parse(needs.Groups[2].Value, CultureInfo.InvariantCulture);
+        ZoneOutcome enough = Outcome(Render(Element(width: $"{(2.2 + more + 0.005).ToString("0.000", CultureInfo.InvariantCulture)}in"), word, 203));
+        Assert.True(enough.Status == ZoneStatus.Drawn, $"{enough.Status}: {enough.Detail}");
+        ZoneOutcome short1 = Outcome(Render(Element(width: $"{(2.2 + more - 0.02).ToString("0.000", CultureInfo.InvariantCulture)}in"), word, 203));
+        Assert.Equal(ZoneStatus.Refused, short1.Status);
     }
 
     [Fact]

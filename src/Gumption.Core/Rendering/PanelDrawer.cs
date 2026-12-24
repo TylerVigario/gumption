@@ -949,17 +949,30 @@ internal static class PanelDrawer
             return null;
         }
 
-        /// <summary>A nutrient's line, under a hairline centred between it and the line above (101.9(d)(1)(v)).</summary>
+        /// <summary>
+        /// A nutrient's line, under a hairline centred between it and the line above
+        /// (101.9(d)(1)(v)). One too wide wraps at its spaces, as the sample with voluntary
+        /// provisions wraps "Folate 200mcg DFE (120mcg folic acid)": the daily value on the first
+        /// line, and the lines after it a step further in, with no hairline between them.
+        /// </summary>
         private string? Place(Flow flow, PanelRow row, bool vitamin, double size, bool afterRule)
         {
             (FormattedText name, FormattedText? dv, double indent) = Row(row, vitamin, size);
-            double need = RowWidth((name, dv, indent), size);
-            if (need > Width + 0.01)
+            List<FormattedText> lines = [name];
+            double step = Graphics.IndentEms.Value * Pt(size);
+            if (RowWidth((name, dv, indent), size) > Width + 0.01)
             {
-                return NeedsWidth($"\"{row.Name}{(row.Amount is null ? string.Empty : " " + row.Amount)}{(dv is null ? string.Empty : "  " + row.DailyValue)}\"", need, size);
+                double beside = dv is null ? 0 : Gap(size) + dv.Width;
+                (List<FormattedText>? wrapped, double need) = Wrap(row, vitamin, size, Width - indent - beside, Width - indent - step);
+                if (wrapped is null)
+                {
+                    return NeedsWidth($"\"{row.Name}{(row.Amount is null ? string.Empty : " " + row.Amount)}{(dv is null ? string.Empty : "  " + row.DailyValue)}\", wrapped,", need, size);
+                }
+
+                lines = wrapped;
             }
 
-            List<(FormattedText, double)> parts = [(name, Left + indent)];
+            List<(FormattedText, double)> parts = [(lines[0], Left + indent)];
             if (dv is not null)
             {
                 parts.Add((dv, Right - dv.Width));
@@ -975,7 +988,84 @@ internal static class PanelDrawer
                 flow.AfterHairline([.. parts], size, NutrientLeading, Clearance, row.Level >= PanelRow.DeepestLevel ? Left + indent : Left);
             }
 
+            foreach (FormattedText line in lines.Skip(1))
+            {
+                flow.Line([(line, Left + indent + step)], size, Leading);
+            }
+
             return null;
+        }
+
+        /// <summary>
+        /// A line's name and amount in lines no wider than the room on the first, beside the
+        /// daily value, and on the rest, a parenthesis kept on one line where it fits one, as
+        /// the sample keeps "(120mcg folic acid)"; or, where a word does not fit, none, and the
+        /// panel's width it needs: the first word beside the daily value, every other a step in.
+        /// </summary>
+        private (List<FormattedText>? Lines, double Need) Wrap(PanelRow row, bool vitamin, double size, double first, double rest)
+        {
+            string text = row.Amount is { Length: > 0 } amount ? $"{row.Name} {amount}" : row.Name!;
+            Typeface name = (!vitamin && row.Level == 0 ? F("unindentedNutrientNames") : Regular).Face.Typeface;
+            FormattedText Piece(int start, int end)
+            {
+                FormattedText piece = Text(text[start..end], Regular, size);
+                int bold = Math.Min(row.Name!.Length, end) - start;
+                if (bold > 0)
+                {
+                    piece.SetFontTypeface(name, 0, bold);
+                }
+
+                return piece;
+            }
+
+            List<(int Start, int End)> words = [];
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (text[i] != ' ' && (i == 0 || text[i - 1] == ' '))
+                {
+                    int end = text.IndexOf(' ', i) is var space && space < 0 ? text.Length : space;
+                    words.Add((i, end));
+                }
+            }
+
+            double short1 = Piece(words[0].Start, words[0].End).Width - first;
+            double shortRest = words.Skip(1).Select(w => Piece(w.Start, w.End).Width - rest).DefaultIfEmpty(double.NegativeInfinity).Max();
+            if (Math.Max(short1, shortRest) > 0.01)
+            {
+                return (null, Width + Math.Max(short1, shortRest));
+            }
+
+            List<(int Start, int End)> units = [];
+            for (int i = 0; i < words.Count; i++)
+            {
+                int close = text[words[i].Start] == '(' ? words.FindIndex(i, w => text[w.End - 1] == ')') : -1;
+                if (close > i && Piece(words[i].Start, words[close].End).Width <= rest + 0.01)
+                {
+                    units.Add((words[i].Start, words[close].End));
+                    i = close;
+                }
+                else
+                {
+                    units.Add(words[i]);
+                }
+            }
+
+            List<FormattedText> lines = [];
+            int from = 0;
+            while (from < units.Count)
+            {
+                double room = lines.Count == 0 ? first : rest;
+                int to = from;
+                while (to + 1 < units.Count && Piece(units[from].Start, units[to + 1].End).Width <= room + 0.01)
+                {
+                    to++;
+                }
+
+                lines.Add(Piece(units[from].Start, units[to].End));
+                from = to + 1;
+            }
+
+            return (lines, Width);
         }
     }
 
