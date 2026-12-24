@@ -15,6 +15,22 @@ configuration's `designs/` folder:
   `{station.packedBy}`, and any column of the data. A number takes a .NET number format,
   and a whole number also pads: `{plu:D5}`.
 
+**A date after the packing date.** `{bestBy:MM/dd/yyyy}` is the packing date plus the
+product's `shelfLifeDays` ([Product data](product-data.md#best-by-and-use-by-dates)). The
+words beside it are the design's: `BEST if Used by {bestBy:MM/dd/yyyy}` for a date after
+which quality may fall off, `USE by {bestBy:MM/dd/yyyy}` for one the food should be eaten or
+frozen by. Which it is, is the labeler's to judge. **Insert** on the Design screen offers
+both, in words both states below take. A station names the states whose law on those words
+applies where its food is sold (`dateLabelLaws`,
+[Stations](sites-and-stations.md#stations)), and there:
+- **other words are refused**, naming the ones to use, letter case and all. They start a
+  line, or follow a number or a mark. A date alone in its element may take them from
+  another element that prints nothing else, such as a small caption over a large date;
+- **"sell by" is refused** in any text element, whatever date it is beside.
+
+Only `{bestBy}` is known to be such a date. The words beside a date a list gives in a
+column of its own, or one typed into a design, are not checked, but for "sell by".
+
 **Bold within a text element.** `<b>` and `</b>` in an element's text print what is between
 them in its **bold face** (`boldFace`, named as `face` is, usually the same family at weight
 Bold with its own file), such as a warning's signal word: `<b>CA WARNING:</b> {warning}`.

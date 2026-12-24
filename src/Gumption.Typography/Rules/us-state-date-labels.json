@@ -1,0 +1,77 @@
+{
+  "pack": "us-state-date-labels",
+  "version": "1",
+  "read": "2026-12-24",
+  "scope": "The words US states set beside a food label's quality or safety date. No federal law sets them for food in general. A state left out is one whose law Gumption does not hold, not one known to have none.",
+
+  "states": [
+    {
+      "id": "US-CA",
+      "name": "California",
+      "law": "California Food and Agricultural Code 82001, as amended by Stats. 2026, ch. 311 (AB 2779), in effect 2026-09-18",
+      "from": { "value": "2026-07-01", "cite": "Cal. Food & Agric. Code 82001(a) and (b)", "text": "a food item manufactured on or after July 1, 2026" },
+      "quality": {
+        "value": [ "BEST if Used by", "BEST if Used or Frozen by", "Best if Used by", "Best if Used or Frozen by" ],
+        "cite": "Cal. Food & Agric. Code 82001(a)(1)"
+      },
+      "safety": {
+        "value": [ "USE by", "USE by or Freeze by", "Use by", "Use by or Freeze by" ],
+        "cite": "Cal. Food & Agric. Code 82001(a)(2)"
+      },
+      "shortQualityFor": {
+        "value": [ "too small", "beverage" ],
+        "cite": "Cal. Food & Agric. Code 82001(a)(3)",
+        "text": "if the food item is too small to include the uniform term described in paragraph (1) or if the food item is a beverage as defined in Section 14504 of the Public Resources Code"
+      },
+      "shortSafetyFor": {
+        "value": [ "too small" ],
+        "cite": "Cal. Food & Agric. Code 82001(a)(4)",
+        "text": "if the food item is too small to include the uniform term described in paragraph (2)"
+      },
+      "sellBy": {
+        "value": "refused",
+        "cite": "Cal. Food & Agric. Code 82001(b)(2)",
+        "text": "labeled with the phrase \"sell by.\""
+      },
+      "exempt": {
+        "value": [ "infant formula", "eggs", "beer", "dietary supplement", "shellfish" ],
+        "cite": "Cal. Food & Agric. Code 82001(e), (f)(1) and (d)(6)",
+        "text": "shellfish to the extent that another law or the National Shellfish Sanitation Program authorizes or requires other terms"
+      }
+    },
+    {
+      "id": "US-NY",
+      "name": "New York",
+      "law": "New York Agriculture and Markets Law 214-p, added by ch. 578 of 2026 and read as its bill, A7291-B",
+      "from": { "value": "2028-07-01", "cite": "N.Y. Agric. & Mkts. Law 214-p(1)(b) and (c)", "text": "manufactured on or after July first, two thousand twenty-eight" },
+      "quality": {
+        "value": [ "BEST if Used by", "BEST if Used or Frozen by" ],
+        "cite": "N.Y. Agric. & Mkts. Law 214-p(1)(a)(ii)"
+      },
+      "safety": {
+        "value": [ "USE by", "USE by or Freeze by" ],
+        "cite": "N.Y. Agric. & Mkts. Law 214-p(1)(a)(i)"
+      },
+      "shortQualityFor": {
+        "value": [ "too small" ],
+        "cite": "N.Y. Agric. & Mkts. Law 214-p(1)(a)(iv)",
+        "text": "if such food product is too small to include the uniform term under subparagraph (ii)"
+      },
+      "shortSafetyFor": {
+        "value": [ "too small" ],
+        "cite": "N.Y. Agric. & Mkts. Law 214-p(1)(a)(iii)",
+        "text": "if such food product is too small to include a uniform term under subparagraph (i)"
+      },
+      "sellBy": {
+        "value": "refused",
+        "cite": "N.Y. Agric. & Mkts. Law 214-p(1)(c)",
+        "text": "labeled with the phrase \"sell by\""
+      },
+      "exempt": {
+        "value": [ "infant formula", "beer", "wine or spirits", "shellfish" ],
+        "cite": "N.Y. Agric. & Mkts. Law 214-p(5)(a) and (c)",
+        "text": "infant formula or any alcoholic beverage; shellfish to the extent that another law or the national shellfish sanitation program authorizes or requires other terms"
+      }
+    }
+  ]
+}

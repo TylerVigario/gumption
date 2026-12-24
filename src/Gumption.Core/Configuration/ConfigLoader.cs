@@ -4,6 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 using Gumption.Data;
 using Gumption.Rendering;
 using Gumption.Typography;
+using Gumption.Typography.Rules;
 
 namespace Gumption.Configuration;
 
@@ -274,6 +275,26 @@ public static class ConfigLoader
         foreach ((TemplateSpec template, ZoneSpec zone, string key) in StationSetup.EmptyRegulatedValues(config, station))
         {
             warn($"{at}.values", $"no {key}, which design \"{template.Id}\" prints in its regulated line \"{zone.Id}\", so its labels print without that line");
+        }
+
+        string known = string.Join(" and ", DateLabelRules.UsStates.States.Select(s => $"\"{s.Id}\" ({s.Name})"));
+        foreach (string id in (station.DateLabelLaws ?? []).Where(id => id is null || DateLabelRules.UsStates.Find(id) is null))
+        {
+            error($"{at}.dateLabelLaws", $"\"{id}\" is not a state whose date-label law Gumption holds: {known}");
+        }
+
+        // Which law applies follows where the food is sold, so it is asked, not taken from the station's address.
+        if (station.DateLabelLaws is null)
+        {
+            foreach (TemplateSpec template in StationSetup.PrintedDesigns(config, station))
+            {
+                if (template.Zones.FirstOrDefault(z => z.Type == ZoneType.Text && Fields.DateLabelWords.IsDateLabel(z.Text)) is { } dated)
+                {
+                    warn($"{at}.dateLabelLaws",
+                        $"design \"{template.Id}\" prints a date label in \"{dated.Id}\", and the station does not say which date-label laws its food is sold under, " +
+                        $"so the words are not checked: {known}, whichever apply, or [] for neither");
+                }
+            }
         }
 
         PrinterProfile p = station.Printer;

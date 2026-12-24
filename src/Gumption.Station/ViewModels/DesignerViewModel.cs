@@ -35,7 +35,7 @@ public sealed partial class DesignerViewModel : ObservableObject
     private static readonly string[] KnownFields =
     [
         "{name}", "{price:0.00}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}",
-        "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "{bestBy:MM/dd/yy}", "{station.packagedAt}", "{station.facilityStatement}",
+        "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "BEST if Used by {bestBy:MM/dd/yy}", "USE by {bestBy:MM/dd/yy}", "{bestBy:MM/dd/yy}", "{station.packagedAt}", "{station.facilityStatement}",
     ];
 
     private readonly ILogger<DesignerViewModel> _logger;
