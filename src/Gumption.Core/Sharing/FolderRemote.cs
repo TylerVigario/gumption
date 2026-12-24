@@ -127,11 +127,13 @@ internal sealed class FolderRemote(string root) : SiteRemote
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // Held by another publisher, or being let go by one (Windows refuses a file
-                // that is being deleted); either way, try again shortly.
+                // that is being deleted); either way, try again shortly. Whether it is there and
+                // how old it is are read in one look: asked apart, a lock let go between the two
+                // has the time of a missing file, 1601, and looks abandoned.
                 last = ex;
-                if (File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > StaleLock)
+                var lockFile = new FileInfo(path);
+                if (lockFile.Exists && DateTime.UtcNow - lockFile.LastWriteTimeUtc > StaleLock && TryDelete(path))
                 {
-                    TryDelete(path);
                     continue;
                 }
 
@@ -144,15 +146,19 @@ internal sealed class FolderRemote(string root) : SiteRemote
             : new SiteRemoteException($"{root} cannot be written to: {last?.Message}", last);
     }
 
-    private static void TryDelete(string path)
+    // False when it could not be deleted: another machine still holds it, or is letting it go
+    // while something else, such as a virus scanner, has it open (Windows refuses to delete a
+    // file already being deleted). The caller waits before trying again, as for any lock held.
+    private static bool TryDelete(string path)
     {
         try
         {
             File.Delete(path);
+            return true;
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Another machine broke it first, or still holds it; the next attempt finds out.
+            return false;
         }
     }
 }

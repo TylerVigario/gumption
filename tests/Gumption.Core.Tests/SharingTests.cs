@@ -351,6 +351,39 @@ public sealed class SharedSiteTests
         Assert.Single(won, w => w);
     }
 
+    /// <summary>
+    /// An abandoned lock being let go while something else, such as a virus scanner, has it
+    /// open: Windows refuses to delete it, and refuses a new lock in its place, until the other
+    /// lets go. The publish waits for that rather than failing.
+    /// </summary>
+    [Fact]
+    public async Task APublishWaitsForAnAbandonedLockBeingLetGo()
+    {
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName;
+        string path = Path.Combine(share, "current.json.lock");
+        var left = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.DeleteOnClose);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-1));
+        var scanner = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        left.Dispose();
+        using SiteRemote remote = SiteRemotes.Open(Sites.Folder(share), null);
+
+        Task<bool> publish = remote.ReplaceAsync("current.json", Encoding.UTF8.GetBytes("published"), null, TestContext.Current.CancellationToken);
+        try
+        {
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            Assert.False(publish.IsCompleted, "the publish waits while the lock is being let go");
+        }
+        finally
+        {
+            scanner.Dispose();
+        }
+
+        Assert.True(await publish);
+        Assert.Equal("published", File.ReadAllText(Path.Combine(share, "current.json")));
+        Assert.False(File.Exists(path));
+    }
+
     [Fact]
     public async Task ABrokenSiteIsRefusedAndTheStationKeepsPrintingTheLastGoodOne()
     {
