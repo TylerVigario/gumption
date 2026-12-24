@@ -59,7 +59,7 @@
 
   "nutritionFacts": {
     "law": "21 CFR 101.9 in the eCFR, current to 2026-12-21, and its sample labels in the CFR's edition of 2025-04-01; Appendix B to Part 101 in the CFR's edition of 2025-04-01",
-    "read": "2026-12-23; (e), the dual columns, (d)(13), the aggregate display, and (d)(8) with the side-by-side sample of (d)(12), 2026-12-24",
+    "read": "2026-12-23; (e), the dual columns, (d)(13), the aggregate display, (d)(8) with the side-by-side sample of (d)(12), its sample with voluntary provisions, and (j)(5), 2026-12-24",
     "headingSize": {
       "value": "no-smaller-than-all-other-print-except-the-calories-amount",
       "cite": "21 CFR 101.9(d)(2)",
@@ -120,6 +120,42 @@
       },
       "US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE": {
         "cite": "21 CFR 101.9(d)(12), the standard vertical display's side-by-side sample, with the vitamins and minerals \"listed horizontally in two columns\" as (d)(8) allows",
+        "headingWidth": {
+          "value": "full-width-unless-impractical",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
+      "US_FDA_NFP_2020_STANDARD_VOLUNTARY_ELEMENTS": {
+        "cite": "21 CFR 101.9(d)(12), the standard vertical display's sample with \"mandatory plus voluntary provisions\"",
+        "headingWidth": {
+          "value": "full-width-unless-impractical",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
+      "US_FDA_NFP_2020_STANDARD_INFANTS_TO_12_MONTHS": {
+        "cite": "21 CFR 101.9(j)(5)(ii), the standard vertical display for foods for infants through 12 months, as its sample sets it",
+        "headingWidth": {
+          "value": "full-width-unless-impractical",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "unless impractical, shall be set the full width of the information provided under paragraph (d)(7)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 16, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
+      "US_FDA_NFP_2020_STANDARD_CHILDREN_1_3_YEARS": {
+        "cite": "21 CFR 101.9(j)(5)(iii), the standard vertical display for foods for children 1 through 3 years, as its sample sets it",
         "headingWidth": {
           "value": "full-width-unless-impractical",
           "cite": "21 CFR 101.9(d)(2)",

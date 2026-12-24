@@ -1904,11 +1904,12 @@ them, and how label and scale software fits one to a label.*
   its whole surface available for labeling (the 40 and 12 sq in tests of 101.9(j)(13)),
   its claims and its exemptions, none of which a label shows. The panel names its display
   by GS1's code. Gumption draws the displays the `us-fda` pack holds sizes for: the standard
-  vertical display and its side-by-side sample, the simplified format drawn as it is, the
-  two tabular displays, the linear display, the three dual-column displays, two vertical and
-  one tabular, and the aggregate display (added after the first was merged: the tabular the
-  same day, the others the day after). It
-  refuses the others until it can draw them, and never changes display to make a panel fit.
+  vertical display and its other samples (side by side, with voluntary provisions, for
+  infants and for young children), the simplified format drawn as it is, the two tabular
+  displays, the linear display, the three dual-column displays, two vertical and one
+  tabular, and the aggregate display (added after the first was merged: the tabular the
+  same day, the others the day after): every display GS1 has a code for. It refuses any
+  other, and never changes display to make a panel fit.
 - **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
   printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
   only relief, 101.2(f), is not one a label takes. So the footnote's 6 point prints at
@@ -1988,6 +1989,21 @@ them, and how label and scale software fits one to a label.*
     way;
   - **pairs chosen by Gumption, by name or by width:** (d)(8) names the pairs by their order,
     which is the panel's.
+- **The samples with voluntary provisions, for infants and for young children are the
+  vertical display** (added 2026-12-24): what sets them apart is what the panel says, its
+  voluntary nutrients, the daily values (j)(5)(ii)(A) leaves off for infants, the
+  children's "1,000 calories". So Gumption draws them as the vertical display, and refuses
+  only a footnote on a panel for infants, which (j)(5)(ii)(A) says it "shall not include",
+  as the linear display refuses a Daily Value heading. The calories per gram wrap as that
+  sample wraps them, rather than being refused when wider than a line. Ruled out:
+  - **refusing a children's panel without its footnote:** (j)(5)(iii) asks for one, but
+    (d)(9) lets a food that may be called "calorie free" leave it off, and whether that
+    holds for children's foods is not Gumption's to settle;
+  - **checking which daily values an infants' panel has:** what a panel says is Larder's
+    (D3), as with checking which nutrients appear, below;
+  - **the calories per gram broken after their colon and spread across the panel, as the
+    sample sets them:** it reads a structure into the panel's one line of text; wrapping
+    it as the footnote wraps keeps the words as written.
 - **The bars, hairlines and box are the design's** (`panelGraphics`, no default), since the
   law gives none of them a thickness. `fda-appendix-b` takes Appendix B to Part 101's: 7 and
   3 point bars, 1/4 point hairlines, a 1/2 point box within 3 points of the type, and 2
@@ -2068,7 +2084,9 @@ them, and how label and scale software fits one to a label.*
     need no mapping;
   - **the panel on the 4 x 6 product label:** a vertical panel in Noto Sans needs about
     5.3" of its 6", leaving no room for the net weight, price and barcode.
-- **Not yet:** the displays GS1 has codes for that Gumption does not draw: the voluntary
-  elements, and the panels for infants to 12 months and children 1 to 3 years.
+- **Not yet:** a nutrient's line that wraps, as the sample with voluntary provisions wraps
+  "Folate 200mcg DFE (120mcg folic acid)"; one wider than the panel is refused, and says
+  the width it needs. The calories per gram "vertically in columns", as (d)(10) also
+  allows.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.

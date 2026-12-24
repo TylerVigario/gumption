@@ -372,8 +372,8 @@ internal static class PanelDrawer
 
         /// <summary>
         /// Under the bar that closes the nutrients, the statement and the footnote, a hairline
-        /// between them, as the simplified format's sample sets them (101.9(f)(4)); then the
-        /// calories per gram. Across the panel's whole width.
+        /// between them, as the simplified format's sample sets them (101.9(f)(4)); then, after a
+        /// hairline, the calories per gram. Across the panel's whole width, each wrapping.
         /// </summary>
         protected string? Foot(Flow flow, double statement, double footnote, double caloriesPerGram)
         {
@@ -411,15 +411,15 @@ internal static class PanelDrawer
                 }
             }
 
+            // (d)(10): "horizontally", wrapping as the sample with voluntary provisions wraps it.
             if (p.CaloriesPerGram is { } perGram)
             {
-                FormattedText text = Text(perGram, Regular, caloriesPerGram);
-                if (text.Width > Width + 0.01)
+                if (WidestWord(perGram, Regular, caloriesPerGram) > Width + 0.01)
                 {
-                    return NeedsWidth($"\"{perGram}\"", text.Width, caloriesPerGram);
+                    return NeedsWidth($"\"{perGram}\"", WidestWord(perGram, Regular, caloriesPerGram), caloriesPerGram);
                 }
 
-                flow.AfterHairline([(text, Left)], caloriesPerGram, Leading, FootClearance, Left);
+                flow.BlockAfterHairline(Wrapped(perGram, Regular, caloriesPerGram, Width, Leading), caloriesPerGram, Leading, FootClearance);
             }
 
             return null;

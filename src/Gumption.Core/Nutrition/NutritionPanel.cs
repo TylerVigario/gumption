@@ -150,6 +150,11 @@ public sealed class NutritionPanel
                 : "the panel has a calories.basis, which only a tabular display prints; the other displays say it in amountPerServing";
         }
 
+        if (Display == PanelDisplays.Infants && Footnote is not null)
+        {
+            return "the panel has a footnote, which a panel for infants through 12 months does not include (21 CFR 101.9(j)(5)(ii)(A))";
+        }
+
         bool linear = Display == PanelDisplays.LinearSmallPackages;
         if (linear && DailyValueHeading is not null)
         {
@@ -455,6 +460,24 @@ public static class PanelDisplays
     /// </summary>
     public const string SideBySide = "US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE";
 
+    /// <summary>
+    /// The standard vertical display with voluntary nutrients, vitamins and minerals, and the
+    /// calories per gram, as the sample of 21 CFR 101.9(d)(12) with voluntary provisions sets them.
+    /// </summary>
+    public const string VoluntaryElements = "US_FDA_NFP_2020_STANDARD_VOLUNTARY_ELEMENTS";
+
+    /// <summary>
+    /// The standard vertical display for foods for infants through 12 months, 21 CFR
+    /// 101.9(j)(5)(ii): fewer daily values, which are the panel's, and no footnote.
+    /// </summary>
+    public const string Infants = "US_FDA_NFP_2020_STANDARD_INFANTS_TO_12_MONTHS";
+
+    /// <summary>
+    /// The standard vertical display for foods for children 1 through 3 years, 21 CFR
+    /// 101.9(j)(5)(iii), whose footnote says "1,000 calories".
+    /// </summary>
+    public const string Children = "US_FDA_NFP_2020_STANDARD_CHILDREN_1_3_YEARS";
+
     /// <summary>The simplified format, 21 CFR 101.9(f), drawn as the standard vertical display is.</summary>
     public const string Simplified = "US_FDA_NFP_2020_SIMPLIFIED";
 
@@ -486,7 +509,7 @@ public static class PanelDisplays
     public const string Aggregate = "US_FDA_NFP_2020_AGGREGATE";
 
     public static IReadOnlyList<string> All { get; } =
-        [Standard, SideBySide, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms, TabularDualColumn, Aggregate];
+        [Standard, SideBySide, VoluntaryElements, Infants, Children, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms, TabularDualColumn, Aggregate];
 
     /// <summary>
     /// Whether the display sets the heading, serving size and calories to the left of two columns
