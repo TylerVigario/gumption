@@ -26,7 +26,7 @@ public static class DesignStore
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver
         {
-            Modifiers = { OmitDefaults },
+            Modifiers = { OmitDefaults, UnknownSettings.Keep },
         },
     };
 

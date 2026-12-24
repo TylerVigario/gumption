@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Gumption.Data;
 using Gumption.Rendering;
 using Gumption.Typography;
@@ -37,6 +38,7 @@ public static class ConfigLoader
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { UnknownSettings.Keep } },
     };
 
     /// <param name="path">The configuration file.</param>
@@ -115,6 +117,8 @@ public static class ConfigLoader
             Error("stations", "no stations are defined");
         }
 
+        WarnOfUnknown(config, string.Empty, Warn, "stations", "templates", "stocks");
+
         // A site's look: never a reason not to print, so a wrong value costs only itself.
         if (config.Branding?.Logo is { } logo && ImageFile.Problem(config.ResolvePath(logo)) is { } logoProblem)
         {
@@ -138,6 +142,7 @@ public static class ConfigLoader
 
         foreach (StockSpec stock in config.Stocks)
         {
+            WarnOfUnknown(stock, $"stocks[{stock.Id}]", Warn);
             if (stock.Width <= Length.Zero || stock.Height <= Length.Zero)
             {
                 Error($"stocks[{stock.Id}]", "width and height must both be positive");
@@ -174,6 +179,21 @@ public static class ConfigLoader
         ValidateSiteCopy(config.SiteCopy, Error);
         ValidateUpdates(config.Updates, Error);
         return issues;
+    }
+
+    /// <summary>
+    /// A setting this Gumption does not know does nothing here, so it is said (D23): a warning,
+    /// since a slip in a colour's name is no reason not to print, and a newer Gumption's
+    /// setting on a shared site none to refuse the rest of it.
+    /// </summary>
+    private static void WarnOfUnknown(object settings, string at, Action<string, string> warn, params string[] except)
+    {
+        foreach (UnknownSettings.Unknown unknown in UnknownSettings.In(settings, except))
+        {
+            warn($"{at}{unknown.Where}".TrimStart('.'), unknown.Meant.Length > 0
+                ? $"this Gumption knows no such setting, so it does nothing here; \"{unknown.Meant}\" is the nearest it knows"
+                : "this Gumption knows no such setting, so it does nothing here; if a newer Gumption wrote it, update this one");
+        }
     }
 
     private static void ValidateUpdates(UpdatesSpec updates, Action<string, string> error)
@@ -234,6 +254,7 @@ public static class ConfigLoader
         Action<string, string> warn)
     {
         string at = StationStore.Where(config, station);
+        WarnOfUnknown(station, at, warn);
 
         if (config.FindTemplate(station.Template) is null)
         {
@@ -521,6 +542,7 @@ public static class ConfigLoader
         Action<string, string> warn)
     {
         string at = $"templates[{template.Id}]";
+        WarnOfUnknown(template, at, warn);
 
         if (template.Stock.IsMissing)
         {

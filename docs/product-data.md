@@ -28,8 +28,9 @@ many of the list's. A column has one filter of each kind, so a second on the sam
 says so and is not kept.
 
 `includeAny` is newer than 0.4.2. That Gumption, or one before it, passes over the setting
-without a word, and reads the rows it would have left out. Update every station that
-follows a shared site before publishing one that uses it.
+without a word and reads the rows it would have left out, and a save of the station there
+takes it out of the file. Update every station that follows a shared site before
+publishing one that uses it.
 
 A site's patterns, in these filters, in the [rules](#rules-and-item-values) and in the
 [facts'](#facts) `include` and `expect`, run on every station

@@ -173,6 +173,38 @@ public sealed class StationSectionsTests
         Assert.False(design.IsNarrow);
     }
 
+    /// <summary>
+    /// A setting this Gumption does not know, as a newer one following the same shared site
+    /// may have written, is said on Stations, stops nothing, and is still in the station's file
+    /// after a change made there is saved (D23).
+    /// </summary>
+    [Fact]
+    public async Task ASettingANewerGumptionWroteIsSaidAndSurvivesASave()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string config = Path.Combine(site, "gumption.jsonc");
+        StationProfile north = ConfigLoader.Load(config).Config!.FindStation("north")!;
+        string written = StationStore.Serialize(north);
+        string products = "\"products\": {";
+        Assert.Contains(products, written, StringComparison.Ordinal);
+        LabelConfig own = ConfigLoader.Load(config).Config!;
+        string file = StationStore.MoveOut(own, own.FindStation("north")!);
+        File.WriteAllText(file, written.Replace(products, products + " \"includeNewer\": { \"dept\": \"^A$\" },", StringComparison.Ordinal));
+
+        DesignerViewModel design = TestStation.Own(temp.File("station"), config, new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        StationProblem said = Assert.Single(design.Problems, p => p.Text.Contains("includeNewer", StringComparison.Ordinal));
+        Assert.Equal((StationSection.List, false), (said.Section, said.Blocks));
+
+        design.StationName = "Renamed";
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        string saved = File.ReadAllText(file);
+        Assert.Contains("Renamed", saved, StringComparison.Ordinal);
+        Assert.Contains("includeNewer", saved, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("name", StationSection.Station)]
     [InlineData("printer.dpi", StationSection.Station)]
