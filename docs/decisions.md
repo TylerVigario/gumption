@@ -10,7 +10,8 @@ in the design they belong to (for data, [`data-model.md`](data-model.md)), not h
 
 Gumption implements US food labeling rules only: FDA's, under 21 CFR 101. State rules
 on packaging and labeling (NIST Handbook 130, as each state adopts it) are part of
-"US" and are **not yet implemented**.
+"US" and are **not yet implemented**, but for the words two states set beside a food's
+date (D24).
 
 The rules are to be held as **versioned, cited data in a rule pack** rather than as
 constants in code (proposed in [`data-model.md`](data-model.md#rule-packs)). Another
@@ -2324,3 +2325,77 @@ Ruled out:
 - **Reopen when:** a setting is added that an older Gumption, passing over it, would print
   a wrong label without. Then a site says the version it needs, and an older station keeps
   the setup it has.
+
+## D24. The words beside a food's date are held to the states a station names
+
+*Built 2026-12-24, picked by research into what to build next. Tyler Vigario had asked
+that every change be researched at length first; merging it is his yes.*
+
+Since 2026-07-01 California fixes the words a food label may print beside a quality or
+safety date, and forbids "sell by". New York has signed a law like it. A design that
+prints "Best by" was right for years, and most food so labeled may no longer be sold in
+California, while nothing on the label looks wrong. Gumption prints that date
+(`{bestBy}`), so it can tell.
+
+- **The words stay the design's text (D4), and are checked.** Under a state's law a
+  label with other words is refused, naming the words to use.
+- **Which states is a station's setting with no default** (`dateLabelLaws`). The laws
+  follow where food is sold, which a store's address does not settle. While it is unset
+  the labels print as before and the configuration warns, since most states have no such
+  law known here.
+- **Quality or safety is the labeler's judgement.** Gumption cannot tell which a date
+  is, and says only whether the words are ones the law has.
+- **What a product is, where a law treats it differently, is the labeler's to say**,
+  product by product (`dateException`), as with `countAlone` (D19). Neither law says how
+  small is "too small", so no size is assumed.
+- **A label for several states takes the words all of them have.** California also
+  allows "Best if Used by"; New York allows only "BEST if Used by".
+- **A law signed and not started is a finding, not a refusal**, by the day printed.
+  Gumption takes the day of printing for the day the food was made, which is what the
+  laws count from.
+- **A date is never left off unsaid.** A `shelfLifeDays` that is not a number dropped
+  its line silently; it is refused now, and a product with none is reported.
+
+Read directly on 2026-12-24:
+- California Food and Agricultural Code
+  [82001](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=FAC&sectionNum=82001),
+  as amended in effect 2026-09-18, and 82000, in the state's published code. The
+  definition of a beverage it points to, Public Resources Code 14504, was not read.
+- New York's section 214-p of the Agriculture and Markets Law, as its bill,
+  [S7618-B/A7291-B](https://www.nysenate.gov/legislation/bills/2025/S7618/amendment/B).
+  Law firms report that an amendment is agreed, on supplements and the starting day; it
+  was not found.
+- Federal law: 9 CFR 317.8(b)(32) lets meat carry a "packing", "sell by" or "use before"
+  date with a phrase saying which. FDA and USDA
+  [recommend](https://www.federalregister.gov/documents/2024/12/04/2024-27810/food-date-labeling)
+  "Best if Used By" to every food maker and do not require it. A bill to set one wording
+  for every state,
+  [H.R. 4987](https://www.govinfo.gov/content/pkg/BILLS-119hr4987ih/html/BILLS-119hr4987ih.htm),
+  is not law.
+- Searches found no third state with such a law. That is not proof there is none, so the
+  setting says which laws Gumption holds, not that other states have none.
+- Two scale makers' manuals name the date for the shopkeeper, "Sell By Date" and "best
+  before date". No label program found says that it checks the words; the search was not
+  exhaustive.
+
+**Not settled: a packing date by itself.** California names "packed on" only to let a
+grocery store print it on food prepared or repackaged there, beside a quality or safety
+date. Whether "Packed 12/24/2026" alone on other food is a date label at all, the
+section does not say. Gumption does not judge it: Stations says what the law names,
+where the state is chosen.
+
+Ruled out:
+- **a placeholder that writes the words**, such as `{dateLabel:quality}`, as
+  `{netQuantity}` writes its statement: a net quantity is worked out from figures, while
+  these are fixed words the law gives a choice of. Checking serves designs already made,
+  and a caption in an element of its own;
+- **every state the food is sold in**, as one setting for all state rules: another law
+  may turn on more than the place, as Proposition 65 does on the size of the business;
+- **refusing until the setting is made:** an update would stop labels in states with no
+  such law;
+- **changing the words to the right ones:** "Best by" may have been meant for either
+  kind;
+- **looking for any date words in any text:** directions such as "use by the spoonful"
+  are not dates. "Sell by" is the exception, because the laws forbid the phrase itself.
+- **Reopen when:** New York's amendment passes, another state or Congress sets words, or
+  California says whether a packing date is a date label.

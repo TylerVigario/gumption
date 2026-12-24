@@ -270,6 +270,14 @@ public sealed class StationProfile
     public Dictionary<string, string> Values { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The states whose law on the words beside a food's date this station's labels keep,
+    /// by ISO 3166-2 code: <c>US-CA</c>, <c>US-NY</c> (D24). It follows where the food is
+    /// sold, which only the site knows, so there is no default: null is not said yet, and
+    /// empty is neither.
+    /// </summary>
+    public List<string>? DateLabelLaws { get; set; }
+
+    /// <summary>
     /// An append-only CSV of every print: time, code, name, template, quantity, outcome.
     /// Null turns the log off.
     /// </summary>

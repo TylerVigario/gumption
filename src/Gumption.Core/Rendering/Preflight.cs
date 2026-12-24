@@ -84,6 +84,18 @@ public static class Preflight
               "set it in the station's setup, Set up this station in its menu, or on Stations";
     }
 
+    /// <summary>
+    /// The finding for an element that prints <c>{bestBy}</c> for a product with no
+    /// <c>shelfLifeDays</c>: its line is left out, which may be meant, and 0 says so. Null
+    /// when the product has one, or the element's own condition left it out.
+    /// </summary>
+    public static string? NoShelfLife(ZoneSpec zone, Product product, LabelRender render) =>
+        zone.Type == ZoneType.Text && DateLabelWords.PrintsBestBy(zone.Text)
+        && string.IsNullOrWhiteSpace(product.Get("shelfLifeDays"))
+        && render.Zones.FirstOrDefault(z => z.ZoneId == zone.Id) is { Status: ZoneStatus.Drawn } or { Status: ZoneStatus.Hidden, Detail: LabelRenderer.EmptyText }
+            ? $"{zone.Id}: no shelfLifeDays for this product, so its {{bestBy}} date does not print; give the product its shelfLifeDays, or 0 if it takes no date"
+            : null;
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -138,6 +150,18 @@ public static class Preflight
                 if (EmptyStationValue(zone, station, render) is { } empty)
                 {
                     findings.Add(empty);
+                }
+
+                if (NoShelfLife(zone, product, render) is { } undated)
+                {
+                    findings.Add(undated);
+                }
+
+                // A law signed and not started yet: the label prints, and the change is said in time.
+                if (render.Zones.Any(z => z.ZoneId == zone.Id && z.Status == ZoneStatus.Drawn)
+                    && DateLabelWords.Coming(zone, new FieldContext(product, station, template, date)) is { } coming)
+                {
+                    findings.Add($"{zone.Id}: {coming}");
                 }
             }
 

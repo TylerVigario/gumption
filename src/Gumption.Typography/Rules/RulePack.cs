@@ -50,12 +50,15 @@ public sealed class RulePack
     public override string ToString() => $"{Pack} {Version}";
 
     /// <summary>A pack shipped in this assembly. Throws if it is missing or does not match the model: a label is never checked against a pack that did not load.</summary>
-    public static RulePack Load(string name)
+    public static RulePack Load(string name) => LoadAs<RulePack>(name);
+
+    /// <summary>A pack of any model, read as strictly.</summary>
+    internal static T LoadAs<T>(string name)
     {
         string resource = $"Gumption.Typography.Rules.{name}.json";
         using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException($"rule pack {name} is not in the program");
-        return JsonSerializer.Deserialize<RulePack>(stream, Json)
+        return JsonSerializer.Deserialize<T>(stream, Json)
             ?? throw new InvalidOperationException($"rule pack {name} is empty");
     }
 }

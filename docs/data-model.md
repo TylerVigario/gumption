@@ -606,6 +606,11 @@ citation:
   punctuation from its sample. Rounding, serving sizes, claims, assortments (101.9(h)) and
   recipe-computed figures (101.9(g)(8)) are Larder's.
 
+**`us-state-date-labels`, built 2026-12-24 (D24).** The words California and New York set
+beside a food's quality or safety date, what each exempts, and the day each starts, from
+the statute and the bill [read]. It is one pack for all states, since a label sold in
+several takes words every one of them has. A station names those that apply.
+
 **`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product
 decision, not a free warning string. Its wording depends on the form (full or short),
 the chemicals named and what they cause. Since 1 January 2025, a food label's warning

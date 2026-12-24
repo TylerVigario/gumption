@@ -168,6 +168,13 @@ It holds:
   values are all empty hides itself, so a station that leaves empty a value a design
   prints in a regulated line is warned of it in the checks, the preflight reports each
   of its labels for review, and the station is not ready until its setup has it (D15).
+- `dateLabelLaws`: the states whose law on the words beside a best-by or use-by date
+  applies where this station's food is sold: `["US-CA"]`, `["US-NY"]`, both, or `[]` for
+  neither (D24). It has no default, and the checks warn while it is unset and a design the
+  station prints has such a date. New York's law applies to food made from 2028-07-01:
+  until then the preflight says which labels it will refuse, and they print. Stations sets
+  it on Labels, as *Date-label laws*. It is newer than 0.4.2, which passes over it and
+  takes it out of the file on a save.
 - `printLog`: the CSV every print is added to; leave it out for none.
 
 **A setting Gumption does not know** does nothing, and is warned of wherever the

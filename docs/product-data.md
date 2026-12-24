@@ -254,6 +254,31 @@ Five checks keep the statement honest:
 Packages weighed at packing are not composed yet: they wait for a scale's reading at the
 station.
 
+## Best-by and use-by dates
+
+A design's `{bestBy}` is the day the label is printed plus the product's `shelfLifeDays`,
+a column of the list or a value given in the item values. How long a food keeps is the
+labeler's to know: Gumption has no figure of its own.
+
+- **A product with none** prints no such date, and the preflight says so for each. `0` says
+  that the product takes no date, and nothing is reported.
+- **A `shelfLifeDays` that is not a number of days**, such as `N/A`, refuses the label
+  rather than leaving the date off with nothing said.
+- **`dateException`** says what the product is where a state's law on the words beside the
+  date ([Designs](designs.md), D24) treats it differently: the labeler's judgement, product
+  by product, usually in the item values. Any other value is refused.
+
+| `dateException` | California | New York |
+|---|---|---|
+| `too small` for the words | `BB` for quality, `UB` for safety | the same |
+| `beverage` | `BB` for quality | no difference |
+| `infant formula`, `beer`, `shellfish` | not checked | not checked |
+| `eggs`, `dietary supplement` | not checked | no difference |
+| `wine or spirits` | no difference | not checked |
+
+What is too small, neither law says. Shellfish is left to its own rules, which either law
+gives way to where they differ.
+
 ## Facts
 
 Statements kept in their own table — ingredients, allergens, warnings, one row per

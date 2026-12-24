@@ -32,7 +32,7 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// <item><c>station.&lt;key&gt;</c> -- the station's <see cref="StationProfile.Values"/>.</item>
 /// <item><c>packDate</c> -- the day of printing. A pack-date code of two-digit year
 /// then Julian day is <c>{packDate:yyjjj}</c>, e.g. "26313".</item>
-/// <item><c>bestBy</c> -- pack date plus the product's <c>shelfLifeDays</c>; empty without it.</item>
+/// <item><c>bestBy</c> -- pack date plus the product's <c>shelfLifeDays</c>; empty without it, or at 0.</item>
 /// <item><c>netQuantity:&lt;form&gt;</c> -- the net quantity statement, composed from the
 /// product's <c>fixedWeight</c> (ounces) in the form the token names, e.g.
 /// <c>{netQuantity:upper lb-oz grams}</c>, and held to the rule pack (<see cref="NetQuantity"/>).</item>
@@ -183,8 +183,20 @@ public static class FieldFormatter
 
         if (name.Equals("bestBy", StringComparison.OrdinalIgnoreCase))
         {
-            string days = context.Product.Get("shelfLifeDays");
-            if (!double.TryParse(days, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) || !(d > 0))
+            // None, or 0, is a product with no such date. Anything else that is not a number
+            // of days would leave the date off its label with nothing said, so it is refused.
+            string days = context.Product.Get("shelfLifeDays").Trim();
+            if (days.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            if (!double.TryParse(days, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) || !(d >= 0))
+            {
+                throw new FieldFormatException($"shelfLifeDays is \"{days}\": a number of days, such as 90, or 0 for no date");
+            }
+
+            if (d == 0)
             {
                 return string.Empty;
             }

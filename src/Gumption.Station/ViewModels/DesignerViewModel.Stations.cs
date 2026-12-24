@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Data;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Typography.Rules;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -45,6 +46,42 @@ public sealed partial class StationValue(string key, string value, Action<Statio
 
     /// <summary>What the list shows, and so what UI Automation, and a screen reader, names the row.</summary>
     public override string ToString() => $"{Key}: {Value}";
+}
+
+/// <summary>A state whose date-label law a station's labels keep, to choose; or, with no law, none of them.</summary>
+public sealed partial class DateLawChoice(StateDateLabels? law, Action<DateLawChoice> changed) : ObservableObject
+{
+    private bool _showing;
+
+    /// <summary>The state's code, as the station's file names it; null for none of them.</summary>
+    public string? Id { get; } = law?.Id;
+
+    /// <summary>The state, and the day its law starts while that is still to come.</summary>
+    public string Name { get; } =
+        law is null ? "None of these states"
+        : law.From.Value > DateOnly.FromDateTime(DateTime.Today) ? $"{law.Name}, from {law.From.Value:yyyy-MM-dd}"
+        : law.Name;
+
+    [ObservableProperty]
+    public partial bool Chosen { get; set; }
+
+    /// <summary>Sets it as the station has it, which is not a person choosing.</summary>
+    internal void Show(bool chosen)
+    {
+        _showing = true;
+        Chosen = chosen;
+        _showing = false;
+    }
+
+    partial void OnChosenChanged(bool value)
+    {
+        if (!_showing)
+        {
+            changed(this);
+        }
+    }
+
+    public override string ToString() => Name;
 }
 
 /// <summary>
@@ -219,6 +256,9 @@ public sealed partial class DesignerViewModel
 
     /// <summary>Each value the designs name as <c>{station.…}</c>.</summary>
     public ObservableCollection<StationValue> StationValues { get; } = [];
+
+    /// <summary>Each state whose date-label law Gumption holds, and none of them (D24).</summary>
+    public ObservableCollection<DateLawChoice> DateLaws { get; } = [];
 
     /// <summary>The columns of the station's product list, to choose from.</summary>
     public ObservableCollection<string> ListColumns { get; } = [];
@@ -786,8 +826,9 @@ public sealed partial class DesignerViewModel
             {
                 StationValues.Add(new StationValue(key, s.Values.GetValueOrDefault(key) ?? string.Empty, OnValueEdited, regulated.Contains(key)));
             }
-
         }
+
+        ShowDateLaws();
 
         // Made again only when it differs: a list made again under the encoding chosen in it
         // loses that choice on screen, as choosing another product list did.
@@ -870,6 +911,38 @@ public sealed partial class DesignerViewModel
             s.Values[row.Key] = row.Value;
         }
     });
+
+    /// <summary>
+    /// The choices as the station has them. Made once, and set after: a chip made again
+    /// under the finger that tapped it would lose the keyboard and a screen reader's place.
+    /// </summary>
+    private void ShowDateLaws()
+    {
+        if (DateLaws.Count == 0)
+        {
+            foreach (StateDateLabels law in DateLabelRules.UsStates.States)
+            {
+                DateLaws.Add(new DateLawChoice(law, OnDateLawEdited));
+            }
+
+            DateLaws.Add(new DateLawChoice(null, OnDateLawEdited));
+        }
+
+        List<string>? named = SelectedStation?.DateLabelLaws;
+        foreach (DateLawChoice choice in DateLaws)
+        {
+            choice.Show(choice.Id is { } id ? named?.Contains(id, StringComparer.OrdinalIgnoreCase) == true : named is { Count: 0 });
+        }
+    }
+
+    private void OnDateLawEdited(DateLawChoice edited)
+    {
+        // Every one put out again is a question not answered, which is not the answer "none".
+        List<string> named = [.. DateLaws.Where(c => c.Chosen).Select(c => c.Id).OfType<string>()];
+        bool none = edited.Id is null && edited.Chosen;
+        EditStation(s => s.DateLabelLaws = none ? [] : named.Count > 0 ? named : null);
+        ShowDateLaws();
+    }
 
     private void EditStation(Action<StationProfile> edit)
     {

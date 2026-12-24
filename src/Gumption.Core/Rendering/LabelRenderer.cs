@@ -265,6 +265,11 @@ public sealed class LabelRenderer
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, netQuantity, Regulated: zone.Regulated);
         }
 
+        if (DateLabelWords.Refusal(zone, context) is { } dateWords)
+        {
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, dateWords, Regulated: zone.Regulated);
+        }
+
         (string text, IReadOnlyList<TextSpan> bold) = BoldRuns.Split(FieldFormatter.ExpandText(zone.Text ?? string.Empty, context));
         if (text.Contains(TextEncodings.Unreadable))
         {

@@ -442,6 +442,23 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
+              <!-- Which states' words beside a date its labels keep (D24): each the food is sold in, or none. -->
+              <TextBlock x:Name="DateLawLabel" Style="{StaticResource SettingLabel}" Text="Date-label laws" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHelp}"
+                         Text="These states set the words beside a best-by or use-by date on food. Choose each one this station's food is sold in: a label with other words is refused, and says which to use. Gumption holds no other state's. California names &quot;packed on&quot; only for a grocery store's prepared food that also shows one of these dates." />
+              <ItemsControl ItemsSource="{Binding DateLaws}" Focusable="False" AutomationProperties.LabeledBy="{Binding ElementName=DateLawLabel}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:DateLawChoice}">
+                    <ToggleButton Style="{StaticResource Chip}" Content="{Binding Name}" IsChecked="{Binding Chosen}" AutomationProperties.Name="{Binding Name}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
               <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
               <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingLabel}" Text="Design for a product that names none" Margin="0,18,0,2" FontSize="19" />
               <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}"

@@ -367,7 +367,7 @@ public sealed partial class DesignerViewModel
             return part is "include" or "includeAny" or "exclude" or "rules" or "cases" or "itemValues" ? StationSection.Rules : StationSection.List;
         }
 
-        return first is "template" or "templateCodes" or "values" ? StationSection.Labels : StationSection.Station;
+        return first is "template" or "templateCodes" or "values" or "dateLabelLaws" ? StationSection.Labels : StationSection.Station;
     }
 
     /// <summary>The sections whose part of the station differs from what was saved: all of them for a station never saved.</summary>
