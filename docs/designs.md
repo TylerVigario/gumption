@@ -161,7 +161,10 @@ be bold, so it is, and the foods' names, which (d)(1)(iv) does not list, are reg
 In the vertical display, a "Not a significant source" statement and the footnote print
 under the bar that closes the nutrients, a hairline between them, as the simplified
 format's sample sets them; the calories per gram follow after a hairline, wrapping as the
-sample with voluntary provisions wraps them. In a tabular display the footnote goes to the
+sample with voluntary provisions wraps them, or in columns where the panel gives them a
+line each: the names, and the figures beside them.
+
+In a tabular display the footnote goes to the
 right of the nutrients, as the sample of 101.9(d)(11)(iii) sets it, or beneath the
 vitamins and minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter.
 (d)(11)(i) and (ii), which move a vertical display's footnote to its right, set it off

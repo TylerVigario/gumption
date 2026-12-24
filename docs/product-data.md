@@ -400,6 +400,10 @@ one shared by several.
   **`notSignificantSource`** ("Not a significant source of added sugars"), where 101.9(c)(6)
   or (f)(4) calls for it, and **`caloriesPerGram`** ("Calories per gram: Fat 9, Carbohydrate
   4, Protein 4") are optional. Every other part is required.
+- **`caloriesPerGramLines`** sets the calories per gram in columns, as 101.9(d)(10) also
+  allows: a line each, `[{ "label": "Fat", "amount": "9" }, ...]`, under
+  `caloriesPerGram`, which is then their heading, "Calories per gram:". Lines without it
+  are refused, and so are lines in the linear display, which has no columns.
 - **`nutrients`** and **`vitaminsAndMinerals`** are lines in the order they print: a `name`,
   an `amount` printed after it, and a `dailyValue` in the column on the right, each left
   out where the line has none. A nutrient's **`level`** is 0 for one that is not indented,
