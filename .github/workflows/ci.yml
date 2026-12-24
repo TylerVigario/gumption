@@ -8,9 +8,11 @@ name: CI
 #   Builds, warnings as errors   the solution builds with the .NET SDK global.json names, and
 #                                no more than it: every warning is an error.
 #   Tests pass                   every test passes: the compliance guards, the starter, the
-#                                designs, the station's screens tested headless, the notices.
-#                                A test that needs what a runner lacks, such as Office's
-#                                Franklin Gothic or a remote server, skips and says why.
+#                                designs, the station's screens tested headless, the notices,
+#                                and sharing a site against real FTP, SFTP, WebDAV and S3
+#                                servers, which tools/test-servers starts on the runner. A
+#                                test that needs what a runner lacks, such as Office's
+#                                Franklin Gothic, skips and says why.
 #   Every workflow and each action it runs are in actions.lock
 #                                gh actions-lock --verify. A workflow names each action by its
 #                                release tag, and .github/workflows/actions.lock records the
@@ -19,8 +21,9 @@ name: CI
 #                                missing.
 #   Every known vulnerability is fixed or set aside
 #                                tools/audit/audit.ps1. Every advisory against a package any
-#                                project restores, indirect ones included, at any severity,
-#                                fails until the package is updated or an entry in
+#                                project restores, indirect ones included, or a Python
+#                                package the test servers install, at any severity, fails
+#                                until the package is updated or an entry in
 #                                tools/audit/set-aside.jsonc sets it aside with a reason and a
 #                                date, and an entry whose date has passed fails too.
 #                                tools/audit/README.md says why.
@@ -126,6 +129,19 @@ jobs:
           }
           Write-Output "LocalDB $($exe.Directory.Parent.Parent.Name) at $($pipe.Trim())"
           "GUMPTION_TEST_SQLSERVER=Driver={SQL Server};Server=$($pipe.Trim());Trusted_Connection=Yes" >> $env:GITHUB_ENV
+      # RealServerTests publishes to, follows and contends for the lock on a real server of
+      # each kind: FTP, SFTP, WebDAV and S3, on the runner, at 127.0.0.1. start.ps1 installs
+      # them, every package held to the hash tools/test-servers pins, and its README says what
+      # each server is and why it is installed so. A server that does not start fails here,
+      # rather than leaving those tests skipped unseen.
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: tools/test-servers/.python-version
+      - name: Start the test servers
+        shell: pwsh
+        run: |
+          $servers = & tools/test-servers/start.ps1 -Folder "$env:RUNNER_TEMP/test-servers"
+          "GUMPTION_TEST_REMOTES=$($servers.Remotes)" >> $env:GITHUB_ENV
       - run: dotnet test --solution Gumption.slnx --no-build
 
   audit:
@@ -139,6 +155,9 @@ jobs:
       - *setup-dotnet
       - *sdk-check
       - run: pwsh tools/audit/audit.ps1
+        env:
+          # For gh, which asks GitHub's advisory database about the test servers' packages.
+          GH_TOKEN: ${{ github.token }}
 
   lockfile:
     name: Every workflow and each action it runs are in actions.lock
