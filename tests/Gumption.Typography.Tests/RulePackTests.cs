@@ -78,13 +78,13 @@ public sealed class RulePackTests
 
     /// <summary>
     /// Read against the eCFR's 101.9, current to 2026-12-21, on 2026-12-23; its (e), the dual
-    /// columns, and (d)(13), the aggregate display, on 2026-12-24.
+    /// columns, (d)(13), the aggregate display, and (d)(8), the side-by-side display, on 2026-12-24.
     /// </summary>
     [Fact]
     public void ThePanelsTypeSizesAre101_9d()
     {
         NutritionFactsRules panel = Pack.NutritionFacts;
-        Assert.Equal("2026-12-23; (e), the dual columns, and (d)(13), the aggregate display, 2026-12-24", panel.Read);
+        Assert.Equal("2026-12-23; (e), the dual columns, (d)(13), the aggregate display, and (d)(8) with the side-by-side sample of (d)(12), 2026-12-24", panel.Read);
         Assert.Equal("no-smaller-than-all-other-print-except-the-calories-amount", panel.HeadingSize.Value);
         Assert.Equal("21 CFR 101.9(d)(2)", panel.HeadingSize.Cite);
         Assert.Equal((8, "21 CFR 101.9(d)(3)(ii)"), (panel.ServingSizeIfItDoesNotFitPoints.Value, panel.ServingSizeIfItDoesNotFitPoints.Cite));
@@ -132,6 +132,7 @@ public sealed class RulePackTests
     /// </summary>
     [Theory]
     [InlineData("US_FDA_NFP_2020_STANDARD", "21 CFR 101.9(d)(12)", "full-width-unless-impractical", 10, 10, 16, 22)]
+    [InlineData("US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE", "21 CFR 101.9(d)(12)", "full-width-unless-impractical", 10, 10, 16, 22)]
     [InlineData("US_FDA_NFP_2020_SIMPLIFIED", "21 CFR 101.9(f)(5)", "full-width-unless-impractical", 10, 10, 16, 22)]
     [InlineData("US_FDA_NFP_2020_TABULAR", "21 CFR 101.9(d)(11)(iii)", "any", 10, 9, 10, 22)]
     [InlineData("US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES", "21 CFR 101.9(j)(13)(ii)(A)(1)", "any", 9, 9, 10, 14)]
@@ -154,7 +155,7 @@ public sealed class RulePackTests
     [Fact]
     public void ThePackDrawsTheseDisplaysAndNoOthers() =>
         Assert.Equal(
-            ["US_FDA_NFP_2020_AGGREGATE", "US_FDA_NFP_2020_DUAL_COLUMN", "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
+            ["US_FDA_NFP_2020_AGGREGATE", "US_FDA_NFP_2020_DUAL_COLUMN", "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
             Pack.NutritionFacts.Displays.Keys.Order(StringComparer.Ordinal));
 
     /// <summary>Read from the CFR's 2025-04-01 edition of Appendix B, as GPO publishes it, on 2026-12-23.</summary>

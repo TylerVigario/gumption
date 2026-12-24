@@ -369,7 +369,7 @@ public sealed class NutritionPanelTests
     {
         { "no-calories", "the panel has no calories.label" },
         { "unknown-member", "cannot be read" },
-        { "side-by-side", "which Gumption cannot draw yet" },
+        { "for-infants", "which Gumption cannot draw yet" },
         { "aggregate-one-food", "it needs one for each food" },
         { "aggregate-no-serving-size", "the panel has no columns[1].servingSize.amount" },
         { "aggregate-no-amount-per-serving", "the panel has no amountPerServing" },
@@ -403,7 +403,7 @@ public sealed class NutritionPanelTests
         {
             "no-calories" => Changed(p => p.Remove("calories")),
             "unknown-member" => Changed(p => p["italicTrans"] = true),
-            "side-by-side" => Changed(p => p["display"] = "US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE"),
+            "for-infants" => Changed(p => p["display"] = "US_FDA_NFP_2020_STANDARD_INFANTS_TO_12_MONTHS"),
             "aggregate-one-food" => Changed(Aggregate(), p =>
             {
                 p["columns"]!.AsArray().RemoveAt(2);
@@ -910,6 +910,70 @@ public sealed class NutritionPanelTests
         Assert.True(Height(narrowest, "1/4 cup (30g)") < Height(wide, "1/4 cup (30g)"));
         Assert.Equal(Height(narrowest, "1/4 cup (30g)"), Height(narrowest, "Serving size"), 3);
         Assert.Equal(Height(wide, "1/4 cup (30g)"), Height(wide, "Serving size"), 3);
+    }
+
+    /// <summary>
+    /// The sample in the side-by-side display, worded as (d)(12)'s side-by-side sample is: "Vit. D"
+    /// and "Potas.", which (j)(13)(ii)(B) allows there too.
+    /// </summary>
+    private static string SideBySide() => Changed(p =>
+    {
+        p["display"] = PanelDisplays.SideBySide;
+        p["vitaminsAndMinerals"]![0]!["name"] = "Vit. D";
+        p["vitaminsAndMinerals"]![3]!["name"] = "Potas.";
+    });
+
+    [Fact]
+    public void TheSideBySideDisplaySetsTheVitaminsAndMineralsTwoToALine()
+    {
+        // (d)(12)'s side-by-side sample. In Arial at the 1/16" floor it needs about 2.0" of width, as the standard display does.
+        var box = new Rect(10, 10, 2.8 * 96, 6 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(SideBySide()));
+        NothingOverlaps(layout);
+        (FormattedText Text, Point Origin) At(string text) => Find(layout, text);
+        double Right(string text) => At(text).Origin.X + At(text).Text.Width;
+        double Baseline(string text) => At(text).Origin.Y + At(text).Text.Baseline;
+
+        // (d)(8): "vitamin D and calcium ... on the first line and iron and potassium ... on the second".
+        Assert.Equal(Baseline("Vit. D 0mcg 0%"), Baseline("Calcium 70mg 6%"), 3);
+        Assert.Equal(Baseline("Iron 1.1mg 6%"), Baseline("Potas. 210mg 4%"), 3);
+        Assert.True(Baseline("Iron 1.1mg 6%") > Baseline("Vit. D 0mcg 0%"));
+
+        // The first of each pair set left, the second set right, a bullet between them at one place on both lines.
+        Assert.Equal(At("Total Fat 13g").Origin.X, At("Vit. D 0mcg 0%").Origin.X, 3);
+        Assert.Equal(At("Total Fat 13g").Origin.X, At("Iron 1.1mg 6%").Origin.X, 3);
+        Assert.Equal(Right("17%"), Right("Calcium 70mg 6%"), 3);
+        Assert.Equal(Right("17%"), Right("Potas. 210mg 4%"), 3);
+        List<(FormattedText Text, Point Origin)> bullets = [.. layout.Texts.Where(t => t.Text.Text == "\u2022")];
+        Assert.Equal(2, bullets.Count);
+        Assert.Equal(bullets[0].Origin.X, bullets[1].Origin.X, 3);
+        Assert.True(bullets[0].Origin.X > Right("Vit. D 0mcg 0%") && bullets[0].Origin.X + bullets[0].Text.Width < At("Calcium 70mg 6%").Origin.X);
+        Assert.All(new[] { "Vit. D 0mcg 0%", "Calcium 70mg 6%" }, text => Assert.False(IsBold(At(text).Text), $"\"{text}\" is not bold"));
+
+        // Two lines fewer than the standard display, the rest as it is.
+        PanelDrawer.Layout standard = Lay(box, 203, Read(Changed(SideBySide(), p => p["display"] = PanelDisplays.Standard)));
+        Assert.True(layout.Height < standard.Height - (2 * 8 * 96 / 72.0), $"{layout.Height / 96:0.00}\" against {standard.Height / 96:0.00}\"");
+        Assert.Equal(standard.Texts.Count(t => t.Text.Text.StartsWith("*The % Daily Value", StringComparison.Ordinal)), layout.Texts.Count(t => t.Text.Text.StartsWith("*The % Daily Value", StringComparison.Ordinal)));
+
+        // An odd one out goes alone on the last line, with no bullet.
+        PanelDrawer.Layout five = Lay(box, 203, Read(Changed(SideBySide(), p => p["vitaminsAndMinerals"]!.AsArray().Add(new JsonObject { ["name"] = "Thiamin", ["dailyValue"] = "15%" }))));
+        NothingOverlaps(five);
+        Assert.Equal(2, five.Texts.Count(t => t.Text.Text == "\u2022"));
+        (FormattedText Text, Point Origin) thiamin = Find(five, "Thiamin 15%");
+        Assert.Equal(Find(five, "Iron 1.1mg 6%").Origin.X, thiamin.Origin.X, 3);
+        Assert.True(thiamin.Origin.Y > Find(five, "Iron 1.1mg 6%").Origin.Y);
+
+        // Without the abbreviations the pairs are the widest lines: in Arial about 2.45" with the box.
+        string unabbreviated = Changed(SideBySide(), p =>
+        {
+            p["vitaminsAndMinerals"]![0]!["name"] = "Vitamin D";
+            p["vitaminsAndMinerals"]![3]!["name"] = "Potassium";
+        });
+        ZoneOutcome wide = Outcome(Render(Element(width: "2.5in"), unabbreviated, 203));
+        Assert.True(wide.Status == ZoneStatus.Drawn, $"{wide.Status}: {wide.Detail}");
+        ZoneOutcome narrow = Outcome(Render(Element(width: "2.4in"), unabbreviated, 203));
+        Assert.Equal(ZoneStatus.Refused, narrow.Status);
+        Assert.Contains("the vitamins and minerals two to a line needs", narrow.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
