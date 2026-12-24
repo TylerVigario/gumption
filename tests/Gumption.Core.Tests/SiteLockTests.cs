@@ -98,7 +98,9 @@ public sealed class SiteLockTests
         int holding = 0;
         int most = 0;
         int done = 0;
-        Task[] publishers = [.. Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
+        // Each on a thread of its own: a publisher sleeps while it waits, and eight asleep on
+        // the thread pool starve the tests running beside this one (a 1 s idle timer missed).
+        Task[] publishers = [.. Enumerable.Range(0, 8).Select(_ => Task.Factory.StartNew(() =>
         {
             for (int round = 0; round < 5; round++)
             {
@@ -110,7 +112,7 @@ public sealed class SiteLockTests
                 shared.Release(held);
                 Interlocked.Increment(ref done);
             }
-        }))];
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default))];
         await Task.WhenAll(publishers);
 
         Assert.Equal(40, done);
