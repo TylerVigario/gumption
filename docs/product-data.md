@@ -91,10 +91,16 @@ a name cut short. Where it gives a statement the law requires that a rule read
 differently, the product is held until one of them is corrected. A file that is missing is
 warned of when the configuration loads.
 
-Stations sets the filters, the weight rule and the item values, and shows every product of
-the station's list as they read it: the held first, then those to check, each with the
-name as the list has it and why. Other rules are written in the station's file, and
-listed there.
+Stations sets the filters, the rules and the item values, and shows every product of the
+station's list as they read it: the held first, then those to check, each with the name
+as the list has it and why. Its rules are cards in the order they run, the weight rule
+among them. Each says what the rule does, its problems, and how many products it changed
+on the list as read, with one of them before and after. **Edit** opens a card to set its
+step's fields, **Move up** and **Move down** move it one place, and **Add a rule** adds
+one of each step at the end. An extract or a lookup also asks whether failing holds the
+product or keeps what was there; a replace or a trim always gives its value. The weight
+rule's fields are set above the cards, where the weight's source is chosen. The `cases`
+are written in the station's file.
 
 ## From a database
 

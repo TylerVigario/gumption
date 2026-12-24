@@ -132,6 +132,9 @@ public sealed partial class RowFilter : ObservableObject
     /// <summary>Whether it keeps rows (true) or leaves them out: the segmented choice, for a filter on the list's rows.</summary>
     public bool IsRowFilter => Use != FilterUse.RuleWhere;
 
+    /// <summary>The rule whose <c>where</c> it is; null for the weight rule's, and for a filter on the list's rows.</summary>
+    public ItemRule? Rule { get; init; }
+
     internal void ValuesChosen() => _changed(this);
 
     /// <summary>What UI Automation, and a screen reader, names the filter.</summary>
@@ -193,8 +196,11 @@ public sealed partial class DesignerViewModel
     /// <summary>The fields a rule can read: the name, each the columns map, and each column of the list.</summary>
     public ObservableCollection<string> RuleFields { get; } = [];
 
-    /// <summary>The station's other rules, written in its file, each as a line.</summary>
-    public ObservableCollection<string> OtherRules { get; } = [];
+    /// <summary>The station's rules, in the order they run, each a card: the weight rule, and the rest, set here.</summary>
+    public ObservableCollection<RuleCard> RuleCards { get; } = [];
+
+    /// <summary>The rule shown open, by its place, kept as the cards are made again.</summary>
+    private int? _openRule;
 
     /// <summary>The products as the rules read them, as <see cref="SelectedRuleView"/> picks.</summary>
     public ObservableCollection<RuleRow> RuleRows { get; } = [];
@@ -364,6 +370,11 @@ public sealed partial class DesignerViewModel
         Write(filter, filter.Column, null);
         Filters.Remove(filter);
         WeightWhere.Remove(filter);
+        foreach (RuleCard card in RuleCards)
+        {
+            card.Where.Remove(filter);
+        }
+
         OnPropertyChanged(nameof(HasWeightWhere));
         OnPropertyChanged(nameof(WeightScope));
     }
@@ -435,7 +446,7 @@ public sealed partial class DesignerViewModel
         Filters.Clear();
         WeightWhere.Clear();
         WeightUnits.Clear();
-        OtherRules.Clear();
+        RuleCards.Clear();
         RuleFields.Clear();
         WeightNote = string.Empty;
         if (Config is null || SelectedStation is not { } s)
@@ -477,14 +488,134 @@ public sealed partial class DesignerViewModel
         List<ItemRule> rules = s.Products.Rules;
         for (int i = 0; i < rules.Count; i++)
         {
-            if (!ReferenceEquals(rules[i], WeightRule))
+            var card = new RuleCard(this, rules[i], i, rules.Count, ReferenceEquals(rules[i], WeightRule)) { IsOpen = i == _openRule };
+            foreach ((string column, string pattern) in rules[i].Where)
             {
-                OtherRules.Add(Describe(rules[i], i));
+                if (!card.IsWeightRule)
+                {
+                    card.Where.Add(Filter(FilterUse.RuleWhere, column, pattern, rules[i]));
+                }
             }
+
+            RuleCards.Add(card);
         }
 
+        ShowRuleCards();
         ShowItemValues();
         OnRulePropertiesChanged();
+    }
+
+    /// <summary>Each rule's line, its problems and what it did to the list as read, said again.</summary>
+    private void ShowRuleCards()
+    {
+        if (SelectedStation is null)
+        {
+            return;
+        }
+
+        foreach (RuleCard card in RuleCards)
+        {
+            string at = $"rules[{card.Index}]";
+            string[] problems = [.. Problems
+                .Where(p => p.Section == StationSection.Rules && (p.Text.StartsWith(at + ".", StringComparison.Ordinal) || p.Text.StartsWith(at + ":", StringComparison.Ordinal)))
+                .Select(p => p.Text[at.Length..].TrimStart('.', ':', ' '))];
+            card.Show(Describe(card.Rule, card.Index), string.Join(Environment.NewLine, problems), RulePreview(card.Name));
+        }
+
+        OnPropertyChanged(nameof(HasRuleCards));
+    }
+
+    /// <summary>Whether the station has rules to show in their order.</summary>
+    public bool HasRuleCards => RuleCards.Count > 0;
+
+    /// <summary>
+    /// What a rule did to the list as read, as it ran: how many products it changed a value
+    /// of, such as which, and how many it held or kept as they were. A value it wrote that the
+    /// field had already is no change; one a later rule changes again still is.
+    /// </summary>
+    private string RulePreview(string name)
+    {
+        if (_listRead.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        string said = name + ": ";
+        Product[] changed = [.. _listRead.Where(p => p.Changes.Any(c => c.Rule == name))];
+        int held = _listRead.Count(p => p.Holds.Any(h => h.StartsWith(said, StringComparison.Ordinal)));
+        int kept = _listRead.Count(p => p.Holds.Count == 0 && p.Notes.Any(n => n.StartsWith(said, StringComparison.Ordinal)));
+        string such = string.Empty;
+        if (changed.FirstOrDefault() is { } first)
+        {
+            RuleChange change = first.Changes.First(c => c.Rule == name);
+            such = change.Was.Length == 0
+                ? $", such as {first.Code}'s {change.Field}, given as \"{change.Now}\""
+                : $", such as {first.Code}'s {change.Field}, \"{change.Was}\" made \"{change.Now}\"";
+        }
+
+        string keptToo = kept > 0 ? $", and keeps {kept} as they were, to check" : string.Empty;
+        return $"On the list as read, it changes {changed.Length} of {_listRead.Count} products{such}; it holds {held}{keptToo}.";
+    }
+
+    /// <summary>A rule's fields changed on its card: the products are read again under it.</summary>
+    internal void EditRule(RuleCard card, Action<ItemRule> change) => EditRules(_ => change(card.Rule));
+
+    /// <summary>A rule opened to set, the one open before closed; or closed.</summary>
+    internal void OpenRule(RuleCard card, bool open)
+    {
+        _openRule = open ? card.Index : null;
+        foreach (RuleCard other in RuleCards)
+        {
+            other.IsOpen = open && ReferenceEquals(other, card);
+        }
+    }
+
+    /// <summary>A rule moved one place earlier or later: what it reads may be what another writes, so the order is the station's to set.</summary>
+    internal void MoveRule(RuleCard card, int by)
+    {
+        int to = card.Index + by;
+        if (SelectedStation is not { } s || to < 0 || to >= s.Products.Rules.Count)
+        {
+            return;
+        }
+
+        bool open = card.IsOpen;
+        EditRules(p =>
+        {
+            p.Rules.RemoveAt(card.Index);
+            p.Rules.Insert(to, card.Rule);
+        });
+        _openRule = open ? to : _openRule == to ? card.Index : _openRule;
+        ShowRuleEditors();
+    }
+
+    internal void RemoveRule(RuleCard card)
+    {
+        EditRules(p => p.Rules.Remove(card.Rule));
+        _openRule = null;
+        ShowRuleEditors();
+    }
+
+    /// <summary>A rule added at the end, after every rule it might read the work of, and opened to set. It reads the name until another field is chosen.</summary>
+    [RelayCommand]
+    private void AddRule(RuleStep step)
+    {
+        if (SelectedStation is not { } s)
+        {
+            return;
+        }
+
+        EditRules(p => p.Rules.Add(new ItemRule { Step = step, From = "name" }));
+        _openRule = s.Products.Rules.Count - 1;
+        ShowRuleEditors();
+    }
+
+    /// <summary>A rule made for some products only: a filter for it, to set.</summary>
+    internal void AddRuleWhere(RuleCard card)
+    {
+        var filter = new RowFilter(FilterUse.RuleWhere, string.Empty, OnFilterColumnChanged, OnFilterUseChanged, OnFilterValuesChosen, TypedPattern) { Rule = card.Rule };
+        filter.Note = "Choose the column first.";
+        card.Where.Add(filter);
     }
 
     private void OnRulePropertiesChanged()
@@ -501,8 +632,8 @@ public sealed partial class DesignerViewModel
         string what = rule.Step switch
         {
             RuleStep.Quantity => $"reads a weight in {string.Join(" or ", rule.Units)} off the end of {rule.From}, into {rule.Target}",
-            RuleStep.Extract => $"takes {string.Join(", ", ItemRuleSet.NewFields(rule))} out of {rule.From}, by {rule.Pattern}",
-            RuleStep.Replace => $"replaces {rule.Pattern} in {rule.From} with \"{rule.With}\"",
+            RuleStep.Extract => $"takes {string.Join(", ", ItemRuleSet.NewFields(rule))} out of {rule.From}, by \"{rule.Pattern}\"",
+            RuleStep.Replace => $"replaces \"{rule.Pattern}\" in {rule.From} with \"{rule.With}\"",
             RuleStep.Trim => $"takes the spaces off the ends of {rule.From}",
             RuleStep.Lookup => $"gives {rule.Target} from {rule.From}, by a table of {rule.Table.Count}",
             _ => rule.Step.ToString(),
@@ -512,9 +643,9 @@ public sealed partial class DesignerViewModel
     }
 
     /// <summary>A filter as the station has it, with the column's values to choose where the pattern is one the choices write.</summary>
-    private RowFilter Filter(FilterUse use, string column, string pattern)
+    private RowFilter Filter(FilterUse use, string column, string pattern, ItemRule? rule = null)
     {
-        var filter = new RowFilter(use, column, OnFilterColumnChanged, OnFilterUseChanged, OnFilterValuesChosen, TypedPattern) { Pattern = pattern };
+        var filter = new RowFilter(use, column, OnFilterColumnChanged, OnFilterUseChanged, OnFilterValuesChosen, TypedPattern) { Pattern = pattern, Rule = rule };
         FillValues(filter);
         return filter;
     }
@@ -636,9 +767,9 @@ public sealed partial class DesignerViewModel
     }
 
     /// <summary>Write a filter's pattern under <paramref name="column"/> where it belongs, or take it out for null.</summary>
-    private void Write(RowFilter filter, string column, string? pattern) => Write(filter.Use, column, pattern);
+    private void Write(RowFilter filter, string column, string? pattern) => Write(filter.Use, column, pattern, filter.Rule);
 
-    private void Write(FilterUse use, string column, string? pattern)
+    private void Write(FilterUse use, string column, string? pattern, ItemRule? rule = null)
     {
         if (column.Length == 0)
         {
@@ -651,7 +782,7 @@ public sealed partial class DesignerViewModel
             {
                 FilterUse.Keep => p.Include,
                 FilterUse.LeaveOut => p.Exclude,
-                _ => p.Rules.FirstOrDefault(r => r.Step == RuleStep.Quantity)?.Where,
+                _ => (rule ?? p.Rules.FirstOrDefault(r => r.Step == RuleStep.Quantity))?.Where,
             };
             if (map is null)
             {
@@ -796,6 +927,7 @@ public sealed partial class DesignerViewModel
 
         ShowRuleRows();
         ShowSections();
+        ShowRuleCards();
     }
 
     private void ShowRuleRows()

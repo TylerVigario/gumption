@@ -12,7 +12,8 @@ public sealed class Product
         Dictionary<string, string> sources,
         List<string> notes,
         IReadOnlyList<string>? holds = null,
-        IReadOnlyDictionary<string, string>? before = null)
+        IReadOnlyDictionary<string, string>? before = null,
+        IReadOnlyList<RuleChange>? changes = null)
     {
         Code = code;
         Fields = fields;
@@ -20,6 +21,7 @@ public sealed class Product
         Notes = notes;
         Holds = holds ?? [];
         Before = before ?? new Dictionary<string, string>();
+        Changes = changes ?? [];
     }
 
     /// <summary>The item number: the till system's code for the product.</summary>
@@ -48,6 +50,9 @@ public sealed class Product
 
     /// <summary>Each field the station's rules or item values changed, and its value as the list gave it (D17).</summary>
     public IReadOnlyDictionary<string, string> Before { get; }
+
+    /// <summary>Each value the station's rules changed, in the order they ran (D17).</summary>
+    public IReadOnlyList<RuleChange> Changes { get; }
 
     public string Get(string field) => Fields.TryGetValue(field, out string? v) ? v : string.Empty;
 
@@ -214,7 +219,7 @@ public static class ProductLoader
             fields["itemNumber"] = code;
             AddComputed(fields);
 
-            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before));
+            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes));
         }
 
         if (excluded > 0)
