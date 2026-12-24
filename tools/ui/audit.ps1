@@ -63,6 +63,23 @@ function Test-Scrollable($el, $root) {
     return $false
 }
 
+# The part of a target that what scrolls around it shows, as left, top, right, bottom; null
+# when they show none of it. WPF marks nothing scrolled out of view as off screen: a page's
+# content scrolled up lies under the window's header, and was reported as overlapping it.
+function Get-Shown($el, $root, $b) {
+    $left = $b.Left; $top = $b.Top; $right = $b.Right; $bottom = $b.Bottom
+    for ($p = $walker.GetParent($el); $p -and -not $p.Equals($root); $p = $walker.GetParent($p)) {
+        $sp = $null
+        if (-not $p.TryGetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern, [ref] $sp)) { continue }
+        $v = $p.Current.BoundingRectangle
+        if ($v.IsEmpty) { continue }
+        $left = [Math]::Max($left, $v.Left); $top = [Math]::Max($top, $v.Top)
+        $right = [Math]::Min($right, $v.Right); $bottom = [Math]::Min($bottom, $v.Bottom)
+    }
+    if ($right -le $left -or $bottom -le $top) { return $null }
+    return @($left, $top, $right, $bottom)
+}
+
 function Add-Finding($screen, $kind, $type, $name, $x, $y, $w, $h, $detail) {
     $n = ($name -replace '[\r\n,]+', ' ')
     if ($n.Length -gt 60) { $n = $n.Substring(0, 60) + '...' }
@@ -118,11 +135,16 @@ foreach ($screen in $Screens) {
         if ($c.ControlType -ne $CT::Thumb -and ($w -lt 48 -or $hh -lt 48)) {
             Add-Finding $screen 'small' $type $name $x $y $w $hh "under 48 px"
         }
-        $onscreen.Add([pscustomobject]@{ Type = $type; Name = $name; X = $x; Y = $y; W = $w; H = $hh })
+        # Overlaps are measured on what is shown: the part of it its page or list shows.
+        $shown = Get-Shown $t $el $b
+        if ($shown) {
+            $sx = [int]($shown[0] - $win.X); $sy = [int]($shown[1] - $win.Y)
+            $onscreen.Add([pscustomobject]@{ Type = $type; Name = $name; X = $sx; Y = $sy; W = [int]($shown[2] - $shown[0]); H = [int]($shown[3] - $shown[1]) })
+        }
     }
 
-    # Targets that partly overlap: one under a finger hides part of another. Nested ones
-    # (a list item holding a button, a combo box its parts) are not counted.
+    # Targets that partly overlap, as shown: one under a finger hides part of another. Nested
+    # ones (a list item holding a button, a combo box its parts) are not counted.
     for ($i = 0; $i -lt $onscreen.Count; $i++) {
         for ($j = $i + 1; $j -lt $onscreen.Count; $j++) {
             $a = $onscreen[$i]; $o = $onscreen[$j]
