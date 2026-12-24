@@ -293,9 +293,9 @@ one shared by several.
 - **`display`**: which of FDA's displays the package may use, by GS1's code, decided with
   what the panel says, since it rests on the package's area, claims and exemptions.
   Gumption draws `US_FDA_NFP_2020_STANDARD`, `_SIMPLIFIED`, `_TABULAR`,
-  `_TABULAR_SMALL_PACKAGES`, `_LINEAR_SMALL_PACKAGES`, `_DUAL_COLUMN` and
-  `_DUAL_COLUMN_TWO_FORMS` ([Designs](designs.md#a-nutrition-facts-panel)), and refuses
-  others for now.
+  `_TABULAR_SMALL_PACKAGES`, `_LINEAR_SMALL_PACKAGES`, `_DUAL_COLUMN`,
+  `_DUAL_COLUMN_TWO_FORMS` and `_TABULAR_DUAL_COLUMN`
+  ([Designs](designs.md#a-nutrition-facts-panel)), and refuses others for now.
 - **The wording is the display's, and the panel's.** In a tabular display
   `amountPerServing` heads the nutrients' columns ("Amount/serving"), and `calories` has a
   **`basis`**, "per serving", printed under "Calories" as the tabular samples have it; a
@@ -319,7 +319,10 @@ one shared by several.
   101.9(d)(4) allows. Added Sugars' name holds no amount ("Incl. Added Sugars"), since its
   amounts are in its values. A column with nothing on a line is `{}`; a line with fewer or
   more values than there are columns is refused. The columns come lined up, as they print:
-  Gumption does not match one column's lines to another's.
+  Gumption does not match one column's lines to another's. In the tabular dual columns
+  each column's `calories` may have a `basis`, "per serving", printed under its figure as
+  the sample has it; the panel's own `calories.basis` is refused there, and a column's is
+  in any other display.
 
   ```json
   "calories": { "label": "Calories" },

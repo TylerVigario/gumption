@@ -118,7 +118,8 @@ public sealed class RulePackTests
     /// Each display's own sizes: (d)(1)(iii) and (d)(3) set the tabular displays' calories and
     /// serving size apart, and the small packages' servings and calories figure too, tabular
     /// and linear alike. The dual columns of (e)(5) and (e)(6)(i) are "consistent with" (d)'s,
-    /// and (d)(1)(iii) excepts neither.
+    /// and (d)(1)(iii) excepts neither; it and (d)(3)(ii) name the tabular dual columns,
+    /// (e)(6)(ii), with the tabular display.
     /// </summary>
     [Theory]
     [InlineData("US_FDA_NFP_2020_STANDARD", "21 CFR 101.9(d)(12)", "full-width-unless-impractical", 10, 10, 16, 22)]
@@ -128,6 +129,7 @@ public sealed class RulePackTests
     [InlineData("US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "21 CFR 101.9(j)(13)(ii)(A)(2)", "any", 9, 9, 10, 14)]
     [InlineData("US_FDA_NFP_2020_DUAL_COLUMN", "21 CFR 101.9(e)(6)(i)", "full-width-unless-impractical", 10, 10, 16, 22)]
     [InlineData("US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "21 CFR 101.9(e)(5)", "full-width-unless-impractical", 10, 10, 16, 22)]
+    [InlineData("US_FDA_NFP_2020_TABULAR_DUAL_COLUMN", "21 CFR 101.9(e)(6)(ii)", "any", 10, 9, 10, 22)]
     public void EachDisplaysSizesAreItsOwn(string code, string cite, string headingWidth, double servings, double servingSize, double calories, double caloriesAmount)
     {
         DisplayRules d = Pack.NutritionFacts.Displays[code];
@@ -142,7 +144,7 @@ public sealed class RulePackTests
     [Fact]
     public void ThePackDrawsTheseDisplaysAndNoOthers() =>
         Assert.Equal(
-            ["US_FDA_NFP_2020_DUAL_COLUMN", "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
+            ["US_FDA_NFP_2020_DUAL_COLUMN", "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS", "US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES", "US_FDA_NFP_2020_SIMPLIFIED", "US_FDA_NFP_2020_STANDARD", "US_FDA_NFP_2020_TABULAR", "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN", "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES"],
             Pack.NutritionFacts.Displays.Keys.Order(StringComparer.Ordinal));
 
     /// <summary>Read from the CFR's 2025-04-01 edition of Appendix B, as GPO publishes it, on 2026-12-23.</summary>

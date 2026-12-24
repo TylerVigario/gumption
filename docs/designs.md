@@ -112,7 +112,7 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   101.9's tabular samples measure, and their columns an em apart; the lines between dual
   columns as the hairline is, as 101.9(e)'s samples measure.
 
-The panel names its display (D22), and Gumption draws seven, refusing the others until it
+The panel names its display (D22), and Gumption draws eight, refusing the others until it
 can draw them:
 
 | Display | Drawn as |
@@ -124,6 +124,7 @@ can draw them:
 | `US_FDA_NFP_2020_LINEAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(2) | one paragraph in the box, the parts in order: a comma after each and a period after the last, a daily value in parentheses after its amount, Added Sugars inside Total Sugars' parentheses. A part goes to the next line whole where it fits there, and breaks between its words only where it is wider than a line. Its sizes are the small tabular display's |
 | `US_FDA_NFP_2020_DUAL_COLUMN`, 101.9(e)(6)(i) | the vertical panel with its figures in columns beside the names, per serving and per container, or per serving and per unit: each column's heading over its calories figure, then its Daily Value heading, then each line's amount set left and daily value set right, with a vertical line before each column. The bars and hairlines across the columns stop short of the lines, as the samples draw them. The columns are as wide as each other; a heading wraps to its column |
 | `US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS`, 101.9(e)(5) | the same, for two or more forms of the same food ("Per 1/4 cup dry mix", "Per baked portion"), combinations of food, units, or groups with daily values of their own |
+| `US_FDA_NFP_2020_TABULAR_DUAL_COLUMN`, 101.9(e)(6)(ii) | the tabular display's block on the left, with "Calories" over each column's figure side by side, its basis ("per serving") under it and a line between them; the nutrients in two groups, each with the names and, for each column, its heading over the Daily Value heading, then each line's amount and daily value; after a bar, the vitamins and minerals in the same columns, shared between the groups; a line between the groups and none between a group's own columns, as the sample draws them; the footnote beneath, after a bar. Its sizes are the tabular display's |
 
 Each part's type is the size 101.9 sets for it in that display (in the vertical and dual-column displays,
 10 point for the servings and serving size, 16 and 22 for the calories; in the tabular,
@@ -147,7 +148,10 @@ format's sample sets them. In a tabular display the footnote goes to the right o
 nutrients, as the sample of 101.9(d)(11)(iii) sets it, or beneath the vitamins and
 minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter. (d)(11)(i)
 and (ii), which move a vertical display's footnote to its right, set it off with a line;
-the tabular sample has none, and Gumption draws none. In the linear display the statement,
+the tabular sample has none, and Gumption draws none. The tabular dual columns' footnote
+goes beneath, as their sample sets it, after the bar the other displays draw before it:
+(d)(9) asks for a bar, though the sample's line there is drawn as its hairlines are. In the
+linear display the statement,
 the footnote and the calories per gram each start a line of their own after the paragraph.
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
@@ -169,6 +173,9 @@ every nutrient the standard display requires, at 203 dpi (at 300 the widths are 
 | Dual columns, per serving and per container, Noto Sans | 2.9" | 5.5" | 5.3" tall at 3.5" |
 | Dual columns, Arial | 2.8" | 5.2" | 5.2" tall at 3", 5.1" at 3.5" |
 | Dual columns, Arial Narrow | 2.5" | 5.4" | 5.2" tall at 3" |
+| Tabular dual columns, Noto Sans, with the footnote | 7.6" | 2.4" | |
+| Tabular dual columns, Arial, with the footnote | 7.4" | 2.3" | |
+| Tabular dual columns, Arial Narrow, with the footnote | 6.6" | 2.3" | 2.3" tall at 7" |
 
 A narrower face, such as Arial Narrow (family `Arial`, `"stretch": "Condensed"`), and the
 abbreviations 101.9(j)(13)(ii)(B) allows ("Total Carb.", "Incl. 2g Added Sugars"), written
@@ -176,10 +183,9 @@ into the panel, bring a tabular panel under 5 inches wide; none measured fits in
 linear panel wraps to any width its widest word fits, and in Arial takes about 5 square
 inches from 2" to 4" wide; 101.9(j)(13)(ii)(A) allows it "only if the label will not
 accommodate a tabular display". Dual columns take about 0.8" more width than one column,
-and about the same height. The tabular dual-column display, 101.9(e)(6)(ii), is not drawn
-yet (D22). The Design screen draws a panel
-element and shows its position and size, but cannot add one or set its panel and graphics
-yet: write those into the design's file.
+and about the same height; in the tabular display, about 2" more. The Design screen draws
+a panel element and shows its position and size, but cannot add one or set its panel and
+graphics yet: write those into the design's file.
 
 ## How the legal type size binds the build
 
