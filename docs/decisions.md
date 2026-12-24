@@ -2010,7 +2010,17 @@ them, and how label and scale software fits one to a label.*
     Carb.": 101.9(j)(13)(ii)(B) allows it, but a word is the panel's maker's to choose. At
     the 1/16" floor a tabular panel in Arial needs about 5.3" of width and with the
     abbreviations in Arial Narrow about 4.4", so a site that needs them writes them in.
-- **Not yet:** aggregate displays, vitamins side by side, and the Design screen's controls
-  for the element.
+- **The Design screen starts a panel with its field and both faces, and no graphics**
+  (added 2026-12-24). The field is `facts.panel`, a facts table's `panel` column, and the
+  faces Gumption's own, as a new text's face is, for the designer to change. The bold face
+  comes with the panel, where a text gets one only when asked (D21): every panel prints
+  bold, and one without the face is refused. The graphics stay unchosen, and the screen
+  says why, since their thickness is what the law leaves to the design.
+- **Ruled out for the screen:**
+  - **Appendix B chosen for a new panel:** a default by another name, for what the design
+    must name;
+  - **a made-up panel in the stand-in product the preview draws while none is chosen:** a
+    test print draws the same stand-in, and would carry figures no one wrote.
+- **Not yet:** aggregate displays and vitamins side by side.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.

@@ -288,6 +288,10 @@
           <Button Content="Barcode" Command="{Binding AddElementCommand}" CommandParameter="Barcode" />
           <Button Content="Image" Command="{Binding AddElementCommand}" CommandParameter="Image" />
           <Button Content="Box / line" Command="{Binding AddElementCommand}" CommandParameter="Box" />
+          <!-- "Nutrition" alone, so the toolbar keeps one row at 1024 px; named in full for a
+               screen reader, the name beginning with the words shown. -->
+          <Button Content="Nutrition" AutomationProperties.Name="Nutrition Facts" Command="{Binding AddElementCommand}" CommandParameter="NutritionFacts"
+                  ToolTip="A Nutrition Facts panel, drawn from the product's finished panel" />
         </StackPanel>
 
         <StackPanel x:Name="RightTools" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -652,7 +656,19 @@
                       <TextBlock x:Name="ElementIdLabel" Style="{StaticResource FieldLabel}" Text="Id" />
                       <TextBox Text="{Binding Id}" AutomationProperties.LabeledBy="{Binding ElementName=ElementIdLabel}" />
                       <TextBlock x:Name="ElementTypeLabel" Style="{StaticResource FieldLabel}" Text="Type" />
-                      <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.ZoneTypes}" SelectedItem="{Binding Type}" AutomationProperties.LabeledBy="{Binding ElementName=ElementTypeLabel}" />
+                      <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.ZoneTypes}" SelectedValuePath="Value" SelectedValue="{Binding Type}"
+                               DisplayMemberPath="Label" AutomationProperties.LabeledBy="{Binding ElementName=ElementTypeLabel}">
+                        <ListBox.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" />
+                          </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                          <Style TargetType="ListBoxItem" BasedOn="{StaticResource ChoiceItem}">
+                            <Setter Property="Margin" Value="0,0,4,4" />
+                          </Style>
+                        </ListBox.ItemContainerStyle>
+                      </ListBox>
 
                       <TextBlock Style="{StaticResource SectionHeader}" Text="Position and size" />
                       <TextBlock Style="{StaticResource FieldLabel}" Margin="0,0,0,0" Text="With units: in, mm, pt, diu (1/96 in)" />
@@ -827,6 +843,31 @@
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Box" />
                         <TextBlock x:Name="StrokeLabel" Style="{StaticResource FieldLabel}" Text="Outline thickness (empty = filled; a thin filled box is a line)" />
                         <TextBox Text="{Binding StrokeText}" AutomationProperties.LabeledBy="{Binding ElementName=StrokeLabel}" />
+                      </StackPanel>
+
+                      <!-- Nutrition Facts (D22): the field its panel comes from, its graphics, which
+                           start unchosen, and its two faces, which a panel always needs. -->
+                      <StackPanel Visibility="{Binding IsNutritionFacts, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Nutrition Facts" />
+                        <TextBlock Text="Drawn from the product's finished panel at the law's type sizes or larger, from the top of the element and across the whole width. A panel that does not fit is refused, never shrunk."
+                                   Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                        <TextBlock x:Name="PanelFieldLabel" Style="{StaticResource FieldLabel}" Text="Product field holding the panel (e.g. facts.panel)" />
+                        <TextBox Text="{Binding Panel}" AutomationProperties.LabeledBy="{Binding ElementName=PanelFieldLabel}" />
+                        <TextBlock x:Name="PanelGraphicsLabel" Style="{StaticResource FieldLabel}" Text="Bars, hairlines and box" />
+                        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.PanelGraphicsChoices}" SelectedValuePath="Value" SelectedValue="{Binding PanelGraphics}"
+                                 DisplayMemberPath="Label" AutomationProperties.LabeledBy="{Binding ElementName=PanelGraphicsLabel}" />
+                        <TextBlock Text="{Binding PanelGraphicsNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Visibility="{Binding HasPanelGraphicsNote, Converter={StaticResource BoolToVisibility}}" />
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Face" />
+                        <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceFields}" Focusable="False" IsTabStop="False" />
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Bold face" />
+                        <TextBlock Text="{Binding BoldFaceNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
+                                   Visibility="{Binding HasBoldFaceNote, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Set the bold face" Margin="0,4,0,0" HorizontalAlignment="Left" ToolTip="The face above at weight Bold, to change as needed"
+                                Command="{Binding UseBoldFaceCommand}" Visibility="{Binding LacksBoldFace, Converter={StaticResource BoolToVisibility}}" />
+                        <ContentControl Content="{Binding BoldFace}" ContentTemplate="{StaticResource FaceFields}" Focusable="False" IsTabStop="False"
+                                        Visibility="{Binding HasBoldFace, Converter={StaticResource BoolToVisibility}}" />
                       </StackPanel>
 
                       <TextBlock x:Name="ElementNotesLabel" Style="{StaticResource FieldLabel}" Text="Notes" />

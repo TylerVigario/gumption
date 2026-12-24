@@ -68,6 +68,13 @@ out of one; with nothing selected it puts in an empty run to type into. Text wit
 shows a **Bold face** section: **Set the bold face** takes the face above at weight Bold,
 for the designer to change with the same fields as the face, and the section says while a
 run has no face to print in, or a face has no run to print.
+**Nutrition**, beside *Add*, adds a [panel](#a-nutrition-facts-panel) 3 x 5.5 in,
+or as much of that as the label has, reading `facts.panel`, in Gumption's own face and its bold, for
+the designer to change: a panel always prints bold, so its bold face comes with it. It
+has no graphics until **Bars, hairlines and box** names them, and says so: the law sets
+no thickness for them. The preview draws the panel of the product chosen for it; the
+stand-in drawn while none is chosen has no panel, so a test print never carries figures
+no one wrote.
 At a desk, the arrow keys move the selected element 1/96 in, or ten with Shift, and
 Delete deletes it, unless a field or a list has the keyboard; a press on an element
 gives the keyboard to the label. In a field the keys are the field's, and in a list they
@@ -156,9 +163,9 @@ the footnote and the calories per gram each start a line of their own after the 
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
 one that does not fit is refused, and says the height or width it needs. Type at the
-1/16" floor takes room. Measured on 2026-12-23, the dual columns on 2026-12-24, with the tests' made-up panel, which lists
-every nutrient the standard display requires, at 203 dpi (at 300 the widths are within
-0.1"); the widths are the element's, box and all:
+1/16" floor takes room. Measured on 2026-12-23, the dual columns on 2026-12-24, with the
+tests' made-up panel, which lists every nutrient the standard display requires, at 203 dpi
+(at 300 the widths are within 0.1"); the widths are the element's, box and all:
 
 | Display, face | Narrowest | Its height | Wider |
 |---|---|---|---|
@@ -183,9 +190,7 @@ into the panel, bring a tabular panel under 5 inches wide; none measured fits in
 linear panel wraps to any width its widest word fits, and in Arial takes about 5 square
 inches from 2" to 4" wide; 101.9(j)(13)(ii)(A) allows it "only if the label will not
 accommodate a tabular display". Dual columns take about 0.8" more width than one column,
-and about the same height; in the tabular display, about 2" more. The Design screen draws
-a panel element and shows its position and size, but cannot add one or set its panel and
-graphics yet: write those into the design's file.
+and about the same height; in the tabular display, about 2" more.
 
 ## How the legal type size binds the build
 

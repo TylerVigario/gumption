@@ -55,6 +55,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     {
         ZoneType.Text => $"{Zone.Id}{(Zone.Regulated ? " (regulated)" : string.Empty)}",
         ZoneType.Barcode => $"{Zone.Id} [{Zone.Symbology}]",
+        ZoneType.NutritionFacts => $"{Zone.Id} [Nutrition Facts]",
         _ => $"{Zone.Id} [{Zone.Type}]",
     };
 
@@ -134,7 +135,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public ZoneType Type
     {
         get => Zone.Type;
-        set => Edit(value, Type, () => ChangeType(value), nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox), nameof(ShowsBoldFace));
+        set => Edit(value, Type, () => ChangeType(value), [nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox), nameof(IsNutritionFacts), nameof(Panel), .. BoldNames]);
     }
 
     public bool IsText => Zone.Type == ZoneType.Text;
@@ -144,6 +145,8 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public bool IsBarcode => Zone.Type == ZoneType.Barcode;
 
     public bool IsBox => Zone.Type == ZoneType.Box;
+
+    public bool IsNutritionFacts => Zone.Type == ZoneType.NutritionFacts;
 
     private void ChangeType(ZoneType type)
     {
@@ -161,6 +164,27 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
             Zone.NarrowBar ??= Length.FromInches(0.0066);
             Zone.Text ??= "{itemNumber}";
         }
+
+        if (type == ZoneType.NutritionFacts)
+        {
+            StartPanel(Zone);
+            Face.Refresh();
+            BoldFace.Refresh();
+        }
+    }
+
+    /// <summary>
+    /// What a Nutrition Facts element starts with: the field a facts table's panel is read
+    /// from, and a face and its bold, Gumption's own, for the designer to change. A panel
+    /// always prints bold (21 CFR 101.9(d)(1)(iv)), so its bold face is part of asking for
+    /// one, as a text's is not (D21). Never its graphics: their thickness is the law's to
+    /// leave and the design's to name (D22).
+    /// </summary>
+    internal static void StartPanel(ZoneSpec zone)
+    {
+        zone.Panel ??= "facts.panel";
+        zone.Face ??= NewFace();
+        zone.BoldFace ??= BoldOf(zone.Face);
     }
 
     // ---- lengths, as text with units ----
@@ -234,11 +258,13 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     /// <summary>Whether the bold face's section shows: for text with a bold run, or with a bold face to remove.</summary>
     public bool ShowsBoldFace => IsText && (HasBoldRun || HasBoldFace);
 
-    /// <summary>What is missing or unused between the text's bold runs and the bold face, or empty.</summary>
-    public string BoldFaceNote => (HasBoldRun, HasBoldFace) switch
+    /// <summary>What is missing or unused between the text's bold runs, or the panel, and the bold face, or empty.</summary>
+    public string BoldFaceNote => (IsNutritionFacts, HasBoldRun, HasBoldFace) switch
     {
-        (true, false) => "The text has a bold run and no face to print it in, so a label with it is refused. Set one, then change it as needed.",
-        (false, true) => "Nothing in the text is bold, so this face is not used. Put <b> and </b> around what should print in it, or remove it.",
+        (true, _, false) => "A panel's headings and main nutrients print bold (21 CFR 101.9(d)(1)(iv)), and there is no face to print them in, so a label with it is refused. Set one, then change it as needed.",
+        (true, _, true) => string.Empty,
+        (_, true, false) => "The text has a bold run and no face to print it in, so a label with it is refused. Set one, then change it as needed.",
+        (_, false, true) => "Nothing in the text is bold, so this face is not used. Put <b> and </b> around what should print in it, or remove it.",
         _ => string.Empty,
     };
 
@@ -265,7 +291,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     private static readonly string[] BoldNames = [nameof(HasBoldFace), nameof(LacksBoldFace), nameof(ShowsBoldFace), nameof(BoldFaceNote), nameof(HasBoldFaceNote)];
 
-    private static FaceConfig BoldOf(FaceConfig face) => new() { Family = face.Family, Source = face.Source, Stretch = face.Stretch, Weight = "Bold" };
+    internal static FaceConfig BoldOf(FaceConfig face) => new() { Family = face.Family, Source = face.Source, Stretch = face.Stretch, Weight = "Bold" };
 
     /// <summary>After a face's edit: what follows from it here, and the preview.</summary>
     private void Touched()
@@ -278,6 +304,25 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    // ---- Nutrition Facts ----
+
+    /// <summary>The product field the finished panel is read from, e.g. <c>facts.panel</c>.</summary>
+    public string Panel { get => Zone.Panel ?? string.Empty; set => Edit(value, Panel, () => Zone.Panel = Blank(value)?.Trim(), nameof(Panel)); }
+
+    /// <summary>The graphics the panel's rules are drawn with, by name; none until the designer chooses (D22).</summary>
+    public string? PanelGraphics
+    {
+        get => Zone.PanelGraphics;
+        set => Edit(value, PanelGraphics, () => Zone.PanelGraphics = value, nameof(PanelGraphics), nameof(PanelGraphicsNote), nameof(HasPanelGraphicsNote));
+    }
+
+    /// <summary>Why the panel is refused while it names no graphics, or empty.</summary>
+    public string PanelGraphicsNote => Zone.PanelGraphics is null
+        ? "The law sets no thickness for a panel's bars, hairlines and box, so the design names the graphics they are drawn with. Until it does, a label with the panel is refused."
+        : string.Empty;
+
+    public bool HasPanelGraphicsNote => PanelGraphicsNote.Length > 0;
 
     // ---- image ----
 

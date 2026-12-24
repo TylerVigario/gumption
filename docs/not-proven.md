@@ -60,7 +60,10 @@ README's *Status* says it in short.
 - **The Design screen has not been used by a designer, or by a finger.** UI automation
   drove it at 1024x768 and at a desk's size: the panels, the on-screen keyboard, a test
   print of an unsaved change, the PIN, saving, and the station reloading and printing
-  the saved design. Dragging an element with a finger is untested: it relies on the
+  the saved design. On 2026-12-24 it added a Nutrition Facts element and chose its
+  graphics, measured at 800 x 552, 1024 x 720, 768 x 976 and 1920 x 1032, and Axe.Windows
+  found nothing at the first two; no panel from a product has been drawn there but in the
+  tests. Dragging an element with a finger is untested: it relies on the
   label's scroll view handing a touch on an element to the element instead of panning.
 - **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
   measured the station screen, with and without its keyboard, at eleven sizes from

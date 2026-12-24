@@ -123,11 +123,18 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     // ---- choices for the property panel ----
 
-    /// <summary>
-    /// The elements this screen makes. Not the Nutrition Facts panel: the screen has no controls
-    /// yet for its panel field and graphics, which a design names in its file (docs/designs.md).
-    /// </summary>
-    public static IReadOnlyList<ZoneType> ZoneTypes { get; } = [ZoneType.Text, ZoneType.Image, ZoneType.Barcode, ZoneType.Box];
+    /// <summary>The elements this screen makes, by the names it shows them by.</summary>
+    public static IReadOnlyList<Choice<ZoneType>> ZoneTypes { get; } =
+    [
+        new(ZoneType.Text, "Text"),
+        new(ZoneType.Image, "Image"),
+        new(ZoneType.Barcode, "Barcode"),
+        new(ZoneType.Box, "Box"),
+        new(ZoneType.NutritionFacts, "Nutrition Facts"),
+    ];
+
+    /// <summary>The graphics a Nutrition Facts panel may be drawn with (D22), none chosen for it.</summary>
+    public static IReadOnlyList<Choice<string>> PanelGraphicsChoices { get; } = [new(PanelGraphicsNames.AppendixB, "Appendix B to Part 101")];
 
     public static IReadOnlyList<HorizontalAlign> Aligns { get; } = Enum.GetValues<HorizontalAlign>();
 
@@ -826,14 +833,15 @@ public sealed partial class DesignerViewModel : ObservableObject
         ZoneType type = Enum.Parse<ZoneType>(kind, ignoreCase: true);
         double stockW = t.Stock.Width.ToDiu().Value;
         double stockH = t.Stock.Height.ToDiu().Value;
-        double w = Math.Min(stockW - 8, type is ZoneType.Text or ZoneType.Barcode ? 192 : 96);
-        double h = Math.Min(stockH - 8, type switch { ZoneType.Text => 24, ZoneType.Barcode => 40, ZoneType.Box => 4, _ => 48 });
+        // A panel starts about as large as a vertical one in Gumption's own face needs (docs/designs.md).
+        double w = Math.Min(stockW - 8, type switch { ZoneType.Text or ZoneType.Barcode => 192, ZoneType.NutritionFacts => 288, _ => 96 });
+        double h = Math.Min(stockH - 8, type switch { ZoneType.Text => 24, ZoneType.Barcode => 40, ZoneType.Box => 4, ZoneType.NutritionFacts => 528, _ => 48 });
 
         // Stagger new elements down the label so they do not land on top of each other.
         double y = 8 + (t.Zones.Count * 16 % Math.Max(16, stockH - h - 16));
         var zone = new ZoneSpec
         {
-            Id = UniqueId(kind.ToLowerInvariant(), t.Zones.Select(z => z.Id)),
+            Id = UniqueId(type == ZoneType.NutritionFacts ? "nutrition" : kind.ToLowerInvariant(), t.Zones.Select(z => z.Id)),
             Type = type,
             X = Length.FromDiu(Math.Round((stockW - w) / 2)),
             Y = Length.FromDiu(Math.Round(y)),
@@ -857,6 +865,9 @@ public sealed partial class DesignerViewModel : ObservableObject
             case ZoneType.Image:
                 zone.Image = "assets/image.png";
                 zone.ImageRequired = false;
+                break;
+            case ZoneType.NutritionFacts:
+                ZoneViewModel.StartPanel(zone);
                 break;
         }
 
