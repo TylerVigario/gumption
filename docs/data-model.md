@@ -101,12 +101,13 @@ renamed or reused.
   (D3). Gumption's proposal, as built, is `gumption.nutrition-panel/1`
   ([Product data](product-data.md#nutrition-facts)): every part as text in the order it
   prints, a nutrient's indent, and the display by GS1's code. Larder, at its start, may
-  change it; the `format` says which version a panel is in. Version 1 grew three times
+  change it; the `format` says which version a panel is in. Version 1 grew four times
   before any release read it (the last, 0.4.2, came before it): the calories' `basis` and
   the "Not a significant source" statement, which the tabular and simplified displays
   print; the linear display, in which there is no Daily Value heading and each daily value
-  says "DV"; and the dual columns, a panel's `columns` and each line's `values`. From the
-  first release that reads it, a change is a new version.
+  says "DV"; the dual columns, a panel's `columns` and each line's `values`; and a
+  column's own calories `basis`, which the tabular dual columns print under its figure.
+  From the first release that reads it, a change is a new version.
 - **Larder lines a dual-column panel's columns up.** A data pool sends each column as a
   whole set of nutrients, keyed by a code (GS1's `nutrientHeader`, one for each
   preparation state or basis), and leaves the receiver to join them. Gumption takes them
@@ -600,8 +601,7 @@ citation:
   display, the heading's, the leading and what is bold, from 101.9(d), (e) and (j)(13)
   [read], and Appendix B's rules, which a design names, with the tabular bars and the dual
   columns' lines measured from 101.9's samples; the linear display's punctuation from its
-  sample. **Later:** the tabular dual-column display, (e)(6)(ii), aggregate displays and
-  vitamins side by side. Rounding, serving
+  sample. **Later:** aggregate displays and vitamins side by side. Rounding, serving
   sizes, claims, assortments (101.9(h)) and recipe-computed figures (101.9(g)(8)) are
   Larder's.
 

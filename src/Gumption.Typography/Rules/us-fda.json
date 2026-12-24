@@ -161,6 +161,18 @@
         "caloriesPoints": { "value": 10, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
         "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
       },
+      "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN": {
+        "cite": "21 CFR 101.9(e)(6)(ii), the tabular display with dual columns per serving and per container, or per serving and per unit",
+        "headingWidth": {
+          "value": "any",
+          "cite": "21 CFR 101.9(d)(2)",
+          "text": "except for labels presented according to the format provided for in paragraphs (d)(11), (d)(13)(ii), (e)(6)(ii), (j)(13)(ii)(A)(1), and (j)(13)(ii)(A)(2)"
+        },
+        "servingsPerContainerPoints": { "value": 10, "cite": "21 CFR 101.9(d)(3)(i)" },
+        "servingSizePoints": { "value": 9, "cite": "21 CFR 101.9(d)(3)(ii)" },
+        "caloriesPoints": { "value": 10, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" },
+        "caloriesAmountPoints": { "value": 22, "cite": "21 CFR 101.9(d)(1)(iii), for (d)(5)" }
+      },
       "US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES": {
         "cite": "21 CFR 101.9(j)(13)(ii)(A)(1), the tabular display for small packages",
         "headingWidth": {

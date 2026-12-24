@@ -175,6 +175,13 @@ public sealed class NutritionPanelTests
             figure, @"^[0-9.]+", m => (double.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture) * 2).ToString(System.Globalization.CultureInfo.InvariantCulture));
     });
 
+    /// <summary>The dual columns in the tabular display, as 101.9(e)(6)(ii)'s sample is: each column's basis under its figure.</summary>
+    private static string TabularDual() => Changed(Dual(PanelDisplays.TabularDualColumn), p =>
+    {
+        p["columns"]![0]!["calories"]!["basis"] = "per serving";
+        p["columns"]![1]!["calories"]!["basis"] = "per container";
+    });
+
     /// <summary>A layout's texts in reading order, as lines: a text ends one where the next starts below it.</summary>
     private static List<List<(FormattedText Text, Point Origin)>> Lines(PanelDrawer.Layout layout) =>
         [.. layout.Texts
@@ -366,7 +373,9 @@ public sealed class NutritionPanelTests
     {
         { "no-calories", "the panel has no calories.label" },
         { "unknown-member", "cannot be read" },
-        { "tabular-dual-column", "which Gumption cannot draw yet" },
+        { "aggregate", "which Gumption cannot draw yet" },
+        { "tabular-dual-panel-basis", "each column's prints under its own figure" },
+        { "basis-in-a-vertical-dual-column", "only the tabular dual-column display prints" },
         { "dual-one-column", "it needs two or more" },
         { "dual-amount-per-serving", "which the dual-column displays do not print" },
         { "dual-calories-amount", "each column has its own" },
@@ -393,7 +402,9 @@ public sealed class NutritionPanelTests
         {
             "no-calories" => Changed(p => p.Remove("calories")),
             "unknown-member" => Changed(p => p["italicTrans"] = true),
-            "tabular-dual-column" => Changed(Dual(), p => p["display"] = "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN"),
+            "aggregate" => Changed(p => p["display"] = "US_FDA_NFP_2020_AGGREGATE"),
+            "tabular-dual-panel-basis" => Changed(TabularDual(), p => p["calories"]!["basis"] = "per serving"),
+            "basis-in-a-vertical-dual-column" => Changed(TabularDual(), p => p["display"] = PanelDisplays.DualColumn),
             "dual-one-column" => Changed(Dual(), p => p["columns"]!.AsArray().RemoveAt(1)),
             "dual-amount-per-serving" => Changed(Dual(), p => p["amountPerServing"] = "Amount per serving"),
             "dual-calories-amount" => Changed(Dual(), p => p["calories"]!["amount"] = "170"),
@@ -721,6 +732,58 @@ public sealed class NutritionPanelTests
         ZoneOutcome narrow = Outcome(Render(Element(width: "2.5in"), Dual(), 203));
         Assert.Equal(ZoneStatus.Refused, narrow.Status);
         Assert.Contains("a line across the names and 2 columns needs", narrow.Detail, StringComparison.Ordinal);
+        Assert.Contains("make the element wider", narrow.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATabularDualColumnPanelSetsEachFigureOverItsBasisAndTheVitaminsInTheColumns()
+    {
+        // 101.9(e)(6)(ii)'s sample. In Arial at the 1/16" floor it needs about 7.4" of width.
+        var box = new Rect(10, 10, 7.6 * 96, 3 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(TabularDual()));
+        NothingOverlaps(layout);
+        (FormattedText Text, Point Origin) At(string text) => Find(layout, text);
+        double Right(string text) => At(text).Origin.X + At(text).Text.Width;
+        double Baseline((FormattedText Text, Point Origin) t) => t.Origin.Y + t.Text.Baseline;
+
+        // In the block: "Calories" over the figures side by side, each over its basis, a line between them.
+        Assert.True(Baseline(At("Calories")) < At("170").Origin.Y + At("170").Text.Baseline - At("170").Text.Extent);
+        Assert.Equal(Baseline(At("170")), Baseline(At("340")), 3);
+        Assert.Equal(At("170").Origin.X, At("per serving").Origin.X, 3);
+        Assert.Equal(At("340").Origin.X, At("per container").Origin.X, 3);
+        Assert.True(Baseline(At("per serving")) > Baseline(At("170")));
+        List<Rect> lines = ColumnLines(layout, box);
+        Assert.Equal(2, lines.Count);
+        Assert.True(lines[0].X > Right("per serving") && lines[0].Right < At("340").Origin.X, "a line between the figures");
+
+        // Two groups with a line between them, and none between a group's own columns.
+        Assert.True(lines[1].X > Right("34%") && lines[1].Right < At("Total Carb.").Origin.X, "a line between the groups");
+        Assert.DoesNotContain(layout.Rules, r => r.Height > r.Width && r.X > Right("17%") && r.Right < At("26g").Origin.X);
+
+        // Each column's heading over the Daily Value heading, in both groups, on one baseline.
+        List<(FormattedText Text, Point Origin)> dv = [.. layout.Texts.Where(t => t.Text.Text == "% DV*")];
+        Assert.Equal(4, dv.Count);
+        Assert.All(dv, t => Assert.Equal(Baseline(dv[0]), Baseline(t), 3));
+        Assert.Equal(2, layout.Texts.Count(t => t.Text.Text == "Per serving"));
+
+        // The vitamins and minerals in the same columns, shared between the groups, as the sample shares them.
+        Assert.True(Right("Calcium") < lines[1].X && At("Iron").Origin.X > lines[1].Right);
+        Assert.True(At("70mg").Origin.X > Right("Calcium") && Right("140mg") < lines[1].X);
+
+        // Bold is (d)(1)(iv)'s, and the bases', as the tabular samples set them.
+        foreach (string text in new[] { "Calories", "170", "per serving", "Per serving", "% DV*", "Total Fat", "17%", "34%" })
+        {
+            Assert.True(IsBold(layout.Texts.First(t => t.Text.Text == text).Text), $"\"{text}\" is bold");
+        }
+
+        foreach (string text in new[] { "13g", "Vitamin D", "70mg", "12%" })
+        {
+            Assert.False(IsBold(layout.Texts.First(t => t.Text.Text == text).Text), $"\"{text}\" is not bold");
+        }
+
+        ZoneOutcome narrow = Outcome(Render(Element(width: "6.4in", height: "2.6in"), TabularDual(), 203, "7in", "3in"));
+        Assert.Equal(ZoneStatus.Refused, narrow.Status);
+        Assert.Contains("the tabular panel needs", narrow.Detail, StringComparison.Ordinal);
         Assert.Contains("make the element wider", narrow.Detail, StringComparison.Ordinal);
     }
 

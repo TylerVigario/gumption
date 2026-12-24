@@ -140,7 +140,9 @@ public sealed class NutritionPanel
 
         if (Calories?.Basis is not null && !PanelDisplays.IsTabular(Display))
         {
-            return "the panel has a calories.basis, which only a tabular display prints; the other displays say it in amountPerServing";
+            return Display == PanelDisplays.TabularDualColumn
+                ? "the panel has a calories.basis; in the tabular dual-column display each column's prints under its own figure, as columns[i].calories.basis"
+                : "the panel has a calories.basis, which only a tabular display prints; the other displays say it in amountPerServing";
         }
 
         bool linear = Display == PanelDisplays.LinearSmallPackages;
@@ -180,6 +182,7 @@ public sealed class NutritionPanel
         {
             parts.Add(($"columns[{i}].heading", Columns![i].Heading, true));
             parts.Add(($"columns[{i}].calories.amount", Columns[i].Calories?.Amount, true));
+            parts.Add(($"columns[{i}].calories.basis", Columns[i].Calories?.Basis, false));
         }
 
         if (Nutrients.Count == 0)
@@ -307,9 +310,9 @@ public sealed class NutritionPanel
                 return $"columns[{i}].calories has a label; \"Calories\" prints once, from calories.label";
             }
 
-            if (Columns[i].Calories?.Basis is not null)
+            if (Columns[i].Calories?.Basis is not null && Display != PanelDisplays.TabularDualColumn)
             {
-                return $"columns[{i}].calories has a basis, which only a tabular display prints";
+                return $"columns[{i}].calories has a basis, which only the tabular dual-column display prints, under the column's figure";
             }
         }
 
@@ -379,7 +382,10 @@ public sealed class PanelColumn
 {
     public string? Heading { get; init; }
 
-    /// <summary>The column's calories, "220", printed under its heading: the amount alone, "Calories" being the panel's.</summary>
+    /// <summary>
+    /// The column's calories, "220", printed under its heading: the amount alone, "Calories" being
+    /// the panel's; in the tabular dual-column display with its basis, "per serving", under it.
+    /// </summary>
     public PanelCalories? Calories { get; init; }
 }
 
@@ -418,19 +424,27 @@ public static class PanelDisplays
     /// <summary>Dual columns per serving and per container, or per serving and per unit, 21 CFR 101.9(e)(6)(i).</summary>
     public const string DualColumn = "US_FDA_NFP_2020_DUAL_COLUMN";
 
+    /// <summary>The same dual columns in the tabular display, 21 CFR 101.9(e)(6)(ii).</summary>
+    public const string TabularDualColumn = "US_FDA_NFP_2020_TABULAR_DUAL_COLUMN";
+
     /// <summary>
     /// Dual columns for two or more forms of the same food, such as "as packaged" and "as
     /// prepared", combinations of food, different units or two groups with RDIs, 21 CFR 101.9(e)(5).
     /// </summary>
     public const string DualColumnTwoForms = "US_FDA_NFP_2020_DUAL_COLUMN_TWO_FORMS";
 
-    public static IReadOnlyList<string> All { get; } = [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms];
+    public static IReadOnlyList<string> All { get; } =
+        [Standard, Simplified, Tabular, TabularSmallPackages, LinearSmallPackages, DualColumn, DualColumnTwoForms, TabularDualColumn];
 
-    /// <summary>Whether the display sets the heading, serving size and calories to the left of two columns of nutrients.</summary>
+    /// <summary>
+    /// Whether the display sets the heading, serving size and calories to the left of two columns
+    /// of nutrients, "per serving" under "Calories"; the tabular dual columns set each column's
+    /// basis under its own figure.
+    /// </summary>
     public static bool IsTabular(string display) => display is Tabular or TabularSmallPackages;
 
     /// <summary>Whether the display sets each line's figures in two or more columns, one for each of <see cref="NutritionPanel.Columns"/>.</summary>
-    public static bool IsDual(string display) => display is DualColumn or DualColumnTwoForms;
+    public static bool IsDual(string display) => display is DualColumn or DualColumnTwoForms or TabularDualColumn;
 }
 
 /// <summary>A nutrient's line: "Total Fat 8g" and its percent Daily Value, "10%".</summary>

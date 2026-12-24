@@ -11,7 +11,8 @@ namespace Gumption.Rendering;
 /// Lays out a finished Nutrition Facts panel in the display it names, at the printer's
 /// resolution (D22): the standard vertical display, 21 CFR 101.9(d)(12), with the simplified
 /// format drawn as it is, and the vertical dual columns of (e)(5) and (e)(6)(i); the tabular
-/// displays, (d)(11)(iii) and (j)(13)(ii)(A)(1); or the linear display, (j)(13)(ii)(A)(2).
+/// displays, (d)(11)(iii) and (j)(13)(ii)(A)(1), and the tabular dual columns, (e)(6)(ii); or the
+/// linear display, (j)(13)(ii)(A)(2).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -69,6 +70,11 @@ internal static class PanelDrawer
         if (PanelDisplays.IsTabular(panel.Display!))
         {
             return new Tabular(panel, regular, bold, box, dpi, graphics).Build();
+        }
+
+        if (panel.Display == PanelDisplays.TabularDualColumn)
+        {
+            return new TabularColumns(panel, regular, bold, box, dpi, graphics).Build();
         }
 
         if (panel.Display == PanelDisplays.LinearSmallPackages)
@@ -272,6 +278,87 @@ internal static class PanelDrawer
             sheet.Rules.Add(new Rect(boxLeft, boxTop, boxThickness, bottom - boxTop));
             sheet.Rules.Add(new Rect(boxRight - boxThickness, boxTop, boxThickness, bottom - boxTop));
             return (new Layout(sheet.Texts, sheet.Rules, new Points(_smallest), new Points(_smallestFloor), bottom - Box.Y), null);
+        }
+
+        /// <summary>The heading on two lines, as the tabular samples set it, broken where the longer line is shortest.</summary>
+        protected string[] HeadingLines(string heading, double size)
+        {
+            string[] words = heading.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length < 2)
+            {
+                return [heading];
+            }
+
+            string[] best = [heading];
+            double bestWidth = double.MaxValue;
+            for (int i = 1; i < words.Length; i++)
+            {
+                string[] lines = [string.Join(' ', words[..i]), string.Join(' ', words[i..])];
+                double width = lines.Max(line => Text(line, F("heading"), size).Width);
+                if (width < bestWidth)
+                {
+                    best = lines;
+                    bestWidth = width;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// The nutrients in two columns, the second starting at a nutrient that is not indented,
+        /// so a nutrient and those under it stay together; as near even as that allows, the
+        /// first the longer. One column where nothing can start the second.
+        /// </summary>
+        protected static List<PanelRow>[] Groups(List<PanelRow> rows)
+        {
+            int best = rows.Count;
+            int bestLonger = rows.Count;
+            for (int i = 1; i < rows.Count; i++)
+            {
+                int longer = Math.Max(i, rows.Count - i);
+                if (rows[i].Level == 0 && (longer < bestLonger || (longer == bestLonger && i > best)))
+                {
+                    best = i;
+                    bestLonger = longer;
+                }
+            }
+
+            return best == rows.Count ? [rows] : [rows[..best], rows[best..]];
+        }
+
+        /// <summary>A name in the names' column of a dual-column display, bold where it is not indented.</summary>
+        protected FormattedText Name(PanelRow row, bool vitamin, double size) =>
+            Text(row.Name!, !vitamin && row.Level == 0 ? F("unindentedNutrientNames") : Regular, size);
+
+        protected double Indent(PanelRow row, double size) => row.Level * Graphics.IndentEms.Value * Pt(size);
+
+        /// <summary>A column's amount, set left in it, and its daily value, set right, bold but for a vitamin's or mineral's.</summary>
+        protected (FormattedText? Amount, FormattedText? DailyValue) Value(PanelValue value, bool vitamin, double size) =>
+            (value.Amount is { Length: > 0 } amount ? Text(amount, Regular, size) : null,
+             value.DailyValue is { Length: > 0 } dv ? Text(dv, vitamin ? Regular : F("nutrientDailyValues"), size) : null);
+
+        /// <summary>A text's words in lines no wider than the width, each as full as it can be.</summary>
+        protected List<string> Wrap(string text, FaceMetrics face, double size, double width)
+        {
+            var lines = new List<string>();
+            string current = string.Empty;
+            foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string longer = current.Length == 0 ? word : current + " " + word;
+                if (current.Length > 0 && Text(longer, face, size).Width > width + 0.01)
+                {
+                    lines.Add(current);
+                    current = word;
+                }
+                else
+                {
+                    current = longer;
+                }
+            }
+
+            lines.Add(current);
+            return lines;
         }
 
         protected string NeedsWidth(string what, double need, double size) =>
@@ -781,40 +868,6 @@ internal static class PanelDrawer
             return null;
         }
 
-        /// <summary>A name in the names' column of a dual-column display, bold where it is not indented.</summary>
-        private FormattedText Name(PanelRow row, bool vitamin, double size) =>
-            Text(row.Name!, !vitamin && row.Level == 0 ? F("unindentedNutrientNames") : Regular, size);
-
-        private double Indent(PanelRow row, double size) => row.Level * Graphics.IndentEms.Value * Pt(size);
-
-        /// <summary>A column's amount, set left in it, and its daily value, set right, bold but for a vitamin's or mineral's.</summary>
-        private (FormattedText? Amount, FormattedText? DailyValue) Value(PanelValue value, bool vitamin, double size) =>
-            (value.Amount is { Length: > 0 } amount ? Text(amount, Regular, size) : null,
-             value.DailyValue is { Length: > 0 } dv ? Text(dv, vitamin ? Regular : F("nutrientDailyValues"), size) : null);
-
-        /// <summary>A text's words in lines no wider than the width, each as full as it can be.</summary>
-        private List<string> Wrap(string text, FaceMetrics face, double size, double width)
-        {
-            var lines = new List<string>();
-            string current = string.Empty;
-            foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                string longer = current.Length == 0 ? word : current + " " + word;
-                if (current.Length > 0 && Text(longer, face, size).Width > width + 0.01)
-                {
-                    lines.Add(current);
-                    current = word;
-                }
-                else
-                {
-                    current = longer;
-                }
-            }
-
-            lines.Add(current);
-            return lines;
-        }
-
         /// <summary>A nutrient's line, under a hairline centred between it and the line above (101.9(d)(1)(v)).</summary>
         private string? Place(Flow flow, PanelRow row, bool vitamin, double size, bool afterRule)
         {
@@ -1135,6 +1188,388 @@ internal static class PanelDrawer
     }
 
     /// <summary>
+    /// The tabular display with dual columns, 21 CFR 101.9(e)(6)(ii), as its sample sets it: the
+    /// heading, servings and serving size in a block on the left, and under them "Calories" and
+    /// each column's figure side by side, its basis under it and a vertical line between; the
+    /// nutrients in two groups, each with the names and, for each column, its heading over the
+    /// Daily Value heading, then each line's amount set left and daily value set right; after a
+    /// bar, the vitamins and minerals in the same columns, shared between the groups, and a
+    /// vertical line between the groups. The footnote goes beneath after a bar, as (d)(9) puts it
+    /// and the sample sets it. The bars and hairlines stop short of each column, as the sample
+    /// draws them; it draws no line between a group's own columns.
+    /// </summary>
+    private sealed class TabularColumns(NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics)
+        : Builder(panel, regular, bold, box, dpi, graphics)
+    {
+        private double _servings;
+        private double _servingSize;
+        private double _columnHeading;
+        private double _dvHeader;
+        private double _basis;
+        private double _calories;
+        private double _caloriesAmount;
+        private double _nutrient;
+        private double _statement;
+        private double _footnote;
+        private double _perGram;
+        private string[] _headingLines = [];
+        private double _block;
+        private double _gap;
+        private double _names;
+        private double _values;
+        private double[] _figures = [];
+        private List<PanelRow>[] _groups = [];
+        private List<PanelRow>[] _vitamins = [];
+
+        /// <summary>A trial layout, and how far down each part of it reaches.</summary>
+        private sealed record Arrangement(Sheet Sheet, double LeftBottom, double RestBottom, double Bottom);
+
+        public override (Layout? Layout, string? Refusal) Build()
+        {
+            NutritionPanel p = Panel;
+            List<PanelColumn> columns = p.Columns!;
+            int n = columns.Count;
+
+            // ---- the sizes ----
+            _servings = p.Servings is { } s ? Size(Display.ServingsPerContainerPoints.Value, (Regular, s)) : 0;
+            _servingSize = Size(Display.ServingSizePoints.Value, (F("servingSize"), p.ServingSize!.Label!), (F("servingSize"), p.ServingSize.Amount!));
+            _columnHeading = Size(Law.ColumnHeadingPoints.Value, [.. columns.Select(c => (F("columnHeadings"), c.Heading!))]);
+            _dvHeader = Size(Law.DailyValueHeadingPoints.Value, (F("dailyValueHeading"), p.DailyValueHeading!));
+            string[] bases = [.. columns.Select(c => c.Calories!.Basis).OfType<string>()];
+            _basis = bases.Length > 0 ? Size(Law.AmountPerServingPoints.Value, [.. bases.Select(b => (F("caloriesBasis"), b))]) : 0;
+            _calories = Size(Display.CaloriesPoints.Value, (F("calories"), p.Calories!.Label!));
+            _caloriesAmount = Size(Display.CaloriesAmountPoints.Value, [.. columns.Select(c => (F("caloriesAmount"), c.Calories!.Amount!))]);
+            _nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
+            _statement = p.NotSignificantSource is { } ns ? Size(Law.NotSignificantSourcePoints.Value, (Regular, ns)) : 0;
+            _footnote = p.Footnote is { } fn ? Size(Law.FootnotePoints.Value, (Regular, fn)) : 0;
+            _perGram = p.CaloriesPerGram is { } cg ? Size(Law.CaloriesPerGramPoints.Value, (Regular, cg)) : 0;
+
+            // 101.9(d)(2): no smaller than all other print but the calories figures; (d)(2) excepts
+            // (e)(6)(ii) from full width, and its sample sets it on two lines.
+            double headingLeast = Size(
+                new[] { _servings, _servingSize, _columnHeading, _dvHeader, _basis, _calories, _nutrient, _statement, _footnote, _perGram }.Max(),
+                (F("heading"), p.Heading!));
+            _headingLines = HeadingLines(p.Heading!, headingLeast);
+            _gap = Graphics.ColumnGapEms.Value * Pt(_nutrient);
+
+            // ---- the widths: the block, then the groups, their names and columns as wide in each ----
+            _figures = [.. columns.Select(c => Math.Max(
+                Text(c.Calories!.Amount!, F("caloriesAmount"), _caloriesAmount).Width,
+                c.Calories.Basis is { } basis ? Text(basis, F("caloriesBasis"), _basis).Width : 0))];
+            _block = new[]
+            {
+                Text(p.ServingSize.Label!, F("servingSize"), _servingSize).Width,
+                Text(p.ServingSize.Amount!, F("servingSize"), _servingSize).Width,
+                Text(p.Calories.Label!, F("calories"), _calories).Width,
+                _figures.Sum() + ((n - 1) * _gap),
+                _servings > 0 ? WidestWord(p.Servings!, Regular, _servings) : 0,
+                HeadingWidth(headingLeast),
+            }.Max();
+
+            _groups = Groups(p.Nutrients);
+            int k = _groups.Length;
+            int firstShare = (p.VitaminsAndMinerals.Count + k - 1) / k;
+            _vitamins = k == 1 ? [p.VitaminsAndMinerals] : [p.VitaminsAndMinerals[..firstShare], p.VitaminsAndMinerals[firstShare..]];
+            List<(PanelRow Row, bool Vitamin)> rows = [.. p.Nutrients.Select(r => (r, false)), .. p.VitaminsAndMinerals.Select(r => (r, true))];
+            _names = rows.Max(r => Indent(r.Row, _nutrient) + Name(r.Row, r.Vitamin, _nutrient).Width);
+            _values = Text(p.DailyValueHeading!, F("dailyValueHeading"), _dvHeader).Width;
+            for (int i = 0; i < n; i++)
+            {
+                _values = Math.Max(_values, WidestWord(columns[i].Heading!, F("columnHeadings"), _columnHeading));
+                foreach ((PanelRow row, bool vitamin) in rows)
+                {
+                    (FormattedText? amount, FormattedText? dv) = Value(row.Values![i], vitamin, _nutrient);
+                    _values = Math.Max(_values, (amount?.Width ?? 0) + (amount is null || dv is null ? 0 : Gap(_nutrient)) + (dv?.Width ?? 0));
+                }
+            }
+
+            double area = (k * (_names + (n * (_gap + _values)))) + ((k - 1) * _gap);
+            double under = new[]
+            {
+                p.Footnote is { } note ? WidestWord(note, Regular, _footnote) : 0,
+                p.NotSignificantSource is { } statement ? WidestWord(statement, Regular, _statement) : 0,
+                p.CaloriesPerGram is { } perGram ? Text(perGram, Regular, _perGram).Width : 0,
+            }.Max();
+            double need = _block + _gap + Math.Max(area, under);
+            if (need > Width + 0.01)
+            {
+                return Refuse(
+                    $"the tabular panel needs {need / 96:0.000}\" of width at its smallest lawful type, " +
+                    $"and the panel has {Width / 96:0.000}\" inside its box; make the element wider");
+            }
+
+            // What is over goes to every column alike, the names' too.
+            double spare = (Width - _block - _gap - area) / (k * (n + 1));
+            _names += spare;
+            _values += spare;
+
+            // ---- the heading: as wide as the block, as the sample sets it, unless that makes the block the tallest part ----
+            double dot = 72.0 / Dpi;
+            double heading = headingLeast;
+            int steps = (int)Math.Floor(((headingLeast * (_block / HeadingWidth(headingLeast))) - headingLeast) / dot);
+            while (steps > 0 && HeadingWidth(headingLeast + (steps * dot)) > _block + 0.01)
+            {
+                steps--;
+            }
+
+            if (steps > 0)
+            {
+                int lo = 0;
+                int hi = steps;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi + 1) / 2;
+                    Arrangement trial = Arrange(headingLeast + (mid * dot));
+                    if (trial.LeftBottom <= trial.RestBottom + 0.01)
+                    {
+                        lo = mid;
+                    }
+                    else
+                    {
+                        hi = mid - 1;
+                    }
+                }
+
+                heading = headingLeast + (lo * dot);
+            }
+
+            Arrangement arranged = Arrange(heading);
+            return Finish(arranged.Sheet, arranged.Bottom);
+        }
+
+        private Arrangement Arrange(double heading)
+        {
+            NutritionPanel p = Panel;
+            List<PanelColumn> columns = p.Columns!;
+            int n = columns.Count;
+            var sheet = new Sheet();
+            double line = Snap(Graphics.ColumnLinePoints.Value);
+
+            // ---- the block on the left ----
+            Flow left = NewFlow(sheet, Left, Left + _block);
+            FormattedText[] lines = [.. _headingLines.Select(text => Text(text, F("heading"), heading))];
+            left.First([(lines[0], Left)], heading, Top);
+            foreach (FormattedText text in lines.Skip(1))
+            {
+                left.Line([(text, Left)], heading, Leading);
+            }
+
+            FormattedText label = Text(p.ServingSize!.Label!, F("servingSize"), _servingSize);
+            FormattedText amount = Text(p.ServingSize.Amount!, F("servingSize"), _servingSize);
+            if (_servings > 0)
+            {
+                left.BlockAfterHairline(Wrapped(p.Servings!, Regular, _servings, _block, Leading), _servings, Leading, Clearance);
+                left.Line([(label, Left)], _servingSize, Leading);
+            }
+            else
+            {
+                left.AfterHairline([(label, Left)], _servingSize, Leading, Clearance, Left);
+            }
+
+            left.Line([(amount, Left)], _servingSize, Leading);
+
+            // "Calories", and under it each column's figure side by side, its basis under it, a vertical line between.
+            int textsFrom = sheet.Texts.Count;
+            int rulesFrom = sheet.Rules.Count;
+            (double labelAbove, double labelBelow) = Ink(_calories);
+            (double figureAbove, double figureBelow) = Ink(_caloriesAmount);
+            (double basisAbove, double basisBelow) = _basis > 0 ? Ink(_basis) : (0, 0);
+            double labelDy = -Math.Max(Pt(_caloriesAmount) + Leading, labelBelow + Leading + figureAbove);
+            double basisDy = _basis > 0 ? Math.Max(Pt(_basis) + Leading, figureBelow + Leading + basisAbove) : 0;
+            double above = Math.Max(figureAbove, labelAbove - labelDy);
+            double below = _basis > 0 ? basisDy + basisBelow : figureBelow;
+            var parts = new List<(FormattedText, double, double)> { (Text(p.Calories!.Label!, F("calories"), _calories), Left, labelDy) };
+            var dividers = new List<double>();
+            double x = Left;
+            for (int i = 0; i < n; i++)
+            {
+                parts.Add((Text(columns[i].Calories!.Amount!, F("caloriesAmount"), _caloriesAmount), x, 0));
+                if (columns[i].Calories!.Basis is { } basis)
+                {
+                    parts.Add((Text(basis, F("caloriesBasis"), _basis), x, basisDy));
+                }
+
+                x += _figures[i];
+                if (i < n - 1)
+                {
+                    dividers.Add(SnapY(x + ((_gap - line) / 2)));
+                    x += _gap;
+                }
+            }
+
+            left.GroupAfterHairline([.. parts], above, below, above + Leading, Clearance);
+            double dividerTop = SnapY(left.Baseline - figureAbove);
+            foreach (double at in dividers)
+            {
+                sheet.Rules.Add(new Rect(at, dividerTop, line, SnapY(left.Baseline + below) - dividerTop));
+            }
+
+            int textsTo = sheet.Texts.Count;
+            int rulesTo = sheet.Rules.Count;
+
+            // ---- the nutrients in their groups, each under the columns' headings ----
+            double areaLeft = Left + _block + _gap;
+            int k = _groups.Length;
+            double group = _names + (n * (_gap + _values));
+            double bar = Snap(Graphics.TabularBarPoints.Value);
+            double headerSize = Math.Max(_columnHeading, _dvHeader);
+            List<string>[] headings = [.. columns.Select(c => Wrap(c.Heading!, F("columnHeadings"), _columnHeading, _values))];
+            int most = headings.Max(h => h.Count);
+            var flows = new List<Flow>();
+            var froms = new List<double[]>();
+            double rowsBottom = Top;
+            for (int g = 0; g < k; g++)
+            {
+                double x0 = areaLeft + (g * (group + _gap));
+                double[] from = [.. Enumerable.Range(0, n).Select(i => x0 + _names + _gap + (i * (_values + _gap)))];
+                Flow flow = NewFlow(sheet, x0, x0 + group);
+                flow.Spans = [(x0, x0 + _names), .. from.Select(at => (at, at + _values))];
+
+                // Each column's heading over the Daily Value heading, set right, the headings' last lines on one baseline.
+                for (int j = 0; j <= most; j++)
+                {
+                    var header = new List<(FormattedText, double)>();
+                    for (int i = 0; i < n; i++)
+                    {
+                        int at = j - (most - headings[i].Count);
+                        FormattedText? text = j == most ? Text(p.DailyValueHeading!, F("dailyValueHeading"), _dvHeader)
+                            : at >= 0 ? Text(headings[i][at], F("columnHeadings"), _columnHeading) : null;
+                        if (text is not null)
+                        {
+                            header.Add((text, from[i] + _values - text.Width));
+                        }
+                    }
+
+                    if (j == 0)
+                    {
+                        flow.First([.. header], headerSize, Top);
+                    }
+                    else
+                    {
+                        flow.Line([.. header], headerSize, Leading);
+                    }
+                }
+
+                flow.Bar(bar, Clearance);
+                Place(flow, _groups[g], vitamin: false, from);
+                rowsBottom = Math.Max(rowsBottom, flow.InkBottom);
+                flows.Add(flow);
+                froms.Add(from);
+            }
+
+            // 101.9(d)(8): a bar, then the vitamins and minerals in the same columns, shared between the groups.
+            double bottom = rowsBottom;
+            if (p.VitaminsAndMinerals.Count > 0)
+            {
+                for (int g = 0; g < k; g++)
+                {
+                    flows[g].AddRule(rowsBottom + Clearance, bar, flows[g].Left);
+                    flows[g].InkBottom = flows[g].RuleBottom;
+                    Place(flows[g], _vitamins[g], vitamin: true, froms[g]);
+                    bottom = Math.Max(bottom, flows[g].InkBottom);
+                }
+            }
+
+            // A vertical line between the groups, from the top to their last line, as the sample draws it.
+            for (int g = 1; g < k; g++)
+            {
+                double at = SnapY(flows[g].Left - ((_gap + line) / 2));
+                sheet.Rules.Add(new Rect(at, SnapY(Top), line, SnapY(bottom) - SnapY(Top)));
+            }
+
+            // ---- beneath: the statement and the footnote after a bar (101.9(d)(9)), the calories per gram ----
+            double areaWidth = (k * group) + ((k - 1) * _gap);
+            Flow rest = NewFlow(sheet, areaLeft, areaLeft + areaWidth);
+            rest.InkBottom = bottom;
+            if (p.Footnote is not null || p.NotSignificantSource is not null)
+            {
+                rest.Bar(Snap(Graphics.FootnoteBarPoints.Value), Clearance);
+                if (p.NotSignificantSource is { } statement)
+                {
+                    rest.Block(Wrapped(statement, Regular, _statement, areaWidth, Leading), _statement, FootClearance);
+                }
+
+                if (p.Footnote is { } note)
+                {
+                    FormattedText text = Wrapped(note, Regular, _footnote, areaWidth, Leading);
+                    if (p.NotSignificantSource is null)
+                    {
+                        rest.Block(text, _footnote, FootClearance);
+                    }
+                    else
+                    {
+                        rest.BlockAfterHairline(text, _footnote, Leading, FootClearance);
+                    }
+                }
+            }
+
+            if (p.CaloriesPerGram is { } perGram)
+            {
+                rest.AfterHairline([(Text(perGram, Regular, _perGram), areaLeft)], _perGram, Leading, FootClearance, areaLeft);
+            }
+
+            // The calories sit at the bottom of the block, level with the last line beside them, as in the sample.
+            double leftBottom = left.InkBottom;
+            double end = Math.Max(leftBottom, rest.InkBottom);
+            double drop = Math.Floor((end - leftBottom) * Dpi / 96.0) * 96.0 / Dpi;
+            if (drop > 0)
+            {
+                for (int i = textsFrom; i < textsTo; i++)
+                {
+                    (FormattedText text, Point origin) = sheet.Texts[i];
+                    sheet.Texts[i] = (text, new Point(origin.X, origin.Y + drop));
+                }
+
+                for (int i = rulesFrom; i < rulesTo; i++)
+                {
+                    Rect rule = sheet.Rules[i];
+                    rule.Offset(0, drop);
+                    sheet.Rules[i] = rule;
+                }
+            }
+
+            return new Arrangement(sheet, leftBottom, rest.InkBottom, end);
+        }
+
+        /// <summary>A group's lines: the first after the bar over them, the rest under a hairline, the one above Added Sugars from its indent.</summary>
+        private void Place(Flow flow, List<PanelRow> rows, bool vitamin, double[] from)
+        {
+            bool first = true;
+            foreach (PanelRow row in rows)
+            {
+                double indent = Indent(row, _nutrient);
+                List<(FormattedText, double)> parts = [(Name(row, vitamin, _nutrient), flow.Left + indent)];
+                for (int i = 0; i < from.Length; i++)
+                {
+                    (FormattedText? amount, FormattedText? dv) = Value(row.Values![i], vitamin, _nutrient);
+                    if (amount is not null)
+                    {
+                        parts.Add((amount, from[i]));
+                    }
+
+                    if (dv is not null)
+                    {
+                        parts.Add((dv, from[i] + _values - dv.Width));
+                    }
+                }
+
+                if (first)
+                {
+                    flow.AfterRule([.. parts], _nutrient, Clearance);
+                }
+                else
+                {
+                    flow.AfterHairline([.. parts], _nutrient, NutrientLeading, Clearance, row.Level >= PanelRow.DeepestLevel ? flow.Left + indent : flow.Left);
+                }
+
+                first = false;
+            }
+        }
+
+        private double HeadingWidth(double size) => _headingLines.Max(text => Text(text, F("heading"), size).Width);
+    }
+
+    /// <summary>
     /// The tabular displays, 21 CFR 101.9(d)(11)(iii) and (j)(13)(ii)(A)(1), as their samples set
     /// them: the heading, servings, serving size and calories in a block on the left; the
     /// nutrients in two columns, each under its own headings; the vitamins and minerals on a line
@@ -1201,7 +1636,7 @@ internal static class PanelDrawer
                 HeadingWidth(headingLeast),
             }.Max();
 
-            _columns = Columns(p.Nutrients);
+            _columns = Groups(p.Nutrients);
             int k = _columns.Length;
             _gap = Graphics.ColumnGapEms.Value * Pt(_nutrient);
             double natural = Text(p.AmountPerServing!, F("amountPerServing"), _header).Width + Gap(Math.Max(_header, _dvHeader))
@@ -1514,54 +1949,7 @@ internal static class PanelDrawer
             return new Arrangement(sheet, leftBottom, rest.InkBottom, footnoteBottom, bottom);
         }
 
-        /// <summary>The heading on two lines, as the tabular samples set it, broken where the longer line is shortest.</summary>
-        private string[] HeadingLines(string heading, double size)
-        {
-            string[] words = heading.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length < 2)
-            {
-                return [heading];
-            }
-
-            string[] best = [heading];
-            double bestWidth = double.MaxValue;
-            for (int i = 1; i < words.Length; i++)
-            {
-                string[] lines = [string.Join(' ', words[..i]), string.Join(' ', words[i..])];
-                double width = lines.Max(line => Text(line, F("heading"), size).Width);
-                if (width < bestWidth)
-                {
-                    best = lines;
-                    bestWidth = width;
-                }
-            }
-
-            return best;
-        }
-
         private double HeadingWidth(double size) => _headingLines.Max(line => Text(line, F("heading"), size).Width);
-
-        /// <summary>
-        /// The nutrients in two columns, the second starting at a nutrient that is not indented,
-        /// so a nutrient and those under it stay together; as near even as that allows, the
-        /// first the longer. One column where nothing can start the second.
-        /// </summary>
-        private static List<PanelRow>[] Columns(List<PanelRow> rows)
-        {
-            int best = rows.Count;
-            int bestLonger = rows.Count;
-            for (int i = 1; i < rows.Count; i++)
-            {
-                int longer = Math.Max(i, rows.Count - i);
-                if (rows[i].Level == 0 && (longer < bestLonger || (longer == bestLonger && i > best)))
-                {
-                    best = i;
-                    bestLonger = longer;
-                }
-            }
-
-            return best == rows.Count ? [rows] : [rows[..best], rows[best..]];
-        }
 
         /// <summary>"Vitamin D 0mcg 0%", one of the line under the columns.</summary>
         private static string Item(PanelRow row) =>

@@ -1905,9 +1905,9 @@ them, and how label and scale software fits one to a label.*
   its claims and its exemptions, none of which a label shows. The panel names its display
   by GS1's code. Gumption draws the displays the `us-fda` pack holds sizes for: the standard
   vertical display, the simplified format drawn as it is, the two tabular displays, the
-  linear display and the two vertical dual-column displays (added after the first was
-  merged: the tabular the same day, the dual columns the day after). It refuses the others
-  until it can draw them, and never changes display to make a panel fit.
+  linear display and the three dual-column displays, two vertical and one tabular (added
+  after the first was merged: the tabular the same day, the dual columns the day after). It
+  refuses the others until it can draw them, and never changes display to make a panel fit.
 - **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
   printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
   only relief, 101.2(f), is not one a label takes. So the footnote's 6 point prints at
@@ -1930,7 +1930,13 @@ them, and how label and scale software fits one to a label.*
   line one value, an amount and a daily value, for each column in their order. Two or more
   columns, as (e)(1) allows. Gumption sets the names on the left and the columns to their
   right, as wide as each other, a vertical line before each, drawn as the hairline is, as
-  the samples measure (the law gives them no thickness).
+  the samples measure (the law gives them no thickness). The tabular dual columns' sample,
+  (e)(6)(ii), draws its lines between the two groups of nutrients and between the calories
+  figures, none between a group's own columns, and its footnote beneath; Gumption draws them
+  so. The line over that footnote is drawn in the sample as its hairlines are, but (d)(9)
+  asks for "a bar", so Gumption draws the footnote bar the other displays draw: a heavier
+  line than the sample's is still the bar the text asks for, and a hairline there would not
+  set the footnote off from the last nutrient as the other displays do.
   - **Why:** a data pool sends each column as a whole set of nutrients keyed by a code
     (GS1's `nutrientHeader`, one for each preparation state or basis; Open Food Facts'
     [nutrition input sets](https://openfoodfacts.github.io/documentation/docs/Product-Opener/schemas/schemas/product_nutrition_v3.5/)
@@ -1991,6 +1997,12 @@ them, and how label and scale software fits one to a label.*
   - **printing "Amount per serving" over a dual-column panel:** (d)(4) does not ask for it
     there, and its samples have no place for it; a panel that has one is refused rather than
     left to print somewhere a reader would not look for it;
+  - **one "per serving" under "Calories" in the tabular dual columns,** as the single
+    tabular display has: the sample sets each column's own under its figure, "per serving"
+    and "per container", so the basis is the column's, and the panel's is refused there;
+  - **the tabular dual columns' footnote to the right, as the single tabular display may
+    set it:** the sample sets it beneath, and the panel already needs about 7.4" of width in
+    Arial at the 1/16" floor;
   - **the maker writing a linear panel's commas and parentheses into its parts:** they
     depend on what comes before and after a part, and on Added Sugars' place in Total
     Sugars' parentheses, so a part's text would change with its neighbours;
@@ -1998,7 +2010,7 @@ them, and how label and scale software fits one to a label.*
     Carb.": 101.9(j)(13)(ii)(B) allows it, but a word is the panel's maker's to choose. At
     the 1/16" floor a tabular panel in Arial needs about 5.3" of width and with the
     abbreviations in Arial Narrow about 4.4", so a site that needs them writes them in.
-- **Not yet:** the tabular dual-column display, 101.9(e)(6)(ii); aggregate displays;
-  vitamins side by side; and the Design screen's controls for the element.
+- **Not yet:** aggregate displays, vitamins side by side, and the Design screen's controls
+  for the element.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.
