@@ -369,7 +369,8 @@ public sealed class NutritionPanelTests
     {
         { "no-calories", "the panel has no calories.label" },
         { "unknown-member", "cannot be read" },
-        { "for-infants", "which Gumption cannot draw yet" },
+        { "not-a-display", "which Gumption cannot draw yet" },
+        { "infants-footnote", "which a panel for infants through 12 months does not include" },
         { "aggregate-one-food", "it needs one for each food" },
         { "aggregate-no-serving-size", "the panel has no columns[1].servingSize.amount" },
         { "aggregate-no-amount-per-serving", "the panel has no amountPerServing" },
@@ -403,7 +404,8 @@ public sealed class NutritionPanelTests
         {
             "no-calories" => Changed(p => p.Remove("calories")),
             "unknown-member" => Changed(p => p["italicTrans"] = true),
-            "for-infants" => Changed(p => p["display"] = "US_FDA_NFP_2020_STANDARD_INFANTS_TO_12_MONTHS"),
+            "not-a-display" => Changed(p => p["display"] = "US_FDA_NFP_2020_NOT_A_DISPLAY"),
+            "infants-footnote" => Changed(p => p["display"] = PanelDisplays.Infants),
             "aggregate-one-food" => Changed(Aggregate(), p =>
             {
                 p["columns"]!.AsArray().RemoveAt(2);
@@ -974,6 +976,76 @@ public sealed class NutritionPanelTests
         ZoneOutcome narrow = Outcome(Render(Element(width: "2.4in"), unabbreviated, 203));
         Assert.Equal(ZoneStatus.Refused, narrow.Status);
         Assert.Contains("the vitamins and minerals two to a line needs", narrow.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The samples for voluntary provisions, for infants through 12 months and for children 1
+    /// through 3 years are the standard vertical display; what differs is what each says, which is
+    /// the panel's: here an infants' panel without its footnote, as (j)(5)(ii)(A) has it.
+    /// </summary>
+    [Theory]
+    [InlineData(PanelDisplays.VoluntaryElements)]
+    [InlineData(PanelDisplays.Infants)]
+    [InlineData(PanelDisplays.Children)]
+    public void TheStandardDisplaysOtherSamplesAreDrawnAsItIs(string display)
+    {
+        string panel = Changed(p =>
+        {
+            p["display"] = display;
+            if (display == PanelDisplays.Infants)
+            {
+                p.Remove("footnote");
+                p["dailyValueHeading"] = "% Daily Value";
+            }
+        });
+        var box = new Rect(10, 10, 2.8 * 96, 6 * 96);
+        PanelDrawer.Layout drawn = Lay(box, 203, Read(panel));
+        PanelDrawer.Layout standard = Lay(box, 203, Read(Changed(panel, p => p["display"] = PanelDisplays.Standard)));
+        Assert.Equal(standard.Texts.Select(t => (t.Text.Text, t.Origin)), drawn.Texts.Select(t => (t.Text.Text, t.Origin)));
+        Assert.Equal(standard.Rules, drawn.Rules);
+        Assert.Equal(standard.Height, drawn.Height, 3);
+    }
+
+    [Fact]
+    public void WithoutAFootnoteThePanelEndsAtItsLastMineralWithNoBarBelow()
+    {
+        // 101.9(j)(5)(ii)(B)'s sample: the box closes under Potassium.
+        var box = new Rect(10, 10, 2.8 * 96, 6 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(Changed(p =>
+        {
+            p["display"] = PanelDisplays.Infants;
+            p.Remove("footnote");
+        })));
+        NothingOverlaps(layout);
+        (FormattedText Text, Point Origin) last = layout.Texts.Single(t => t.Text.Text.StartsWith("Potassium", StringComparison.Ordinal));
+        Rect potassium = last.Text.BuildGeometry(last.Origin).Bounds;
+        Assert.DoesNotContain(layout.Rules, r => r.Width > r.Height && r.Y > potassium.Bottom && r.Bottom < box.Y + layout.Height - 2);
+    }
+
+    [Fact]
+    public void TheCaloriesPerGramWrapUnderTheFootnoteAfterAHairline()
+    {
+        // (d)(12)'s sample with voluntary provisions: "Calories per gram:" over "Fat 9 • Carbohydrate 4 • Protein 4".
+        const string perGram = "Calories per gram: Fat 9 \u2022 Carbohydrate 4 \u2022 Protein 4";
+        var box = new Rect(10, 10, 2.2 * 96, 7 * 96);
+        PanelDrawer.Layout layout = Lay(box, 203, Read(Changed(p =>
+        {
+            p["display"] = PanelDisplays.VoluntaryElements;
+            p["nutrients"]!.AsArray().Insert(3, new JsonObject { ["name"] = "Polyunsaturated Fat", ["amount"] = "3g", ["level"] = 1 });
+            p["vitaminsAndMinerals"]!.AsArray().Add(new JsonObject { ["name"] = "Thiamin", ["amount"] = "0.1mg", ["dailyValue"] = "8%" });
+            p["caloriesPerGram"] = perGram;
+        })));
+        NothingOverlaps(layout);
+        (FormattedText Text, Point Origin) text = Find(layout, perGram);
+        (FormattedText Text, Point Origin) note = layout.Texts.Single(t => t.Text.Text.StartsWith("*The % Daily Value", StringComparison.Ordinal));
+        Rect ink = text.Text.BuildGeometry(text.Origin).Bounds;
+        Rect noteInk = note.Text.BuildGeometry(note.Origin).Bounds;
+
+        // More than one line, where one line was refused before, inside the panel, beneath the footnote with a hairline between them.
+        Assert.True(text.Text.Height > 1.5 * Find(layout, "Polyunsaturated Fat 3g").Text.Height, "the calories per gram wrap");
+        Assert.True(ink.Left >= box.X && ink.Right <= box.Right && ink.Bottom <= box.Y + layout.Height);
+        Assert.Contains(layout.Rules, r => r.Width > r.Height && Math.Round(r.Height * 203 / 96) == 1 && r.Y > noteInk.Bottom && r.Bottom < ink.Top);
+        Assert.False(IsBold(Find(layout, "Polyunsaturated Fat 3g").Text), "an indented voluntary nutrient is not bold");
     }
 
     [Fact]

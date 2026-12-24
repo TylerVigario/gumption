@@ -292,10 +292,12 @@ one shared by several.
   would otherwise leave off in silence.
 - **`display`**: which of FDA's displays the package may use, by GS1's code, decided with
   what the panel says, since it rests on the package's area, claims and exemptions.
-  Gumption draws `US_FDA_NFP_2020_STANDARD`, `_STANDARD_SIDE_BY_SIDE`, `_SIMPLIFIED`,
+  Gumption draws every display GS1 has a code for: `US_FDA_NFP_2020_STANDARD`,
+  `_STANDARD_SIDE_BY_SIDE`, `_STANDARD_VOLUNTARY_ELEMENTS`,
+  `_STANDARD_INFANTS_TO_12_MONTHS`, `_STANDARD_CHILDREN_1_3_YEARS`, `_SIMPLIFIED`,
   `_TABULAR`, `_TABULAR_SMALL_PACKAGES`, `_LINEAR_SMALL_PACKAGES`, `_DUAL_COLUMN`,
   `_DUAL_COLUMN_TWO_FORMS`, `_TABULAR_DUAL_COLUMN` and `_AGGREGATE`
-  ([Designs](designs.md#a-nutrition-facts-panel)), and refuses others for now.
+  ([Designs](designs.md#a-nutrition-facts-panel)), and refuses any other.
 - **The wording is the display's, and the panel's.** In a tabular display
   `amountPerServing` heads the nutrients' columns ("Amount/serving"), and `calories` has a
   **`basis`**, "per serving", printed under "Calories" as the tabular samples have it; a
@@ -360,7 +362,9 @@ one shared by several.
   ],
   ```
 - **`servings`** may be left out on a single-serving container, **`footnote`** where
-  101.9(d)(9) allows, or set to "*% DV = % Daily Value" where (f)(5) asks for it.
+  101.9(d)(9) allows, or set to "*% DV = % Daily Value" where (f)(5) asks for it. A panel
+  for infants through 12 months has none, as (j)(5)(ii)(A) says, and one that has one is
+  refused.
   **`notSignificantSource`** ("Not a significant source of added sugars"), where 101.9(c)(6)
   or (f)(4) calls for it, and **`caloriesPerGram`** ("Calories per gram: Fat 9, Carbohydrate
   4, Protein 4") are optional. Every other part is required.

@@ -122,13 +122,14 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   101.9's tabular samples measure, and their columns an em apart; the lines between dual
   columns as the hairline is, as 101.9(e)'s samples measure.
 
-The panel names its display (D22), and Gumption draws ten, refusing the others until it
-can draw them:
+The panel names its display (D22), and Gumption draws thirteen, every one GS1 has a code
+for, refusing any other:
 
 | Display | Drawn as |
 |---|---|
 | `US_FDA_NFP_2020_STANDARD`, 101.9(d)(12) | the vertical panel: heading, servings and serving size, calories, the nutrients, the vitamins and minerals, the footnote |
 | `US_FDA_NFP_2020_STANDARD_SIDE_BY_SIDE`, 101.9(d)(8) and (d)(12) | the vertical panel with its vitamins and minerals two to a line, as (d)(8) lists them "horizontally in two columns" and the side-by-side sample sets them: vitamin D and calcium on the first line, iron and potassium on the second, each pair's first set left and its second set right, a daily value after its amount, and a bullet between them at the same place on every line. One left over goes alone on the last line. About 0.4" shorter than the vertical panel |
+| `US_FDA_NFP_2020_STANDARD_VOLUNTARY_ELEMENTS`, 101.9(d)(12); `_STANDARD_INFANTS_TO_12_MONTHS`, (j)(5)(ii); `_STANDARD_CHILDREN_1_3_YEARS`, (j)(5)(iii) | the vertical panel, as their samples are: what differs is what the panel says, its voluntary nutrients, the daily values a panel for infants leaves out, or the children's "1,000 calories" footnote. A panel for infants has no footnote, as (j)(5)(ii)(A) says, and one that has one is refused |
 | `US_FDA_NFP_2020_SIMPLIFIED`, 101.9(f) | the same, as its sample is: where there are no vitamins and minerals, a 3 point bar, not the 7, closes the nutrients |
 | `US_FDA_NFP_2020_TABULAR`, 101.9(d)(11)(iii) | a block on the left with the heading on two lines, the servings, the serving size and the calories; the nutrients in two columns, each under its own headings; the vitamins and minerals on a line under both, a bullet between each |
 | `US_FDA_NFP_2020_TABULAR_SMALL_PACKAGES`, 101.9(j)(13)(ii)(A)(1) | the same, with 9 point servings and a 14 point calories figure, as (d)(1)(iii) and (d)(3) allow it |
@@ -159,17 +160,18 @@ be bold, so it is, and the foods' names, which (d)(1)(iv) does not list, are reg
 
 In the vertical display, a "Not a significant source" statement and the footnote print
 under the bar that closes the nutrients, a hairline between them, as the simplified
-format's sample sets them. In a tabular display the footnote goes to the right of the
-nutrients, as the sample of 101.9(d)(11)(iii) sets it, or beneath the vitamins and
-minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter. (d)(11)(i)
-and (ii), which move a vertical display's footnote to its right, set it off with a line;
-the tabular sample has none, and Gumption draws none. The tabular dual columns' footnote
-goes beneath, as their sample sets it, after the bar the other displays draw before it:
-(d)(9) asks for a bar, though the sample's line there is drawn as its hairlines are. The
-aggregate display's footnote goes beneath the vitamins and minerals too, after a bar, as
-(d)(9) places it; its sample sets it beside them, in the room the names leave. In the
-linear display the statement,
-the footnote and the calories per gram each start a line of their own after the paragraph.
+format's sample sets them; the calories per gram follow after a hairline, wrapping as the
+sample with voluntary provisions wraps them. In a tabular display the footnote goes to the
+right of the nutrients, as the sample of 101.9(d)(11)(iii) sets it, or beneath the
+vitamins and minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter.
+(d)(11)(i) and (ii), which move a vertical display's footnote to its right, set it off
+with a line; the tabular sample has none, and Gumption draws none. The tabular dual
+columns' footnote goes beneath, as their sample sets it, after the bar the other displays
+draw before it: (d)(9) asks for a bar, though the sample's line there is drawn as its
+hairlines are. The aggregate display's footnote goes beneath the vitamins and minerals
+too, after a bar, as (d)(9) places it; its sample sets it beside them, in the room the
+names leave. In the linear display the statement, the footnote and the calories per gram
+each start a line of their own after the paragraph.
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
 one that does not fit is refused, and says the height or width it needs. Type at the
