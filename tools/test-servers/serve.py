@@ -1,6 +1,6 @@
 """Real servers for Gumption's RealServerTests, on this computer only.
 
-    python -I tools/test-servers/serve.py <folder>
+    python -I tools/test-servers/serve.py <folder> [<log>]
 
 Starts, each on 127.0.0.1 and a free port, with a user "test":
 - FTP over explicit TLS (pyftpdlib), twice: once as it comes, and once with MDTM switched
@@ -14,7 +14,8 @@ Starts, each on 127.0.0.1 and a free port, with a user "test":
 Everything is made new in <folder>, which must be empty or not there: the served folders, a
 TLS certificate, an SSH host key, a client key and a password. When all are up it writes
 <folder>/remotes.json, the list GUMPTION_TEST_REMOTES names, and prints "serving". It runs until
-it is stopped. README.md beside it says how CI and a developer use it.
+it is stopped. What it prints goes to <log>, when given one. README.md beside it says how CI
+and a developer use it.
 """
 import asyncio
 import base64
@@ -27,6 +28,10 @@ import secrets
 import socket
 import sys
 import threading
+
+if __name__ == '__main__' and len(sys.argv) == 3:
+    # Before the imports below, so that one that fails is in the log.
+    sys.stdout = sys.stderr = open(sys.argv[2], 'w', encoding='utf-8', buffering=1)
 
 import asyncssh
 import boto3
@@ -188,6 +193,6 @@ async def main(root):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     asyncio.run(main(os.path.abspath(sys.argv[1])))

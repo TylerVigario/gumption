@@ -68,17 +68,19 @@ if ($LASTEXITCODE) { throw 'requirements.txt could not be installed. pip says wh
 
 $servers = Join-Path $Folder 'servers'
 $log = Join-Path $Folder 'serve.log'
-$errors = Join-Path $Folder 'serve.errors.log'
 $serve = Join-Path $PSScriptRoot 'serve.py'
-$process = Start-Process -FilePath $py -ArgumentList @('-I', "`"$serve`"", "`"$servers`"") -WindowStyle Hidden `
-    -RedirectStandardOutput $log -RedirectStandardError $errors -PassThru
+# serve.py writes its log itself: Start-Process would redirect it, but then the servers inherit
+# this script's own output as well. GitHub's runner waits five seconds after a step for its
+# output to close, then kills every process the step started, and the servers with them.
+$process = Start-Process -FilePath $py -ArgumentList @('-I', "`"$serve`"", "`"$servers`"", "`"$log`"") `
+    -WindowStyle Hidden -PassThru
 $remotes = Join-Path $servers 'remotes.json'
 $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
 while (-not (Test-Path -LiteralPath $remotes)) {
     if ($process.HasExited -or [DateTime]::UtcNow -gt $deadline) {
         $why = if ($process.HasExited) { "stopped, with exit code $($process.ExitCode)" } else { "did not start within $TimeoutSeconds seconds" }
         if (-not $process.HasExited) { Stop-Process -Id $process.Id }
-        Get-Content -LiteralPath $log, $errors -ErrorAction SilentlyContinue | Select-Object -Last 40 | Out-Host
+        Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Select-Object -Last 40 | Out-Host
         throw "The test servers $why. The end of their log is above."
     }
     Start-Sleep -Milliseconds 250
