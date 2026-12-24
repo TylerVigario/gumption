@@ -41,11 +41,11 @@ are what is enforced.
   --render` writes every product's label as a PNG.
 
 CI builds the solution and runs every test on Windows for each pull request, each as a check of
-its own, and checks that every workflow is in `.github/workflows/actions.lock`. A test that
-needs what a runner lacks, such as Office's Franklin Gothic, skips and says why.
+its own, and checks that every workflow is in `.github/workflows/actions.lock`.
 
-CI starts real FTP, SFTP, WebDAV and S3 servers for the tests of sharing a site, which skip
-without them. `tools/test-servers/README.md` says how to run those tests here.
+A test that skips on your machine, for want of a server, fails in CI, which starts them all: SQL
+Server, and FTP, SFTP, WebDAV and S3 for sharing a site. `tools/test-servers/README.md` says
+how to run those last here. Write a new test so that it runs in CI.
 
 CI also fails on every known vulnerability in the packages Gumption restores or its test
 servers install, at any severity, until the package is updated or

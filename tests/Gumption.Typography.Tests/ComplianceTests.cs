@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using Gumption.Typography;
 using Xunit;
 
@@ -24,6 +25,10 @@ internal static class WindowsFaces
     public static FaceSpec Tahoma { get; } = Face("Tahoma", FontWeights.Normal, "tahoma.ttf");
 
     public static FaceSpec CourierNew { get; } = Face("Courier New", FontWeights.Normal, "cour.ttf");
+
+    /// <summary>One face of a family with many weights and widths, all in one variable font.</summary>
+    public static FaceSpec BahnschriftSemiBoldCondensed { get; } =
+        FaceSpec.Explicit("Bahnschrift SemiBold Condensed", "Bahnschrift", FontStretches.Condensed, FontWeights.SemiBold, "bahnschrift.ttf");
 
     /// <summary>A spread of shapes: sans, bold, serif, wide, monospaced.</summary>
     public static IReadOnlyList<FaceSpec> All { get; } =
@@ -77,19 +82,27 @@ public sealed class FaceResolutionTests
     [Fact]
     public void WithTwoStyleWordsTheOrderPicksTheFace()
     {
-        // The sharp case of the trap needs a family with both a condensed and a
-        // semibold file. Franklin Gothic has them, and comes with Office, not Windows.
-        FaceSpec condensedDemi = FaceSpec.Raw("Franklin Gothic Cond Demi", "fradmcn.ttf");
-        Assert.SkipUnless(condensedDemi.ResolvesAsExpected, "Franklin Gothic Demi Cond (fradmcn.ttf) is not installed");
+        // The sharp case of the trap needs a family with both condensed and semibold faces.
+        // Bahnschrift has them, all in the one file, so the face found is told by its own
+        // weight and width.
+        FaceSpec asDisplayed = FaceSpec.Raw("Bahnschrift SemiBold Condensed", string.Empty);
+        FaceSpec turnedRound = FaceSpec.Raw("Bahnschrift Condensed SemiBold", string.Empty);
+        FaceSpec shortened = FaceSpec.Raw("Bahnschrift SemiBold Cond", string.Empty);
 
-        // "Franklin Gothic Demi Cond" -- the name Windows displays -- is the wider,
-        // non-condensed file, so "tidying" a template to it widens every line.
-        FaceSpec displayed = FaceSpec.Raw("Franklin Gothic Demi Cond", "fradm.ttf");
-        FaceSpec explicitForm = FaceSpec.Explicit("explicit", "Franklin Gothic", FontStretches.Condensed, FontWeights.SemiBold, "fradmcn.ttf");
+        Assert.Equal((FontWeights.SemiBold, FontStretches.Condensed), Found(asDisplayed));
+        Assert.Equal((FontWeights.Normal, FontStretches.Condensed), Found(turnedRound));
+        Assert.Equal((FontWeights.SemiBold, FontStretches.Normal), Found(shortened));
 
-        Assert.Equal("fradm.ttf", displayed.ResolvedFile);
-        Assert.Equal("fradmcn.ttf", explicitForm.ResolvedFile);
-        Assert.True(FaceMetrics.Read(displayed).OInkWidth > FaceMetrics.Read(explicitForm).OInkWidth);
+        // The width lost, every line set in it is wider than the one measured.
+        Assert.Equal((FontWeights.SemiBold, FontStretches.Condensed), Found(WindowsFaces.BahnschriftSemiBoldCondensed));
+        Assert.True(FaceMetrics.Read(shortened).OInkWidth > FaceMetrics.Read(WindowsFaces.BahnschriftSemiBoldCondensed).OInkWidth);
+    }
+
+    private static (FontWeight Weight, FontStretch Stretch) Found(FaceSpec face)
+    {
+        Assert.True(face.Typeface.TryGetGlyphTypeface(out GlyphTypeface found), $"{face.Label} is not installed");
+        Assert.Equal("bahnschrift.ttf", face.ResolvedFile);
+        return (found.Weight, found.Stretch);
     }
 }
 

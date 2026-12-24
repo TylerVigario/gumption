@@ -48,6 +48,6 @@ new for each run.
 
 ## Changing a package
 
-Dependabot proposes them together, once a month. By hand: change `requirements.in` or
+Dependabot proposes them together, once a month, those the servers bring included. By hand: change `requirements.in` or
 `build.in`, then run the command at the head of the `.txt` beside it, with Python at the
 version `.python-version` names and [pip-tools](https://pip-tools.readthedocs.io/).

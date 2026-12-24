@@ -117,13 +117,22 @@ public sealed class FaceIdentityTests
     [Fact]
     public void TheWordOrderTrapIsCaughtWithoutAFileName()
     {
-        // "Franklin Gothic Demi Cond", the name Windows displays, lands on the wider
-        // non-condensed file. It used to take the file's name to see it.
-        Assert.SkipUnless(FaceSpec.Raw("Franklin Gothic Cond Demi", "fradmcn.ttf").ResolvesAsExpected,
-            "Franklin Gothic Demi Cond (fradmcn.ttf) is not installed");
+        // Each finds a face of Bahnschrift other than the one its words say, in the same file
+        // as the right one, so no file's name could tell them apart.
+        foreach ((string written, string found) in new[]
+        {
+            ("Bahnschrift Condensed SemiBold", "(bahnschrift.ttf: Normal, Condensed)"),
+            ("Bahnschrift SemiBold Cond", "(bahnschrift.ttf: SemiBold, Normal)"),
+        })
+        {
+            string? mismatch = FaceIdentity.Check(FaceSpec.Raw(written, "bahnschrift.ttf"));
 
-        Assert.NotNull(FaceIdentity.Check(FaceSpec.Raw("Franklin Gothic Demi Cond", string.Empty)));
-        Assert.Null(FaceIdentity.Check(FaceSpec.Explicit("explicit", "Franklin Gothic", FontStretches.Condensed, FontWeights.SemiBold, string.Empty)));
+            Assert.NotNull(mismatch);
+            Assert.StartsWith($"there is no family \"{written}\"; WPF read its last words as a style of \"Bahnschrift\"", mismatch, StringComparison.Ordinal);
+            Assert.Contains(found, mismatch, StringComparison.Ordinal);
+        }
+
+        Assert.Null(FaceIdentity.Check(WindowsFaces.BahnschriftSemiBoldCondensed));
     }
 
     private sealed class TempFolder : IDisposable

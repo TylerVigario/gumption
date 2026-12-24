@@ -10,9 +10,8 @@ name: CI
 #   Tests pass                   every test passes: the compliance guards, the starter, the
 #                                designs, the station's screens tested headless, the notices,
 #                                and sharing a site against real FTP, SFTP, WebDAV and S3
-#                                servers, which tools/test-servers starts on the runner. A
-#                                test that needs what a runner lacks, such as Office's
-#                                Franklin Gothic, skips and says why.
+#                                servers, which tools/test-servers starts on the runner. None
+#                                may skip: a test that skips here fails.
 #   Every workflow and each action it runs are in actions.lock
 #                                gh actions-lock --verify. A workflow names each action by its
 #                                release tag, and .github/workflows/actions.lock records the
@@ -29,8 +28,8 @@ name: CI
 #                                tools/audit/README.md says why.
 #
 # Gumption is a WPF program, so it builds and its tests run on Windows. The pre-push hook
-# (.github/hooks/pre-push) runs the first two jobs' commands before a push; change a job's
-# commands and the hook in one commit.
+# (.github/hooks/pre-push) runs the first two jobs' commands before a push, but lets a test
+# skip for want of a server; change a job's commands and the hook in one commit.
 #
 # Once a week the whole of it runs on main as well. What it checks can change without a
 # commit: an advisory is published against a package, an entry's date passes, or a tag an
@@ -142,7 +141,11 @@ jobs:
         run: |
           $servers = & tools/test-servers/start.ps1 -Folder "$env:RUNNER_TEMP/test-servers"
           "GUMPTION_TEST_REMOTES=$($servers.Remotes)" >> $env:GITHUB_ENV
-      - run: dotnet test --solution Gumption.slnx --no-build
+      # A skipped test leaves the check as green as a passing one, and is as good as deleted:
+      # two were skipped here on every run, unnoticed, for want of a font that comes with
+      # Office. So one that skips fails, saying what it lacked. There is no list of skips to
+      # allow: give the runner what the test needs, or write the test to need less.
+      - run: dotnet test --solution Gumption.slnx --no-build --fail-skips on
 
   audit:
     name: Every known vulnerability is fixed or set aside

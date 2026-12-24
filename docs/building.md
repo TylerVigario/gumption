@@ -44,6 +44,7 @@ updater agree on which is newer.
 | `third_party/noto-sans` | Gumption's own fonts (D16): Noto Sans 2.015 Regular and Bold, unhinted and unmodified, and their licence. The build puts them in `fonts\` beside `Gumption.exe`; its README says from where, and why those files |
 | `THIRD-PARTY-NOTICES.txt` | every part Gumption ships that others made (.NET, the MVVM Toolkit, Serilog, ZXing.Net, SSH.NET with Bouncy Castle, FluentFTP, Velopack, the WiX Toolset's dialogs in the MSI, and Noto Sans): what it is for, its licence and copyright, then each licence word for word. It ships beside `Gumption.exe`, with .NET's and the MVVM Toolkit's own notices in `notices\`, copied from the packages the build uses, and the notices of what Velopack's executables are built from and of WiX's parts of the MSI, which `tools/notices/velopack.ps1` makes from Velopack's source into `third_party/velopack/`. A test holds it to the packages that ship, both ways, Velopack's notices to its version, and Gumption's fonts to the files that ship and their hashes |
 
-The tests use only fonts that ship with Windows, and Gumption's own. One — the
-word-order case of the font-naming trap — needs Franklin Gothic, which comes with Office,
-and skips without it.
+The tests use only fonts that ship with Windows, and Gumption's own. Two that come with
+Office, Arial Narrow and Franklin Gothic's condensed semibold, are measured as well where they
+are installed. A test that needs a server skips without one, except in CI, where a test that
+skips fails.

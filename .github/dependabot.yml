@@ -85,6 +85,10 @@ updates:
       # Not "build", which the changelog lists: nothing here ships.
       prefix: test
       include: scope
+    allow:
+      # By default only the packages requirements.in and build.in name are kept up to date,
+      # nine of them, and not the thirty or so those bring.
+      - dependency-type: all
     groups:
       # One pull request a month for all of them, majors included. They are the parts of four
       # servers, most brought in by another, and RealServerTests says whether the set works.

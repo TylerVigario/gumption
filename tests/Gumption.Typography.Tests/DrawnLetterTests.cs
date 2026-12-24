@@ -11,10 +11,17 @@ namespace Gumption.Typography.Tests;
 /// </summary>
 public sealed class DrawnLetterTests
 {
+    /// <summary>Gumption's own faces and Windows' own, on every computer.</summary>
+    private static readonly string[] Everywhere =
+        ["Noto Sans", "Noto Sans Bold", "Arial", "Times New Roman", "Georgia", "Tahoma", "Bahnschrift Condensed", "Bahnschrift SemiBold Condensed"];
+
+    /// <summary>Faces labels are often set in that come with Office: tried as well where they are installed.</summary>
+    private static readonly string[] WithOffice = ["Arial Narrow", "Franklin Gothic SemiBold Condensed"];
+
     public static TheoryData<string, int> Faces()
     {
         var data = new TheoryData<string, int>();
-        foreach (string face in new[] { "Noto Sans", "Noto Sans Bold", "Arial", "Arial Narrow", "Times New Roman", "Georgia", "Tahoma", "Franklin Gothic SemiBold Condensed" })
+        foreach (string face in Everywhere.Concat(WithOffice.Where(f => FaceIdentity.Check(Face(f)) is null)))
         {
             foreach (int dpi in new[] { 203, 300, 305, 600 })
             {
@@ -29,11 +36,10 @@ public sealed class DrawnLetterTests
     [MemberData(nameof(Faces))]
     public void TheFloorIsDrawnAtLeastAsTallAsItIsAtEveryPositionAndEveryLargerSize(string label, int dpi)
     {
+        // The face named, not the nearest to it, which WPF gives without a word.
         FaceSpec face = Face(label);
-        if (!FaceMetrics.TryRead(face, out FaceMetrics? metrics) || metrics is null)
-        {
-            Assert.Skip($"{label} is not installed here");
-        }
+        Assert.Null(FaceIdentity.Check(face));
+        FaceMetrics metrics = FaceMetrics.Read(face);
 
         foreach (LetterCase letterCase in new[] { LetterCase.Mixed, LetterCase.AllCaps })
         {
@@ -94,6 +100,8 @@ public sealed class DrawnLetterTests
         "Noto Sans" => FaceSpec.Explicit(label, "Noto Sans", FontStretches.Normal, FontWeights.Normal, string.Empty, GumptionFonts.Folder),
         "Noto Sans Bold" => FaceSpec.Explicit(label, "Noto Sans", FontStretches.Normal, FontWeights.Bold, string.Empty, GumptionFonts.Folder),
         "Arial Narrow" => FaceSpec.Explicit(label, "Arial", FontStretches.Condensed, FontWeights.Normal, string.Empty),
+        "Bahnschrift Condensed" => FaceSpec.Explicit(label, "Bahnschrift", FontStretches.Condensed, FontWeights.Normal, string.Empty),
+        "Bahnschrift SemiBold Condensed" => WindowsFaces.BahnschriftSemiBoldCondensed,
         "Franklin Gothic SemiBold Condensed" => FaceSpec.Explicit(label, "Franklin Gothic", FontStretches.Condensed, FontWeights.SemiBold, string.Empty),
         _ => FaceSpec.Explicit(label, label, FontStretches.Normal, FontWeights.Normal, string.Empty),
     };
