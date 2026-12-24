@@ -9,7 +9,7 @@ dotnet run --project src/Gumption.Station                 # Gumption at the coun
 dotnet run --project src/Gumption.Station -- --config <path> --station <id>
 dotnet run --project src/Gumption.Station -- --design     # the Design screen alone, as at a desk
 dotnet run --project src/Gumption.Station -- --design --config config\gumption.jsonc   # change the starter itself
-dotnet run --project tools/Gumption.Preflight -- --render --products config/sample/products.csv   # the starter's designs with the made-up sample: CSV report + PNGs in out/
+dotnet run --project tools/Gumption.Preflight -- --render --products config/sample/products.csv   # the starter's station design with the made-up sample: CSV report + PNGs in out/
 dotnet run --project tools/Gumption.Preflight -- --config <path> --template <id>
 dotnet run --project tools/Gumption.Preflight -- --config <path> --station <id> --propose-keys <store>   # another store's keys rows for this station's unlisted codes, to check
 dotnet run --project tools/Gumption.Preflight -- --printers   # this machine's printers and routes

@@ -106,7 +106,10 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
 
 - **`panel`**: the product field holding the panel. A product without one is refused on the
   element; give the element a `when` such as `"{facts.panel}"` to leave it off products
-  that need no panel.
+  that need no panel. The starter's `nutrition-4x6`, a back label with the panel beside the
+  name, ingredients and packer line, reads `panel`, a column of its made-up sample's item
+  list, so it needs no facts table, and leaves the panel off the sample's gift box, which
+  has none.
 - **`face` and `boldFace`**: both required, and held to what a regulated element's face is
   held to. 101.9(d)(1)(ii) asks for a single type style, so the bold is the same type in
   its bold; another family is warned of.
@@ -234,7 +237,7 @@ whatever fonts it has. A face without a source is Windows'. A zone's minimum can
 with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
 product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product
 without the field is held to 1/16" and listed by the preflight, since 1/16" is a net
-quantity's only on a panel of 5 sq in or less. The starter's 4x6 design reads
+quantity's only on a panel of 5 sq in or less. The starter's 4x6 product label reads
 `netQuantityMinHeight`, which its sample products do not have: it is for a site to fill in.
 A 4x6 label covers 24 sq in, so the panel it goes on needs at least 1/8" (101.7(i)), and
 the design has room for the statement at up to 1/4", the minimum for a panel of up to

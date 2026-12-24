@@ -110,7 +110,7 @@ public sealed class StationsTests
         DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc")).Design();
         design.Start(null);
 
-        Assert.Equal(["itemNumber", "name", "price", "uom", "fixedWeight", "ingredients", "allergens"], design.ListColumns);
+        Assert.Equal(["itemNumber", "name", "price", "uom", "fixedWeight", "ingredients", "allergens", "panel"], design.ListColumns);
         Assert.Equal(["itemNumber", "name", "price"], design.StationColumns.Take(3).Select(c => c.Field));
         Assert.Equal(string.Empty, design.StationColumns.Single(c => c.Field == "fixedWeight").Column); // headed with its own name
         Assert.Equal(["packedBy"], design.StationValues.Select(v => v.Key));
