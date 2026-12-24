@@ -183,9 +183,9 @@ into the panel, bring a tabular panel under 5 inches wide; none measured fits in
 linear panel wraps to any width its widest word fits, and in Arial takes about 5 square
 inches from 2" to 4" wide; 101.9(j)(13)(ii)(A) allows it "only if the label will not
 accommodate a tabular display". Dual columns take about 0.8" more width than one column,
-and about the same height; in the tabular display, about 2" more. The Design screen draws a panel
-element and shows its position and size, but cannot add one or set its panel and graphics
-yet: write those into the design's file.
+and about the same height; in the tabular display, about 2" more. The Design screen draws
+a panel element and shows its position and size, but cannot add one or set its panel and
+graphics yet: write those into the design's file.
 
 ## How the legal type size binds the build
 
