@@ -15,8 +15,6 @@ namespace Gumption.Sharing;
 /// </remarks>
 internal sealed class FolderRemote(string root) : SiteRemote
 {
-    private static readonly TimeSpan StaleLock = TimeSpan.FromMinutes(5);
-
     public override string Display => root;
 
     public override bool CanWrite => true;
@@ -46,7 +44,7 @@ internal sealed class FolderRemote(string root) : SiteRemote
     {
         EnsureRoot();
         string path = PathOf(name);
-        using FileStream held = Lock(path + ".lock");
+        using FileStream held = SiteLock.Take(new LockFile(path + ".lock"), root);
         byte[]? current = File.Exists(path) ? File.ReadAllBytes(path) : null;
         if (!Same(current, expected))
         {
@@ -112,11 +110,18 @@ internal sealed class FolderRemote(string root) : SiteRemote
         }
     }
 
-    private FileStream Lock(string path)
+    /// <summary>
+    /// The lock, held open with nothing shared and deleted when its handle closes. Refused
+    /// while another publisher holds it, and while one is letting it go: Windows refuses a
+    /// file that is being deleted.
+    /// </summary>
+    private sealed class LockFile(string path) : ILockFile<FileStream>
     {
-        Exception? last = null;
-        for (int attempt = 0; attempt < 40; attempt++)
+        public string Name => Path.GetFileName(path);
+
+        public FileStream? TryCreate(out Exception? refused)
         {
+            refused = null;
             try
             {
                 var held = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
@@ -126,39 +131,33 @@ internal sealed class FolderRemote(string root) : SiteRemote
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Held by another publisher, or being let go by one (Windows refuses a file
-                // that is being deleted); either way, try again shortly. Whether it is there and
-                // how old it is are read in one look: asked apart, a lock let go between the two
-                // has the time of a missing file, 1601, and looks abandoned.
-                last = ex;
-                var lockFile = new FileInfo(path);
-                if (lockFile.Exists && DateTime.UtcNow - lockFile.LastWriteTimeUtc > StaleLock && TryDelete(path))
-                {
-                    continue;
-                }
-
-                Thread.Sleep(Random.Shared.Next(50, 250));
+                refused = ex;
+                return null;
             }
         }
 
-        throw File.Exists(path)
-            ? new SiteRemoteException($"another computer is publishing to {root} now; try again in a moment")
-            : new SiteRemoteException($"{root} cannot be written to: {last?.Message}", last);
-    }
-
-    // False when it could not be deleted: another machine still holds it, or is letting it go
-    // while something else, such as a virus scanner, has it open (Windows refuses to delete a
-    // file already being deleted). The caller waits before trying again, as for any lock held.
-    private static bool TryDelete(string path)
-    {
-        try
+        // One look: asked apart, a lock let go between the two has the time of a missing
+        // file, 1601, and looks abandoned.
+        public LockLook Look()
         {
-            File.Delete(path);
-            return true;
+            var file = new FileInfo(path);
+            return file.Exists ? new LockLook(true, file.LastWriteTimeUtc) : LockLook.Gone;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+
+        // False when another machine still holds it, or is letting it go while something
+        // else, such as a virus scanner, has it open: Windows refuses to delete a file
+        // already being deleted.
+        public bool TryDelete()
         {
-            return false;
+            try
+            {
+                File.Delete(path);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
     }
 }

@@ -329,6 +329,18 @@ asks: publish mine, or keep theirs.
     moment could both succeed, the later replacing the earlier. The message after a
     publish there says so. A folder kept by a sync client has the same weakness, since
     each machine writes its own copy and the client settles the difference afterwards.
+  - Publishers to a folder, SFTP or FTP take turns by a lock file beside the pointer,
+    taken the same way for all three (`SiteLock`). One left by a computer that lost its
+    connection is broken once it is five minutes old, by the server's clock against the
+    station's, so clocks minutes apart break one early or late. An FTP server that does
+    not say a file's age (MDTM) has its locks never broken, since one wrongly thought
+    abandoned lets two publishes both succeed: the message says to delete it there if no
+    computer is publishing. Until 2026-12-24 such a server had every lock broken at once,
+    as did an FTP lock let go as it was looked at, and one read east of UTC, whose time
+    was taken as the station's; SFTP failed the publish for a lock let go as it was
+    looked at. Found by reading SSH.NET 2026.0.1 and FluentFTP 55.1.0; the lock's steps
+    are tested with a stand-in that lets go when a test says, and what ran against
+    servers is in [`not-proven.md`](not-proven.md).
   - Old snapshots stay at the shared location; Gumption never deletes one. There is no
     screen to go back to one.
   - A missing font refuses an install at the station that lacks it, not at the publisher,
