@@ -5,12 +5,15 @@ and capture them at given sizes. A new or changed screen is checked with them be
 is called done (D9 in [`docs/decisions.md`](../../docs/decisions.md)).
 
 They work on a Gumption that is already running, and need a signed-in Windows desktop and
-PowerShell 7. They are not part of `dotnet test`. What the station decides is tested
-headless in `tests/Gumption.Station.Tests`; how its screens look is checked here.
+PowerShell 7; `desktop.ps1` runs a whole check on a desktop of its own, out of the way
+of whoever is using the computer. They are not part of `dotnet test`. What the station
+decides is tested headless in `tests/Gumption.Station.Tests`; how its screens look is
+checked here.
 
 | Script | What it does |
 |---|---|
-| `drive.ps1 -ProcessId <id> -Steps <step>,...` | Acts on controls by the names they show. Steps: `invoke:<name>`, `select:<list item>`, `toggle:<name>`, `tab:<name>`, `set:<name>=<value>`, `put:<name>=<value>`, `text:<part of a text>`, `wait:<ms>`, `windows`. `set:` focuses the field first, so one that takes its value when it loses focus takes it at the next step; focusing brings Gumption's window to the front, and keys typed on the desktop meanwhile go to it. `put:` does not focus, for a field that takes a change as it is typed. Of elements sharing a name, such as a field and the label it is named by, a step acts on the one that can do it. A step that cannot be done stops the script, and `text:` fails when no text shown has its words. `-Window <title>` picks a window, such as a dialog. |
+| `desktop.ps1 -Script <ps1> [-Arguments <arg>,...] [-TimeoutSeconds <s>]` | Runs a check script on a desktop of its own, never shown, and prints what it said when it ends: see below. |
+| `drive.ps1 -ProcessId <id> -Steps <step>,...` | Acts on controls by the names they show. Steps: `invoke:<name>`, `select:<list item>`, `toggle:<name>`, `tab:<name>`, `set:<name>=<value>`, `put:<name>=<value>`, `scroll:<name>`, `text:<part of a text>`, `wait:<ms>`, `windows`. A name ending in `*` is any that starts so, for a card or row named by all it shows, such as `scroll:Example 1*`. `scroll:` scrolls the page or list holding the element until its top is at the top of what the page shows, without focusing anything; a page that shows all of itself is left as it is. `set:` focuses the field first, so one that takes its value when it loses focus takes it at the next step; focusing brings Gumption's window to the front, and keys typed on the desktop meanwhile go to it. `put:` does not focus, for a field that takes a change as it is typed. Of elements sharing a name, such as a field and the label it is named by, a step acts on the one that can do it. A step that cannot be done stops the script, and `text:` fails when no text shown has its words. `-Window <title>` picks a window, such as a dialog. |
 | `texts.ps1 -ProcessId <id> [-Match <regex>]` | Lists the texts and list items a window shows. |
 | `shot.ps1 -ProcessId <id> -Out <png> [-Width <px>] [-Height <px>]` | Resizes the window, without bringing it to the front, and saves it as a PNG. It captures the window alone, so nothing else on the desktop gets in. |
 | `audit.ps1 -ProcessId <id> -Window <title> -View <name> -Screens <WxH>,... -OutDir <folder>` | A touch audit of one window across screen sizes: see below. |
@@ -28,6 +31,10 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
        -ArgumentList '--config', "$env:TEMP\ui-site\gumption.jsonc", '--settings', "$env:TEMP\ui-site\settings.json"
    ```
 
+   A program just started can come to the front, and a dialog opened in it does and
+   stays there, taking what you type: for anything but a quick look, run the check on a
+   desktop of its own (below).
+
 2. **Get the screen to check on display**, with `drive.ps1`, such as the on-screen
    keyboard or a Settings section.
 
@@ -41,8 +48,53 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
    tools\ui\sheet.ps1 -Dir out\ui -View station -Out out\ui\station.png
    ```
 
+   What is below the fold is measured where it lies, past the window's edge; to see how
+   it sits on screen, bring it up first with `drive.ps1`'s `scroll:` step, at each size,
+   since each size scrolls differently.
+
 4. **Read `findings.csv` and look at the pictures.** The audit measures where targets
    are. It cannot tell whether a screen reads well.
+
+## Checking a dialog, on a desktop of its own
+
+A modal window, such as Stations, Settings, Sharing between stations or the guided setup,
+takes the foreground when it opens and keeps it while it is open: on 2026-12-24 one held
+it against every way of handing it back that was tried, and only closing it gave the
+keyboard back. Whatever its user types meanwhile goes into the dialog. So check a dialog
+with `desktop.ps1`, which runs a script on a second desktop of the same window station,
+one that is never switched to. Windows gives keys only to the desktop on the screen, so
+nothing there can take them; UI Automation, the audit and Axe.Windows work there as on the
+desktop in use.
+
+Write the check as a script that starts Gumption, drives and audits it, and stops it:
+
+```powershell
+# check-rules.ps1
+param([string] $Site, [string] $Out)
+$app = Start-Process src\Gumption.Station\bin\Debug\net10.0-windows\Gumption.exe -PassThru `
+    -ArgumentList '--design', '--config', "`"$Site\gumption.jsonc`"", '--settings', "`"$Site\settings.json`""
+try {
+    Start-Sleep -Seconds 6
+    tools\ui\drive.ps1 -ProcessId $app.Id -Steps 'invoke:Stations...', 'wait:2500'
+    tools\ui\drive.ps1 -ProcessId $app.Id -Window Stations -Steps 'select:Rules*', 'scroll:Example 1*'
+    tools\ui\audit.ps1 -ProcessId $app.Id -Window Stations -View rules -Screens 800x600 -OutDir $Out
+}
+finally { Stop-Process -Id $app.Id -Force }
+```
+
+```powershell
+tools\ui\desktop.ps1 -Script check-rules.ps1 -Arguments '-Site', "$env:TEMP\ui-site", '-Out', 'out\ui'
+```
+
+It runs from the folder it is started in. Each argument arrives whole, spaces and all.
+What the script prints, its errors included, is printed when it ends, and the exit code is
+the script's, or 1 when it runs past `-TimeoutSeconds` (600 by default) and is stopped.
+Anything the script started that still has a window there is then stopped, and said so:
+nobody could see it to close it.
+
+**Pictures taken there are empty**: each window has its frame and title, and nothing
+inside it. The audit's measurements, the texts and the Axe.Windows scan are as on the
+desktop in use; to look at a dialog, open it on your own desktop when you are not typing.
 
 ## What the audit reports
 
@@ -51,7 +103,7 @@ headless in `tests/Gumption.Station.Tests`; how its screens look is checked here
 | `small` | A target under 48 px. Also reported for what a finger does not use: scroll bars (`#PART_LineUpButton`, `#PageDown` and the like), the parts of a larger target, and the elements drawn on the Design screen's label, which are the label's size. Also the rows of a list that is only read, such as the guided setup's "The list as read": UI Automation calls an `ItemsControl`'s items data items, though nothing taps them. |
 | `cut-off` | A target past the screen's edge, not inside something that scrolls. |
 | `hidden-unscrollable` | A target off screen with nothing to scroll it into view. |
-| `overlap` | Two targets partly over each other. Also reported, and not a problem: a row or field half scrolled out of view, whose hidden part its list or panel clips, and whatever lies under a panel that slides over it, such as the label under the Design screen's Properties panel. The screenshot tells which. |
+| `overlap` | Two targets partly over each other, as far as each is shown: a target in a page or list that scrolls is measured on the part that page or list shows, and one scrolled out of its view is left out. WPF does not mark what is scrolled away as off screen, so until 2026-12-24 a page scrolled down reported its content under the window's header. Also reported, and not a problem: whatever lies under a panel that slides over it, such as the label under the Design screen's Properties panel. The screenshot tells which. |
 | `window-too-big` | The window would not shrink to the size asked for. |
 
 ## Checking accessibility

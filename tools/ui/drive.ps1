@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)] [int] $ProcessId,
     # Steps, in order: invoke:<name>, select:<list item>, toggle:<name>, set:<name>=<value>,
-    # put:<name>=<value>, text:<part of a text shown>, wait:<ms>, windows
+    # put:<name>=<value>, scroll:<name>, text:<part of a text shown>, wait:<ms>, windows.
+    # A name ending in * is any name that starts so.
     [Parameter(Mandatory)] [string[]] $Steps,
     # A window's title; the process's newest top window if empty. Dialogs are found under their owner.
     [string] $Window = ''
@@ -34,15 +35,22 @@ function Get-Root {
     return $all | Select-Object -Last 1
 }
 
+# Whether a name is the one asked for: the same, or, asked with a * at the end, starting so.
+# A card or a row is named by what it shows, which a check cannot always know whole.
+function Test-Name([string] $actual, [string] $wanted) {
+    if ($wanted.EndsWith('*')) { return $actual.StartsWith($wanted.Substring(0, $wanted.Length - 1), [StringComparison]::Ordinal) }
+    return $actual -eq $wanted
+}
+
 # The element named $name, of $type if given, that can do $pattern. Several elements can
 # share a name: a field takes its name from the label beside it (LabeledBy), and the label
 # comes first. The first that can do what the step asks is the one meant.
 function Find-Named($root, [string] $name, $type = $null, $pattern = $null) {
-    $cond = New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, $name)
+    $cond = if ($name.EndsWith('*')) { [System.Windows.Automation.Condition]::TrueCondition } else { New-Object System.Windows.Automation.PropertyCondition($ae::NameProperty, $name) }
     if ($type) {
         $cond = New-Object System.Windows.Automation.AndCondition($cond, (New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, $type)))
     }
-    $all = @($root.FindAll($TS::Descendants, $cond))
+    $all = @($root.FindAll($TS::Descendants, $cond) | Where-Object { Test-Name $_.Current.Name $name })
     if ($all.Count -eq 0) { throw "no element named '$name'" }
     if ($null -eq $pattern) { return $all[0] }
     foreach ($el in $all) {
@@ -80,7 +88,7 @@ foreach ($step in $Steps) {
         }
         'select' {
             $cond = New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, $CT::ListItem)
-            $el = @($root.FindAll($TS::Descendants, $cond)) | Where-Object { $_.Current.Name -eq $arg -or $_.Current.Name -like "*Label = $arg,*" } | Select-Object -First 1
+            $el = @($root.FindAll($TS::Descendants, $cond)) | Where-Object { (Test-Name $_.Current.Name $arg) -or $_.Current.Name -like "*Label = $arg,*" } | Select-Object -First 1
             if (-not $el) { throw "no list item '$arg'" }
             $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
         }
@@ -93,6 +101,33 @@ foreach ($step in $Steps) {
             $el = Find-Named $root $name -pattern $valuePattern
             $el.SetFocus()
             $el.GetCurrentPattern($valuePattern).SetValue($value)
+        }
+        'scroll' {
+            # The nearest page or list that scrolls up and down is scrolled so the element's
+            # top is at the top of what it shows, through its Scroll pattern; nothing is
+            # focused. An element's own ScrollItem pattern did not move Stations' pages.
+            # A page that shows all of itself at this size is left as it is.
+            $el = Find-Named $root $arg
+            $scroll = [System.Windows.Automation.ScrollPattern]::Pattern
+            $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+            $page = $walker.GetParent($el)
+            $sp = $null
+            $inPage = $false
+            while ($page) {
+                if ($page.TryGetCurrentPattern($scroll, [ref] $sp)) {
+                    $inPage = $true
+                    if ($sp.Current.VerticallyScrollable) { break }
+                }
+                $page = $walker.GetParent($page)
+            }
+            if ($page) {
+                $view = $page.Current.BoundingRectangle
+                $hidden = $view.Height / ($sp.Current.VerticalViewSize / 100) - $view.Height
+                $percent = $sp.Current.VerticalScrollPercent + ($el.Current.BoundingRectangle.Top - $view.Top - 8) / $hidden * 100
+                $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, [Math]::Max(0, [Math]::Min(100, $percent)))
+            }
+            elseif ($inPage) { "shown whole: $arg" }
+            else { throw "'$arg' is in nothing that scrolls" }
         }
         'put' {
             # As set, without focusing: the window stays where it is and the keyboard with
