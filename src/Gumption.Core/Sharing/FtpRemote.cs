@@ -17,13 +17,12 @@ namespace Gumption.Sharing;
 /// <para>
 /// FTP cannot create a file only if it is absent, so the pointer is replaced under a lock
 /// file that is checked and then written: two steps, not one. Two machines publishing in
-/// the same moment could both succeed, and the later replace the earlier.
+/// the same moment could both succeed, and the later replace the earlier. A lock is broken
+/// as left behind only if the server says how old it is (MDTM).
 /// </para>
 /// </remarks>
 internal sealed class FtpRemote : SiteRemote
 {
-    private static readonly TimeSpan StaleLock = TimeSpan.FromMinutes(5);
-
     private readonly FtpClient _client;
     private readonly string _display;
     private readonly string _root;
@@ -79,8 +78,7 @@ internal sealed class FtpRemote : SiteRemote
     public override Task<bool> ReplaceAsync(string name, byte[] content, RemoteObject? expected, CancellationToken ct) => Run(() =>
     {
         string path = PathOf(name);
-        string lockPath = path + ".lock";
-        TakeLock(lockPath);
+        string lockPath = SiteLock.Take(new LockFile(_client, path + ".lock"), _display);
         try
         {
             byte[]? current = _client.FileExists(path) && _client.DownloadBytes(out byte[] bytes, path) ? bytes : null;
@@ -130,26 +128,62 @@ internal sealed class FtpRemote : SiteRemote
         }
     }
 
-    private void TakeLock(string lockPath)
+    /// <summary>
+    /// The lock: checked for, then written, since FTP has no way to create a file only if it
+    /// is absent. Held as its path, and deleted by it when the publish is done. What FluentFTP
+    /// does here was read in FluentFTP 55.1.0.
+    /// </summary>
+    private sealed class LockFile(FtpClient client, string path) : ILockFile<string>
     {
-        for (int attempt = 0; attempt < 20; attempt++)
+        public string Name => path[(path.LastIndexOf('/') + 1)..];
+
+        public string? TryCreate(out Exception? refused)
         {
-            if (!_client.FileExists(lockPath))
+            refused = null;
+            if (client.FileExists(path))
             {
-                _client.UploadBytes(System.Text.Encoding.UTF8.GetBytes(Environment.MachineName), lockPath, FtpRemoteExists.Overwrite, createRemoteDir: true);
-                return;
+                return null;
             }
 
-            if (DateTime.UtcNow - _client.GetModifiedTime(lockPath).ToUniversalTime() > StaleLock)
+            if (client.UploadBytes(System.Text.Encoding.UTF8.GetBytes(Environment.MachineName), path, FtpRemoteExists.Overwrite, createRemoteDir: true) != FtpStatus.Success)
             {
-                _client.DeleteFile(lockPath);
-                continue;
+                refused = new SiteRemoteException($"{path} could not be uploaded");
+                return null;
             }
 
-            Thread.Sleep(250);
+            return path;
         }
 
-        throw new SiteRemoteException($"another computer is publishing to {_display} now; try again in a moment");
+        // GetModifiedTime gives DateTime.MinValue for any reply but success: for a lock let go
+        // a moment ago, and for every lock on a server without MDTM. Taken as a time, either
+        // looked abandoned and was deleted. So MinValue is a lock gone, if FileExists agrees,
+        // or one whose age the server does not say. Its time is the server's as MDTM gives it,
+        // which RFC 3659 makes UTC; FluentFTP converts nothing unless told the server's zone,
+        // and read as local time, it made a lock just taken an hour old east of UTC.
+        public LockLook Look()
+        {
+            DateTime written = client.GetModifiedTime(path);
+            if (written != DateTime.MinValue)
+            {
+                return new LockLook(true, DateTime.SpecifyKind(written, DateTimeKind.Utc));
+            }
+
+            return client.FileExists(path) ? new LockLook(true, null) : LockLook.Gone;
+        }
+
+        public bool TryDelete()
+        {
+            try
+            {
+                client.DeleteFile(path);
+                return true;
+            }
+            catch (FtpCommandException)
+            {
+                // Gone already, broken by another publisher first, or refused.
+                return false;
+            }
+        }
     }
 
     private Task<T> Run<T>(Func<T> work) => Task.Run(() =>

@@ -119,6 +119,19 @@ README's *Status* says it in short.
     Against each, the test publishes, follows, and refuses a stale replace, and an
     untrusted key is refused. To run those tests, set `GUMPTION_TEST_REMOTES` to a JSON
     file listing servers, as `RealServerTests` describes.
+  - Tried on 2026-12-24 against pyftpdlib 2.2.0, serving plain FTP, once as it comes and
+    once with MDTM switched off, and asyncssh 2.25.0, on a computer at UTC-8, with a lock
+    file put beside the pointer before a publish (D8):
+    - `RealServerTests` passed against all three.
+    - A lock left ten minutes before was broken and the publish made, over FTP and SFTP.
+      Before that day's change, FTP never broke it: MDTM's UTC time was read as the
+      station's, eight hours ahead.
+    - A lock just taken was waited for, about six seconds, and the publish refused, over
+      each. Before, the server without MDTM had it deleted at once and the publish made.
+    - On the server without MDTM, the lock left ten minutes before was not broken either,
+      and the message said to delete it there.
+    - Not tried: a lock let go as it is looked at, which no server can be made to do on
+      cue (the tests do it with a stand-in), and a station east of UTC.
   - Proven on 2026-12-16 against an S3-compatible service across the internet: Silo, the
     maintained fork of MinIO's community edition, at its release of 2026-12-07.
     - `RealServerTests` passed against it: the server refused a stale replace both by

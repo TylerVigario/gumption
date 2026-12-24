@@ -16,8 +16,6 @@ namespace Gumption.Sharing;
 /// </remarks>
 internal sealed class SftpRemote : SiteRemote
 {
-    private static readonly TimeSpan StaleLock = TimeSpan.FromMinutes(5);
-
     private readonly SftpClient _client;
     private readonly string _display;
     private readonly string _root;
@@ -81,8 +79,7 @@ internal sealed class SftpRemote : SiteRemote
     public override Task<bool> ReplaceAsync(string name, byte[] content, RemoteObject? expected, CancellationToken ct) => Run(() =>
     {
         string path = PathOf(name);
-        string lockPath = path + ".lock";
-        TakeLock(lockPath);
+        string lockPath = SiteLock.Take(new LockFile(_client, path + ".lock"), _display);
         try
         {
             byte[]? current = _client.Exists(path) ? _client.ReadAllBytes(path) : null;
@@ -151,33 +148,62 @@ internal sealed class SftpRemote : SiteRemote
         }
     }
 
-    private void TakeLock(string lockPath)
+    /// <summary>
+    /// The lock, created by the server only if it is absent: SSH.NET's <c>CreateNew</c>
+    /// sends CREAT and EXCL together (0x28, read in SSH.NET 2026.0.1). Held as its path, and
+    /// deleted by it when the publish is done.
+    /// </summary>
+    private sealed class LockFile(SftpClient client, string path) : ILockFile<string>
     {
-        SshException? last = null;
-        for (int attempt = 0; attempt < 40; attempt++)
+        public string Name => path[(path.LastIndexOf('/') + 1)..];
+
+        public string? TryCreate(out Exception? refused)
         {
+            refused = null;
             try
             {
-                using var held = _client.Open(lockPath, FileMode.CreateNew, FileAccess.Write);
-                return;
+                using var created = client.Open(path, FileMode.CreateNew, FileAccess.Write);
+                return path;
             }
-            catch (SshException ex)
+            catch (SshException ex) when (ex is not SshConnectionException)
             {
-                // Held by another publisher, or let go between the attempt and now.
-                last = ex;
-                if (_client.Exists(lockPath) && DateTime.UtcNow - _client.GetLastWriteTimeUtc(lockPath) > StaleLock)
-                {
-                    _client.DeleteFile(lockPath);
-                    continue;
-                }
-
-                Thread.Sleep(Random.Shared.Next(50, 250));
+                // Held by another publisher, or refused for another reason, which Look tells.
+                refused = ex;
+                return null;
             }
         }
 
-        throw _client.Exists(lockPath)
-            ? new SiteRemoteException($"another computer is publishing to {_display} now; try again in a moment")
-            : new SiteRemoteException($"{_display} cannot be written to: {last?.Message}", last);
+        // One request, LSTAT: asked apart, Exists and then GetLastWriteTimeUtc, a lock let go
+        // between the two threw from the second, and the publish failed.
+        public LockLook Look()
+        {
+            try
+            {
+                return new LockLook(true, client.GetAttributes(path).LastWriteTimeUtc);
+            }
+            catch (SftpPathNotFoundException)
+            {
+                return LockLook.Gone;
+            }
+        }
+
+        public bool TryDelete()
+        {
+            try
+            {
+                client.DeleteFile(path);
+                return true;
+            }
+            catch (SftpPathNotFoundException)
+            {
+                // Broken by another publisher first.
+                return false;
+            }
+            catch (SftpPermissionDeniedException)
+            {
+                return false;
+            }
+        }
     }
 
     private Task<T> Run<T>(Func<T> work) => Task.Run(() =>
