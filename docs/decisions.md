@@ -1436,7 +1436,7 @@ weight column, and the register cut names at 30 characters. None of that was goi
 change.
 
 - **What a station has** ([Rules and item values](product-data.md#rules-and-item-values)):
-  - an `exclude` filter beside `include`;
+  - an `exclude` filter beside `include`, and `includeAny` (added 2026-12-24, below);
   - `rules`: typed steps run in order after `columns`: `quantity`, `extract`, `replace`,
     `trim`, `lookup`, each for every product or for those its `where` matches;
   - `cases`: examples the rules must agree with, run when the configuration loads;
@@ -1591,6 +1591,44 @@ change.
   - **the button on every row of Review**, built first: it doubled each row's height, and
     a list of hundreds is read for its held products, not kept from. A row opens to show
     it instead, as a card opens on Rules.
+- **A row may be kept by one filter or another** (built 2026-12-24). Leaving out already
+  worked on one column or another; keeping did not, so "the bagged department, or
+  anything of the gift kind" could not be said. `includeAny` is a third set of filters: a
+  row is read when it matches every `include`, at least one `includeAny` and no
+  `exclude`.
+  - On Stations each filter is marked **Must match**, **This or another** or **Leave
+    out**. A sentence under them says which rows they read together, and how many of the
+    list's, since that is hard to see from the filters one at a time. It says so when only
+    one is marked This or another, which then must match.
+  - A second filter of a kind on the same column says so and is not kept. Before, it took
+    the first one's place in the station's file while the screen showed both.
+
+  Research, from each product's own documentation, read on 2026-12-24:
+  - **One level of "or", each alternative a set that must all match:** Excel's criteria
+    range, the same row for and, a different row for or
+    ([Filter by using advanced criteria](https://support.microsoft.com/en-us/office/filter-by-using-advanced-criteria-4c9222fe-8529-4cd7-a898-3f16abdff32b)),
+    and Kubernetes' node selector terms
+    ([Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/)).
+  - **One switch, all or any:** Shopify's "Match all conditions" or "Match any condition",
+    for each of up to ten sources a collection has. It warns that with any, "a product is
+    included if it doesn't match at least one exclusion criterion, which can inadvertently
+    include products you want to exclude"
+    ([Smart collection conditions](https://help.shopify.com/en/manual/products/collections/smart-collections/conditions)).
+  - **Groups within groups, to three levels:** Airtable
+    ([Filtering records using conditions](https://support.airtable.com/docs/filtering-records-using-conditions))
+    and Notion ([Views, filters, sorts](https://www.notion.com/help/views-filters-and-sorts)).
+  - **Not found:** how NiceLabel or ZebraDesigner filter a list, whose help could not be
+    read.
+
+  Ruled out:
+  - **one switch for every filter**, all or any. A list's status filter must hold whatever
+    else is asked, and under "any" it would let in every current row.
+  - **leaving out among the alternatives**, for the reason Shopify gives. `exclude` always
+    leaves out.
+  - **a list of sets**, as Excel's rows are: each set repeats what all of them need, and
+    one that forgets the status filter reads the discontinued without a word.
+  - **groups within groups**: a second kind of card and its nesting, on a touchscreen, for
+    a list a department and a kind divide.
 - **Ruled out:**
   - **a site's scripts** (Jint, ClearScript, Roslyn, IronPython, Lua). Several shops may
     publish a shared site, and every station that follows it runs what it downloads. In
@@ -1614,14 +1652,16 @@ change.
     net quantity is a statement the law requires to be accurate.
 - **What follows:**
   - Patterns, here as in `include`, run in linear time ([`product-data.md`](product-data.md)).
-  - A filter is one pattern a column, every column's together; OR across columns is not
-    built.
+  - A filter is one pattern a column. Two columns that must both match, as one of several
+    alternatives or to leave a row out, cannot be said; nor can a rule's `where` say one
+    column or another.
 - **Reopen when:**
   - a site needs a change the steps cannot express. Then a bounded expression language
     (CEL, pinned, its conformance suite in CI), or a script run out of process, with a
     switch each computer sets for itself.
   - a register writes weights in a form `quantity` refuses but a person reads without
-    guessing.
+    guessing;
+  - a site needs two columns together among its alternatives, or to leave a row out.
 
 ## D18. Stations shows a station in five sections, each saying its problems
 

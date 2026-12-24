@@ -316,6 +316,7 @@ public static class ConfigLoader
         }
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
+        ValidatePatterns(station.Products.IncludeAny, $"{at}.products.includeAny", error);
         ValidatePatterns(station.Products.Exclude, $"{at}.products.exclude", error);
         ItemRuleCheck.Validate(station.Products, $"{at}.products", error);
 

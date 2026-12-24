@@ -93,7 +93,7 @@ public static class ProductLoader
 
     /// <summary>
     /// The products from these sources, with <paramref name="spec"/>'s column map and
-    /// include filter. The spec's own paths and facts settings are not read here; they
+    /// filters. The spec's own paths and facts settings are not read here; they
     /// are the sources' business.
     /// </summary>
     public static ProductLoadResult Load(ProductSourceSpec spec, IItemSource itemSource, IFactsSource? factsSource, ItemValueTable? values = null) =>
@@ -131,30 +131,20 @@ public static class ProductLoader
         var products = new List<Product>(items.Rows.Count);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        var include = spec.Include
-            .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
-            .ToList();
-        var exclude = spec.Exclude
-            .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
-            .ToList();
+        var selection = new RowSelection(spec);
         ItemRuleSet rules = ItemRuleSet.Compile(spec.Rules);
         if (values is not null)
         {
             problems.AddRange(values.Problems);
         }
 
-        int excluded = 0, leftOut = 0;
+        var leftOut = new Dictionary<RowReading, int>();
         foreach (string[] row in items.Rows)
         {
-            if (!include.All(f => SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"the include filter on {f.Column}")))
+            RowReading reading = selection.Of(items, row);
+            if (reading != RowReading.Read)
             {
-                excluded++;
-                continue;
-            }
-
-            if (exclude.Any(f => SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"the exclude filter on {f.Column}")))
-            {
-                leftOut++;
+                leftOut[reading] = leftOut.GetValueOrDefault(reading) + 1;
                 continue;
             }
 
@@ -222,14 +212,12 @@ public static class ProductLoader
             products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes));
         }
 
-        if (excluded > 0)
+        foreach ((RowReading reading, string filter) in new[] { (RowReading.NotIncluded, "include"), (RowReading.MatchesNoneOfAny, "includeAny"), (RowReading.Excluded, "exclude") })
         {
-            problems.Add($"{items.Source}: {Counted.Of(excluded, "row")} left out by the include filter");
-        }
-
-        if (leftOut > 0)
-        {
-            problems.Add($"{items.Source}: {Counted.Of(leftOut, "row")} left out by the exclude filter");
+            if (leftOut.TryGetValue(reading, out int rows))
+            {
+                problems.Add($"{items.Source}: {Counted.Of(rows, "row")} left out by the {filter} filter");
+            }
         }
 
         return new ProductLoadResult(products, problems, load, itemsLoad);
@@ -297,7 +285,7 @@ public static class ProductLoader
 
     /// <summary>
     /// The columns this station is set up to read that <paramref name="items"/> lacks: the
-    /// item number's, each mapped field's, each the include and exclude filters name, and
+    /// item number's, each mapped field's, each a filter names, and
     /// each a rule reads that neither the map nor an earlier rule gives (D17). Each is
     /// reported rather than read as blanks, and makes the list not a whole one, so a station
     /// that has one prints from its copy (<see cref="OfflineItemSource"/>). A field mapped
@@ -330,6 +318,11 @@ public static class ProductLoader
         foreach (string column in spec.Include.Keys)
         {
             Need(column, "which the include filter names; no rows match it");
+        }
+
+        foreach (string column in spec.IncludeAny.Keys)
+        {
+            Need(column, "which the includeAny filter names");
         }
 
         foreach (string column in spec.Exclude.Keys)

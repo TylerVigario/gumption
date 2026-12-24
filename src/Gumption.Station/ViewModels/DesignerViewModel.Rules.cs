@@ -13,8 +13,11 @@ namespace Gumption.Station.ViewModels;
 /// <summary>What a filter on Stations is for.</summary>
 public enum FilterUse
 {
-    /// <summary>The list's rows to keep: <c>include</c>.</summary>
+    /// <summary>Every row kept must match it: <c>include</c>.</summary>
     Keep,
+
+    /// <summary>A row kept must match it or another of the same: <c>includeAny</c>.</summary>
+    KeepAny,
 
     /// <summary>The list's rows to leave out: <c>exclude</c>.</summary>
     LeaveOut,
@@ -50,14 +53,17 @@ public sealed partial class FilterValue(string value, int rows, bool chosen, Act
 public sealed partial class RowFilter : ObservableObject
 {
     /// <summary>What a filter on the list's rows does, to choose: the segmented choice's words.</summary>
-    public static IReadOnlyList<string> UseNames { get; } = ["Keep", "Leave out"];
+    public static IReadOnlyList<string> UseNames { get; } = ["Must match", "This or another", "Leave out"];
 
-    private readonly Action<RowFilter, string?>? _columnChanged;
-    private readonly Action<RowFilter, FilterUse>? _useChanged;
+    /// <summary>What each of <see cref="UseNames"/> stands for.</summary>
+    private static readonly FilterUse[] UseOf = [FilterUse.Keep, FilterUse.KeepAny, FilterUse.LeaveOut];
+
+    private readonly Action<RowFilter>? _columnChanged;
+    private readonly Action<RowFilter>? _useChanged;
     private readonly Action<RowFilter> _changed;
     private readonly Action<RowFilter, string> _typed;
 
-    public RowFilter(FilterUse use, string column, Action<RowFilter, string?> columnChanged, Action<RowFilter, FilterUse> useChanged, Action<RowFilter> changed, Action<RowFilter, string> typed)
+    public RowFilter(FilterUse use, string column, Action<RowFilter> columnChanged, Action<RowFilter> useChanged, Action<RowFilter> changed, Action<RowFilter, string> typed)
     {
         Use = use;
         Column = column;
@@ -71,17 +77,21 @@ public sealed partial class RowFilter : ObservableObject
     [NotifyPropertyChangedFor(nameof(UseName))]
     public partial FilterUse Use { get; set; }
 
-    partial void OnUseChanged(FilterUse oldValue, FilterUse newValue) => _useChanged?.Invoke(this, oldValue);
+    partial void OnUseChanged(FilterUse value) => _useChanged?.Invoke(this);
 
-    /// <summary>The filter's use as the segmented choice shows it: "Keep" or "Leave out".</summary>
+    /// <summary>The filter's use as the segmented choice shows it, one of <see cref="UseNames"/>; empty for a rule's.</summary>
     public string UseName
     {
-        get => Use == FilterUse.LeaveOut ? UseNames[1] : UseNames[0];
+        get => Array.IndexOf(UseOf, Use) is >= 0 and var i ? UseNames[i] : string.Empty;
         set
         {
-            if (Use != FilterUse.RuleWhere && value is not null)
+            for (int i = 0; i < UseOf.Length && Use != FilterUse.RuleWhere; i++)
             {
-                Use = value == UseNames[1] ? FilterUse.LeaveOut : FilterUse.Keep;
+                if (UseNames[i] == value)
+                {
+                    Use = UseOf[i];
+                    return;
+                }
             }
         }
     }
@@ -96,7 +106,7 @@ public sealed partial class RowFilter : ObservableObject
     {
         if (!string.Equals(oldValue, newValue, StringComparison.OrdinalIgnoreCase))
         {
-            _columnChanged?.Invoke(this, oldValue);
+            _columnChanged?.Invoke(this);
         }
     }
 
@@ -129,7 +139,13 @@ public sealed partial class RowFilter : ObservableObject
     [ObservableProperty]
     public partial string Note { get; set; } = string.Empty;
 
-    /// <summary>Whether it keeps rows (true) or leaves them out: the segmented choice, for a filter on the list's rows.</summary>
+    /// <summary>
+    /// Another filter before it, of the same use, is on the same column. The station's file
+    /// keeps one pattern for each, so this one is not written.
+    /// </summary>
+    internal bool Repeats { get; set; }
+
+    /// <summary>Whether it is on the list's rows, and so has the segmented choice, rather than a rule's.</summary>
     public bool IsRowFilter => Use != FilterUse.RuleWhere;
 
     /// <summary>The rule whose <c>where</c> it is; null for the weight rule's, and for a filter on the list's rows.</summary>
@@ -386,12 +402,10 @@ public sealed partial class DesignerViewModel
             return;
         }
 
-        Write(filter, filter.Column, null);
-        Filters.Remove(filter);
-        WeightWhere.Remove(filter);
-        foreach (RuleCard card in RuleCards)
+        if (Beside(filter) is { } beside)
         {
-            card.Where.Remove(filter);
+            beside.Remove(filter);
+            WriteFilters(filter, beside);
         }
 
         OnPropertyChanged(nameof(HasWeightWhere));
@@ -442,11 +456,10 @@ public sealed partial class DesignerViewModel
         }
     }
 
-    /// <summary>A filter moved between keeping rows and leaving them out: its pattern moves with it.</summary>
-    private void OnFilterUseChanged(RowFilter filter, FilterUse old)
+    /// <summary>A filter made to do another thing with the rows it matches: its pattern moves with it.</summary>
+    private void OnFilterUseChanged(RowFilter filter)
     {
-        Write(old, filter.Column, null);
-        Write(filter.Use, filter.Column, filter.Pattern.Length == 0 ? null : filter.Pattern);
+        WriteFilters(filter);
         filter.Note = NoteFor(filter);
     }
 
@@ -478,6 +491,11 @@ public sealed partial class DesignerViewModel
         foreach ((string column, string pattern) in s.Products.Include)
         {
             Filters.Add(Filter(FilterUse.Keep, column, pattern));
+        }
+
+        foreach ((string column, string pattern) in s.Products.IncludeAny)
+        {
+            Filters.Add(Filter(FilterUse.KeepAny, column, pattern));
         }
 
         foreach ((string column, string pattern) in s.Products.Exclude)
@@ -697,6 +715,11 @@ public sealed partial class DesignerViewModel
             return "Choose the column first.";
         }
 
+        if (filter.Repeats)
+        {
+            return $"Another filter here already reads {filter.Column}: choose the values there, and remove this one.";
+        }
+
         if (!filter.Picks)
         {
             return count > MostFilterValues
@@ -709,7 +732,7 @@ public sealed partial class DesignerViewModel
         bool any = filter.Values.Any(v => v.Chosen);
         return (filter.Use, any) switch
         {
-            (FilterUse.Keep, false) => "Choose the values whose rows it keeps.",
+            (FilterUse.Keep or FilterUse.KeepAny, false) => "Choose the values whose rows it keeps.",
             (FilterUse.LeaveOut, false) => "Choose the values whose rows it leaves out.",
             (FilterUse.RuleWhere, false) => "Choose the values of the products it is for.",
             _ => string.Empty,
@@ -720,47 +743,107 @@ public sealed partial class DesignerViewModel
     private Dictionary<string, int> ColumnValues(string column)
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        if (Config is null || SelectedStation is not { } s || column.Length == 0)
+        if (column.Length > 0 && WholeList() is { } list && list.HasColumn(column))
         {
-            return counts;
-        }
-
-        try
-        {
-            ProductSourceSpec spec = s.Products;
-            if (!spec.HasList || spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(ListKey(spec)))
-            {
-                return counts;
-            }
-
-            ItemList list = ReadList(spec);
-            if (!list.HasColumn(column))
-            {
-                return counts;
-            }
-
             foreach (string[] row in list.Rows)
             {
                 string value = list.Get(row, column).Trim();
                 counts[value] = counts.GetValueOrDefault(value) + 1;
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
-        {
-            return [];
-        }
 
         return counts;
     }
 
-    private void OnFilterColumnChanged(RowFilter filter, string? old)
+    /// <summary>The station's list as read, before any filter; null when it has none, or none read here.</summary>
+    private ItemList? WholeList()
     {
-        if (old is { Length: > 0 })
+        if (Config is null || SelectedStation is not { Products: { HasList: true } spec } ||
+            spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(ListKey(spec)))
         {
-            Write(filter, old, null);
+            return null;
         }
 
+        try
+        {
+            return ReadList(spec);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Which rows the station reads, as a sentence, and how many of the list's they are. What
+    /// several filters read together is easily misjudged from the filters one at a time.
+    /// </summary>
+    public string RowsRead
+    {
+        get
+        {
+            if (SelectedStation?.Products is not { } spec)
+            {
+                return string.Empty;
+            }
+
+            string every = string.Join(", and ", spec.Include.Select(InWords));
+            string any = string.Join(", or ", spec.IncludeAny.Select(InWords));
+            string not = string.Join(", or ", spec.Exclude.Select(InWords));
+            string either = every.Length > 0 && spec.IncludeAny.Count > 1 ? "either " : string.Empty;
+            string kept = string.Join(", and ", new[] { every, either + any }.Where(p => p.Length > 0));
+            string sentence = (kept.Length > 0, not.Length > 0) switch
+            {
+                (false, false) => "Every row of the list is read",
+                (false, true) => $"Reads every row but those where {not}",
+                (true, false) => $"Reads the rows where {kept}",
+                (true, true) => $"Reads the rows where {kept}; and of those, not the rows where {not}",
+            };
+            string alone = spec.IncludeAny.Count == 1
+                ? $" Only one filter is marked {RowFilter.UseNames[1]}, so every row must match it: mark each filter it is an alternative to the same."
+                : string.Empty;
+            return $"{sentence}{RowCount(spec)}.{alone}";
+        }
+    }
+
+    /// <summary>How many of the list's rows the filters read, for <see cref="RowsRead"/>; empty when the list is not read here.</summary>
+    private string RowCount(ProductSourceSpec spec)
+    {
+        if (WholeList() is not { } list)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var selection = new RowSelection(spec);
+            int read = list.Rows.Count(row => selection.Of(list, row) == RowReading.Read);
+            return read == list.Rows.Count ? $": {Counted.Of(read, "row")}" : $": {read} of {Counted.Of(list.Rows.Count, "row")}";
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or InvalidDataException)
+        {
+            return string.Empty; // a pattern written by hand that cannot run: among the problems
+        }
+    }
+
+    /// <summary>A filter in words: the values it was given to choose, or its pattern.</summary>
+    private static string InWords(KeyValuePair<string, string> filter)
+    {
+        const int MostNamed = 4;
+        if (Chosen(filter.Value) is not { Count: > 0 } values)
+        {
+            return $"{filter.Key} matches \"{filter.Value}\"";
+        }
+
+        return values.Count > MostNamed
+            ? $"{filter.Key} is one of {values.Count} values"
+            : $"{filter.Key} is {string.Join(" or ", values.Order(StringComparer.OrdinalIgnoreCase).Select(v => v.Length == 0 ? "empty" : v))}";
+    }
+
+    private void OnFilterColumnChanged(RowFilter filter)
+    {
         filter.Pattern = string.Empty;
+        WriteFilters(filter);
         FillValues(filter);
     }
 
@@ -768,7 +851,7 @@ public sealed partial class DesignerViewModel
     {
         string[] chosen = [.. filter.Values.Where(v => v.Chosen).Select(v => v.Value)];
         filter.Pattern = chosen.Length == 0 ? string.Empty : Pattern(chosen);
-        Write(filter, filter.Column, chosen.Length == 0 ? null : filter.Pattern);
+        WriteFilters(filter);
         filter.Note = NoteFor(filter);
     }
 
@@ -783,42 +866,63 @@ public sealed partial class DesignerViewModel
         }
 
         filter.Pattern = pattern;
-        Write(filter, filter.Column, pattern.Length == 0 ? null : pattern);
+        WriteFilters(filter);
         filter.Note = NoteFor(filter);
     }
 
-    /// <summary>Write a filter's pattern under <paramref name="column"/> where it belongs, or take it out for null.</summary>
-    private void Write(RowFilter filter, string column, string? pattern) => Write(filter.Use, column, pattern, filter.Rule);
+    /// <summary>
+    /// The filters <paramref name="filter"/> is among: the list's, the weight rule's, or
+    /// another rule's. Null for one the screen no longer shows, which writes nothing.
+    /// </summary>
+    private ObservableCollection<RowFilter>? Beside(RowFilter filter) =>
+        RuleCards.Select(c => c.Where).Append(WeightWhere).Append(Filters).FirstOrDefault(among => among.Contains(filter));
 
-    private void Write(FilterUse use, string column, string? pattern, ItemRule? rule = null)
+    /// <summary>
+    /// Writes the filters as the screen has them to where <paramref name="filter"/> belongs:
+    /// the station's filters, or the rule's <c>where</c>. One with no column or no pattern yet
+    /// is not written, nor one that repeats another's column, which it says.
+    /// </summary>
+    private void WriteFilters(RowFilter filter, ObservableCollection<RowFilter>? beside = null)
     {
-        if (column.Length == 0)
+        beside ??= Beside(filter);
+        if (beside is null)
         {
             return;
         }
 
+        var seen = new HashSet<(FilterUse, string)>();
+        foreach (RowFilter f in beside)
+        {
+            bool repeats = f.Column.Length > 0 && !seen.Add((f.Use, f.Column.ToUpperInvariant()));
+            if (f.Repeats != repeats)
+            {
+                f.Repeats = repeats;
+                f.Note = NoteFor(f);
+            }
+        }
+
         EditRules(p =>
         {
-            Dictionary<string, string>? map = use switch
+            if (filter.IsRowFilter)
             {
-                FilterUse.Keep => p.Include,
-                FilterUse.LeaveOut => p.Exclude,
-                _ => (rule ?? p.Rules.FirstOrDefault(r => r.Step == RuleStep.Quantity))?.Where,
-            };
-            if (map is null)
-            {
-                return;
+                Fill(p.Include, FilterUse.Keep);
+                Fill(p.IncludeAny, FilterUse.KeepAny);
+                Fill(p.Exclude, FilterUse.LeaveOut);
             }
-
-            if (pattern is null)
+            else if ((filter.Rule ?? p.Rules.FirstOrDefault(r => r.Step == RuleStep.Quantity)) is { } rule)
             {
-                map.Remove(column);
-            }
-            else
-            {
-                map[column] = pattern;
+                Fill(rule.Where, FilterUse.RuleWhere);
             }
         });
+
+        void Fill(Dictionary<string, string> map, FilterUse use)
+        {
+            map.Clear();
+            foreach (RowFilter f in beside.Where(f => f.Use == use && !f.Repeats && f.Column.Length > 0 && f.Pattern.Length > 0))
+            {
+                map[f.Column] = f.Pattern;
+            }
+        }
     }
 
     private void OnWeightUnitsChosen()
@@ -899,6 +1003,7 @@ public sealed partial class DesignerViewModel
     private void ShowRulePreview()
     {
         ShowColumnNotes();
+        OnPropertyChanged(nameof(RowsRead));
         RuleViews.Clear();
         RuleRows.Clear();
         RulesSummary = string.Empty;

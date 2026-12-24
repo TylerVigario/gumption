@@ -561,6 +561,14 @@ public sealed class ProductSourceSpec
     public Dictionary<string, string> Include { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Rows to keep where any one matches: column to a regular expression, at least one of
+    /// which a row must match, besides every <see cref="Include"/>. E.g.
+    /// <c>{ "dept": "^Bagged$", "category": "^Gifts$" }</c> reads the bagged and the gifts.
+    /// Empty asks nothing.
+    /// </summary>
+    public Dictionary<string, string> IncludeAny { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Rows to leave out: column to a regular expression, any of which matching drops the
     /// row. Says "not" where <see cref="Include"/> cannot, since a site's patterns have no
     /// lookarounds (<see cref="SitePattern"/>). E.g. <c>{ "status": "^discontinued$" }</c>.
