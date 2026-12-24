@@ -373,9 +373,11 @@ one shared by several.
   out where the line has none. A nutrient's **`level`** is 0 for one that is not indented,
   whose name prints bold, 1 for one under it such as Saturated Fat, and 2 for Added Sugars,
   under Total Sugars. Added Sugars carries its amount in its name, as it prints.
-- Each part is one line of text; the footnote and the statement wrap by themselves. A part that is missing, has
-  more than one line, or has a character that could not be read refuses the label and
-  says which. Which nutrients appear is not checked: that is the panel's maker's.
+- Each part is one line of text. The footnote, the statement and the calories per gram
+  wrap by themselves, and so, in the vertical display, does a nutrient's line too wide for
+  the panel ([Designs](designs.md#a-nutrition-facts-panel)). A part that is missing, has
+  more than one line, or has a character that could not be read refuses the label and says
+  which. Which nutrients appear is not checked: that is the panel's maker's.
 
 In a CSV facts table the JSON is one quoted cell, its quotes doubled, as CSV writes any
 quote. The facts' offline copy keeps it as it keeps any column.

@@ -174,11 +174,15 @@ names leave. In the linear display the statement, the footnote and the calories 
 each start a line of their own after the paragraph.
 
 The panel is drawn from the element's top, the element's width, and as tall as it needs;
-one that does not fit is refused, and says the height or width it needs. Type at the
+one that does not fit is refused, and says the height or width it needs. In the vertical
+display a nutrient's line too wide for the panel wraps, as the sample with voluntary
+provisions wraps "Folate 200mcg DFE (120mcg folic acid)": its daily value on the first
+line, the rest one indent further in with no hairline between, and a parenthesis kept on
+one line where it fits; one with a word too wide for its line is refused. Type at the
 1/16" floor takes room. Measured on 2026-12-23, the side-by-side, dual-column and
-aggregate displays on 2026-12-24, with the tests' made-up panel, which lists every nutrient the standard display
-requires (in the aggregate, for three foods), at 203 dpi
-(at 300 the widths are within 0.1"); the widths are the element's, box and all:
+aggregate displays on 2026-12-24, with the tests' made-up panel, which lists every
+nutrient the standard display requires (in the aggregate, for three foods), at 203 dpi (at
+300 the widths are within 0.1"); the widths are the element's, box and all:
 
 | Display, face | Narrowest | Its height | Wider |
 |---|---|---|---|

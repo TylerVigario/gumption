@@ -2084,9 +2084,19 @@ them, and how label and scale software fits one to a label.*
     need no mapping;
   - **the panel on the 4 x 6 product label:** a vertical panel in Noto Sans needs about
     5.3" of its 6", leaving no room for the net weight, price and barcode.
-- **Not yet:** a nutrient's line that wraps, as the sample with voluntary provisions wraps
-  "Folate 200mcg DFE (120mcg folic acid)"; one wider than the panel is refused, and says
-  the width it needs. The calories per gram "vertically in columns", as (d)(10) also
-  allows.
+- **A nutrient's line too wide for the panel wraps, in the vertical display** (added
+  2026-12-24), as the sample with voluntary provisions wraps "Folate 200mcg DFE (120mcg
+  folic acid)": its daily value on the first line, the rest one indent further in, where
+  the sample starts it, with no hairline between, and a parenthesis kept on one line where
+  it fits one, as the sample keeps the folic acid. A line with a word too wide for its
+  line is refused, and says the width that fits it. Ruled out:
+  - **filling each line as full as it goes:** it breaks inside the parenthesis, "(120mcg
+    folic" over "acid)", where the sample breaks before it;
+  - **refusing the line, as before:** the sample wraps it, and a panel refused for one
+    long voluntary nutrient must otherwise be made wider than its other lines need;
+  - **wrapping in the other displays:** the tabular and dual-column displays set the
+    amounts in columns of their own, and the side-by-side's pairs and the linear paragraph
+    have their own refusals; none of their samples wraps a nutrient.
+- **Not yet:** the calories per gram "vertically in columns", as (d)(10) also allows.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.
