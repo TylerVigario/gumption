@@ -285,9 +285,9 @@ jobs:
           dotnet-version: ${{ steps.sdk.outputs.version }}
       - name: The gate
         # ci.yml runs it on every pull request; a release runs it again on what it builds.
-        # RealServerTests skips here, with no servers to test against: starting them would run
-        # code from tools/test-servers' Python packages in the job that builds the release's
-        # files. ci.yml runs it, in a job that builds nothing anyone installs.
+        # The tests that need a server skip here, and ci.yml, which fails one that skips, runs
+        # them: SQL Server's, and RealServerTests, whose servers would run code from
+        # tools/test-servers' Python packages in the job that builds the release's files.
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:

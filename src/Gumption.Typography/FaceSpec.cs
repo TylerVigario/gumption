@@ -11,17 +11,19 @@ namespace Gumption.Typography;
 /// <remarks>
 /// <para>
 /// This type exists because of a trap in how WPF resolves family names: it parses
-/// trailing words of a family string as style names, so with Franklin Gothic installed:
+/// trailing words of a family string as style names, and drops the ones it cannot place:
 /// </para>
 /// <list type="bullet">
-/// <item><c>"Franklin Gothic Cond Demi"</c> resolves to <c>FRADMCN.TTF</c>, Condensed +
-/// SemiBold.</item>
 /// <item><c>"Franklin Gothic Demi Cond"</c> -- the name the Windows Fonts control panel
-/// shows -- resolves to <c>FRADM.TTF</c>, stretch <b>Normal</b>. Wrong, and wider.</item>
+/// shows -- resolves to <c>FRADM.TTF</c>, stretch <b>Normal</b>. Wrong, and wider. It is
+/// <c>"Franklin Gothic Cond Demi"</c> that finds <c>FRADMCN.TTF</c>, Condensed + SemiBold.</item>
+/// <item><c>"Bahnschrift SemiBold Condensed"</c>, the name Windows shows, finds that face, and
+/// it is the other order, <c>"Bahnschrift Condensed SemiBold"</c>, that is wrong: weight
+/// <b>Normal</b>. <c>"Bahnschrift SemiBold Cond"</c> loses the width instead.</item>
 /// </list>
 /// <para>
-/// So "tidying" a family string to match what Windows displays can silently widen
-/// every line of regulated small print. Prefer <see cref="Explicit"/>, which says what
+/// So no order of the words is the safe one, and "tidying" a family string can silently
+/// widen every line of regulated small print. Prefer <see cref="Explicit"/>, which says what
 /// it means and has no word order to get wrong; <see cref="FaceIdentity"/> says whether
 /// what resolved is what was asked for.
 /// </para>
