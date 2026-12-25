@@ -1232,7 +1232,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             PrintOutcome outcome = await Task.Run(() => route.Sink.Print(render, 1));
-            log?.Append(station, render, 1, outcome with { Message = $"design test print: {outcome.Message}" });
+            log?.Append(station, render, 1, outcome with { Message = $"{PrintLog.DesignTest}: {outcome.Message}" });
             Status = outcome.Ok
                 ? $"Test print of \"{t.Name}\" with {product.Name} as {station.Name}: {outcome.Message}"
                 : $"NOT PRINTED: {outcome.Message}";

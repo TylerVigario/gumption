@@ -2515,3 +2515,58 @@ Ruled out:
   the right shape passes anyway.
 - **Reopen when:** a business needs one answer to hold for many products, a lot must come
   from a barcode that holds more than the lot, or answers must be chosen from a list.
+
+## D27. A label is printed again by filling the screen from the print log
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A label is lost, or more of yesterday's batch is packed. With a day to choose (D25) and a
+lot to enter (D26), printing it again meant remembering both and typing them alike.
+
+- **The print log is what is read.** It has the product, design, day and what was entered,
+  so nothing is kept twice.
+- **Choosing a label fills the station screen and prints nothing.** It is looked at, and
+  held to every check, as a first print is.
+- **It is today's label, not a copy.** The price, the statements and the design are as they
+  now are. A corrected allergen statement has to be on a label printed after it was
+  corrected, and the preview shows what will print.
+- **What cannot be the same is refused, not altered.** Dated today instead, or in another
+  design, it would look right and be wrong. So a day the station may not choose stays
+  closed here too: this is no way round `packDaysBack`.
+- **A best-by date never comes out later than the first.** It is worked out from today's
+  shelf life, so the print log now keeps the date printed (`bestby`) to hold it to. An
+  earlier one may print.
+- **It is in the menu, first, with no PIN.** It is the counter's work, but seldom enough
+  not to take room from the products.
+
+Read directly on 2026-12-25:
+- Virginia Code 3.2-5127: when dated food is repackaged, "the replacement label shall bear
+  the original date by which the food is to be sold or an earlier date". North Carolina's
+  G.S. 106-130(15) says the same of meat, poultry and seafood. Both are about food
+  relabeled; holding a lost label's replacement to them is Gumption's reading.
+- 21 CFR 1.1320(b), for foods on the FDA's traceability list: "you must not establish a new
+  traceability lot code" for activities other than those it names. So the lot comes back
+  as it was entered.
+- On Jolt's public board "Reprinting labels from history" is the most asked for. Its
+  comments want the first label's date: without it "either we write it by hand ... or we
+  are keeping inaccurate logs, which is dangerous".
+- An add-on for Microsoft's Dynamics 365, for damaged labels: a reprint has "the same
+  information as the original one", and its layout "cannot be changed". It asks for a
+  reason and keeps a log of reprints.
+- BarTender's Reprint Console is a program of its own, over a database of what printed.
+  NiceLabel 10 dropped reprinting from its local log and has it only with a server.
+- DayMark's MenuPilot asks for the earlier date and time. Avery Dennison's Prep prints "the
+  original prep and expiration date" again. NCCO's history lists what printed, and its page
+  says nothing of printing from it.
+
+Ruled out:
+- **printing the picture that was sent**, kept beside the log: an exact copy, of
+  statements that may since have been corrected, and a store of pictures to look after;
+- **printing at a tap on the list**: no look at the label, and the wrong row is one row away;
+- **offering the same number again**: a lost label is one, and forty by mistake is stock
+  thrown away. The list says how many there were;
+- **asking for a reason:** no rule was found that wants one on a food label's reprint, and
+  a question that has to be answered gets any answer. The log has a row for each print.
+- **Reopen when:** more than the last 200 need finding, by product or by lot, or a business
+  has to tell a reprint from a first print.

@@ -33,6 +33,19 @@ public static class BestByDate
         return d == 0 ? null : packed.AddDays(d);
     }
 
+    /// <summary>The date a label of <paramref name="template"/> carries; null when the design prints none, or the product has none.</summary>
+    public static DateOnly? Printed(TemplateSpec template, Product product, DateTime packed)
+    {
+        try
+        {
+            return template.Zones.Any(z => DateLabelWords.PrintsBestBy(z.Text)) && Of(product, packed) is { } bestBy ? DateOnly.FromDateTime(bestBy) : null;
+        }
+        catch (FieldFormatException)
+        {
+            return null; // The element is refused, and says why.
+        }
+    }
+
     /// <summary>
     /// Why a label dated to an earlier day may not print today: the best-by date it would
     /// carry has passed. Null when it has not, or the design prints none.

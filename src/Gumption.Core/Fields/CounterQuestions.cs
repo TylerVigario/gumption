@@ -17,6 +17,7 @@ public static class CounterQuestions
     public const string Field = "ask";
 
     private const string Optional = "(optional)";
+    private const string Between = "; ";
 
     public static bool IsAsk(string name) => name.Equals(Field, StringComparison.OrdinalIgnoreCase);
 
@@ -69,6 +70,43 @@ public static class CounterQuestions
         return answer.Length == 0 && question.Required
             ? throw new FieldFormatException($"{question.Label} is not entered")
             : answer;
+    }
+
+    /// <summary>What was entered, on one line, as the print log keeps it: <c>Lot code: A17; Shift: 2</c>.</summary>
+    public static string Written(IReadOnlyDictionary<string, string>? answers) =>
+        string.Join(Between, (answers ?? new Dictionary<string, string>()).Where(a => a.Value.Length > 0).Select(a => $"{a.Key}: {a.Value}"));
+
+    /// <summary>
+    /// The answers in a line <see cref="Written"/> made, to those of <paramref name="questions"/>
+    /// it holds. An answer runs to the next question asked, so it may hold any mark itself.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Read(string written, IEnumerable<CounterQuestion> questions)
+    {
+        var found = new List<(int At, int Answer, string Label)>();
+        foreach (CounterQuestion question in questions)
+        {
+            string start = $"{question.Label}: ";
+            int at = written.StartsWith(start, StringComparison.OrdinalIgnoreCase)
+                ? 0
+                : written.IndexOf(Between + start, StringComparison.OrdinalIgnoreCase) is >= 0 and int i ? i + Between.Length : -1;
+            if (at >= 0)
+            {
+                found.Add((at, at + start.Length, question.Label));
+            }
+        }
+
+        found.Sort();
+        var answers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < found.Count; i++)
+        {
+            int end = i + 1 < found.Count ? found[i + 1].At - Between.Length : written.Length;
+            if (end >= found[i].Answer)
+            {
+                answers[found[i].Label] = written[found[i].Answer..end];
+            }
+        }
+
+        return answers;
     }
 
     private static bool Prints(ZoneSpec zone, FieldContext context)

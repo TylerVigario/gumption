@@ -219,7 +219,8 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
         <!-- What the design asks staff for (D26), marked while the label waits for it. Two show; more scroll. -->
-        <ScrollViewer DockPanel.Dock="Top" MaxHeight="152" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False">
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="152" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False"
+                      Visibility="{Binding HasItems, ElementName=Questions, Converter={StaticResource BoolToVisibility}}">
           <ItemsControl x:Name="Questions" ItemsSource="{Binding Entries}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:CounterEntry}">
@@ -489,6 +490,9 @@
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
           <StackPanel Margin="0,8">
+            <Button Style="{StaticResource MenuEntry}" Content="⎙" Click="OnPrintedLabels" AutomationProperties.Name="Printed labels"
+                    AutomationProperties.HelpText="What this station printed, to print one again" />
+            <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />
             <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" AutomationProperties.Name="Set up this station..."
                     AutomationProperties.HelpText="Step by step: products, printer and PIN" />
             <Button Style="{StaticResource MenuEntry}" Content="⚙" Click="OnSettings" AutomationProperties.Name="Settings"
