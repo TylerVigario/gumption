@@ -541,9 +541,9 @@ have tied every label to a back-office computer being on.
     does not name them.
 
 *Not yet:*
-- **Comparing a new copy with the previous one** and listing what changed: for the
-  items, the shelf tags to print. No register was found that hands other programs a
-  batch of its price changes.
+- **Comparing a new copy with the previous one** and listing what changed. Shelf tags do
+  not need it: what a tag says is its last print, not the copy before (D29). No register
+  was found that hands other programs a batch of its price changes.
 - **A facts service is to be addressed by a name the site controls**, never by a
   machine's own name or address, so moving the service to another host changes no
   station.

@@ -68,8 +68,8 @@ public sealed class CounterQuestionTests
         await Settled(view);
         Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",packed,entered,bestby", Log(station)[0], StringComparison.Ordinal);
-        Assert.EndsWith(",2026-12-24,Lot code: A-17,", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",packed,entered,bestby,price", Log(station)[0], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-24,Lot code: A-17,,7.99", Log(station)[^1], StringComparison.Ordinal);
 
         // More of the same product: the lot is still there, and still shown.
         Assert.Equal(" A-17 ", Assert.Single(view.Entries).Text);
@@ -121,7 +121,7 @@ public sealed class CounterQuestionTests
         Assert.Equal(("Lot code (optional)", false), (lot.Label, lot.IsMissing));
         Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",2026-12-24,,", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-24,,,7.99", Log(station)[^1], StringComparison.Ordinal);
     }
 
     [Fact]

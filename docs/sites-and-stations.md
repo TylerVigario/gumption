@@ -181,8 +181,9 @@ It holds:
   dates staff may choose*. They are newer than 0.4.2, which passes over them and takes them
   out of the file on a save.
 - `printLog`: the CSV every print is added to; leave it out for none. Its `packed` column
-  is the day the label was dated, `entered` what staff entered for it, and `bestby` the
-  best-by date it carried. A log begun before a column was added is given it.
+  is the day the label was dated, `entered` what staff entered for it, `bestby` the
+  best-by date it carried, and `price` the price. A log begun before a column was added is
+  given it.
 
 **A setting Gumption does not know** does nothing, and is warned of wherever the
 configuration's problems are listed, naming the file, the place in it and, for a slip such

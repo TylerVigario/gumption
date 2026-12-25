@@ -524,6 +524,8 @@
                     AutomationProperties.HelpText="What this station printed, to print one again" />
             <Button Style="{StaticResource MenuEntry}" Content="≡" Click="OnRun" AutomationProperties.Name="Print several products"
                     AutomationProperties.HelpText="Add each to a run, then print them together" />
+            <Button Style="{StaticResource MenuEntry}" Content="$" Click="OnTags" AutomationProperties.Name="Changed prices"
+                    AutomationProperties.HelpText="Shelf tags that show an old price" />
             <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />
             <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" AutomationProperties.Name="Set up this station..."
                     AutomationProperties.HelpText="Step by step: products, printer and PIN" />
