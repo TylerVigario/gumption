@@ -37,8 +37,8 @@ button](docs/images/station.png)
   DPL, or any printer's Windows driver.
 - **Any design and label size**, made on its Design screen with a live preview, at the
   station or at a desk, with text, barcodes, images, boxes and lines.
-- **Your product list**, from a file or a database, with rules for values a register
-  keeps inside a name. It prints from its own copy when the list cannot be read.
+- **Your product list**, from a CSV, an Excel workbook or a database, with rules for values
+  a register keeps inside a name. It prints from its own copy when the list cannot be read.
 - **A preflight** of every product against its design, before anyone is at the counter.
 - **Several stores, one set of designs**, shared through a file share, a web server, S3,
   WebDAV, SFTP or FTP.
@@ -63,7 +63,7 @@ Gumption runs end to end. Outside its tests:
   - a Nutrition Facts panel on any printer;
   - the MSI installed, or the installer and updater on Windows 10;
   - a shared site followed from two computers;
-  - a database other than SQL Server LocalDB;
+  - a database other than SQL Server LocalDB, or a workbook while Excel has it open;
   - a screen reader, display scaling above 100%, and the Design screen used with a finger.
 - **Not settled:** on stock die-cut in two parts per label, one test pattern started at
   the gap inside a label. Print the test pattern first on such stock.
@@ -120,8 +120,9 @@ A site can live anywhere, such as on a file share, and several computers can fol
   what a station's file holds.
 - [Designs and label sizes](docs/designs.md): stocks and designs, the Design screen, and
   how the legal type size binds what prints.
-- [Product data](docs/product-data.md): the product list from a file or a database, rules
-  and item values, the net quantity statement, facts, and printing from a copy.
+- [Product data](docs/product-data.md): the product list from a file, an Excel workbook or a
+  database, rules and item values, the net quantity statement, facts, and printing from a
+  copy.
 - [At the station](docs/station.md): printers, the guided setup, the menu, Settings,
   About, Gumption's log, and touch and display sizes.
 - [What is not proven](docs/not-proven.md): what has run outside the tests, where and

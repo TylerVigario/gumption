@@ -221,6 +221,18 @@ README's *Status* says it in short.
   writes its entries was run against Gumption's own history, with tags set in a runner
   only (#13). Not yet tried: finishing a half-done release, published with main not
   moved; and a rebuild from a release's tag on a machine other than the workflow's.
+- **An Excel workbook has not been read with Excel at work on it (D32).** Excel is not on
+  this development machine. On 2026-12-25 these were read here:
+  - 187 workbooks from the test data of ExcelDataReader, an open-source reader, many saved
+    by Excel. It refused 26, older ones or with a password, saying so; the 633,600 cells of
+    the rest agreed with that library's reading but where Gumption differs on purpose;
+  - a workbook LibreOffice 26.8 saved, which the tests now read, and 8,096 numbers in 46
+    formats, against LibreOffice's own CSV of them as shown;
+  - 55,744 rows, in about 0.7 s.
+
+  Not yet tried: a workbook open in Excel, for which a test's own lock stands in; one read
+  as Excel saves over it, on this computer or a share; one saved by Excel for the web or by
+  Google Sheets for this; and a large one on a store's slower computer.
 - **A database item list has been read from SQL Server LocalDB only.** The tests, and CI,
   read LocalDB through the SQL Server driver that comes with Windows, with Windows
   sign-in. On 2026-12-15 the station app ran against it on this development machine,

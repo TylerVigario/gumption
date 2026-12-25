@@ -2,8 +2,8 @@
 
 A station reads its products through two adapters: an **item source** (codes, names,
 prices) and a **facts source** (statements, and which product each code is). The items
-come from a file, CSV or text separated by tabs, semicolons or pipes, or from a
-database; the facts from CSV. **Larder**, the facts server,
+come from a file (CSV, text separated by tabs, semicolons or pipes, or an Excel workbook)
+or from a database; the facts from CSV. **Larder**, the facts server,
 is next ([`data-model.md`](data-model.md#sources-and-snapshots)).
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"`
@@ -172,9 +172,55 @@ the list as the panel stands, before it is saved, with the password as typed. Te
 this computer's own station with this computer's password; a login that fails without
 one is said to be tested on one of the station's own computers.
 
+## From an Excel workbook
+
+The product list can be an Excel workbook, `.xlsx` or `.xlsm`, with no export to CSV
+first (D32). Choose it as the list's file, in Stations or the guided setup; the station's
+file then has `"kind": "excel"`. Excel need not be installed.
+
+- **The sheet.** With one sheet that has anything on it, that is the list. With several,
+  the panel asks for the **Sheet with the products** (`"sheet": "Items"`), and no product is
+  read until it is chosen. A sheet renamed in Excel has to be chosen again.
+- **The first row with anything in it names the columns.** Blank rows, and columns with no
+  name, are left out. Hidden rows, and those a filter in Excel hides, are read: leave rows
+  out with the station's [filters](#product-data).
+- **Numbers read as Excel shows them**, without the currency sign, the thousands commas or
+  the colour: a price stored as 7.989 and shown as $7.99 is `7.99`, and an item number shown
+  as `001042` keeps its zeros. Text beside a number stays: `8.0 oz`.
+- **Dates read as `2026-12-25`**, however Excel shows them. To print one another way,
+  type it in a cell formatted as Text.
+- **A formula reads as its result when the workbook was last saved.** One that follows
+  another workbook, or today's date, is only as new as that save.
+
+A cell that cannot be told is never read as empty or guessed. The data's problems name the
+column, the first such cell and what to do, and a label that needs one is refused; the
+other products print. These are:
+- an error, such as `#N/A`, and a formula saved with no result;
+- a number of more than 15 digits, whose last digits Excel has already made zeros;
+- a number in the Scientific format, unless all its digits are plain. A code such as 12E4
+  becomes 120000 as it is typed;
+- a fraction, a number shown in thousands, and a format Gumption does not know.
+
+A product whose item number cannot be read is left out, and the problems say so. When
+nothing in a column the station uses can be read, the list is not whole, and the station
+prints from [its copy](#offline).
+
+**Keep item numbers and barcodes as Text.** Format the column as Text before typing or
+pasting into it: Excel drops the zeros a number begins with, and formatting afterwards does
+not bring them back.
+
+The station reads the workbook as last saved, also while someone has it open. One damaged,
+or caught half-saved, is not taken, and the station prints from its copy. A workbook with a
+password to open it, an older one (`.xls`), a binary one (`.xlsb`) and OpenDocument's
+(`.ods`) are not read: save it as Excel Workbook (`.xlsx`). The facts table, its keys and the
+item values are CSV.
+
+Gumption 0.4.2, and any before it, does not know `"kind": "excel"`. A station following a
+shared site there keeps the setup it has, and says why, until it is updated.
+
 ## Separators and encodings
 
-A list file's values are separated by commas unless `products.delimiter` names
+A text list's values are separated by commas unless `products.delimiter` names
 `"tab"`, `"semicolon"` or `"pipe"`, for an export that separates them with one of those.
 A quoted value may hold the separator, as in a CSV. The separator is never guessed from the file: one
 whose header reads as one column holding another separator was read with the wrong one,
@@ -183,7 +229,8 @@ the station's copy. The facts table and its keys file are CSV.
 
 A file is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
 for the item list, `products.facts.encoding` for the facts table and keys file. Many
-registers export `"windows-1252"`. A byte-order mark in the file overrides the setting.
+registers export `"windows-1252"`. A workbook says its own encoding, and has no separator. A
+byte-order mark in the file overrides the setting.
 Bytes that are not text in the encoding are never guessed at. The data's problems name
 their lines, and an element that would print one is refused.
 

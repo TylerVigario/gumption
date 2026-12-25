@@ -106,8 +106,8 @@ Stations sets:
 
 - the station's **name**;
 - the **design** a product prints with when it names none;
-- its **product list**: a file, the encoding it is saved in and what separates its
-  values, or a database; **which
+- its **product list**: a text file, the encoding it is saved in and what separates its
+  values; an Excel workbook and its sheet; or a database; **which
   column holds what**, one row for each field the site's designs read, offering the
   list's columns; **Test**, which reads it; and the first products as it reads. A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
@@ -157,9 +157,10 @@ It holds:
   ([Printers](station.md#printers)). Until a printer, or pictures of the
   labels, is chosen, the station is not ready and its setup asks (D15); pictures are saved
   in `outputFolder`.
-- `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
-  e.g. `"windows-1252"`), its `delimiter` (`"comma"` unless set, or `"tab"`,
-  `"semicolon"` or `"pipe"`), its `columns`, its `include`, `includeAny` and `exclude`
+- `products`: the product list's `kind` (`"csv"` unless set, `"excel"` or `"odbc"`) and
+  `path`; for text its `encoding` (`"utf-8"` unless set, or e.g. `"windows-1252"`) and
+  `delimiter` (`"comma"` unless set, or `"tab"`, `"semicolon"` or `"pipe"`), and for a
+  workbook its `sheet`; its `columns`, its `include`, `includeAny` and `exclude`
   filters ([Product data](product-data.md)), its `rules`, their
   `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
   `facts` join and `offline` copy ([Product data](product-data.md)).

@@ -161,6 +161,12 @@ public static class ProductLoader
                 continue;
             }
 
+            if (code.Contains(TextEncodings.Unreadable))
+            {
+                problems.Add($"{items.Source}: a row's item number cannot be read, and the row was skipped ({Describe(raw)})");
+                continue;
+            }
+
             if (!seen.Add(code))
             {
                 problems.Add($"{items.Source}: item number {code} appears more than once; only the first row is used");
@@ -284,7 +290,8 @@ public static class ProductLoader
             : string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The columns this station is set up to read that <paramref name="items"/> lacks: the
+    /// The columns this station is set up to read that <paramref name="items"/> lacks, or
+    /// has with no value that can be read: the
     /// item number's, each mapped field's, each a filter names, and
     /// each a rule reads that neither the map nor an earlier rule gives (D17). Each is
     /// reported rather than read as blanks, and makes the list not a whole one, so a station
@@ -303,10 +310,42 @@ public static class ProductLoader
         void Need(string chain, string why)
         {
             string[] columns = chain.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (columns.Length > 0 && !columns.Any(items.HasColumn) && !columns.Any(c => c.StartsWith("facts.", StringComparison.OrdinalIgnoreCase)))
+            if (columns.Length == 0 || columns.Any(c => c.StartsWith("facts.", StringComparison.OrdinalIgnoreCase)))
             {
-                faults.Add($"{items.Source}: there is no column {string.Join(" or ", columns.Select(c => $"\"{c}\""))}, {why}");
+                return;
             }
+
+            string named = string.Join(" or ", columns.Select(c => $"\"{c}\""));
+            string[] there = [.. columns.Where(items.HasColumn)];
+            if (there.Length == 0)
+            {
+                faults.Add($"{items.Source}: there is no column {named}, {why}");
+            }
+            else if (there.All(NothingReads))
+            {
+                faults.Add($"{items.Source}: nothing in column {named} can be read, {why}");
+            }
+        }
+
+        // One cell that cannot be read is its product's concern; a column of them, as a
+        // formula to a workbook that moved leaves, is a list without that column.
+        bool NothingReads(string column)
+        {
+            bool unread = false;
+            foreach (string[] row in items.Rows)
+            {
+                string value = items.Get(row, column);
+                if (value.Length == 1 && value[0] == TextEncodings.Unreadable)
+                {
+                    unread = true;
+                }
+                else if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return false;
+                }
+            }
+
+            return unread;
         }
 
         Need(spec.Columns.TryGetValue("itemNumber", out string? code) ? code : "itemNumber", "which holds each row's item number");

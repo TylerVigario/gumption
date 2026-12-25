@@ -197,8 +197,7 @@ public sealed class LocalSettings
 
         if (!string.IsNullOrWhiteSpace(ItemsPath))
         {
-            station.Products.Kind = ProductSourceKind.Csv;
-            station.Products.Path = ItemsPath;
+            station.Products.ReadFile(ItemsPath);
         }
 
         if (station.Products.Odbc is { } odbc && !string.IsNullOrEmpty(DatabasePassword))

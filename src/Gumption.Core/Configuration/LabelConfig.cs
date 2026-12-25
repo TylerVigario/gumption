@@ -515,6 +515,14 @@ public enum ProductSourceKind
 
     /// <summary>A database, read through ODBC with one query the site writes (<see cref="ProductSourceSpec.Odbc"/>).</summary>
     Odbc,
+
+    /// <summary>
+    /// A sheet of an Excel workbook, at <see cref="ProductSourceSpec.Path"/> (D32). A kind of
+    /// its own though its name would tell: a Gumption from before it refuses a kind it does
+    /// not know, so a station following a shared site keeps the setup it has, where one told
+    /// only of another file would find no products in it.
+    /// </summary>
+    Excel,
 }
 
 /// <summary>Where a station's products come from, and how their columns map to fields.</summary>
@@ -535,8 +543,27 @@ public sealed class ProductSourceSpec
 {
     public ProductSourceKind Kind { get; set; } = ProductSourceKind.Csv;
 
-    /// <summary>The site's item list, a file of separated values, when <see cref="Kind"/> is <c>csv</c>. Empty until one is chosen.</summary>
+    /// <summary>The site's item list, a file, when <see cref="Kind"/> is <c>csv</c> or <c>excel</c>. Empty until one is chosen.</summary>
     public string Path { get; set; } = string.Empty;
+
+    /// <summary>Reads the list from the file at <paramref name="path"/>, as the kind its name says: a workbook, or text. Another file's sheet is not this one's.</summary>
+    public void ReadFile(string path)
+    {
+        if (!Path.Equals(path, StringComparison.OrdinalIgnoreCase))
+        {
+            Sheet = null;
+        }
+
+        Path = path;
+        Kind = Gumption.Data.ExcelWorkbook.IsNamed(path) ? ProductSourceKind.Excel : ProductSourceKind.Csv;
+    }
+
+    /// <summary>
+    /// The sheet that holds the products, when <see cref="Kind"/> is <c>excel</c>. Null reads the only
+    /// sheet with anything on it; a workbook with several is a fault until one is named,
+    /// since the first, or the one last looked at, changes as people work in the file.
+    /// </summary>
+    public string? Sheet { get; set; }
 
     /// <summary>
     /// What separates the values in the item list's file: "comma" (the default), "tab",

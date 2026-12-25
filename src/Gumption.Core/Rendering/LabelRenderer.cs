@@ -138,10 +138,12 @@ public sealed class LabelRenderer
 
     private static readonly CultureInfo TextCulture = CultureInfo.InvariantCulture;
 
-    /// <summary>Why an element whose text holds a character its data could not read is refused.</summary>
+    /// <summary>
+    /// Why an element whose text holds a character its data could not read is refused: a byte
+    /// that is not text in the file's encoding, or a workbook's cell whose value cannot be told.
+    /// </summary>
     private const string Unreadable =
-        "holds \uFFFD, where its data had bytes that are not text in the file's encoding; " +
-        "set the source's \"encoding\" to the one the file was saved in (its data problems name the line)";
+        "holds \uFFFD, where its data could not be read: the list's problems say which line or cell, and what to do";
 
     private readonly LabelConfig _config;
     private readonly Dictionary<FaceConfig, ResolvedFace?> _faces = new(ReferenceEqualityComparer.Instance);

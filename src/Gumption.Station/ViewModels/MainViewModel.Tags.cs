@@ -80,7 +80,7 @@ public sealed partial class MainViewModel
     private DateTimeOffset? ListWritten()
     {
         ProductSourceSpec list = _session.Station!.Products;
-        if (list.Kind != ProductSourceKind.Csv)
+        if (list.Kind == ProductSourceKind.Odbc)
         {
             return null;
         }

@@ -360,6 +360,14 @@ public static class ConfigLoader
         {
             warn($"{at}.products.path", "no product list yet; the station's guided setup asks for one before it prints");
         }
+        else if (station.Products.Kind == ProductSourceKind.Csv && ExcelWorkbook.IsNamed(station.Products.Path))
+        {
+            error($"{at}.products.kind", $"\"{station.Products.Path}\" is an Excel workbook: set \"kind\" to \"excel\"");
+        }
+        else if (station.Products.Kind == ProductSourceKind.Excel && !ExcelWorkbook.IsNamed(station.Products.Path))
+        {
+            error($"{at}.products.kind", $"\"{station.Products.Path}\" is not an Excel workbook (.xlsx or .xlsm): for a file of text, set \"kind\" to \"csv\"");
+        }
         else if (config.ResolvePath(station.Products.Path) is var products && !File.Exists(products))
         {
             warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station prints from its offline copy of the list if it has one, and nothing until it can read the list if not");

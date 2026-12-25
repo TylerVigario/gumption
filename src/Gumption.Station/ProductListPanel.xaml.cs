@@ -58,7 +58,7 @@ public partial class ProductListPanel : UserControl
 
         var dialog = new OpenFileDialog
         {
-            Filter = "Product lists (*.csv;*.tsv;*.txt)|*.csv;*.tsv;*.txt|All files|*.*",
+            Filter = "Product lists (*.csv;*.tsv;*.txt;*.xlsx;*.xlsm)|*.csv;*.tsv;*.txt;*.xlsx;*.xlsm|All files|*.*",
             InitialDirectory = vm.Config?.BaseDirectory,
         };
         bool chosen = Window.GetWindow(this) is { } owner ? dialog.ShowDialog(owner) == true : dialog.ShowDialog() == true;

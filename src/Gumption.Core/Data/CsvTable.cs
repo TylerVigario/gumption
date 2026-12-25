@@ -53,9 +53,15 @@ public sealed class CsvTable
     /// </summary>
     public static CsvTable Load(string path, Encoding? encoding = null, ListDelimiter? delimiter = null)
     {
+        byte[] file = File.ReadAllBytes(path);
+        if (ExcelWorkbook.IsPacked(file))
+        {
+            return new CsvTable(path, [], [], [$"{path}: this is not a file of text, but a spreadsheet or another program's own file: save it as CSV, or a product list as an Excel workbook (.xlsx)"]);
+        }
+
         // The mark, which Excel and many exports write, is taken off rather than left
         // glued to the first header name.
-        string text = TextEncodings.Decode(File.ReadAllBytes(path), encoding ?? Encoding.UTF8, path, out string? problem);
+        string text = TextEncodings.Decode(file, encoding ?? Encoding.UTF8, path, out string? problem);
         return Parse(text, path, problem is null ? [] : [problem], delimiter);
     }
 
