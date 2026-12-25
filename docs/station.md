@@ -80,6 +80,25 @@ capitals.
 
 The print log's `entered` column keeps what each label was given, as `Lot code: A17`.
 
+## Packages weighed as they are packed (D30)
+
+For a product whose `weighed` is `yes`
+([Product data](product-data.md#packages-weighed-as-they-are-packed-d30)), the first field
+over the preview is **Net weight (lb)**. The number pad types it, since the quantity is
+always one: digits go in from the right, as on a register, so 1, 5, 3 is `1.53` and 8, 0, 0
+is `8.00`. On a keyboard, type what the scale shows, with its point and two places; anything
+else is refused, so that a point left out does not become a price. If the scale shows more
+places, leave the rest off, which never overstates the package.
+
+One label prints at a time, and the weight is then cleared, so the next package cannot take
+the last one's. In a run, each package is a line of its own. A lost label is printed again
+from **Printed labels**, with its weight; the price is today's.
+
+**The scale** is not connected to Gumption. It has to show the *net* weight, with its tare
+set for the package, and to be one the law lets you sell by. Some states ask for approval of
+a program that is connected to a scale and works out the charge; Gumption has none, and
+reads no scale.
+
 ## Printing a label again (D27)
 
 **Printed labels**, first in the station's menu, lists the last 200 prints in this

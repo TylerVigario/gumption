@@ -72,19 +72,22 @@ public enum CountNet
 /// <param name="Word"><c>count</c> or <c>pieces</c>: a product's count prints in this word. Without it, a count prints only where it is the whole statement, and is refused there.</param>
 /// <param name="Order"><c>count-first</c> or <c>count-last</c>. Only a product with a count and a weight needs it.</param>
 /// <param name="Net"><c>net-contents</c> or <c>no-net</c>. Only a product stated by its count alone needs it.</param>
+/// <param name="MarkTyped"><c>man-wt</c> or <c>no-man-wt</c>: whether a weight staff typed is marked as one. Only a product weighed as it is packed needs it.</param>
 public sealed record NetQuantityForm(
     NetQuantityLetters? Letters,
     PoundsStyle? Pounds,
     bool Grams,
     CountWord? Word = null,
     CountOrder? Order = null,
-    CountNet? Net = null)
+    CountNet? Net = null,
+    bool? MarkTyped = null)
 {
     /// <summary>What a token may say, for messages.</summary>
     public const string Options =
         "upper or mixed; lb-oz (1 LB 12 OZ), lb-fraction (1 3/4 LB) or lb-decimal (1.75 LB); grams if grams are to follow; " +
         "and for a product with a count, count (6 COUNT) or pieces (6 PIECES), count-first or count-last beside a weight, " +
-        "and net-contents or no-net for a count alone";
+        "and net-contents or no-net for a count alone; " +
+        "and for a product weighed as it is packed, man-wt (NET WT 1.53 LB MAN WT) or no-man-wt";
 
     /// <summary>The abbreviations of a count that 101.7(n) leaves out, refused with the reason rather than as unknown words.</summary>
     private static readonly HashSet<string> CountAbbreviations = new(StringComparer.OrdinalIgnoreCase) { "ct", "cnt", "pc", "pcs", "ea" };
@@ -98,6 +101,7 @@ public sealed record NetQuantityForm(
         CountWord? countWord = null;
         CountOrder? order = null;
         CountNet? net = null;
+        bool? markTyped = null;
         foreach (string word in (options ?? string.Empty).Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))
         {
             string? twice = word.ToLowerInvariant() switch
@@ -107,6 +111,7 @@ public sealed record NetQuantityForm(
                 "count" or "pieces" when countWord is not null => "count's word",
                 "count-first" or "count-last" when order is not null => "count's place",
                 "net-contents" or "no-net" when net is not null => "net contents",
+                "man-wt" or "no-man-wt" when markTyped is not null => "mark for a typed weight",
                 _ => null,
             };
             if (twice is not null)
@@ -129,6 +134,8 @@ public sealed record NetQuantityForm(
                 case "count-last": order = CountOrder.Last; break;
                 case "net-contents": net = CountNet.NetContents; break;
                 case "no-net": net = CountNet.None; break;
+                case "man-wt": markTyped = true; break;
+                case "no-man-wt": markTyped = false; break;
                 default:
                     error = CountAbbreviations.Contains(word)
                         ? $"{{netQuantity:{options}}}: \"{word}\" is not an option: 21 CFR 101.7(n) lists the abbreviations that may be used, " +
@@ -139,7 +146,7 @@ public sealed record NetQuantityForm(
         }
 
         error = null;
-        return new NetQuantityForm(letters, pounds, grams, countWord, order, net);
+        return new NetQuantityForm(letters, pounds, grams, countWord, order, net, markTyped);
     }
 }
 
@@ -180,8 +187,9 @@ public sealed record NetQuantityForm(
 /// <para>
 /// Nothing has a default. A token that does not say what the package needs (the letters
 /// always, the pounds form from 1 lb, the count's word and place for a product with a
-/// count) is refused, naming the options. Fixed weights and counts are composed; a package
-/// weighed when it is labelled waits for a scale's reading at the station.
+/// count) is refused, naming the options. A package weighed as it is packed is stated from
+/// the weight staff type (<see cref="WeighedPackage"/>, D30), in pounds to two places, which
+/// 101.7(j)(2) allows a random package, at 1 lb or under too.
 /// </para>
 /// </remarks>
 public static partial class NetQuantity
@@ -235,7 +243,7 @@ public static partial class NetQuantity
         if (form.Letters is { } letters)
         {
             NetQuantityRules rules = RulePack.UsFda.NetQuantity;
-            foreach (string term in new[] { Words.For(letters, rules).NetWeight, Words.NetContents(letters, rules) })
+            foreach (string term in new[] { Words.For(letters, rules).NetWeight, Words.NetContents(letters, rules), TypedMark(letters) })
             {
                 kept = kept.Replace(term, term.Replace(' ', NoBreakSpace), StringComparison.Ordinal);
             }
@@ -322,20 +330,90 @@ public static partial class NetQuantity
         return new Result(statement, null);
     }
 
+    /// <summary>The words that mark a typed weight, two of the three NIST Handbook 44 gives (2.20, S.1.12).</summary>
+    private static string TypedMark(NetQuantityLetters letters) => letters == NetQuantityLetters.Upper ? "MAN WT" : "Manual Wt";
+
+    /// <summary>The statement for a package weighed as it is packed, at <paramref name="pounds"/>, in <paramref name="form"/>.</summary>
+    private static Result Weighed(decimal pounds, NetQuantityForm form)
+    {
+        if (form.Letters is not { } letters)
+        {
+            return new Result(null, $"the design's {{netQuantity}} does not say its letters: add upper or mixed, e.g. {{netQuantity:upper lb-decimal grams}}");
+        }
+
+        if (form.Pounds is not { } style)
+        {
+            return new Result(null,
+                "this product is weighed as it is packed, and the design's {netQuantity} does not say how its pounds are written: add lb-decimal " +
+                "(\"NET WT 1.53 LB\", which 21 CFR 101.7(j)(2) allows for such a package), or lb-oz or lb-fraction to write it as a fixed weight is");
+        }
+
+        if (form.MarkTyped is not { } mark)
+        {
+            return new Result(null,
+                "this product's weight is typed in, and the design's {netQuantity} does not say whether to mark it as typed. NIST Handbook 44 (2.20, S.1.12) " +
+                "has that mark on a label unless the package is a standard weight, and whether it reaches a label program is not settled: ask your weights and " +
+                $"measures office, and add man-wt (\"NET WT 1.53 LB {TypedMark(NetQuantityLetters.Upper)}\") or no-man-wt");
+        }
+
+        string statement;
+        if (style == PoundsStyle.Decimal || pounds == 0)
+        {
+            Words w = Words.For(letters, RulePack.UsFda.NetQuantity);
+            statement = $"{w.NetWeight} {pounds.ToString("0.00", CultureInfo.InvariantCulture)} {w.Pounds}";
+            if (form.Grams)
+            {
+                statement += $" ({Math.Floor(pounds * 16m * GramsPerOunce).ToString(CultureInfo.InvariantCulture)} g)";
+            }
+        }
+        else
+        {
+            Result asFixed = FixedWeight(pounds * 16m, form);
+            if (asFixed.Text is null)
+            {
+                return asFixed;
+            }
+
+            statement = asFixed.Text;
+        }
+
+        return new Result(mark ? $"{statement} {TypedMark(letters)}" : statement, null);
+    }
+
     /// <summary>
     /// The statement for <paramref name="product"/>, in <paramref name="form"/>: its weight;
     /// its count and its weight, where the design names a word for the count; or its count
     /// alone, where the product's item values say its count alone is enough. Neither a text
     /// nor a problem for a product with neither a weight nor a count, which the preflight
-    /// reports.
+    /// reports. For a product weighed as it is packed the weight is the one in
+    /// <paramref name="answers"/>, whatever its <c>fixedWeight</c>.
     /// </summary>
-    public static Result Statement(Product product, NetQuantityForm form)
+    public static Result Statement(Product product, NetQuantityForm form, IReadOnlyDictionary<string, string>? answers = null)
     {
-        bool hasWeight = TryOunces(product, out decimal ounces);
+        if (WeighedPackage.Unclear(product) is { } unclear)
+        {
+            return new Result(null, unclear);
+        }
+
+        bool weighed = WeighedPackage.Is(product);
+        bool hasWeight = TryOunces(product, out decimal ounces) || weighed;
         string counted = product.Get(CountField).Trim();
         if (counted.Length == 0)
         {
-            return hasWeight ? FixedWeight(ounces, form) : new Result(null, null);
+            return hasWeight ? Weight() : new Result(null, null);
+        }
+
+        Result Weight()
+        {
+            if (!weighed)
+            {
+                return FixedWeight(ounces, form);
+            }
+
+            // The form first: the preflight, with no weight, finds what the design leaves unsaid.
+            decimal pounds = WeighedPackage.Pounds(answers, out string? problem);
+            Result stated = Weighed(pounds, form);
+            return stated.Problem is null && problem is not null ? new Result(null, problem) : stated;
         }
 
         if (!int.TryParse(counted, NumberStyles.None, CultureInfo.InvariantCulture, out int count) || count < 1)
@@ -352,7 +430,7 @@ public static partial class NetQuantity
         {
             // The weight is a whole statement by itself; a design that names no word for a
             // count prints the weight alone.
-            Result weight = FixedWeight(ounces, form);
+            Result weight = Weight();
             if (weight.Text is null || form.Word is not { } word)
             {
                 return weight;
@@ -416,7 +494,13 @@ public static partial class NetQuantity
     {
         string text = WithWeightFormat(zoneText ?? string.Empty, context.Template, context.Product);
         bool hasWeight = TryOunces(context.Product, out decimal ounces);
-        if (!hasWeight && !HasCount(context.Product))
+        bool weighed = WeighedPackage.Is(context.Product);
+        if (weighed && FixedWeightField().IsMatch(text))
+        {
+            return "this product is weighed as it is packed, so {fixedWeight} is not this package's weight. Print {netQuantity:<form>} instead";
+        }
+
+        if (!hasWeight && !weighed && WeighedPackage.Unclear(context.Product) is null && !HasCount(context.Product))
         {
             return null;
         }
@@ -431,7 +515,7 @@ public static partial class NetQuantity
                 return error;
             }
 
-            if (Statement(context.Product, form).Problem is { } problem)
+            if (Statement(context.Product, form, context.Answers).Problem is { } problem)
             {
                 return problem;
             }
@@ -467,7 +551,7 @@ public static partial class NetQuantity
     /// </summary>
     public static bool DesignPrintsNetQuantity(FieldContext context)
     {
-        bool hasWeight = TryOunces(context.Product, out _);
+        bool hasWeight = TryOunces(context.Product, out _) && !WeighedPackage.Is(context.Product);
         return context.Template.Zones.Any(z => z.Type == ZoneType.Text &&
             WithWeightFormat(z.Text ?? string.Empty, context.Template, context.Product) is { } text &&
             (NetQuantityField().IsMatch(text) || (hasWeight && FixedWeightField().IsMatch(text))) &&
@@ -506,7 +590,7 @@ public static partial class NetQuantity
     public static bool TryOunces(Product product, out decimal ounces) =>
         decimal.TryParse(product.Get("fixedWeight"), NumberStyles.Number, CultureInfo.InvariantCulture, out ounces) && ounces > 0;
 
-    private static string WithWeightFormat(string text, TemplateSpec template, Product product) =>
+    internal static string WithWeightFormat(string text, TemplateSpec template, Product product) =>
         WeightField().IsMatch(text) && template.WeightFormats.TryGetValue(product.Get("uom"), out string? format)
             ? text + "\n" + format
             : text;

@@ -9,11 +9,11 @@ public static class ShelfTag
 {
     /// <summary>
     /// Whether <paramref name="template"/> is a tag: it prints <c>{price}</c>, and neither a day
-    /// nor anything staff enter. A label with those is for the food packed that day, and is not
-    /// printed over when the price moves.
+    /// nor anything staff enter, a weighed package's price included. A label with those is for
+    /// the food packed that day, and is not printed over when the price moves.
     /// </summary>
     public static bool Is(TemplateSpec template) =>
-        PrintsPrice(template) && !template.Zones
+        PrintsPrice(template) && !WeighedPackage.PrintsTotal(template) && !template.Zones
             .SelectMany(z => new[] { z.Text, z.When })
             .SelectMany(text => FieldFormatter.Placeholders(text ?? string.Empty))
             .Any(p => p.Name.Equals("packDate", StringComparison.OrdinalIgnoreCase)

@@ -45,6 +45,8 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// <item><c>netQuantity:&lt;form&gt;</c> -- the net quantity statement, composed from the
 /// product's <c>fixedWeight</c> (ounces) in the form the token names, e.g.
 /// <c>{netQuantity:upper lb-oz grams}</c>, and held to the rule pack (<see cref="NetQuantity"/>).</item>
+/// <item><c>totalPrice</c> -- what a package weighed as it is packed costs, its price per
+/// pound times the weight staff enter (<see cref="WeighedPackage"/>, D30).</item>
 /// <item><c>weight</c> -- the template's weight format for the product's <c>uom</c>.</item>
 /// <item>anything else -- a product field.</item>
 /// </list>
@@ -204,12 +206,18 @@ public static class FieldFormatter
         {
             // A statement that cannot be composed is empty here; the renderer refuses the
             // zone and says why (NetQuantity.Refusal), so it is never silently left off.
-            if (NetQuantityForm.Parse(format, out _) is not { } form || NetQuantity.Statement(context.Product, form).Text is not { } statement)
+            if (NetQuantityForm.Parse(format, out _) is not { } form || NetQuantity.Statement(context.Product, form, context.Answers).Text is not { } statement)
             {
                 return string.Empty;
             }
 
             return context.AsLabelText ? NetQuantity.Printed(statement, form) : statement;
+        }
+
+        if (name.Equals(WeighedPackage.TotalPrice, StringComparison.OrdinalIgnoreCase)
+            && (WeighedPackage.Is(context.Product) || WeighedPackage.Unclear(context.Product) is not null))
+        {
+            return WeighedPackage.Total(context) is { } total ? FormatNumber(total, format ?? "0.00", name) : string.Empty;
         }
 
         if (name.Equals("weight", StringComparison.OrdinalIgnoreCase))

@@ -120,7 +120,9 @@ public sealed partial class MainViewModel
 
         int quantity = ParsedQuantity;
         var line = new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, DateOnly.FromDateTime(PackDate), PrintsDay(template), Answers()) { Quantity = quantity };
-        RunLine? same = Run.FirstOrDefault(l => l.Code == line.Code && l.Design == line.Design && l.Packed == line.Packed && l.Entered == line.Entered);
+
+        // Two packages may weigh the same, and each is still a label of its own.
+        RunLine? same = MostAtOnce == 1 ? null : Run.FirstOrDefault(l => l.Code == line.Code && l.Design == line.Design && l.Packed == line.Packed && l.Entered == line.Entered);
         if (same is not null && same.Quantity + quantity > MaxQuantity)
         {
             StatusMessage = $"NOT ADDED: the run has {same.What} already, and {MaxQuantity} is the most of one label";
