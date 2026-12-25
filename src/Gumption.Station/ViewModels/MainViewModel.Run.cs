@@ -134,9 +134,7 @@ public sealed partial class MainViewModel
         }
         else
         {
-            // Beside the others for its roll, so a roll is put in once.
-            RunLine? beside = Run.LastOrDefault(l => l.Roll == line.Roll);
-            Run.Insert(beside is null ? Run.Count : Run.IndexOf(beside) + 1, line);
+            Insert(line);
         }
 
         // Ready for the next, and plain that this one was taken.
@@ -144,6 +142,13 @@ public sealed partial class MainViewModel
         SelectedProduct = null;
         ShowRun();
         StatusMessage = same is null ? $"Added to the run: {line.What}" : $"Added to the run, which now has {same.What}";
+    }
+
+    /// <summary>Beside the others for its roll, so a roll is put in once.</summary>
+    private void Insert(RunLine line)
+    {
+        RunLine? beside = Run.LastOrDefault(l => l.Roll == line.Roll);
+        Run.Insert(beside is null ? Run.Count : Run.IndexOf(beside) + 1, line);
     }
 
     public void RemoveFromRun(RunLine line)

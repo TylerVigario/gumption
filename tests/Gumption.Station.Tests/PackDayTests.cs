@@ -64,8 +64,8 @@ public sealed class PackDayTests
         await Settled(view);
         await view.PrintCommand.ExecuteAsync(null);
         Assert.DoesNotContain("packed", view.StatusMessage, StringComparison.Ordinal);
-        Assert.EndsWith(",site,packed,entered,bestby", Log(station)[0], StringComparison.Ordinal);
-        Assert.EndsWith(",2026-12-24,,2026-12-27", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",site,packed,entered,bestby,price", Log(station)[0], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-24,,2026-12-27,7.99", Log(station)[^1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class PackDayTests
         Assert.Equal("Packed yesterday, Dec 23", view.PackDayNote);
         await view.PrintCommand.ExecuteAsync(null);
         Assert.StartsWith($"{view.SelectedProduct!.Name}, packed Wed, Dec 23: ", view.StatusMessage, StringComparison.Ordinal);
-        Assert.EndsWith(",2026-12-23,,2026-12-26", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-23,,2026-12-26,7.99", Log(station)[^1], StringComparison.Ordinal);
 
         // The next product of the batch, and a list read again in the middle of it.
         view.SelectedProduct = view.VisibleProducts[1];
@@ -120,7 +120,7 @@ public sealed class PackDayTests
 
         await Settled(view);
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",2026-12-25,,2026-12-28", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-25,,2026-12-28,7.99", Log(station)[^1], StringComparison.Ordinal);
 
         // Tomorrow, once it comes, is the same day the labels said: nothing to stop for.
         await Choose(view, 1);
@@ -146,7 +146,7 @@ public sealed class PackDayTests
         await Settled(view);
         Assert.NotSame(before, view.Preview);
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",2026-12-25,,2026-12-28", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-25,,2026-12-28,7.99", Log(station)[^1], StringComparison.Ordinal);
     }
 
     [Fact]

@@ -24,8 +24,10 @@ public sealed partial class ProductRow(Product product) : ObservableObject
 
     public string Name => Product.Name;
 
-    public string PriceText =>
-        decimal.TryParse(Product.Price, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal p)
+    public string PriceText => Money(Product.Price);
+
+    internal static string Money(string price) =>
+        decimal.TryParse(price, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal p)
             ? p.ToString("$0.00", CultureInfo.InvariantCulture)
             : string.Empty;
 

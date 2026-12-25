@@ -2578,8 +2578,9 @@ change be researched at length first; merging it is his yes.*
 
 A morning's packing is several products. Each was chosen, printed and waited for in turn.
 
-- **Labels are added from the station screen**, once previewed, so a run holds nothing that
-  has not been looked at, and a day, a design or a lot is chosen as it always is.
+- **Labels are added from the station screen**, once previewed, so what is in a run has
+  been looked at, and a day, a design or a lot is chosen as it always is. Shelf tags for
+  changed prices are the one exception (D29).
 - **While a run is made, Print's place says Add to run**, and nothing there prints. One
   button that sometimes printed would be pressed by habit.
 - **One roll at a time.** A printer holds one size of label, and Gumption cannot tell which.
@@ -2610,6 +2611,52 @@ Ruled out:
 - **a blank label between products:** it costs stock on every run, and nobody has asked.
 
 *Not yet:* runs saved by name, which both food products have, and a run filled from a
-spreadsheet or from the prices that changed.
+spreadsheet.
 - **Reopen when:** the same run is made every day, or labels from a run end up on the wrong
   product.
+
+## D29. A changed price is one that differs from the last tag printed
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+Prices change at the register, and the tags that are now wrong have to be found.
+
+- **The price list is compared with the last tag printed**, which the print log now keeps
+  (`price`), and not with the list as it was. A price that went up and came back needs no
+  tag, and one that changed a month ago with no tag printed still does.
+- **What is not known is said.** A product with no tag in the log is counted on the window,
+  not passed over as right.
+- **Staff may say the tags already up are right.** Otherwise a shop would have to print a
+  tag for every product before a change could be noticed. It is their word, so it is asked,
+  and the log's row says it was counted and not printed.
+- **A shelf tag is known by what it prints**: a price, and no day or anything entered. A
+  food's own label with a price is for that day's packing, and is not listed.
+- **They print as a run**, checked and one roll at a time (D28), without each being previewed
+  first. It is a design printed before for that product, and a hundred previews would be
+  tapped through and not looked at.
+
+Read directly on 2026-12-25:
+- California Business and Professions Code 12024.2(a)(2): it is unlawful to charge more than
+  "the lowest price posted on the commodity itself or on a shelf tag". So the tag left up
+  after a price rises is the one that costs a store.
+- NIST Handbook 130 (2027), Examination Procedure for Price Verification, V-2.14 and V-2.16:
+  a price misrepresented is one that differs from "the item, shelf label, or sign".
+- A Label Queue module for Odoo keeps "the price that went on the last label printed", and
+  on being switched on takes the price list as it stands "rather than asking the shop to
+  reprint its whole catalogue".
+- Labelmend, for Shopify: "When a price changes, the item lands on a reprint list".
+- Microsoft's Retail essentials makes shelf labels "when the price or comparison price of a
+  product has changed in a store".
+
+Ruled out:
+- **comparing the list with the copy before it**: the list is read every few minutes, so the
+  copy before is not what is on the shelf;
+- **counting every tag as right from the start**, as the Odoo module does: a wrong tag would
+  then be hidden with nobody asked;
+- **printing them by itself when a price changes:** a tag has to be carried to the shelf, and
+  the printer may hold another roll;
+- **comparing everything a tag prints:** a reworded name would list a tag as wrong, and the
+  log would have to keep every tag's text.
+- **Reopen when:** a site's tags print a sale or unit price from another field, or two
+  stations print tags for one shelf.

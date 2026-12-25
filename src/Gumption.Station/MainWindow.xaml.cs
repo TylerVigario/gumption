@@ -144,6 +144,18 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Shelf tags with an old price (D29), and then the run they were put in.</summary>
+    private void OnTags(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        var tags = new TagsWindow(this, _vm);
+        tags.ShowDialog();
+        if (tags.Added)
+        {
+            new RunWindow(this, _vm).ShowDialog();
+        }
+    }
+
     private void OnAbout(object sender, RoutedEventArgs e) => OpenAbout();
 
     /// <summary>

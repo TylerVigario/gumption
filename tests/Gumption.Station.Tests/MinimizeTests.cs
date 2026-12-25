@@ -25,7 +25,7 @@ public sealed class MinimizeTests
                 .Order(StringComparer.Ordinal)!,
         ];
 
-        Assert.Equal(["AboutWindow", "PrintedLabelsWindow", "RunWindow", "SetupWindow", "StationsWindow"], screens);
+        Assert.Equal(["AboutWindow", "PrintedLabelsWindow", "RunWindow", "SetupWindow", "StationsWindow", "TagsWindow"], screens);
         Assert.All(screens, screen =>
             Assert.Contains("MinimizesWithOwner.Apply(this);", File.ReadAllText(Path.Combine(folder, screen + ".xaml.cs")), StringComparison.Ordinal));
     }

@@ -9,7 +9,7 @@ namespace Gumption.Station.Tests;
 /// <summary>Printing a label again from the print log (D27).</summary>
 public sealed class PrintAgainTests
 {
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price";
 
     private static TestStation Station(TempFolder temp, string text = "{packDate:MM/dd/yy} Lot {ask:Lot code}", int back = 2, string? shelfLifeDays = null)
     {
@@ -76,7 +76,7 @@ public sealed class PrintAgainTests
         await Settled(view);
         await view.PrintCommand.ExecuteAsync(null);
         string again = File.ReadAllLines(LogPath(station))[^1];
-        Assert.Equal(first.Split(',')[^3..], again.Split(',')[^3..]);
+        Assert.Equal(first.Split(',')[^4..], again.Split(',')[^4..]);
         Assert.Equal(first.Split(',')[1..5], again.Split(',')[1..5]);
     }
 

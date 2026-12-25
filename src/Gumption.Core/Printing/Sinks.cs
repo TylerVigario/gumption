@@ -448,6 +448,11 @@ internal static partial class RawPrinter
 /// <param name="BestBy">The best-by date they carried; null when their design prints none, or the log is from before it said.</param>
 public sealed record PrintedLabel(DateTime Time, string Code, string Name, string Template, int Quantity, DateOnly Packed, string Entered, DateOnly? BestBy = null);
 
+/// <summary>The last tag printed for a product (D29).</summary>
+/// <param name="Price">Its price, as <see cref="Fields.ShelfTag.Price"/> writes it.</param>
+/// <param name="Quantity">How many printed; 0 for one that was up already and was counted.</param>
+public sealed record TagPrinted(DateTime Time, string Price, int Quantity);
+
 /// <summary>Append-only CSV of prints.</summary>
 /// <param name="path">The log file.</param>
 /// <param name="site">
@@ -458,18 +463,45 @@ public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
 
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price";
 
-    /// <summary>The headers before the site, packed, entered and bestby columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
+    /// <summary>The headers before the site, packed, entered, bestby and price columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
     private static readonly string[] EarlierHeaders =
     [
         "time,station,code,name,template,quantity,ok,message",
         "time,station,code,name,template,quantity,ok,message,site",
         "time,station,code,name,template,quantity,ok,message,site,packed",
         "time,station,code,name,template,quantity,ok,message,site,packed,entered",
+        "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby",
     ];
 
-    public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome)
+    public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome) =>
+        Write([Row(station, label.Product, label.Template, quantity, outcome, label.PackDate, label.Answers)]);
+
+    /// <summary>
+    /// Keeps today's price as the one on each product's tag, for tags put up before the log kept
+    /// it (D29): rows of no labels, so nothing counts them as printed.
+    /// </summary>
+    public void CountOnShelf(StationProfile station, TemplateSpec template, IEnumerable<Data.Product> products) =>
+        Write([.. products.Select(p => Row(station, p, template, 0, new PrintOutcome(true, "counted as on the shelf"), DateTime.Today, null))]);
+
+    private string Row(StationProfile station, Data.Product product, TemplateSpec template, int quantity, PrintOutcome outcome, DateTime packed, IReadOnlyDictionary<string, string>? answers) =>
+        string.Join(',',
+            Csv(DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)),
+            Csv(station.Id),
+            Csv(product.Code),
+            Csv(product.Name),
+            Csv(template.Id),
+            quantity.ToString(CultureInfo.InvariantCulture),
+            outcome.Ok ? "true" : "false",
+            Csv(outcome.Message),
+            Csv(site ?? string.Empty),
+            packed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Csv(Fields.CounterQuestions.Written(answers)),
+            Fields.BestByDate.Printed(template, product, packed)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Csv(Fields.ShelfTag.PrintsPrice(template) ? Fields.ShelfTag.Price(product) : string.Empty));
+
+    private void Write(IReadOnlyList<string> rows)
     {
         lock (Gate)
         {
@@ -486,19 +518,10 @@ public sealed class PrintLog(string path, string? site = null)
                 writer.WriteLine(Header);
             }
 
-            writer.WriteLine(string.Join(',',
-                Csv(DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)),
-                Csv(station.Id),
-                Csv(label.Product.Code),
-                Csv(label.Product.Name),
-                Csv(label.Template.Id),
-                quantity.ToString(CultureInfo.InvariantCulture),
-                outcome.Ok ? "true" : "false",
-                Csv(outcome.Message),
-                Csv(site ?? string.Empty),
-                label.PackDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Csv(Gumption.Fields.CounterQuestions.Written(label.Answers)),
-                Gumption.Fields.BestByDate.Printed(label.Template, label.Product, label.PackDate)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            foreach (string row in rows)
+            {
+                writer.WriteLine(row);
+            }
         }
     }
 
@@ -545,7 +568,8 @@ public sealed class PrintLog(string path, string? site = null)
                 && Get("ok") == "true"
                 && !Get("message").StartsWith(DesignTest, StringComparison.Ordinal)
                 && DateTime.TryParseExact(Get("time"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime time)
-                && int.TryParse(Get("quantity"), NumberStyles.None, CultureInfo.InvariantCulture, out int quantity))
+                && int.TryParse(Get("quantity"), NumberStyles.None, CultureInfo.InvariantCulture, out int quantity)
+                && quantity > 0)
             {
                 DateOnly packed = DateOnly.TryParseExact(Get("packed"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day)
                     ? day
@@ -556,6 +580,65 @@ public sealed class PrintLog(string path, string? site = null)
         }
 
         return labels;
+    }
+
+    /// <summary>
+    /// The price on each product's last tag of <paramref name="template"/> from
+    /// <paramref name="station"/>, by item number. The whole log is read, a line at a time: a tag
+    /// may have been up for years, and a slow station has little memory to spare.
+    /// </summary>
+    public IReadOnlyDictionary<string, TagPrinted> LastTags(string station, string template)
+    {
+        var last = new Dictionary<string, TagPrinted>(StringComparer.OrdinalIgnoreCase);
+        lock (Gate)
+        {
+            if (!File.Exists(path))
+            {
+                return last;
+            }
+
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file, Encoding.UTF8);
+            string header = reader.ReadLine() ?? string.Empty;
+            string named = $",{Csv(template)},";
+            var lines = new StringBuilder(header).Append('\n');
+            int count = 0;
+            while (reader.ReadLine() is { } line)
+            {
+                if (line.Contains(named, StringComparison.OrdinalIgnoreCase))
+                {
+                    lines.Append(line).Append('\n');
+                    if (++count % 2000 == 0)
+                    {
+                        Take(lines.ToString());
+                        lines.Clear().Append(header).Append('\n');
+                    }
+                }
+            }
+
+            Take(lines.ToString());
+        }
+
+        return last;
+
+        void Take(string text)
+        {
+            var table = Gumption.Data.CsvTable.Parse(text);
+            foreach (string[] row in table.Rows)
+            {
+                string price = table.Get(row, "price");
+                if (price.Length > 0
+                    && table.Get(row, "station").Equals(station, StringComparison.OrdinalIgnoreCase)
+                    && table.Get(row, "template").Equals(template, StringComparison.OrdinalIgnoreCase)
+                    && table.Get(row, "ok") == "true"
+                    && !table.Get(row, "message").StartsWith(DesignTest, StringComparison.Ordinal)
+                    && DateTime.TryParseExact(table.Get(row, "time"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime time)
+                    && int.TryParse(table.Get(row, "quantity"), NumberStyles.None, CultureInfo.InvariantCulture, out int quantity))
+                {
+                    last[table.Get(row, "code")] = new TagPrinted(time, price, quantity);
+                }
+            }
+        }
     }
 
     /// <summary>

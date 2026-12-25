@@ -37,6 +37,7 @@ The **☰ Menu** button at the left of the station screen's header
 opens a panel down the left of the screen, its entries a finger's size, each with a
 line on what it does: **Printed labels** ([below](#printing-a-label-again-d27)),
 **Print several products** ([below](#printing-several-products-d28)),
+**Changed prices** ([below](#tags-for-changed-prices-d29)),
 **Set up this station...**, behind the settings PIN,
 **Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
 a label being printed. Where this computer's setup comes from is changed on **Sharing**,
@@ -124,6 +125,26 @@ printer, or to Windows for it: labels lost to a jam after that are printed again
 A run is this station's and is not saved: it goes when Gumption closes or changes station.
 Each label keeps the day it was added with, so a run left overnight prints that day, or,
 where the station does not allow it, does not print.
+
+## Tags for changed prices (D29)
+
+**Changed prices**, in the station's menu, lists the shelf tags that show a price the
+product list no longer has, each with both prices and when it was printed. **Add all to a
+run** puts them in a [run](#printing-several-products-d28), as many of each as were printed
+last; **Add only this** puts in the one chosen. Once printed, a tag is off the list.
+
+A **shelf tag** is a design that prints `{price}`, and neither a day (`{packDate}`,
+`{bestBy}`) nor anything staff enter. With more than one such design, the window asks which.
+
+**The price on a tag** is the one in the print log, in its `price` column, for the last tag
+of that design printed at this station. So Gumption does not know the price on a tag printed
+before the log kept it, printed at another station or made elsewhere, and says how many
+products that is. **Tags already up are right...** has staff check the shelf and say so:
+those products are kept in the log at today's price, as prints of 0 labels, and are listed
+once a price changes. Until then, or until a tag is printed, they are not.
+
+Only `{price}` is compared. A changed name, or a sale or unit price in a field of its own,
+is not noticed.
 
 ## Settings
 
