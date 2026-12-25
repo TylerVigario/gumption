@@ -44,6 +44,7 @@ public sealed class LabelRender
         StationProfile station,
         TemplateSpec template,
         Product product,
+        DateTime packDate,
         MonoBitmap? bitmap,
         IReadOnlyList<ZoneOutcome> zones,
         IReadOnlyList<string> warnings)
@@ -51,6 +52,7 @@ public sealed class LabelRender
         Station = station;
         Template = template;
         Product = product;
+        PackDate = packDate;
         Bitmap = bitmap;
         Zones = zones;
         Warnings = warnings;
@@ -61,6 +63,9 @@ public sealed class LabelRender
     public TemplateSpec Template { get; }
 
     public Product Product { get; }
+
+    /// <summary>The day the label says its food was packed.</summary>
+    public DateTime PackDate { get; }
 
     public int Dpi => Station.Printer.Dpi;
 
@@ -255,7 +260,7 @@ public sealed class LabelRenderer
                 : Barcodes.Draw(bitmap, zone, data, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
         }
 
-        return new LabelRender(station, template, product, bitmap, outcomes, warnings);
+        return new LabelRender(station, template, product, packDate, bitmap, outcomes, warnings);
     }
 
     private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings)

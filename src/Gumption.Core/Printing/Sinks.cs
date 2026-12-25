@@ -452,10 +452,14 @@ public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
 
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed";
 
-    /// <summary>The header before the site column. A log begun with it gets the column added; its earlier rows leave it empty.</summary>
-    private const string HeaderWithoutSite = "time,station,code,name,template,quantity,ok,message";
+    /// <summary>The headers before the site and packed columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
+    private static readonly string[] EarlierHeaders =
+    [
+        "time,station,code,name,template,quantity,ok,message",
+        "time,station,code,name,template,quantity,ok,message,site",
+    ];
 
     public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome)
     {
@@ -465,7 +469,7 @@ public sealed class PrintLog(string path, string? site = null)
             bool fresh = !File.Exists(path);
             if (!fresh)
             {
-                AddSiteColumn();
+                AddColumns();
             }
 
             using var writer = new StreamWriter(path, append: true, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -483,16 +487,17 @@ public sealed class PrintLog(string path, string? site = null)
                 quantity.ToString(CultureInfo.InvariantCulture),
                 outcome.Ok ? "true" : "false",
                 Csv(outcome.Message),
-                Csv(site ?? string.Empty)));
+                Csv(site ?? string.Empty),
+                label.PackDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         }
     }
 
     /// <summary>
-    /// Give a log begun before the site column the column. Only the first line is read: the
+    /// Give a log begun with an earlier header today's. Only the first line is read: the
     /// log grows for as long as the station prints, and the whole of it is read only the one
-    /// time it has the old header.
+    /// time it has an earlier header.
     /// </summary>
-    private void AddSiteColumn()
+    private void AddColumns()
     {
         string? first;
         using (var reader = new StreamReader(path, Encoding.UTF8))
@@ -500,7 +505,7 @@ public sealed class PrintLog(string path, string? site = null)
             first = reader.ReadLine();
         }
 
-        if (!string.Equals(first, HeaderWithoutSite, StringComparison.Ordinal))
+        if (!EarlierHeaders.Contains(first, StringComparer.Ordinal))
         {
             return;
         }

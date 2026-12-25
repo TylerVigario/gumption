@@ -277,6 +277,20 @@ public sealed class StationProfile
     /// </summary>
     public List<string>? DateLabelLaws { get; set; }
 
+    /// <summary>The most days either way a label may be dated: the station lists each one to choose from.</summary>
+    public const int MaxPackDays = 365;
+
+    /// <summary>
+    /// How many days before today staff may date a label at this station, for food packed
+    /// earlier and labeled now (D25). None unless set: labels are dated the day they print.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int PackDaysBack { get; set; }
+
+    /// <summary>How many days after today staff may date a label, for labels printed before the packing (D25). None unless set.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int PackDaysAhead { get; set; }
+
     /// <summary>
     /// An append-only CSV of every print: time, code, name, template, quantity, outcome.
     /// Null turns the log off.

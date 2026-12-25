@@ -369,4 +369,15 @@ public sealed class ConfigurationTests
         var issues = ValidateZone($$"""{ "id": "i", "x": "2.5in", "y": "0in", "width": "1in", "height": "1in", "text": "x", "size": "8pt", "face": {{Arial}} }""");
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("past the", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(366)]
+    public void ANumberOfDaysNoListCouldShowIsAnError(int days)
+    {
+        LabelConfig config = Fixture.Load();
+        config.FindStation("north")!.PackDaysBack = days;
+        ConfigIssue issue = Assert.Single(ConfigLoader.Validate(config), i => i.Where == "stations[north].packDaysBack");
+        Assert.Equal((IssueSeverity.Error, $"{days} is not a number of days from 0 to 365"), (issue.Severity, issue.Message));
+    }
 }

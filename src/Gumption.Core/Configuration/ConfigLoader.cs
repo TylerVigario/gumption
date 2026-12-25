@@ -283,6 +283,14 @@ public static class ConfigLoader
             error($"{at}.dateLabelLaws", $"\"{id}\" is not a state whose date-label law Gumption holds: {known}");
         }
 
+        foreach ((string name, int days) in new[] { ("packDaysBack", station.PackDaysBack), ("packDaysAhead", station.PackDaysAhead) })
+        {
+            if (days is < 0 or > StationProfile.MaxPackDays)
+            {
+                error($"{at}.{name}", $"{days} is not a number of days from 0 to {StationProfile.MaxPackDays}");
+            }
+        }
+
         // Which law applies follows where the food is sold, so it is asked, not taken from the station's address.
         if (station.DateLabelLaws is null)
         {

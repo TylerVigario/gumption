@@ -459,6 +459,24 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
+              <!-- The days staff may date a label other than today (D25): none, unless set. -->
+              <TextBlock Style="{StaticResource SettingLabel}" Text="Pack dates staff may choose" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHelp}"
+                         Text="A label says its food was packed the day it prints, and a best-by date counts from there. Allow days back for food packed earlier and labeled later, and days ahead for labels printed before the packing: staff then choose the day beside the design. The day has to be the one the food is packed on." />
+              <WrapPanel>
+                <StackPanel Margin="0,0,24,0">
+                  <TextBlock x:Name="PackDaysBackLabel" Style="{StaticResource SettingLabel}" Text="Days back" />
+                  <TextBox Text="{Binding PackDaysBack, UpdateSourceTrigger=LostFocus}" FontSize="18" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
+                           AutomationProperties.LabeledBy="{Binding ElementName=PackDaysBackLabel}" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock x:Name="PackDaysAheadLabel" Style="{StaticResource SettingLabel}" Text="Days ahead" />
+                  <TextBox Text="{Binding PackDaysAhead, UpdateSourceTrigger=LostFocus}" FontSize="18" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
+                           AutomationProperties.LabeledBy="{Binding ElementName=PackDaysAheadLabel}" />
+                </StackPanel>
+              </WrapPanel>
+              <TextBlock Text="{Binding PackDaysNote}" Foreground="{StaticResource Caution}" FontSize="14" TextWrapping="Wrap" />
+
               <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
               <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingLabel}" Text="Design for a product that names none" Margin="0,18,0,2" FontSize="19" />
               <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}"

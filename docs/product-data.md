@@ -256,8 +256,10 @@ station.
 
 ## Best-by and use-by dates
 
-A design's `{bestBy}` is the day the label is printed plus the product's `shelfLifeDays`,
-a column of the list or a value given in the item values. How long a food keeps is the
+A design's `{bestBy}` is the pack date plus the product's `shelfLifeDays`, a column of the
+list or a value given in the item values. The pack date is the day the label prints, unless
+the station lets staff choose another
+([At the station](station.md#the-day-a-label-is-dated-d25)). How long a food keeps is the
 labeler's to know: Gumption has no figure of its own.
 
 - **A product with none** prints no such date, and the preflight says so for each. `0` says

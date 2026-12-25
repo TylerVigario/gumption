@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows.Data;
 using Gumption.Configuration;
 using Gumption.Data;
@@ -809,6 +810,7 @@ public sealed partial class DesignerViewModel
     private void ShowStation()
     {
         StationError = null;
+        PackDaysNote = string.Empty;
         StationColumns.Clear();
         StationValues.Clear();
 
@@ -912,6 +914,39 @@ public sealed partial class DesignerViewModel
         }
     });
 
+    /// <summary>How many days before today staff may date a label, as typed (D25).</summary>
+    public string PackDaysBack
+    {
+        get => (SelectedStation?.PackDaysBack ?? 0).ToString(CultureInfo.InvariantCulture);
+        set => SetPackDays(value, (s, days) => s.PackDaysBack = days);
+    }
+
+    /// <summary>How many days after today staff may date a label, as typed (D25).</summary>
+    public string PackDaysAhead
+    {
+        get => (SelectedStation?.PackDaysAhead ?? 0).ToString(CultureInfo.InvariantCulture);
+        set => SetPackDays(value, (s, days) => s.PackDaysAhead = days);
+    }
+
+    /// <summary>What was typed for a number of days and is not one; empty otherwise.</summary>
+    [ObservableProperty]
+    public partial string PackDaysNote { get; set; } = string.Empty;
+
+    private void SetPackDays(string value, Action<StationProfile, int> set)
+    {
+        string typed = value.Trim();
+        int days = 0;
+        if (typed.Length > 0 && (!int.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out days) || days > StationProfile.MaxPackDays))
+        {
+            PackDaysNote = $"\"{typed}\" is not a number of days from 0 to {StationProfile.MaxPackDays}.";
+            OnStationPropertiesChanged();
+            return;
+        }
+
+        PackDaysNote = string.Empty;
+        EditStation(s => set(s, days));
+    }
+
     /// <summary>
     /// The choices as the station has them. Made once, and set after: a chip made again
     /// under the finger that tapped it would lose the keyboard and a screen reader's place.
@@ -1000,7 +1035,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(PackDaysBack), nameof(PackDaysAhead), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
         {
             OnPropertyChanged(p);
         }
