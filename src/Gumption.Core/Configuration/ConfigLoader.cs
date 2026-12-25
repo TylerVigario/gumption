@@ -633,6 +633,11 @@ public static class ConfigLoader
                     error(where, "{ask} does not say what to ask staff for; write it after a colon, such as {ask:Lot code}, or {ask:Lot code (optional)} for one that may be left empty");
                 }
 
+                if (name.Equals(Fields.BarcodePrice.Field, StringComparison.OrdinalIgnoreCase) && Fields.BarcodePrice.FormatProblem(format) is { } unsaid)
+                {
+                    error(where, unsaid);
+                }
+
                 if (format is not null && IsNumberPlaceholder(name) && Fields.FieldFormatter.FormatProblem(format) is { } problem)
                 {
                     warn(where, $"{{{name}:{format}}}: {problem}; a label whose {name} is a number is refused");
@@ -646,13 +651,15 @@ public static class ConfigLoader
         }
     }
 
-    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a station value or the weight.</summary>
+    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a barcode's price or digits, a station value or the weight.</summary>
     private static bool IsNumberPlaceholder(string name) =>
         !name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("packDate", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("bestBy", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("weight", StringComparison.OrdinalIgnoreCase) &&
         !Fields.CounterQuestions.IsAsk(name) &&
+        !name.Equals(Fields.BarcodePrice.Field, StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals(Fields.BarcodePrice.DigitsField, StringComparison.OrdinalIgnoreCase) &&
         !name.Equals(Fields.NetQuantity.Field, StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateZone(

@@ -35,7 +35,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 {
     private static readonly string[] KnownFields =
     [
-        "{name}", "{price:0.00}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}",
+        "{name}", "{price:0.00}", "TOTAL ${totalPrice}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}", "{barcodeDigits}",
         "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "BEST if Used by {bestBy:MM/dd/yy}", "USE by {bestBy:MM/dd/yy}", "{bestBy:MM/dd/yy}", "Lot {ask:Lot code}", "{station.packagedAt}", "{station.facilityStatement}",
     ];
 

@@ -2726,8 +2726,8 @@ Not found: a rule or a ruling on a program that is not connected and prices a we
 into it. That it needs no approval is this decision's reading, not a finding.
 
 Ruled out:
-- **reading the scale**, as BarTender can: it ends typing mistakes, and makes Gumption part of a weighing system that needs approval in some states,
-  version by version;
+- **reading the scale**, as BarTender can: it ends typing mistakes, and makes Gumption part
+  of a weighing system that needs approval in some states, version by version;
 - **taking 1.5 for 1.50**: a scale shows both places, and the shorter form is also what a
   slipped point leaves;
 - **several labels at one weight**, for a lid and a base: also how one package's weight goes
@@ -2737,5 +2737,55 @@ Ruled out:
 - **a price per pound worked out for a product priced each**: rounded to the cent, it need
   not give the price back.
 - **Reopen when:** a weights and measures office says how it reads a typed weight here, a
-  site needs its scale read and will see to the approval, or a register has to scan the
-  price.
+  site needs its scale read and will see to the approval. A price for the register to scan
+  came next (D31).
+
+## D31. A price in a barcode is written as the register reads it
+
+*Built 2026-12-25, next after D30, whose packages a cashier had to key. Tyler Vigario had
+asked that every change be researched at length first; merging it is his yes.*
+
+- **The design writes the digits, and `{barcodePrice}` is only the price.** Data was already
+  text with fields in it, so any code, prefix and filler can go around the price.
+- **How many digits has no default.** A register set for five digits and given four reads
+  the digit before them as part of the price: one maker's guide has a $5.00 item scan as
+  $75.00.
+- **The data must come to 11 digits, or 12 for an EAN-13.** Twelve digits are otherwise a
+  UPC-A with its check digit, which one time in ten a code a digit too long passes for.
+- **It begins with 2, or 02 in an EAN-13**: the prefixes GS1 keeps for this. Any other is a
+  number some company may own.
+- **A price that does not fit is refused**, and so is a real weight that comes to $0.00.
+- **`{barcodeDigits}` prints the number**, since the check digit is worked out as it is drawn
+  and no design can write it.
+- **It is no shelf tag** (D29): it goes on a package, and a new price does not reprint it.
+
+Read directly on 2026-12-25:
+- [GS1 General Specifications](https://ref.gs1.org/standards/genspecs/) 26.0. 2.1.12.2: the
+  structures, GS1 US's first, "02", item reference, price verifier digit and four price
+  digits; a verifier "SHOULD be used"; weight "only if local weights and measures
+  regulations permit". 7.9.3 and 7.9.4: that digit, whose worked examples are tests here.
+  5.2.5: "All the encoded digits ... SHALL be shown". 5.12.3.1: the sizes.
+- Registers' and scales' own guides, which agree on a 2 and mostly on a five-digit code, and
+  differ on the rest:
+  [Toast](https://support.toasttab.com/en/article/Configure-Embedded-Barcodes) (four and a
+  check digit, or five), [Square](https://squareup.com/help/us/en/article/7419) (five only),
+  [IT Retail](https://knowledge.itretail.com/article/variable-weight-labels) (five),
+  [RetailEdge](https://www.retailedge.com/help/random_weight_type_2_upc_items.htm) (four in a
+  UPC-A, five in an EAN-13), and RMH, Store Tender, Ability and PHP Point Of Sale.
+  [Rice Lake](https://www.ricelake.com/media/xa0nhect/tb_determining_barcode_formats.pdf), of
+  Ishida's scales: four common layouts, and no barcode at all at $100.00 or more with four
+  digits. [Vori](https://help.vori.com/manage-type-2-upcs-for-items-over-100): the $75.00.
+- NIST Handbook 130 (2027), its price verification procedure: an inspector scans such labels
+  to see that "the total price and identity on the label are accurately read".
+
+Ruled out:
+- **a list of registers to choose from**: a store sets its own register, so a name would not
+  say which layout it reads, and the list would go stale;
+- **the weight in the barcode**: each register here whose guide takes a weight takes a price
+  too, and from a weight it may work out another total than the label's;
+- **printing the label without its barcode over $99.99**, as Ishida's scales do: nothing
+  would tell staff it is missing, and a design without one is a tap away;
+- **a symbology other than UPC-A and EAN-13**: the standard gives these numbers to no other;
+- **checking the bars' size**: it holds for every UPC-A, not only these.
+- **Reopen when:** a register reads a layout this cannot write, a site has to put the weight
+  in, or packages over $99.99 are common at one whose register reads four digits.

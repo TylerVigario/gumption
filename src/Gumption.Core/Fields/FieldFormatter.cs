@@ -15,6 +15,9 @@ public sealed record FieldContext(Product Product, StationProfile Station, Templ
     /// </summary>
     internal bool AsLabelText { get; init; }
 
+    /// <summary>Whether a barcode's digits are being worked out, which so cannot be among themselves (<see cref="BarcodePrice.Digits"/>).</summary>
+    internal bool WritingBarcodeDigits { get; init; }
+
     /// <summary>
     /// What staff entered for each question the design asks (<see cref="CounterQuestions"/>),
     /// by its label, case ignored; null where no one is asked, as in the preflight.
@@ -47,6 +50,9 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// <c>{netQuantity:upper lb-oz grams}</c>, and held to the rule pack (<see cref="NetQuantity"/>).</item>
 /// <item><c>totalPrice</c> -- what a package weighed as it is packed costs, its price per
 /// pound times the weight staff enter (<see cref="WeighedPackage"/>, D30).</item>
+/// <item><c>barcodePrice:&lt;digits&gt;</c> -- what the package costs, as a register reads it
+/// from a barcode, and <c>barcodeDigits</c> -- the digits to print under one
+/// (<see cref="BarcodePrice"/>, D31).</item>
 /// <item><c>weight</c> -- the template's weight format for the product's <c>uom</c>.</item>
 /// <item>anything else -- a product field.</item>
 /// </list>
@@ -218,6 +224,16 @@ public static class FieldFormatter
             && (WeighedPackage.Is(context.Product) || WeighedPackage.Unclear(context.Product) is not null))
         {
             return WeighedPackage.Total(context) is { } total ? FormatNumber(total, format ?? "0.00", name) : string.Empty;
+        }
+
+        if (name.Equals(BarcodePrice.Field, StringComparison.OrdinalIgnoreCase))
+        {
+            return BarcodePrice.Write(format, context);
+        }
+
+        if (name.Equals(BarcodePrice.DigitsField, StringComparison.OrdinalIgnoreCase))
+        {
+            return BarcodePrice.Digits(context);
         }
 
         if (name.Equals("weight", StringComparison.OrdinalIgnoreCase))

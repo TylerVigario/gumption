@@ -38,7 +38,7 @@ public static class WeighedPackage
     /// <summary>Whether this label waits for a weight: the product is weighed, and an element that prints needs it.</summary>
     public static bool Asks(FieldContext context) =>
         Is(context.Product) && context.Template.Zones.Any(z =>
-            Names(NetQuantity.WithWeightFormat(z.Text ?? string.Empty, context.Template, context.Product), NetQuantity.Field, TotalPrice)
+            Names(NetQuantity.WithWeightFormat(z.Text ?? string.Empty, context.Template, context.Product), NetQuantity.Field, TotalPrice, BarcodePrice.Field)
             && CounterQuestions.Prints(z, context));
 
     /// <summary>
@@ -102,17 +102,43 @@ public static class WeighedPackage
         if (!per.Equals("lb", StringComparison.OrdinalIgnoreCase))
         {
             throw new FieldFormatException(per.Length == 0
-                ? "the design prints {totalPrice}, and nothing says what this product's price is for: give it pricePer, lb or each"
+                ? "the design prints what a package costs, and nothing says what this product's price is for: give it pricePer, lb or each"
                 : $"pricePer is \"{per}\": lb or each");
         }
 
         if (!decimal.TryParse(context.Product.Price, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal price) || price is <= 0 or > 1_000_000)
         {
-            throw new FieldFormatException($"\"{context.Product.Price}\" is not a price per pound, so there is no {{totalPrice}}");
+            throw new FieldFormatException($"\"{context.Product.Price}\" is not a price per pound, so nothing says what the package costs");
         }
 
         decimal pounds = Pounds(context.Answers, out string? problem);
         return problem is null ? decimal.Round(price * pounds, 2, MidpointRounding.ToEven) : throw new FieldFormatException(problem);
+    }
+
+    /// <summary>
+    /// What one package costs, for its barcode: a weighed one's total, or the price of one
+    /// priced each. It is 0 only where a weight is stood in for; a real one is refused, since
+    /// a register would charge nothing.
+    /// </summary>
+    internal static decimal Cost(FieldContext context)
+    {
+        Product product = context.Product;
+        if ((Is(product) || Unclear(product) is not null) && Total(context) is { } total)
+        {
+            return total > 0 || Pounds(context.Answers, out _) == 0
+                ? total
+                : throw new FieldFormatException("the package comes to $0.00, which a register would charge");
+        }
+
+        if (!Is(product) && product.Get(PricePerField).Trim().Equals("lb", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new FieldFormatException("the price is for a pound and the product is not weighed as it is packed, so nothing says what the package costs");
+        }
+
+        return decimal.TryParse(product.Price, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal price)
+            && price is > 0 and <= 1_000_000 && decimal.Round(price, 2) == price
+            ? price
+            : throw new FieldFormatException($"\"{product.Price}\" is not a price in dollars and cents, so the barcode has none to carry");
     }
 
     /// <summary>

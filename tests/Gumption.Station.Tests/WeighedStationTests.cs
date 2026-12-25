@@ -1,4 +1,5 @@
 using System.Globalization;
+using Gumption.Configuration;
 using Gumption.Printing;
 using Gumption.Rendering;
 using Gumption.Station.ViewModels;
@@ -15,6 +16,8 @@ public sealed class WeighedStationTests
     {
         public List<string> Sent { get; } = [];
 
+        public List<string> Barcodes { get; } = [];
+
         public bool Refuses { get; set; }
 
         public string Description => "a printer";
@@ -28,6 +31,7 @@ public sealed class WeighedStationTests
                 return new PrintOutcome(false, "out of labels");
             }
 
+            Barcodes.AddRange(label.Zones.Where(z => z.Type == ZoneType.Barcode).Select(z => z.Text!));
             Sent.Add($"{label.Product.Code} x{quantity} {label.Answers!["Net weight (lb)"]}");
             return new PrintOutcome(true, "sent");
         }
@@ -151,6 +155,29 @@ public sealed class WeighedStationTests
         view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == "200002");
         view.DigitCommand.Execute("2");
         Assert.Equal("12", view.Quantity);
+    }
+
+    [Fact]
+    public async Task ThePriceInTheBarcodeIsThePackages()
+    {
+        using var temp = new TempFolder();
+        (MainViewModel view, Printer printer, TestStation station) = Start(temp);
+        string design = Path.Combine(temp.File("site"), "designs", "templates", "product-4x6.json");
+        Sites.Edit(design, "\"text\": \"{itemNumber}\",\r\n      \"symbology\": \"code128\"", "\"text\": \"{itemNumber}{barcodePrice:check 4}\", \"symbology\": \"upcA\"");
+        view.Initialize();
+        Assert.False(view.HasLoadErrors, string.Join(Environment.NewLine, view.LoadErrors));
+        station.Session.Sink = printer;
+        view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == "200001");
+
+        await Weigh(view, "1.53");
+        Assert.True(view.LabelPrintable, string.Join("; ", view.Problems));
+        await view.PrintCommand.ExecuteAsync(null);
+        Assert.Equal(["20000110916"], printer.Barcodes); // 200001, the check digit of 0916, and $9.16
+
+        // 17.00 lb at $5.99 is $101.83, a digit more than the barcode has.
+        await Weigh(view, "17.00");
+        Assert.False(view.LabelPrintable);
+        Assert.Contains(view.Problems, p => p.Contains("$101.83 does not fit the 4 digits", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -673,9 +673,10 @@ the pack version, so a label can say which choices it was drawn under:
 
 A separate design, after this one. It covers:
 - GTIN check-digit validation;
-- price-embedded random-weight codes;
 - GS1-128 and GS1 DataBar;
 - GS1 DataMatrix and GS1 Digital Link QR codes.
+
+A price in a UPC-A or an EAN-13 is built, since 2026-12-25 (D31).
 
 GS1 US's "Sunrise 2027" targets retail scanners being able to read 2D codes by the
 end of 2027. GS1 calls it a readiness milestone, not a mandate, and linear barcodes
