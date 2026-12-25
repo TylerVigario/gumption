@@ -192,6 +192,33 @@
             </Style>
           </ComboBox.ItemContainerStyle>
         </ComboBox>
+        <!-- The day the label says its food was packed (D25), where the station lets staff choose one: marked while it is not today. -->
+        <ComboBox x:Name="PackDayPicker" DockPanel.Dock="Top" ItemsSource="{Binding PackDays}" SelectedItem="{Binding SelectedPackDay}"
+                  Height="52" FontSize="15" VerticalContentAlignment="Center" Margin="0,0,0,8" AutomationProperties.Name="Pack date"
+                  ToolTip="Pack date: the day the label says its food was packed"
+                  Visibility="{Binding AsksPackDay, Converter={StaticResource BoolToVisibility}}">
+          <ComboBox.Style>
+            <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
+                  <Setter Property="Background" Value="{StaticResource CautionSoft}" />
+                  <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </ComboBox.Style>
+          <ComboBox.ItemContainerStyle>
+            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+              <Setter Property="MinHeight" Value="56" />
+              <Setter Property="FontSize" Value="17" />
+            </Style>
+          </ComboBox.ItemContainerStyle>
+          <ComboBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:PackDay}">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly"
                       Visibility="{Binding HasItems, ElementName=ProblemList, Converter={StaticResource BoolToVisibility}}">
           <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}">
@@ -232,8 +259,27 @@
 
       <!-- Quantity and print. Print keeps its place; the keys give up height first, down to a finger's. -->
       <DockPanel x:Name="QuantityPane" Grid.Column="4" Grid.RowSpan="2">
-        <Button DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" Content="Print"
-                Command="{Binding PrintCommand}" Margin="3,8,3,3" />
+        <!-- Print says the day and changes colour while the labels are not dated today (D25): the picker is marked too, but
+             it is not what is looked at to print a batch. On the button, it takes no height from the keys. -->
+        <Button DockPanel.Dock="Bottom" Command="{Binding PrintCommand}" Margin="3,8,3,3">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource PrintButton}">
+              <Setter Property="AutomationProperties.Name" Value="Print" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
+                  <Setter Property="AutomationProperties.Name" Value="{Binding PackDayNote, StringFormat='Print, {0}'}" />
+                  <Setter Property="Background" Value="{StaticResource Caution}" />
+                  <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+          <StackPanel>
+            <TextBlock Text="Print" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding PackDayNote}" FontSize="15" HorizontalAlignment="Center" Margin="0,-4,0,2"
+                       Visibility="{Binding PackDayIsNotToday, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </Button>
         <Grid ClipToBounds="True">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

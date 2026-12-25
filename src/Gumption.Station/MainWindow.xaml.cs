@@ -38,7 +38,7 @@ public partial class MainWindow : Window
         // A label of another shape wants a preview of another width.
         viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(MainViewModel.PreviewWidth) or nameof(MainViewModel.PreviewHeight))
+            if (e.PropertyName is nameof(MainViewModel.PreviewWidth) or nameof(MainViewModel.PreviewHeight) or nameof(MainViewModel.AsksPackDay))
             {
                 Arrange();
             }
@@ -190,7 +190,7 @@ public partial class MainWindow : Window
         else
         {
             double aspect = _vm.PreviewWidth > 0 && _vm.PreviewHeight > 0 ? _vm.PreviewWidth / _vm.PreviewHeight : 2.0 / 3;
-            double labelHeight = height - 64; // under the template picker
+            double labelHeight = height - (_vm.AsksPackDay ? 124 : 64); // under the template picker, and the pack date's
             double most = Math.Max(MinPreviewWidth, Math.Min(width - QuantityWidth - 2 * Gap - MinProductsWidth, width * 0.45));
             double preview = Math.Clamp(labelHeight * aspect + 6, MinPreviewWidth, most);
             PreviewColumn.Width = new GridLength(preview);

@@ -2350,9 +2350,9 @@ California, while nothing on the label looks wrong. Gumption prints that date
   small is "too small", so no size is assumed.
 - **A label for several states takes the words all of them have.** California also
   allows "Best if Used by"; New York allows only "BEST if Used by".
-- **A law signed and not started is a finding, not a refusal**, by the day printed.
-  Gumption takes the day of printing for the day the food was made, which is what the
-  laws count from.
+- **A law signed and not started is a finding, not a refusal**, by the pack date, which
+  Gumption takes for the day the food was made, as the laws count from. That is the day
+  of printing unless staff chose another (D25).
 - **A date is never left off unsaid.** A `shelfLifeDays` that is not a number dropped
   its line silently; it is refused now, and a product with none is reported.
 
@@ -2399,3 +2399,67 @@ Ruled out:
   are not dates. "Sell by" is the exception, because the laws forbid the phrase itself.
 - **Reopen when:** New York's amendment passes, another state or Congress sets words, or
   California says whether a packing date is a date label.
+
+## D25. A label is dated today, unless the station lets staff choose another day
+
+*Built 2026-12-24, picked by research into what small packers ask label software for.
+Tyler Vigario had asked that every change be researched at length first; merging it is
+his yes.*
+
+Food is not always labeled the day it is packed: a batch made in the evening is labeled
+in the morning, and labels are printed the evening before. Gumption dated every label the
+day it printed, so its packing date was wrong for either, and its best-by date with it.
+
+- **A station's setting, and none unless set** (`packDaysBack`, `packDaysAhead`). Whether
+  staff may change a date, and how far, is the business's to say. Without it, labels are
+  dated today, as before.
+- **The day is chosen, not the best-by date.** The best-by date follows from it, and so
+  do the laws on that date's words (D24).
+- **It lasts for the batch.** It stays from product to product, since a day's packing is
+  many products, and goes when the day turns.
+- **It is said in two places while it is not today:** the list, and Print, which changes
+  colour and names the day. A mode left on unseen is how labels would go out misdated.
+- **What prints is what is shown, past midnight too.** The day turning dates labels today
+  again and says so. If Print is pressed before the screen has caught up, it prints
+  nothing and shows the label first.
+- **A best-by date already past is refused**, as it is most likely the wrong day chosen.
+- **The print log says the day**, in a column of its own, `packed`.
+
+A station left on past midnight showed yesterday's date in its preview and printed
+today's. The preview now follows the day.
+
+Read directly on 2026-12-24:
+- A food is misbranded if its labeling is "false or misleading in any particular"
+  ([21 U.S.C. 343(a)(1)](https://www.law.cornell.edu/uscode/text/21/343)). Poultry's
+  container is marked with "the date of packing"
+  ([9 CFR 381.126(a)](https://www.law.cornell.edu/cfr/text/9/381.126)). Which day that is,
+  the labeler knows and Gumption does not, so Stations says the day must be the one the
+  food is packed on. USDA's own page on dating refused the request and was not read.
+- Manuals of label printers and scales. Rice Lake's WPL-3000 scale has a key to
+  "temporarily change the current date, allowing labels to be produced ahead of time".
+  Avery Dennison's Prep lets staff edit the date where an administrator allows it, keeps
+  it as "the new default data", and takes no expiration date in the past. i.Print takes
+  an "Original Label Date" no later than today, treats it as today's on the label, and
+  turns its title red meanwhile. Neither the scale's nor i.Print's says when a changed
+  date goes back.
+- On the board where users of Jolt, a food-labeling program, ask for features, the most
+  voted is mostly this: the original date on a label made later.
+- A US Census Bureau working paper (RSM2026-08), by its abstract: for near dates people
+  did better with a calendar than by typing, most of all when the weekday matters.
+  Nielsen Norman Group advises at least two signs of which mode a screen is in.
+
+Ruled out:
+- **any day, always**: it would let every station misdate a label from the day it updated;
+- **back to today after each print, or each product**: a batch of ten products would need
+  the day chosen ten times, and one forgotten is misdated the other way;
+- **back to today after some minutes**: how many is a guess, and it could change under a
+  hand reaching for Print;
+- **a calendar**: the days are few, and a list with each one's weekday gives what the
+  calendar was better for, in rows a finger can hit;
+- **typing the date**: slower by the Bureau's study, and 12/11 reads two ways;
+- **the settings PIN for each change**: whoever labels would need the PIN that guards the
+  printer. The setting is behind it instead;
+- **a warning line over Print**: at 800 x 552 it took the number keys under 48 px. On the
+  button, it takes no room.
+- **Reopen when:** a business needs a label for food past its best-by date, a hold on
+  which day each product may have, or more days than a list is good for.

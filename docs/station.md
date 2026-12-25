@@ -43,6 +43,25 @@ setup cannot load, where Settings cannot open. Tapping beside
 it, its own Menu button, or Esc closes it. A panel, as point-of-sale programs keep
 these, rather than a menu bar, whose items are sized for a mouse pointer.
 
+## The day a label is dated (D25)
+
+A label's `{packDate}` is today, and its `{bestBy}` counts from it. A station may let its
+staff choose another day, for food packed yesterday and labeled now, or labels printed the
+evening before: Stations sets how many days back and ahead, on Labels, as *Pack dates
+staff may choose*, and it is none until set.
+
+Where it is set, the days are a list under the design, today's chosen, each with its
+weekday. While another is chosen:
+
+- the list is marked, and **Print** changes colour and says the day;
+- it stays from product to product and print to print, for a batch, until today is chosen
+  again or the day turns. Labels are then dated today again, and the screen says so. If
+  Print is pressed before the screen has, nothing prints until it is pressed again;
+- a label whose best-by date would already have passed is not printed.
+
+The print log's `packed` column says the day each label was dated, whether or not its
+design prints one.
+
 ## Settings
 
 **Settings**, in the station's menu, opens this machine's

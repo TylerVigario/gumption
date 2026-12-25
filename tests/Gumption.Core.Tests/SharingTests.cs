@@ -547,21 +547,24 @@ public sealed class SharedSiteTests
         Assert.False(File.Exists(Path.Combine(share, "current.json")));
     }
 
-    [Fact]
-    public void APrintLogBegunBeforeSitesWereSharedGainsTheColumn()
+    [Theory]
+    [InlineData("time,station,code,name,template,quantity,ok,message", "2026-12-08T10:00:00,north,1,A,t,1,true,ok")]
+    [InlineData("time,station,code,name,template,quantity,ok,message,site", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1")]
+    public void APrintLogBegunBeforeAColumnGainsIt(string header, string row)
     {
         using var temp = Fixture.Temp();
         string path = temp.File("prints.csv");
-        File.WriteAllText(path, "time,station,code,name,template,quantity,ok,message\n2026-12-08T10:00:00,north,1,A,t,1,true,ok\n", new UTF8Encoding(true));
+        File.WriteAllText(path, $"{header}\n{row}\n", new UTF8Encoding(true));
         LabelConfig config = Fixture.Load();
         StationProfile station = config.Stations[0];
-        var label = new Rendering.LabelRenderer(config).Render(station, config.FindTemplate(station.Template)!, Fixture.Products(station.Id)[0], DateTime.Today, rasterize: false);
+        var label = new Rendering.LabelRenderer(config).Render(station, config.FindTemplate(station.Template)!, Fixture.Products(station.Id)[0], new DateTime(2026, 12, 7), rasterize: false);
 
         new Printing.PrintLog(path, "site-20261209T153000Z-abcdef123456").Append(station, label, 1, new Printing.PrintOutcome(true, "printed"));
 
         string[] lines = File.ReadAllLines(path);
-        Assert.Equal("time,station,code,name,template,quantity,ok,message,site", lines[0]);
-        Assert.EndsWith(",site-20261209T153000Z-abcdef123456", lines[^1], StringComparison.Ordinal);
+        Assert.Equal("time,station,code,name,template,quantity,ok,message,site,packed", lines[0]);
+        Assert.Equal(row, lines[1]);
+        Assert.EndsWith(",site-20261209T153000Z-abcdef123456,2026-12-07", lines[^1], StringComparison.Ordinal);
         Assert.Equal(3, lines.Length);
     }
 }

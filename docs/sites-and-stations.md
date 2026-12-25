@@ -175,7 +175,13 @@ It holds:
   until then the preflight says which labels it will refuse, and they print. Stations sets
   it on Labels, as *Date-label laws*. It is newer than 0.4.2, which passes over it and
   takes it out of the file on a save.
-- `printLog`: the CSV every print is added to; leave it out for none.
+- `packDaysBack` and `packDaysAhead`: how many days before and after today staff may date
+  a label at the station ([At the station](station.md#the-day-a-label-is-dated-d25)), from
+  0 to 365 each. Neither is allowed unless set. Stations sets them on Labels, as *Pack
+  dates staff may choose*. They are newer than 0.4.2, which passes over them and takes them
+  out of the file on a save.
+- `printLog`: the CSV every print is added to; leave it out for none. Its `packed` column
+  is the day the label was dated, and a log begun before a column was added is given it.
 
 **A setting Gumption does not know** does nothing, and is warned of wherever the
 configuration's problems are listed, naming the file, the place in it and, for a slip such

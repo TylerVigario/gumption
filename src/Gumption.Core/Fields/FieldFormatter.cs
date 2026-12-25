@@ -30,7 +30,8 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// <para>Names resolve in this order:</para>
 /// <list type="bullet">
 /// <item><c>station.&lt;key&gt;</c> -- the station's <see cref="StationProfile.Values"/>.</item>
-/// <item><c>packDate</c> -- the day of printing. A pack-date code of two-digit year
+/// <item><c>packDate</c> -- the day the label says its food was packed: the day of printing,
+/// unless the station lets staff choose another (D25). A pack-date code of two-digit year
 /// then Julian day is <c>{packDate:yyjjj}</c>, e.g. "26313".</item>
 /// <item><c>bestBy</c> -- pack date plus the product's <c>shelfLifeDays</c>; empty without it, or at 0.</item>
 /// <item><c>netQuantity:&lt;form&gt;</c> -- the net quantity statement, composed from the
@@ -183,30 +184,7 @@ public static class FieldFormatter
 
         if (name.Equals("bestBy", StringComparison.OrdinalIgnoreCase))
         {
-            // None, or 0, is a product with no such date. Anything else that is not a number
-            // of days would leave the date off its label with nothing said, so it is refused.
-            string days = context.Product.Get("shelfLifeDays").Trim();
-            if (days.Length == 0)
-            {
-                return string.Empty;
-            }
-
-            if (!double.TryParse(days, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) || !(d >= 0))
-            {
-                throw new FieldFormatException($"shelfLifeDays is \"{days}\": a number of days, such as 90, or 0 for no date");
-            }
-
-            if (d == 0)
-            {
-                return string.Empty;
-            }
-
-            if (d > (DateTime.MaxValue - context.PackDate).TotalDays)
-            {
-                throw new FieldFormatException($"shelfLifeDays {days} runs past the last date a calendar holds");
-            }
-
-            return FormatDate(context.PackDate.AddDays(d), format ?? "yyyy-MM-dd");
+            return BestByDate.Of(context.Product, context.PackDate) is { } bestBy ? FormatDate(bestBy, format ?? "yyyy-MM-dd") : string.Empty;
         }
 
         if (name.Equals(NetQuantity.Field, StringComparison.OrdinalIgnoreCase))

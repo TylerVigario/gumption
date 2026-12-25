@@ -5,6 +5,7 @@ using System.Windows.Media.Imaging;
 using Gumption.Station.Services;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Printing;
 using Gumption.Rendering;
 using Gumption.Sharing;
@@ -66,6 +67,7 @@ public sealed partial class MainViewModel : ObservableObject
         _logger = logger;
         _siteCheck.Tick += async (_, _) => await CheckSiteAsync();
         _sourcesCheck.Tick += async (_, _) => await CheckSourcesAsync();
+        _dayCheck.Tick += (_, _) => CheckDay();
     }
 
     /// <summary>Whether this station follows a shared site (D8).</summary>
@@ -327,6 +329,7 @@ public sealed partial class MainViewModel : ObservableObject
         SiteNeedsAttention = _session.SiteNeedsAttention;
         _siteCheck.Stop();
         _sourcesCheck.Stop();
+        _dayCheck.Stop();
         if (_session.Following is not null)
         {
             // With no copy to print from, look again every minute rather than wait.
@@ -360,6 +363,10 @@ public sealed partial class MainViewModel : ObservableObject
             _sourcesCheck.Interval = TimeSpan.FromMinutes(_session.Station!.Products.Offline.CheckMinutes);
             _sourcesCheck.Start();
         }
+
+        // A list read again in the middle of a batch does not change the day the batch is dated.
+        ShowPackDays(SelectedPackDay is { IsToday: false } chosen && Today == _today ? chosen.Date : null);
+        _dayCheck.Start();
 
         ApplyBranding(_session.Config!);
         StationTitle = $"{_session.Config!.Branding?.Name ?? "Gumption"}: {_session.Station!.Name}";
@@ -458,7 +465,11 @@ public sealed partial class MainViewModel : ObservableObject
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
 
-        LabelRender render = await Task.Run(() => renderer.Render(station, template, row.Product, DateTime.Today));
+        DateTime packed = PackDate;
+        DateOnly today = Today;
+
+        (LabelRender render, string? passed) = await Task.Run(() =>
+            (renderer.Render(station, template, row.Product, packed), BestByDate.Passed(station, template, row.Product, packed, today)));
         if (version != _previewVersion)
         {
             return;
@@ -475,7 +486,12 @@ public sealed partial class MainViewModel : ObservableObject
             Problems.Add($"{problem.ZoneId}: {problem.Detail}");
         }
 
-        LabelPrintable = render.Printable;
+        if (passed is not null)
+        {
+            Problems.Add(passed);
+        }
+
+        LabelPrintable = render.Printable && passed is null;
     }
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineCopies.Age(_session.Clock.GetUtcNow() - confirmed);
@@ -600,7 +616,18 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        // The day turned since the label was shown, and took the day chosen for it: what would
+        // print is not what is on the screen, so it is shown before it can be printed.
+        if (!CheckDay())
+        {
+            StatusMessage = $"NOT PRINTED: {char.ToLowerInvariant(StatusMessage[0])}{StatusMessage[1..]}. Check the label, and press Print again";
+            return;
+        }
+
         int quantity = ParsedQuantity;
+        PackDay? day = SelectedPackDay;
+        DateTime packed = PackDate;
+        DateOnly today = Today;
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
         ILabelSink sink = _session.Sink!;
@@ -612,18 +639,19 @@ public sealed partial class MainViewModel : ObservableObject
         {
             (LabelRender render, PrintOutcome outcome) = await Task.Run(() =>
             {
-                LabelRender r = renderer.Render(station, template, row.Product, DateTime.Today);
-                if (!r.Printable)
+                LabelRender r = renderer.Render(station, template, row.Product, packed);
+                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, row.Product, packed, today)) is { } why)
                 {
                     // The preview said printable; data or configuration changed since. Never print it.
-                    return (r, new PrintOutcome(false, $"this label can no longer be printed ({r.WhyNotPrintable}); nothing was printed"));
+                    return (r, new PrintOutcome(false, $"this label can no longer be printed ({why}); nothing was printed"));
                 }
 
                 return (r, sink.Print(r, quantity));
             });
 
-            StatusMessage = outcome.Ok ? $"{row.Name}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
-            _logger.LogInformation("Print {Code} x{Quantity}: {Ok} {Message}", row.Code, quantity, outcome.Ok, outcome.Message);
+            string dated = day is { IsToday: false } ? $", packed {day.Day}" : string.Empty;
+            StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
+            _logger.LogInformation("Print {Code} x{Quantity}, packed {Packed:yyyy-MM-dd}: {Ok} {Message}", row.Code, quantity, packed, outcome.Ok, outcome.Message);
             try
             {
                 log?.Append(station, render, quantity, outcome);
