@@ -23,14 +23,16 @@
         </Style>
       </ComboBox.ItemContainerStyle>
     </ComboBox>
-    <TextBlock x:Name="Note" DockPanel.Dock="Top" FontSize="17" Margin="16,12,16,8" TextWrapping="Wrap" />
+    <TextBlock x:Name="Note" DockPanel.Dock="Top" FontSize="17" Margin="16,12,16,0" TextWrapping="Wrap" />
+    <!-- How current the prices are: in caution colour when they are not the list's of now. -->
+    <TextBlock x:Name="AsOf" DockPanel.Dock="Top" Margin="16,4,16,0" TextWrapping="Wrap" Visibility="Collapsed" />
     <Button x:Name="AddAll" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,16"
             Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Content="Add all to a run" IsEnabled="False" Click="OnAddAll" />
     <WrapPanel DockPanel.Dock="Bottom" Margin="13,4,13,0">
       <Button x:Name="AddOne" Style="{StaticResource KeyButton}" Content="Add only this" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnAddOne" />
       <Button x:Name="Right" Style="{StaticResource KeyButton}" Content="Tags already up are right..." FontSize="17" Padding="18,0" Visibility="Collapsed" Click="OnRight" />
     </WrapPanel>
-    <ListBox x:Name="Tags" AutomationProperties.Name="Tags with an old price" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
+    <ListBox x:Name="Tags" AutomationProperties.Name="Tags with an old price" Margin="16,8,16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" SelectionChanged="OnChosen">
       <ListBox.ItemContainerStyle>
         <Style TargetType="ListBoxItem">

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Gumption.Configuration;
 using Gumption.Station.ViewModels;
 
@@ -19,19 +20,34 @@ public partial class TagsWindow : Window
         Width = Math.Max(MinWidth, Math.Min(Width, owner.ActualWidth));
         Height = Math.Max(MinHeight, Math.Min(Height, owner.ActualHeight));
         _vm = viewModel;
-        IReadOnlyList<TemplateSpec> designs = viewModel.TagDesigns;
-        Designs.Visibility = designs.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        Note.Text = !viewModel.KeepsPrintLog ? "This station keeps no print log, which is where the price on each tag is remembered. Its printLog setting names one."
-            : "No design here is a shelf tag: one that prints the price, and no date or anything staff enter.";
-        if (viewModel.KeepsPrintLog)
-        {
-            Designs.ItemsSource = designs;
-            Designs.SelectedIndex = designs.Count > 0 ? 0 : -1; // Checks it.
-        }
+        Loaded += async (_, _) => await StartAsync();
     }
 
     /// <summary>Whether tags were put in the run, which is then what to look at.</summary>
     public bool Added { get; private set; }
+
+    private async Task StartAsync()
+    {
+        if (!_vm.KeepsPrintLog)
+        {
+            Note.Text = "This station keeps no print log, which is where the price on each tag is remembered. Its printLog setting names one.";
+            return;
+        }
+
+        // First, since what it reads may change the products and the designs.
+        Note.Text = "Reading the product list...";
+        ListRead read = await _vm.ReadListAsync();
+        AsOf.Text = read.Text;
+        AsOf.Foreground = (Brush)FindResource(read.Current ? "Muted" : "Caution");
+        AsOf.Visibility = Visibility.Visible;
+
+        IReadOnlyList<TemplateSpec> designs = _vm.TagDesigns;
+        Note.Visibility = _vm.IsReady ? Visibility.Visible : Visibility.Collapsed;
+        Note.Text = "No design here is a shelf tag: one that prints the price, and no date or anything staff enter.";
+        Designs.Visibility = designs.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        Designs.ItemsSource = designs;
+        Designs.SelectedIndex = designs.Count > 0 ? 0 : -1; // Compares its tags.
+    }
 
     private async void OnDesign(object sender, SelectionChangedEventArgs e) => await CheckAsync();
 
