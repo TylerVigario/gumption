@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Printing;
 using Gumption.Rendering;
 using Gumption.Sharing;
@@ -35,7 +36,7 @@ public sealed partial class DesignerViewModel : ObservableObject
     private static readonly string[] KnownFields =
     [
         "{name}", "{price:0.00}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}",
-        "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "BEST if Used by {bestBy:MM/dd/yy}", "USE by {bestBy:MM/dd/yy}", "{bestBy:MM/dd/yy}", "{station.packagedAt}", "{station.facilityStatement}",
+        "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "BEST if Used by {bestBy:MM/dd/yy}", "USE by {bestBy:MM/dd/yy}", "{bestBy:MM/dd/yy}", "Lot {ask:Lot code}", "{station.packagedAt}", "{station.facilityStatement}",
     ];
 
     private readonly ILogger<DesignerViewModel> _logger;
@@ -1206,7 +1207,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             // Rendered here, on the thread that owns the design being edited.
-            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today);
+            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t));
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
         {
@@ -1333,7 +1334,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             // coordinates; calibration belongs to a station, not to the design.
             StationProfile station = PreviewStation();
             Product product = SelectedProduct ?? Placeholder();
-            LabelRender render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today);
+            LabelRender render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t));
             Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
 
             foreach (ZoneViewModel z in Zones)

@@ -617,12 +617,22 @@ public static class ConfigLoader
             {
                 error($"{at}.weightFormats[{uom}]", "a weight format cannot hold {weight}: it would write itself without end");
             }
+
+            if (Fields.FieldFormatter.Placeholders(format).Any(p => Fields.CounterQuestions.IsAsk(p.Name)))
+            {
+                error($"{at}.weightFormats[{uom}]", "a weight format cannot hold {ask:...}: ask in an element's own text");
+            }
         }
 
         foreach ((string where, string? text) in texts.Concat(template.Zones.Select(z => ($"{at}.zones[{z.Id}].when", z.When))))
         {
             foreach ((string name, string? format) in Fields.FieldFormatter.Placeholders(text ?? string.Empty))
             {
+                if (Fields.CounterQuestions.IsAsk(name) && Fields.CounterQuestions.Parse(format) is null)
+                {
+                    error(where, "{ask} does not say what to ask staff for; write it after a colon, such as {ask:Lot code}, or {ask:Lot code (optional)} for one that may be left empty");
+                }
+
                 if (format is not null && IsNumberPlaceholder(name) && Fields.FieldFormatter.FormatProblem(format) is { } problem)
                 {
                     warn(where, $"{{{name}:{format}}}: {problem}; a label whose {name} is a number is refused");
@@ -642,6 +652,7 @@ public static class ConfigLoader
         !name.Equals("packDate", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("bestBy", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("weight", StringComparison.OrdinalIgnoreCase) &&
+        !Fields.CounterQuestions.IsAsk(name) &&
         !name.Equals(Fields.NetQuantity.Field, StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateZone(

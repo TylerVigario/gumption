@@ -62,6 +62,21 @@ weekday. While another is chosen:
 The print log's `packed` column says the day each label was dated, whether or not its
 design prints one.
 
+## What a label asks for (D26)
+
+A design may ask staff for something as its label is printed, such as a lot code
+([Designs](designs.md)). Each question is a field over the preview, which shows the answer
+as it will print. One the label waits for is marked, and Print stays off until it is
+entered.
+
+An answer is for the product it was entered for. It stays from print to print, and is
+cleared when another product is picked, the list is read again or the day turns, so that
+one product's lot is never on another's label. A keyboard or a scanner that types as one
+fills the field; a finger on it brings up the on-screen keyboard, whose letters are
+capitals.
+
+The print log's `entered` column keeps what each label was given, as `Lot code: A17`.
+
 ## Settings
 
 **Settings**, in the station's menu, opens this machine's

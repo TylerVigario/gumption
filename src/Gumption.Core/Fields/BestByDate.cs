@@ -37,11 +37,11 @@ public static class BestByDate
     /// Why a label dated to an earlier day may not print today: the best-by date it would
     /// carry has passed. Null when it has not, or the design prints none.
     /// </summary>
-    public static string? Passed(StationProfile station, TemplateSpec template, Product product, DateTime packed, DateOnly today)
+    public static string? Passed(StationProfile station, TemplateSpec template, Product product, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string>? answers = null)
     {
         try
         {
-            var context = new FieldContext(product, station, template, packed);
+            var context = new FieldContext(product, station, template, packed) { Answers = answers };
             return Of(product, packed) is { } bestBy && DateOnly.FromDateTime(bestBy) < today
                 && template.Zones.FirstOrDefault(z => DateLabelWords.PrintsBestBy(z.Text) && FieldFormatter.IsTruthy(z.When, context)) is { } zone
                 ? $"{zone.Id}: packed that day, its best-by date, {bestBy.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)}, has passed"

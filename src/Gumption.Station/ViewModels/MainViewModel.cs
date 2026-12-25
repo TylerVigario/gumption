@@ -431,6 +431,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedProductChanged(ProductRow? value)
     {
         Quantity = "1";
+        ClearEntries(); // One product's lot is not another's.
         if (value is not null && _session.Ready)
         {
             TemplateSpec template = TemplateSelection.For(_session.Config!, _session.Station!, value.Product);
@@ -451,6 +452,7 @@ public sealed partial class MainViewModel : ObservableObject
         int version = ++_previewVersion;
         Problems.Clear();
         LabelPrintable = false;
+        ShowQuestions();
 
         if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
         {
@@ -467,9 +469,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         DateTime packed = PackDate;
         DateOnly today = Today;
+        Dictionary<string, string> answers = Answers();
 
         (LabelRender render, string? passed) = await Task.Run(() =>
-            (renderer.Render(station, template, row.Product, packed), BestByDate.Passed(station, template, row.Product, packed, today)));
+            (renderer.Render(station, template, row.Product, packed, answers: answers), BestByDate.Passed(station, template, row.Product, packed, today, answers)));
         if (version != _previewVersion)
         {
             return;
@@ -582,16 +585,36 @@ public sealed partial class MainViewModel : ObservableObject
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    // ---- on-screen keyboard for search ----
+    // ---- on-screen keyboard, for the search and what a design asks ----
 
     [RelayCommand]
     private void ToggleKeyboard() => ShowKeyboard = !ShowKeyboard;
 
     [RelayCommand]
-    private void Key(string key) => SearchText += key;
+    private void Key(string key)
+    {
+        if (_typingInto is { } entry)
+        {
+            entry.Text += key;
+        }
+        else
+        {
+            SearchText += key;
+        }
+    }
 
     [RelayCommand]
-    private void KeyBackspace() => SearchText = SearchText.Length > 0 ? SearchText[..^1] : string.Empty;
+    private void KeyBackspace()
+    {
+        if (_typingInto is { } entry)
+        {
+            entry.Text = entry.Text.Length > 0 ? entry.Text[..^1] : string.Empty;
+        }
+        else
+        {
+            SearchText = SearchText.Length > 0 ? SearchText[..^1] : string.Empty;
+        }
+    }
 
     [RelayCommand]
     private void ClearSearch() => SearchText = string.Empty;
@@ -628,6 +651,7 @@ public sealed partial class MainViewModel : ObservableObject
         PackDay? day = SelectedPackDay;
         DateTime packed = PackDate;
         DateOnly today = Today;
+        Dictionary<string, string> answers = Answers();
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
         ILabelSink sink = _session.Sink!;
@@ -639,8 +663,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             (LabelRender render, PrintOutcome outcome) = await Task.Run(() =>
             {
-                LabelRender r = renderer.Render(station, template, row.Product, packed);
-                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, row.Product, packed, today)) is { } why)
+                LabelRender r = renderer.Render(station, template, row.Product, packed, answers: answers);
+                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, row.Product, packed, today, answers)) is { } why)
                 {
                     // The preview said printable; data or configuration changed since. Never print it.
                     return (r, new PrintOutcome(false, $"this label can no longer be printed ({why}); nothing was printed"));

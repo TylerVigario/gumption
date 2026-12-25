@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows.Media;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Printing;
 using Gumption.Rendering;
 
@@ -194,7 +195,7 @@ internal static class Program
                 Directory.CreateDirectory(dir);
                 foreach (PreflightRow row in rows.Where(r => r.Status != PreflightStatus.Blocked))
                 {
-                    LabelRender label = renderer.Render(station, row.Template, row.Product, DateTime.Today);
+                    LabelRender label = renderer.Render(station, row.Template, row.Product, DateTime.Today, answers: CounterQuestions.StandIns(row.Template));
                     string stem = Path.Combine(dir, $"{row.Product.Code}-{row.Template.Id}");
                     if (render)
                     {
@@ -326,7 +327,7 @@ internal static class Program
             : TemplateSelection.For(config, station, product);
         TemplateSpec template = args.Contains("--test-pattern") ? TestPattern.For(design.Stock, printer.Dpi) : design;
 
-        LabelRender render = new LabelRenderer(config).Render(station, template, product, DateTime.Today);
+        LabelRender render = new LabelRenderer(config).Render(station, template, product, DateTime.Today, answers: CounterQuestions.StandIns(template));
         if (!render.Printable)
         {
             foreach (ZoneOutcome problem in render.Problems)

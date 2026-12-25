@@ -15,7 +15,7 @@ namespace Gumption.Tests;
 /// </summary>
 internal sealed class StandInServer : IDisposable
 {
-    private readonly HttpListener _listener = new();
+    private readonly HttpListener _listener;
     private readonly Dictionary<string, byte[]> _files = new(StringComparer.Ordinal);
     private readonly HashSet<string> _folders = new(StringComparer.Ordinal) { "/" };
     private readonly object _gate = new();
@@ -25,17 +25,38 @@ internal sealed class StandInServer : IDisposable
     public StandInServer(bool s3, params string[] folders)
     {
         _s3 = s3;
-        var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        Port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        _listener.Prefixes.Add($"http://localhost:{Port}/");
-        _listener.Start();
+        (_listener, Port) = Listen();
         _folders.UnionWith(folders);
         _ = Task.Run(Serve);
     }
 
     public int Port { get; }
+
+    /// <summary>
+    /// Listening on a free port. An HttpListener cannot be asked for any free one, so one is
+    /// found and let go first, and another program may take it before it is opened: then another is tried.
+    /// </summary>
+    private static (HttpListener Listener, int Port) Listen()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            int port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            var listener = new HttpListener();
+            listener.Prefixes.Add($"http://localhost:{port}/");
+            try
+            {
+                listener.Start();
+                return (listener, port);
+            }
+            catch (HttpListenerException) when (attempt < 5)
+            {
+                listener.Close();
+            }
+        }
+    }
 
     /// <summary>Whether it gives ETags, as most servers do and some WebDAV servers do not.</summary>
     public bool ETags { get; set; } = true;

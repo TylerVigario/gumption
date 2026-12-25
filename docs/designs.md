@@ -31,6 +31,19 @@ applies where its food is sold (`dateLabelLaws`,
 Only `{bestBy}` is known to be such a date. The words beside a date a list gives in a
 column of its own, or one typed into a design, are not checked, but for "sell by".
 
+**Something staff enter at the counter.** `{ask:Lot code}` asks for "Lot code" as the label
+is printed, and prints the answer; the words after the colon are the question, and are the
+design's. A label is refused until it is answered. `{ask:Lot code (optional)}` may be left
+empty, and a line with nothing else to print goes with it. It works in a text element, a
+barcode's data and a `when`; the same question in several places is asked once, and an
+element left out of a product's label asks nothing
+([At the station](station.md#what-a-label-asks-for-d26)). The Design screen and test prints
+show the question where its answer goes. The preflight leaves answers empty, so it cannot
+say whether one will fit: a label it does not fit is refused as it is entered.
+
+A Gumption from before this prints the label without the answer and says nothing, so on a
+shared site update every station before a design asks.
+
 **Bold within a text element.** `<b>` and `</b>` in an element's text print what is between
 them in its **bold face** (`boldFace`, named as `face` is, usually the same family at weight
 Bold with its own file), such as a warning's signal word: `<b>CA WARNING:</b> {warning}`.

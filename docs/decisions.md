@@ -2463,3 +2463,55 @@ Ruled out:
   button, it takes no room.
 - **Reopen when:** a business needs a label for food past its best-by date, a hold on
   which day each product may have, or more days than a list is good for.
+
+## D26. A design asks at the counter for what no list can hold
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A supplier's lot, or the second batch of a day, is known only to whoever is packing.
+`{packDate:yyjjj}` makes a code of the day and no more, so such a label was finished by
+hand.
+
+- **The question is written in the design's text** (D4), where its answer prints:
+  `{ask:Lot code}`. Any words, any number of questions, in a text, a barcode or a `when`.
+  A lot code is not a thing of its own: what a business asks is its own to say.
+- **An answer is required unless the question says "(optional)".** A label with its lot
+  left off looks finished, so that has to be asked for. Staff see the same word.
+- **An answer is for one product and one day.** It stays from print to print, is cleared
+  with either, and is on screen as long as it stands.
+- **The print log keeps it** (`entered`), since a lot is only of use if it can be looked up.
+- **The checks run without answers.** They hold the rest of the label to its rules, and an
+  answer that does not fit is refused at the counter.
+
+Read directly on 2026-12-25:
+- Rules. A dressed poultry container carries "a lot number"
+  ([9 CFR 381.126(b)](https://www.law.cornell.edu/cfr/text/9/381.126)), and FDA's recall
+  guidance asks for "sufficient coding of regulated products to make possible positive lot
+  identification" ([21 CFR 7.59(b)](https://www.law.cornell.edu/cfr/text/21/7.59)). No rule
+  was found that every packaged food carry a lot code, nor one on its form, so Gumption
+  requires none and checks none. Low-acid canned food's own rules were not read.
+  Canada's food agency
+  [explains](https://inspection.canada.ca/en/food-safety-industry/traceability/lot-code)
+  how a lot drawn narrowly keeps a recall small.
+- Label programs. ZebraDesigner 3's manual has a prompt text and "Value required", without
+  which "printing cannot start". Avery Dennison's Prep has fields that are operator
+  entered, and required ones that "may not be blank". Jolt asks when printing and says a
+  label left unanswered "will not print correctly". NCCO's asks for a lot code in the
+  print preview.
+- A scale. Mettler Toledo's UC Evo shows the lot last used, and staff touch Apply to use
+  it or key another.
+
+Ruled out:
+- **the last lot offered again**, as that scale does: one tap accepts the wrong one, and
+  nothing on the label looks wrong. Typing it again is the cost;
+- **one answer for every product until changed**, handy for a shift: the same risk, more
+  often. A business's own day code needs no asking (`{packDate:yyjjj}`);
+- **a list of questions kept beside the design**, each named in its text: two places to
+  keep in step, and a screen to edit the second;
+- **a window that asks after Print is pressed**, as ZebraDesigner does: the answer would
+  not be in the preview that is checked before printing;
+- **checking what is typed**, by length or pattern: no rule gives a form, and a wrong lot of
+  the right shape passes anyway.
+- **Reopen when:** a business needs one answer to hold for many products, a lot must come
+  from a barcode that holds more than the lot, or answers must be chosen from a list.
