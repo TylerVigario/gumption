@@ -541,21 +541,38 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Digit(string digit)
     {
+        if (KeyWeight(w => (w * 10) + int.Parse(digit, CultureInfo.InvariantCulture)))
+        {
+            return;
+        }
+
         string next = Quantity == "0" ? digit : Quantity + digit;
-        if (int.TryParse(next, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= MaxQuantity)
+        if (int.TryParse(next, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= MostAtOnce)
         {
             Quantity = n.ToString(CultureInfo.InvariantCulture);
         }
     }
 
     [RelayCommand]
-    private void Backspace() => Quantity = Quantity.Length > 1 ? Quantity[..^1] : "0";
+    private void Backspace()
+    {
+        if (!KeyWeight(w => w / 10))
+        {
+            Quantity = Quantity.Length > 1 ? Quantity[..^1] : "0";
+        }
+    }
 
     [RelayCommand]
-    private void ClearQuantity() => Quantity = "0";
+    private void ClearQuantity()
+    {
+        if (!KeyWeight(_ => 0))
+        {
+            Quantity = "0";
+        }
+    }
 
     [RelayCommand]
-    private void Increment() => Quantity = Math.Min(MaxQuantity, ParsedQuantity + 1).ToString(CultureInfo.InvariantCulture);
+    private void Increment() => Quantity = Math.Min(MostAtOnce, ParsedQuantity + 1).ToString(CultureInfo.InvariantCulture);
 
     [RelayCommand]
     private void Decrement() => Quantity = Math.Max(1, ParsedQuantity - 1).ToString(CultureInfo.InvariantCulture);
@@ -654,7 +671,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             PrintOutcome outcome = await SendAsync(row.Product, template, packed, today, answers, quantity);
             string dated = day is { IsToday: false } ? $", packed {day.Day}" : string.Empty;
-            StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
+            string next = outcome.Ok && ClearWeight() ? ". Weigh the next package" : string.Empty;
+            StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}{next}" : $"NOT PRINTED: {outcome.Message}";
         }
         finally
         {

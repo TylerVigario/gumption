@@ -31,6 +31,11 @@ applies where its food is sold (`dateLabelLaws`,
 Only `{bestBy}` is known to be such a date. The words beside a date a list gives in a
 column of its own, or one typed into a design, are not checked, but for "sell by".
 
+**A package weighed as it is packed.** For a product whose list says it is `weighed`,
+`{netQuantity:upper lb-decimal no-man-wt}` states the weight staff type and `{totalPrice}`
+prints its price: [Product data](product-data.md#packages-weighed-as-they-are-packed-d30)
+says what each needs.
+
 **Something staff enter at the counter.** `{ask:Lot code}` asks for "Lot code" as the label
 is printed, and prints the answer; the words after the colon are the question, and are the
 design's. A label is refused until it is answered. `{ask:Lot code (optional)}` may be left

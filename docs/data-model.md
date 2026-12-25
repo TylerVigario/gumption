@@ -133,7 +133,7 @@ renamed or reused.
 | `product`, `effective` | the product's `id`, and from when; an item can be re-pointed at another product, so the mapping is dated |
 | `version` | optional: pin the product version that prints, overriding the date (see *Which version prints*) |
 | `name` | the name as sold, where it differs from the product's, e.g. a register's short name |
-| `price`, `pricing` | `each`, `by weight` (price per unit of weight) or `by count` |
+| `price`, `pricePer` | what the price is for: `lb` or `each` (built, D30) |
 | `netQuantity` | see *Net quantity* |
 | `package` | the package's `id` |
 | `design` | the label design for this item |
@@ -217,7 +217,8 @@ product's `fixedWeight` and `count` and holds it to 101.7 for the package in han
 Nothing has a default: a token that does not say what a package needs is refused, naming
 the options. A `weightFormats` line that prints ounces only is refused for a package of
 1 lb or more. A product with no weight or count, or a design that prints no statement
-for a product with one, is reported, citing 101.7(a). Random weights are not built yet.
+for a product with one, is reported, citing 101.7(a). Packages weighed as they are packed
+are stated from the weight staff type, since 2026-12-25 (D30).
 
 - **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses
   (101.7(j)(1)) [read]. The remainder may be ounces, a common fraction or a decimal;
@@ -255,8 +256,8 @@ for a product with one, is reported, citing 101.7(a). Random weights are not bui
 - **Open:** goods priced by count whose weight varies by piece.
   - **The form 101.7 plainly allows** is the actual weight of each package as a
     random package, with the count, e.g. "2 PIECES, NET WT 0.53 LB" (101.7(j)(2) and
-    (o)) [read]. That needs the package weighed when it is labelled, so it needs a
-    scale's reading at the station.
+    (o)) [read]. The package is weighed when it is labelled, and staff type its weight:
+    built, 2026-12-25 (D30).
   - **A stated minimum weight is not acceptable.** 101.7 bars qualifying terms that
     exaggerate (101.7(f)) and requires an accurate statement (101.7(q)); the packaging
     law bars "any qualifying words or phrases" with the statement (15 U.S.C. 1453(b));
@@ -685,10 +686,13 @@ stay.
 1. **Package areas** are often unknown at first: nobody has measured the bags. The
    model reports what it cannot check until they are recorded.
 2. **Count-priced goods whose weight varies:** see *Net quantity*.
-3. **Random weight:** what NIST Handbook 130's Uniform Packaging and Labeling
-   Regulation, as states adopt it, requires on a random-weight label. Not yet read. Its
-   metric requirement exempts foods packaged at the retail store level (§11.32(a)), as
-   the statute does (see *Net quantity*).
+3. **Random weight:** NIST Handbook 130's packaging regulation (2027 edition), as states
+   adopt it, requires the net weight, the unit price and the total price on such a package
+   offered at retail (IV-A6.16) [read]. With all three it is exempt from that regulation's
+   metric, type size, location and free area rules (IV-A11.1), and from 101.7's type size,
+   dual declaration and placement rules (21 CFR 1.24(a)(2)) [read]. Gumption takes neither
+   type size exemption: its floor is not a setting. Open: the price per pound of a package
+   priced each whose weight varies.
 4. **Nutrients:** the vocabulary, and its mapping to GS1's nutrient type codes. Not yet
    checked.
 5. **Field names** beyond allergens, against GS1's Global Data Model. Not yet checked.

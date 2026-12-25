@@ -251,8 +251,39 @@ Five checks keep the statement honest:
   weight (101.7(a)); which products' counts are enough is the labeler's to judge, one by
   one, so nothing is assumed.
 
-Packages weighed at packing are not composed yet: they wait for a scale's reading at the
-station.
+### Packages weighed as they are packed (D30)
+
+A cheese cut to order or a tray of ribs has no weight until it is on the scale. Such a
+product's list, or its item values, says so:
+
+| Field | What |
+|---|---|
+| `weighed` | `yes`: staff type each package's net weight as its label is printed ([At the station](station.md#packages-weighed-as-they-are-packed-d30)). Its `fixedWeight`, if it has one, is not used |
+| `pricePer` | `lb` when `price` is for a pound, `each` when it is for the package. Needed only where a design prints `{totalPrice}` |
+
+`{netQuantity}` states the weight typed. For these products its token also says:
+- `lb-decimal` for "NET WT 1.53 LB", which 101.7(j)(2) allows such a package, at 1 lb or
+  under too; or `lb-oz` or `lb-fraction` to write it as a fixed weight is;
+- `man-wt` to follow the weight with "MAN WT", the mark for a weight typed in, or
+  `no-man-wt` for none. NIST Handbook 44 (2.20, S.1.12) has the mark on a label unless the
+  package is a standard weight. Whether that reaches a program with no scale connected is
+  not settled, so ask your weights and measures office. A token that says neither is refused
+  for a weighed product.
+
+`{totalPrice}` prints the price per pound times the weight, to the nearest cent, and a half
+cent to the even one. It is empty, and its line drops out, for a product priced each or not
+weighed. So "`${price:0.00}/LB`" and "`TOTAL ${totalPrice}`" give both prices. NIST
+Handbook 130 (IV-A6.16), as states adopt it, has the net weight, the price per pound and the
+total price on such a package when it is offered at retail, and the preflight reports a
+design without them. For one priced `each` Gumption works out no price per pound, and does
+not report it.
+
+An element shown only `when` there is a `{fixedWeight}` hides for these products. Use a
+design of their own, or drop the `when`. The preflight and the Design screen show the weight
+as 0.00.
+
+**A barcode that carries the price** or the weight, as a register may read one, is not
+built.
 
 ## Best-by and use-by dates
 

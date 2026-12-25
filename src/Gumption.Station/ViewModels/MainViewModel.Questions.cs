@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Gumption.Fields;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -16,8 +17,11 @@ public sealed partial class CounterEntry(CounterQuestion question, Action change
     [NotifyPropertyChangedFor(nameof(IsMissing))]
     public partial string Text { get; set; } = string.Empty;
 
+    /// <summary>Whether it is a weighed package's net weight (D30), which is for one label only.</summary>
+    public bool IsWeight => Question == WeighedPackage.Question;
+
     /// <summary>Whether the label waits for it.</summary>
-    public bool IsMissing => Question.Required && Text.Trim().Length == 0;
+    public bool IsMissing => IsWeight ? !WeighedPackage.TryRead(Text, out _) : Question.Required && Text.Trim().Length == 0;
 
     public override string ToString() => Label;
 
@@ -39,6 +43,30 @@ public sealed partial class MainViewModel
     /// <summary>How many questions there are, which the preview makes room for.</summary>
     [ObservableProperty]
     public partial int EntryCount { get; set; }
+
+    /// <summary>The most of the label on screen that prints at once: one of a package weighed as it is packed, whose weight is its own.</summary>
+    private int MostAtOnce => Entries.Any(e => e.IsWeight) ? 1 : MaxQuantity;
+
+    /// <summary>
+    /// The number pad types a weighed package's weight, since its quantity is always one. A
+    /// digit goes in at the right, as on a register: 1, 5, 3 is 0.01, 0.15, 1.53, so there is
+    /// no point to leave out. False for any other label, whose quantity the pad types.
+    /// </summary>
+    private bool KeyWeight(Func<int, int> change)
+    {
+        if (Entries.FirstOrDefault(e => e.IsWeight) is not { } weight)
+        {
+            return false;
+        }
+
+        int hundredths = change(WeighedPackage.TryRead(weight.Text, out decimal pounds) ? (int)(pounds * 100) : 0);
+        if (hundredths < 100_000)
+        {
+            weight.Text = hundredths == 0 ? string.Empty : (hundredths / 100m).ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        return true;
+    }
 
     /// <summary>The field the on-screen keyboard types into: a question's, or the search when null.</summary>
     public void TypeInto(CounterEntry? entry) => _typingInto = entry;
@@ -69,6 +97,18 @@ public sealed partial class MainViewModel
         return any;
     }
 
+    /// <summary>Forgets the weight of the package just labelled, so the next cannot print with it. True if there was one.</summary>
+    private bool ClearWeight()
+    {
+        if (Entries.FirstOrDefault(e => e.IsWeight) is not { } weight)
+        {
+            return false;
+        }
+
+        weight.Text = string.Empty;
+        return true;
+    }
+
     /// <summary>Asks what the label on screen needs, keeping the answer to a question asked already: another design may ask the same.</summary>
     private void ShowQuestions()
     {
@@ -91,5 +131,9 @@ public sealed partial class MainViewModel
 
         _clearingEntries = false;
         EntryCount = Entries.Count;
+        if (ParsedQuantity > MostAtOnce)
+        {
+            Quantity = "1";
+        }
     }
 }

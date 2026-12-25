@@ -1207,7 +1207,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             // Rendered here, on the thread that owns the design being edited.
-            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t));
+            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product));
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
         {
@@ -1334,7 +1334,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             // coordinates; calibration belongs to a station, not to the design.
             StationProfile station = PreviewStation();
             Product product = SelectedProduct ?? Placeholder();
-            LabelRender render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t));
+            LabelRender render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product));
             Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
 
             foreach (ZoneViewModel z in Zones)

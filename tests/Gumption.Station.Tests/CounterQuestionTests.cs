@@ -171,7 +171,7 @@ public sealed class CounterQuestionTests
 
         Assert.Equal([new CounterQuestion("Lot code", true)], CounterQuestions.For(template, For("")));
         Assert.Equal([new CounterQuestion("Lot code", true), new CounterQuestion("Cage", true)], CounterQuestions.For(template, For("yes")));
-        Assert.Equal("Cage", CounterQuestions.StandIns(template)["cage"]);
+        Assert.Equal("Cage", CounterQuestions.StandIns(template, station.Session.Products[0])["cage"]);
     }
 
     [Fact]

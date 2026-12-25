@@ -128,13 +128,18 @@ public static class Preflight
 
             // A weight line hides itself when there is no weight, so the gap is said here. A
             // count prints only through {netQuantity}, so a design without one is said too.
-            if (!NetQuantity.TryOunces(product, out _) && !NetQuantity.HasCount(product))
+            if (!NetQuantity.TryOunces(product, out _) && !NetQuantity.HasCount(product) && !WeighedPackage.Is(product))
             {
                 findings.Add(NoNetQuantity);
             }
             else if (!NetQuantity.DesignPrintsNetQuantity(new FieldContext(product, station, template, date)))
             {
                 findings.Add(DesignPrintsNoNetQuantity);
+            }
+
+            if (WeighedPackage.MissingPrices(template, product) is { } unpriced)
+            {
+                findings.Add(unpriced);
             }
 
             // A per-product minimum that is not there leaves only the general floor: said,

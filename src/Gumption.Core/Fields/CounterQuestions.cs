@@ -1,4 +1,5 @@
 using Gumption.Configuration;
+using Gumption.Data;
 
 namespace Gumption.Fields;
 
@@ -40,20 +41,24 @@ public static class CounterQuestions
 
     /// <summary>
     /// What <paramref name="template"/> asks, each question once. Given a label's
-    /// <paramref name="context"/>, not what is asked only by an element that label leaves out.
+    /// <paramref name="context"/>, not what is asked only by an element that label leaves out,
+    /// and first the weight, for a product weighed as it is packed (D30).
     /// </summary>
     public static IReadOnlyList<CounterQuestion> For(TemplateSpec template, FieldContext? context = null) =>
     [
-        .. template.Zones
-            .Where(z => context is null || Prints(z, context))
-            .SelectMany(z => In(z.When).Concat(In(z.Text)))
+        .. (context is not null && WeighedPackage.Asks(context) ? new[] { WeighedPackage.Question } : [])
+            .Concat(template.Zones
+                .Where(z => context is null || Prints(z, context))
+                .SelectMany(z => In(z.When).Concat(In(z.Text))))
             .GroupBy(q => q.Label, StringComparer.OrdinalIgnoreCase)
             .Select(g => new CounterQuestion(g.First().Label, g.Any(q => q.Required))),
     ];
 
-    /// <summary>Each question as its own answer, to show and test a design where no one is asked.</summary>
-    public static IReadOnlyDictionary<string, string> StandIns(TemplateSpec template) =>
-        For(template).ToDictionary(q => q.Label, q => q.Label, StringComparer.OrdinalIgnoreCase);
+    /// <summary>Each question as its own answer, to show and test a design with <paramref name="product"/> where no one is asked.</summary>
+    public static IReadOnlyDictionary<string, string> StandIns(TemplateSpec template, Product product) =>
+        For(template).Concat(WeighedPackage.Is(product) ? [WeighedPackage.Question] : [])
+            .DistinctBy(q => q.Label, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(q => q.Label, q => q.Label, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// What a placeholder prints: its answer; or nothing where no one has been asked, as in
@@ -109,7 +114,7 @@ public static class CounterQuestions
         return answers;
     }
 
-    private static bool Prints(ZoneSpec zone, FieldContext context)
+    internal static bool Prints(ZoneSpec zone, FieldContext context)
     {
         try
         {

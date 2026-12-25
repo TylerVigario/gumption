@@ -2670,3 +2670,72 @@ Ruled out:
   log would have to keep every tag's text.
 - **Reopen when:** a site's tags print a sale or unit price from another field, or two
   stations print tags for one shelf.
+
+## D30. A package's weight is typed from the scale, and the scale is not connected
+
+*Built 2026-12-25, next in the research done for D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A product cut, sliced or filled by eye has a weight only once it is packed, and Gumption
+could not label it.
+
+- **Staff type the net weight the scale shows.** The scale stays the weighing instrument,
+  approved and tested as one, and shows the final quantity before Gumption has it.
+- **A weight has its point and two places, or is refused.** Typed for 1.53, `153` and `15.3`
+  are the slips that overcharge most.
+- **The number pad types the weight**, its digits from the right, as a register's do: the
+  quantity is always one, and with no point to key there is none to leave out.
+- **A weight is for one label.** One prints at a time and the weight is then cleared: left
+  there, the last package's would go on the next with nothing looking wrong.
+- **The product says it is `weighed`, and what its price is for** (`pricePer`), rather than
+  either being guessed from a missing weight or a unit of measure.
+- **Whether to print "MAN WT" is the design's to say, and has no default.** The rule and its
+  reach are not settled (below), so the labeler asks and answers.
+- **The total is rounded to the nearest cent, a half cent to the even one**: Handbook 44's
+  G-S.5.5, and the general rule for rounding in its Appendix A, 10.2(d). That the general
+  rule is meant for money is this decision's reading.
+
+Read directly on 2026-12-25:
+- [21 CFR 101.7(j)(2) and (m)(5)](https://www.law.cornell.edu/cfr/text/21/101.7): a random
+  package "may" be in pounds and decimals to two places, and at 1 lb or under "in lieu of
+  ounces".
+- [21 CFR 1.24(a)(2)](https://www.law.cornell.edu/cfr/text/21/1.24): one "bearing labels
+  declaring net weight, price per pound ... and total price" is exempt from 101.7's "type
+  size, dual declaration, and placement requirements". Gumption's floor for letters holds
+  for these labels all the same.
+- NIST Handbook 130 (2027), IV-A6.16: such a package bears "the net weight; unit price; and
+  the total price". California's guide to labels says the same.
+- NIST Handbook 44 (2026, and the same in 2027), 2.20. S.1.12: typed weights "except those on
+  labels generated for packages of standard weights, shall identify the weight value as a
+  manual weight entry". UR.3.10 permits typing one where "an item is pre-weighed on a legal
+  for trade scale and marked with the correct net weight". Both are written for scales and
+  what is joined to them. NIST held a
+  [session](https://www.nist.gov/news-events/events/2024/06/owm-info-hour-manual-weight-entries)
+  in 2024 on the "conflict between the specification and the user requirement" here.
+- What needs approval. NTEP evaluates "all equipment to the point of the first indicated or
+  recorded representation of the final quantity", as its software sector's 2008 report quotes
+  its policy. California's Business and Professions Code 12500(a) counts any "accessory used
+  or connected" with a scale, and its
+  [notice D-01-5](https://www.cdfa.ca.gov/dms/notices/devices/2001/D-01-5.pdf) requires
+  approval of "software and computers interfaced to weighing devices, which compute rates",
+  there for parcel scales.
+  Section 12500(e) leaves out weighing done in "preparing for market", unless in front of the
+  customer. Certificate 26-063 is one such program's, a register's.
+
+Not found: a rule or a ruling on a program that is not connected and prices a weight typed
+into it. That it needs no approval is this decision's reading, not a finding.
+
+Ruled out:
+- **reading the scale**, as BarTender can: it ends typing mistakes, and makes Gumption part of a weighing system that needs approval in some states,
+  version by version;
+- **taking 1.5 for 1.50**: a scale shows both places, and the shorter form is also what a
+  slipped point leaves;
+- **several labels at one weight**, for a lid and a base: also how one package's weight goes
+  on another;
+- **rounding a weight in more places**: which way is the labeler's (D4), so staff are told to
+  leave the rest off, which never overstates;
+- **a price per pound worked out for a product priced each**: rounded to the cent, it need
+  not give the price back.
+- **Reopen when:** a weights and measures office says how it reads a typed weight here, a
+  site needs its scale read and will see to the approval, or a register has to scan the
+  price.
