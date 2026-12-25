@@ -35,8 +35,9 @@ set up by hand never sees the setup; D15 lists what it takes.
 
 The **☰ Menu** button at the left of the station screen's header
 opens a panel down the left of the screen, its entries a finger's size, each with a
-line on what it does: **Printed labels**
-([below](#printing-a-label-again-d27)), **Set up this station...**, behind the settings PIN,
+line on what it does: **Printed labels** ([below](#printing-a-label-again-d27)),
+**Print several products** ([below](#printing-several-products-d28)),
+**Set up this station...**, behind the settings PIN,
 **Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
 a label being printed. Where this computer's setup comes from is changed on **Sharing**,
 from the setup's first step, Settings' Sharing section, or the screen shown when the
@@ -99,6 +100,30 @@ different label is listed and not offered, saying why:
   first; a print from before the log had that column cannot be compared.
 
 A station with no `printLog` has nothing to list.
+
+## Printing several products (D28)
+
+**Print several products**, in the station's menu, begins a run. Each label is chosen and
+looked at as always, and **Add to run** stands where Print does, so nothing on that screen
+prints. **Run**, at the top, shows how many products are in it and opens it. There:
+
+- **Print** sends them all, in the order listed;
+- **Print only this** sends the one chosen, for putting each product's labels on before the
+  next come out;
+- **Change** puts one back on the station screen, and **Remove** takes one out.
+
+**One roll at a time.** Labels of one size are kept together. With more than one size, Print
+sends those on the first, then says which roll to put in.
+
+**Every label is checked before the first prints.** If one cannot print, none does, and the
+run says which and why. If the printer refuses one partway, the run stops there: what was
+sent has left the run, and Print carries on with the rest. *Sent* means handed to the
+printer, or to Windows for it: labels lost to a jam after that are printed again from
+[Printed labels](#printing-a-label-again-d27).
+
+A run is this station's and is not saved: it goes when Gumption closes or changes station.
+Each label keeps the day it was added with, so a run left overnight prints that day, or,
+where the station does not allow it, does not print.
 
 ## Settings
 

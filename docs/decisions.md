@@ -2570,3 +2570,46 @@ Ruled out:
   a question that has to be answered gets any answer. The log has a row for each print.
 - **Reopen when:** more than the last 200 need finding, by product or by lot, or a business
   has to tell a reprint from a first print.
+
+## D28. Several products print as a run, built on the station screen
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A morning's packing is several products. Each was chosen, printed and waited for in turn.
+
+- **Labels are added from the station screen**, once previewed, so a run holds nothing that
+  has not been looked at, and a day, a design or a lot is chosen as it always is.
+- **While a run is made, Print's place says Add to run**, and nothing there prints. One
+  button that sometimes printed would be pressed by habit.
+- **One roll at a time.** A printer holds one size of label, and Gumption cannot tell which.
+- **All are checked first**, so what can be known does not stop a run in the middle.
+- **A refusal stops the run and keeps the rest.** Going on past it would leave a gap in the
+  strip nobody was told of; starting over would print the first products twice.
+- **One product may be printed alone.** The wrong label on a food is how an allergen goes
+  undeclared, and a strip of several products makes that easier to do. How a business keeps
+  them apart is its own; Gumption gives it both ways.
+
+Read directly on 2026-12-25:
+- DateCodeGenie's prep lists print "with the touch of a button", their labels "must use the
+  same label size or else the labels won't print", and changes made while printing "will
+  change the current print job only".
+- DayMark's MenuPilot keeps named batches, each with Print, Stop Print and Add Item.
+- Square sellers on doing it one at a time: "When I have 5 labels, it's no biggie but when I
+  have 50, 100, or more labels to print, it's a horrible user experience".
+- 21 CFR 117.135(c)(2)(ii): food allergen controls include those for "labeling the finished
+  food".
+- None of the products' pages read says what becomes of a run that stops partway.
+
+Ruled out:
+- **a list with a quantity beside every product**: quicker, but nothing is looked at, and it
+  has no place for a lot or a day;
+- **refusing a second size**, as DateCodeGenie does: it is a second press of Print;
+- **a Stop button**: a run goes to the printer faster than it could be pressed. What is then
+  waiting is Windows' or the printer's to cancel;
+- **a blank label between products:** it costs stock on every run, and nobody has asked.
+
+*Not yet:* runs saved by name, which both food products have, and a run filled from a
+spreadsheet or from the prices that changed.
+- **Reopen when:** the same run is made every day, or labels from a run end up on the wrong
+  product.

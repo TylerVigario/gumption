@@ -63,29 +63,37 @@ public sealed partial class MainViewModel
             .SelectMany(text => FieldFormatter.Placeholders(text ?? string.Empty))
             .Any(p => p.Name.Equals("packDate", StringComparison.OrdinalIgnoreCase) || p.Name.Equals("bestBy", StringComparison.OrdinalIgnoreCase));
 
-    private ProductRow? Find(PrintedLabel printed) => _all.FirstOrDefault(r => r.Code.Equals(printed.Code, StringComparison.OrdinalIgnoreCase));
+    private ProductRow? Find(string code) => _all.FirstOrDefault(r => r.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
 
-    private string? WhyNotAgain(PrintedLabel printed)
+    /// <summary>Why a label chosen before cannot be what it was: its product or design has gone, or its day may no longer be chosen.</summary>
+    private string? WhyNot(string code, string design, DateOnly packed)
     {
-        if (Find(printed) is not { } row)
+        if (Find(code) is null)
         {
             return "No longer in the product list";
         }
 
-        if (_session.Config!.FindTemplate(printed.Template) is not { } template)
+        if (_session.Config!.FindTemplate(design) is not { } template)
         {
             return "Its design is no longer here";
         }
 
         // Dated today it would not be the same label, and nothing on it would say so.
-        if (PrintsDay(template) && !PackDays.Any(d => d.Date == printed.Packed))
+        return PrintsDay(template) && !PackDays.Any(d => d.Date == packed)
+            ? "That day is outside the pack dates Stations lets staff choose"
+            : null;
+    }
+
+    private string? WhyNotAgain(PrintedLabel printed)
+    {
+        if (WhyNot(printed.Code, printed.Template, printed.Packed) is { } why)
         {
-            return "That day is outside the pack dates Stations lets staff choose";
+            return why;
         }
 
         // Its shelf life has been lengthened since. States forbid a replacement label a later date than the first.
         return printed.BestBy is { } first
-            && BestByDate.Printed(template, row.Product, printed.Packed.ToDateTime(TimeOnly.MinValue)) is { } now && now > first
+            && BestByDate.Printed(_session.Config!.FindTemplate(printed.Template)!, Find(printed.Code)!.Product, printed.Packed.ToDateTime(TimeOnly.MinValue)) is { } now && now > first
             ? $"Its best-by date would now be {Day(now)}, later than the {Day(first)} it printed with"
             : null;
     }
@@ -101,19 +109,24 @@ public sealed partial class MainViewModel
             return false;
         }
 
+        Fill(printed.Code, printed.Template, printed.Packed, printed.Entered, 1);
+        StatusMessage = $"{printed.Name}, as printed {row.When}: check the label and the quantity, then press {(IsMakingRun ? "Add to run" : "Print")}";
+        return true;
+    }
+
+    /// <summary>Puts a label on the screen, to be looked at as any other is.</summary>
+    private void Fill(string code, string design, DateOnly packed, string entered, int quantity)
+    {
         SearchText = string.Empty; // A row the search leaves out cannot be the one chosen.
-        SelectedProduct = Find(printed);
-        SelectedTemplate = _session.Config!.FindTemplate(printed.Template);
-        SelectedPackDay = PackDays.FirstOrDefault(d => d.Date == printed.Packed) ?? PackDays.Single(d => d.IsToday);
-        Quantity = "1";
-        IReadOnlyDictionary<string, string> answers = CounterQuestions.Read(printed.Entered, Entries.Select(e => e.Question));
+        SelectedProduct = Find(code);
+        SelectedTemplate = _session.Config!.FindTemplate(design);
+        SelectedPackDay = PackDays.FirstOrDefault(d => d.Date == packed) ?? PackDays.Single(d => d.IsToday);
+        Quantity = quantity.ToString(CultureInfo.InvariantCulture);
+        IReadOnlyDictionary<string, string> answers = CounterQuestions.Read(entered, Entries.Select(e => e.Question));
         ClearEntries();
         foreach (CounterEntry entry in Entries)
         {
             entry.Text = answers.GetValueOrDefault(entry.Question.Label, string.Empty);
         }
-
-        StatusMessage = $"{printed.Name}, as printed {row.When}: check the label and the quantity, then press Print";
-        return true;
     }
 }

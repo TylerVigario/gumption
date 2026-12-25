@@ -96,7 +96,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     public LabelRenderer? Renderer { get; private set; }
 
-    public ILabelSink? Sink { get; private set; }
+    public ILabelSink? Sink { get; internal set; }
 
     /// <summary>Things about the printer route worth showing, e.g. a resolution mismatch.</summary>
     public IReadOnlyList<string> RouteWarnings { get; private set; } = [];
