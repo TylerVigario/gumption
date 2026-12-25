@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Gumption.Configuration;
 
@@ -21,7 +22,7 @@ public sealed record FollowerState
     /// <summary>Why the last check did not confirm the copy: the location could not be read, or what it named was refused.</summary>
     public string? Problem { get; init; }
 
-    /// <summary>A snapshot that failed its checks here, not fetched again until another is published.</summary>
+    /// <summary>A snapshot that failed its checks here, not fetched again until another is published or Gumption is started again.</summary>
     public string? Refused { get; init; }
 
     /// <summary>Why <see cref="Refused"/> was refused: kept apart from <see cref="Problem"/>, which a later check replaces.</summary>
@@ -88,13 +89,23 @@ public sealed class SiteFollower
     private readonly RemoteSpec _read;
     private readonly Func<RemoteSpec, SiteRemote> _open;
     private readonly TimeProvider _clock;
+    private readonly ConcurrentDictionary<string, string> _refusedThisRun;
+
+    /// <summary>
+    /// The snapshot each machine folder refused since this Gumption started. One refused in
+    /// an earlier run is tried once more: what refused it may have been a Gumption updated
+    /// since, or a font installed since.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, string> RefusedSinceStart = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="machineFolder">The folder of this machine's settings, such as <c>C:\ProgramData\Gumption</c>.</param>
     /// <param name="read">Where the site is read.</param>
     /// <param name="open">How a location is opened; <see cref="SiteRemotes.Open(RemoteSpec)"/> unless a test says otherwise.</param>
     /// <param name="clock">The time.</param>
-    public SiteFollower(string machineFolder, RemoteSpec read, Func<RemoteSpec, SiteRemote>? open = null, TimeProvider? clock = null)
+    /// <param name="refusedThisRun">What was refused since Gumption started; a test gives its own to stand for another start.</param>
+    public SiteFollower(string machineFolder, RemoteSpec read, Func<RemoteSpec, SiteRemote>? open = null, TimeProvider? clock = null, ConcurrentDictionary<string, string>? refusedThisRun = null)
     {
+        _refusedThisRun = refusedThisRun ?? RefusedSinceStart;
         _machineFolder = Path.GetFullPath(machineFolder);
         _read = read;
         _open = open ?? SiteRemotes.Open;
@@ -179,7 +190,14 @@ public sealed class SiteFollower
                 return new FollowResult(FollowOutcome.Earlier, pointer, earlier);
             }
 
-            if (string.Equals(state.Refused, pointer.Snapshot, StringComparison.Ordinal))
+            if (pointer.TooNew is { } tooNew)
+            {
+                // Said before it is fetched: it could not be used.
+                return Refuse(pointer, $"{tooNew}; it is installed once Gumption here is updated", now);
+            }
+
+            if (string.Equals(state.Refused, pointer.Snapshot, StringComparison.Ordinal)
+                && _refusedThisRun.TryGetValue(_machineFolder, out string? refused) && string.Equals(refused, pointer.Snapshot, StringComparison.Ordinal))
             {
                 Update(s => s with { Checked = now, Problem = s.Refusal ?? s.Problem });
                 return new FollowResult(FollowOutcome.Refused, pointer, state.Refusal ?? state.Problem);
@@ -282,6 +300,7 @@ public sealed class SiteFollower
     private FollowResult Refuse(SitePointer pointer, string why, DateTimeOffset now)
     {
         string problem = $"not installed: {why}";
+        _refusedThisRun[_machineFolder] = pointer.Snapshot;
         Update(s => s with { Checked = now, Problem = problem, Refused = pointer.Snapshot, Refusal = problem });
         return new FollowResult(FollowOutcome.Refused, pointer, problem);
     }

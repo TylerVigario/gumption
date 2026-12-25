@@ -247,6 +247,90 @@ public sealed class DesignScreenTests
     }
 
     /// <summary>
+    /// A setup that starts to use what an earlier Gumption does not know is published once
+    /// whoever saves agrees that computers not updated are left behind (D33). Until then the
+    /// change stays here.
+    /// </summary>
+    [Fact]
+    public async Task LeavingComputersNotUpdatedBehindIsAskedFirst()
+    {
+        using var temp = new TempFolder();
+        string site = temp.File("site"), share = Directory.CreateDirectory(temp.File("share")).FullName;
+        Copy(Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores"), site);
+        PublishResult first = await Sites.Publish(share, site, null);
+        TestStation station = TestStation.Following(temp.File("station"), Sites.Folder(share));
+        Assert.Equal(FollowOutcome.Installed, (await new SiteFollower(station.Machine, Sites.Folder(share)).RefreshAsync(Ct)).Outcome);
+        DesignerViewModel design = station.Design();
+        design.Start(null);
+        var asked = new List<string>();
+        bool answer = false;
+        design.Choose = (question, yes, no) =>
+        {
+            asked.Add($"{question} [{yes}] [{no}]");
+            return answer;
+        };
+
+        design.SelectedStation = design.Stations.First();
+        design.SelectedStation.DateLabelLaws = ["US-CA"];
+        design.StationName = "North Shop";
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.Contains("which Gumption 0.4.2 and earlier do not know", Assert.Single(asked), StringComparison.Ordinal);
+        Assert.EndsWith("Publish it now? [Publish now] [Not yet]", asked[0], StringComparison.Ordinal);
+        Assert.StartsWith("Not published yet: your changes are saved on this computer.", design.Status, StringComparison.Ordinal);
+        Assert.Contains("changes not yet published", design.SiteNote, StringComparison.Ordinal);
+        Assert.Equal(first.Pointer!.Snapshot, Published().Snapshot);
+
+        answer = true;
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(2, asked.Count);
+        Assert.StartsWith("Published to", design.Status, StringComparison.Ordinal);
+        Assert.Equal(["date-label-laws"], Published().Needs!.Select(n => n.Feature));
+
+        SitePointer Published() => SitePointer.FromJson(File.ReadAllBytes(Path.Combine(share, SitePointer.FileName)));
+    }
+
+    /// <summary>Replacing what is published from the Sharing screen asks the same, after asking whether to replace it at all.</summary>
+    [Fact]
+    public async Task ReplacingASharedSetupAsksBeforeLeavingComputersBehind()
+    {
+        using var temp = new TempFolder();
+        string fixture = Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores");
+        string there = temp.File("there"), machine = temp.File("machine"), share = Directory.CreateDirectory(temp.File("share")).FullName;
+        Copy(fixture, there);
+        PublishResult first = await Sites.Publish(share, there, null);
+        Copy(fixture, machine);
+        Sites.Edit(Path.Combine(machine, "gumption.jsonc"), "\"name\": \"North Store\",", "\"name\": \"North Store\", \"dateLabelLaws\": [\"US-CA\"],");
+        var sharing = new SharedSiteViewModel(TestStation.Own(machine, Path.Combine(machine, "gumption.jsonc"), new LocalSettings()).Session);
+        sharing.Read.Location = share;
+        var asked = new List<string>();
+        int yes = 1;
+        sharing.Choose = (question, _, _) =>
+        {
+            asked.Add(question);
+            return asked.Count <= yes;
+        };
+
+        await sharing.PublishOwnCommand.ExecuteAsync(null);
+        Assert.Equal(2, asked.Count);
+        Assert.Contains("Replace it", asked[0], StringComparison.Ordinal);
+        Assert.Contains("Gumption 0.4.2 and earlier do not know", asked[1], StringComparison.Ordinal);
+        Assert.Equal("Kept what is there; nothing was published.", sharing.Status);
+        Assert.Equal(first.Pointer!.Snapshot, SitePointer.FromJson(File.ReadAllBytes(Path.Combine(share, SitePointer.FileName))).Snapshot);
+
+        asked.Clear();
+        yes = 2;
+        await sharing.PublishOwnCommand.ExecuteAsync(null);
+        Assert.StartsWith("Published to", sharing.Status, StringComparison.Ordinal);
+
+        // What a computer without something the setup needs is told by Try it.
+        SitePointer newer = SitePointer.FromJson(File.ReadAllBytes(Path.Combine(share, SitePointer.FileName))) with { Needs = [new SiteNeed("holograms", "holograms", "0.9.0")] };
+        File.WriteAllBytes(Path.Combine(share, SitePointer.FileName), newer.ToJson());
+        await sharing.TryCommand.ExecuteAsync(null);
+        Assert.Contains("but it uses holograms, which Gumption", sharing.Status, StringComparison.Ordinal);
+        Assert.Contains("so update Gumption here first; this computer may publish there.", sharing.Status, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Open the Design screen on <paramref name="station"/>, let someone else publish, then
     /// change this computer's working copy, as an edit not yet saved would. The working
     /// copy's configuration file.

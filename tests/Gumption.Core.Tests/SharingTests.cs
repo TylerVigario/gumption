@@ -301,7 +301,7 @@ public sealed class SharedSiteTests
 
         using (SiteRemote target = SiteRemotes.Open(Sites.Folder(share), null))
         {
-            PublishResult result = await SitePublisher.PublishAsync(target, work.Folder, north.MachineFolder, status.BasedOn, false, "north", DateTimeOffset.UtcNow.AddMinutes(1), TestContext.Current.CancellationToken);
+            PublishResult result = await SitePublisher.PublishAsync(target, work.Folder, north.MachineFolder, status.BasedOn, false, false, "north", DateTimeOffset.UtcNow.AddMinutes(1), TestContext.Current.CancellationToken);
             Assert.Equal(PublishOutcome.Published, result.Outcome);
             Assert.Equal(FollowOutcome.Installed, north.Install(result.Pointer!, result.Zip!).Outcome);
             work.Published(result.Pointer!);
@@ -459,7 +459,7 @@ public sealed class SharedSiteTests
         string desk = Sites.CopyStarter(temp.File("desk"));
         using (SiteRemote target = SiteRemotes.Open(Sites.Folder(share)))
         {
-            PublishResult result = await SitePublisher.PublishAsync(target, desk, null, null, false, "desk", DateTimeOffset.UtcNow, ct);
+            PublishResult result = await SitePublisher.PublishAsync(target, desk, null, null, false, false, "desk", DateTimeOffset.UtcNow, ct);
             Assert.True(result.Outcome == PublishOutcome.Published, result.Message);
         }
 
@@ -475,7 +475,7 @@ public sealed class SharedSiteTests
         using SiteRemote target = SiteRemotes.Open(Sites.Folder(nowhere));
 
         var ex = await Assert.ThrowsAnyAsync<IOException>(() =>
-            SitePublisher.PublishAsync(target, desk, null, null, false, "desk", DateTimeOffset.UtcNow, TestContext.Current.CancellationToken));
+            SitePublisher.PublishAsync(target, desk, null, null, false, false, "desk", DateTimeOffset.UtcNow, TestContext.Current.CancellationToken));
         Assert.Contains("cannot be reached", ex.Message, StringComparison.Ordinal);
     }
 
