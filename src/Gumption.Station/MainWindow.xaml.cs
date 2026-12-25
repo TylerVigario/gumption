@@ -130,6 +130,20 @@ public partial class MainWindow : Window
         new PrintedLabelsWindow(this, _vm).ShowDialog();
     }
 
+    /// <summary>Several products in one run (D28): begun from the menu, then looked at from the menu or the header.</summary>
+    private void OnRun(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        if (_vm.IsMakingRun)
+        {
+            new RunWindow(this, _vm).ShowDialog();
+        }
+        else
+        {
+            _vm.StartRun();
+        }
+    }
+
     private void OnAbout(object sender, RoutedEventArgs e) => OpenAbout();
 
     /// <summary>

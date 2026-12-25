@@ -176,6 +176,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     public partial string Quantity { get; set; } = "1";
 
     [ObservableProperty]
@@ -193,10 +194,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     public partial bool LabelPrintable { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloseGumptionCommand))]
     public partial bool IsBusy { get; set; }
 
@@ -368,6 +371,7 @@ public sealed partial class MainViewModel : ObservableObject
         ShowPackDays(SelectedPackDay is { IsToday: false } chosen && Today == _today ? chosen.Date : null);
         _dayCheck.Start();
 
+        KeepRun();
         ApplyBranding(_session.Config!);
         StationTitle = $"{_session.Config!.Branding?.Name ?? "Gumption"}: {_session.Station!.Name}";
         SinkDescription = _session.Sink!.Description;
@@ -652,19 +656,33 @@ public sealed partial class MainViewModel : ObservableObject
         DateTime packed = PackDate;
         DateOnly today = Today;
         Dictionary<string, string> answers = Answers();
+        IsBusy = true;
+        StatusMessage = $"Printing {quantity} x {row.Name}...";
+        try
+        {
+            PrintOutcome outcome = await SendAsync(row.Product, template, packed, today, answers, quantity);
+            string dated = day is { IsToday: false } ? $", packed {day.Day}" : string.Empty;
+            StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>One product's labels, drawn, checked, sent to the printer and logged: what Print does, and a run (D28) does for each of its products.</summary>
+    private async Task<PrintOutcome> SendAsync(Product product, TemplateSpec template, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity)
+    {
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
         ILabelSink sink = _session.Sink!;
         PrintLog? log = _session.Log;
-        IsBusy = true;
-        StatusMessage = $"Printing {quantity} x {row.Name}...";
-
         try
         {
             (LabelRender render, PrintOutcome outcome) = await Task.Run(() =>
             {
-                LabelRender r = renderer.Render(station, template, row.Product, packed, answers: answers);
-                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, row.Product, packed, today, answers)) is { } why)
+                LabelRender r = renderer.Render(station, template, product, packed, answers: answers);
+                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, product, packed, today, answers)) is { } why)
                 {
                     // The preview said printable; data or configuration changed since. Never print it.
                     return (r, new PrintOutcome(false, $"this label can no longer be printed ({why}); nothing was printed"));
@@ -673,9 +691,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return (r, sink.Print(r, quantity));
             });
 
-            string dated = day is { IsToday: false } ? $", packed {day.Day}" : string.Empty;
-            StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
-            _logger.LogInformation("Print {Code} x{Quantity}, packed {Packed:yyyy-MM-dd}: {Ok} {Message}", row.Code, quantity, packed, outcome.Ok, outcome.Message);
+            _logger.LogInformation("Print {Code} x{Quantity}, packed {Packed:yyyy-MM-dd}: {Ok} {Message}", product.Code, quantity, packed, outcome.Ok, outcome.Message);
             try
             {
                 log?.Append(station, render, quantity, outcome);
@@ -683,18 +699,16 @@ public sealed partial class MainViewModel : ObservableObject
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // What was printed was printed: saying otherwise would have it printed twice.
-                StatusMessage += $" (not written to the print log: {ex.Message})";
-                _logger.LogError(ex, "Print log not written for {Code}", row.Code);
+                _logger.LogError(ex, "Print log not written for {Code}", product.Code);
+                return outcome with { Message = $"{outcome.Message} (not written to the print log: {ex.Message})" };
             }
+
+            return outcome;
         }
         catch (Exception ex)
         {
-            StatusMessage = $"NOT PRINTED: {ex.Message}";
-            _logger.LogError(ex, "Print failed for {Code}", row.Code);
-        }
-        finally
-        {
-            IsBusy = false;
+            _logger.LogError(ex, "Print failed for {Code}", product.Code);
+            return new PrintOutcome(false, ex.Message);
         }
     }
 }

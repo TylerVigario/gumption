@@ -46,6 +46,10 @@
                 Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
           <TextBlock Text="NOT PRINTING" Foreground="White" FontWeight="Bold" FontSize="14" />
         </Border>
+        <!-- The run being made (D28), and the way to print it. In the header, where it takes no height from the keys. -->
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding RunSummary}" Margin="12,3,0,3" Click="OnRun"
+                AutomationProperties.HelpText="Look at the run, and print it"
+                Visibility="{Binding IsMakingRun, Converter={StaticResource BoolToVisibility}}" />
         <Image DockPanel.Dock="Left" Source="{Binding Logo}" MaxHeight="44" MaxWidth="160" Margin="0,0,12,0"
                VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
         <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" Foreground="White" FontSize="22"
@@ -287,11 +291,37 @@
       <DockPanel x:Name="QuantityPane" Grid.Column="4" Grid.RowSpan="2">
         <!-- Print says the day and changes colour while the labels are not dated today (D25): the picker is marked too, but
              it is not what is looked at to print a batch. On the button, it takes no height from the keys. -->
+        <!-- While a run is made (D28) the same place adds to it, and nothing on this screen prints. -->
+        <Button DockPanel.Dock="Bottom" Command="{Binding AddToRunCommand}" Margin="3,8,3,3"
+                Visibility="{Binding IsMakingRun, Converter={StaticResource BoolToVisibility}}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource PrintButton}">
+              <Setter Property="AutomationProperties.Name" Value="Add to run" />
+              <Setter Property="Background" Value="{StaticResource Accent}" />
+              <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
+                  <Setter Property="AutomationProperties.Name" Value="{Binding PackDayNote, StringFormat='Add to run, {0}'}" />
+                  <Setter Property="Background" Value="{StaticResource Caution}" />
+                  <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+          <StackPanel>
+            <TextBlock Text="Add to run" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding PackDayNote}" FontSize="15" HorizontalAlignment="Center" Margin="0,-4,0,2"
+                       Visibility="{Binding PackDayIsNotToday, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </Button>
         <Button DockPanel.Dock="Bottom" Command="{Binding PrintCommand}" Margin="3,8,3,3">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource PrintButton}">
               <Setter Property="AutomationProperties.Name" Value="Print" />
               <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMakingRun}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
                   <Setter Property="AutomationProperties.Name" Value="{Binding PackDayNote, StringFormat='Print, {0}'}" />
                   <Setter Property="Background" Value="{StaticResource Caution}" />
@@ -492,6 +522,8 @@
           <StackPanel Margin="0,8">
             <Button Style="{StaticResource MenuEntry}" Content="⎙" Click="OnPrintedLabels" AutomationProperties.Name="Printed labels"
                     AutomationProperties.HelpText="What this station printed, to print one again" />
+            <Button Style="{StaticResource MenuEntry}" Content="≡" Click="OnRun" AutomationProperties.Name="Print several products"
+                    AutomationProperties.HelpText="Add each to a run, then print them together" />
             <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />
             <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" AutomationProperties.Name="Set up this station..."
                     AutomationProperties.HelpText="Step by step: products, printer and PIN" />
