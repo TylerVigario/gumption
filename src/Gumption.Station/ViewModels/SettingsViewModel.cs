@@ -418,7 +418,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         // it: aligning the printer is what a technician does while the facts are away.
         TemplateSpec template = pattern ? TestPattern.For(design.Stock, _printer.Dpi) : design;
         Product printed = pattern ? Product.FromFields(product.Code, product.Fields) : product;
-        LabelRender render = new LabelRenderer(_config).Render(station, template, printed, DateTime.Today);
+        LabelRender render = new LabelRenderer(_config).Render(station, template, printed, DateTime.Today, answers: Gumption.Fields.CounterQuestions.StandIns(template));
         if (!render.Printable)
         {
             Status = $"Not printed: {render.WhyNotPrintable}";

@@ -1,0 +1,95 @@
+using System.Collections.ObjectModel;
+using Gumption.Fields;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace Gumption.Station.ViewModels;
+
+/// <summary>A question the design asks at the counter, and what has been entered for it (D26).</summary>
+public sealed partial class CounterEntry(CounterQuestion question, Action changed) : ObservableObject
+{
+    public CounterQuestion Question { get; } = question;
+
+    /// <summary>What it is called over its field, and by a screen reader.</summary>
+    public string Label { get; } = question.Required ? question.Label : $"{question.Label} (optional)";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMissing))]
+    public partial string Text { get; set; } = string.Empty;
+
+    /// <summary>Whether the label waits for it.</summary>
+    public bool IsMissing => Question.Required && Text.Trim().Length == 0;
+
+    public override string ToString() => Label;
+
+    partial void OnTextChanged(string value) => changed();
+}
+
+/// <summary>
+/// What the design asks staff to enter, such as a lot code (D26). An answer is for the
+/// product it was entered for: it stays from print to print, and goes when another product
+/// is picked, the list is read again or the day turns.
+/// </summary>
+public sealed partial class MainViewModel
+{
+    private bool _clearingEntries;
+    private CounterEntry? _typingInto;
+
+    public ObservableCollection<CounterEntry> Entries { get; } = [];
+
+    /// <summary>How many questions there are, which the preview makes room for.</summary>
+    [ObservableProperty]
+    public partial int EntryCount { get; set; }
+
+    /// <summary>The field the on-screen keyboard types into: a question's, or the search when null.</summary>
+    public void TypeInto(CounterEntry? entry) => _typingInto = entry;
+
+    /// <summary>What was entered, as the label prints it.</summary>
+    private Dictionary<string, string> Answers() =>
+        Entries.ToDictionary(e => e.Question.Label, e => e.Text.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    private void EntryChanged()
+    {
+        if (!_clearingEntries)
+        {
+            _ = RefreshPreviewAsync();
+        }
+    }
+
+    /// <summary>Forgets what was entered. True if there was anything.</summary>
+    private bool ClearEntries()
+    {
+        bool any = Entries.Any(e => e.Text.Length > 0);
+        _clearingEntries = true;
+        foreach (CounterEntry entry in Entries)
+        {
+            entry.Text = string.Empty;
+        }
+
+        _clearingEntries = false;
+        return any;
+    }
+
+    /// <summary>Asks what the label on screen needs, keeping the answer to a question asked already: another design may ask the same.</summary>
+    private void ShowQuestions()
+    {
+        IReadOnlyList<CounterQuestion> questions = SelectedProduct is { } row && SelectedTemplate is { } template && _session.Ready
+            ? CounterQuestions.For(template, new FieldContext(row.Product, _session.Station!, template, PackDate))
+            : [];
+        if (questions.SequenceEqual(Entries.Select(e => e.Question)))
+        {
+            return;
+        }
+
+        Dictionary<string, string> kept = Answers();
+        Entries.Clear();
+        _typingInto = null;
+        _clearingEntries = true;
+        foreach (CounterQuestion question in questions)
+        {
+            Entries.Add(new CounterEntry(question, EntryChanged) { Text = kept.GetValueOrDefault(question.Label, string.Empty) });
+        }
+
+        _clearingEntries = false;
+        EntryCount = Entries.Count;
+    }
+}

@@ -452,13 +452,14 @@ public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
 
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered";
 
-    /// <summary>The headers before the site and packed columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
+    /// <summary>The headers before the site, packed and entered columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
     private static readonly string[] EarlierHeaders =
     [
         "time,station,code,name,template,quantity,ok,message",
         "time,station,code,name,template,quantity,ok,message,site",
+        "time,station,code,name,template,quantity,ok,message,site,packed",
     ];
 
     public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome)
@@ -488,7 +489,8 @@ public sealed class PrintLog(string path, string? site = null)
                 outcome.Ok ? "true" : "false",
                 Csv(outcome.Message),
                 Csv(site ?? string.Empty),
-                label.PackDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                label.PackDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Csv(string.Join("; ", (label.Answers ?? new Dictionary<string, string>()).Where(a => a.Value.Length > 0).Select(a => $"{a.Key}: {a.Value}")))));
         }
     }
 

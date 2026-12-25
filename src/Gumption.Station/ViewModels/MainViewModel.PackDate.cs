@@ -110,8 +110,8 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// Once the day turns, offer the new one's days, and date the labels today again: a day
-    /// chosen for last night's batch would otherwise be on the first labels of the morning.
-    /// False when that changed the day the labels say.
+    /// chosen, or a lot entered, for last night's batch would otherwise be on the first labels
+    /// of the morning. False when that changed what the labels say, but for the day itself.
     /// </summary>
     internal bool CheckDay()
     {
@@ -122,13 +122,20 @@ public sealed partial class MainViewModel
 
         PackDay? chosen = SelectedPackDay;
         ShowPackDays(keep: null);
+        bool cleared = ClearEntries();
         _ = RefreshPreviewAsync();
-        if (chosen is null or { IsToday: true } || chosen.Date == Today)
+        bool redated = chosen is { IsToday: false } && chosen.Date != Today;
+        if (!redated && !cleared)
         {
             return true;
         }
 
-        StatusMessage = $"It is a new day, so labels are dated today, {SelectedPackDay!.Day}, and no longer {chosen.Day}";
+        StatusMessage = (redated, cleared) switch
+        {
+            (true, false) => $"It is a new day, so labels are dated today, {SelectedPackDay!.Day}, and no longer {chosen!.Day}",
+            (true, true) => $"It is a new day, so labels are dated today, {SelectedPackDay!.Day}, and no longer {chosen!.Day}, and what was entered is cleared",
+            _ => "It is a new day, so what was entered for the label is cleared",
+        };
         return false;
     }
 }

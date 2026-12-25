@@ -38,9 +38,17 @@ public partial class MainWindow : Window
         // A label of another shape wants a preview of another width.
         viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(MainViewModel.PreviewWidth) or nameof(MainViewModel.PreviewHeight) or nameof(MainViewModel.AsksPackDay))
+            if (e.PropertyName is nameof(MainViewModel.PreviewWidth) or nameof(MainViewModel.PreviewHeight) or nameof(MainViewModel.AsksPackDay) or nameof(MainViewModel.EntryCount))
             {
                 Arrange();
+            }
+            else if (e.PropertyName is nameof(MainViewModel.ShowKeyboard))
+            {
+                Arrange();
+                if (TypingKeyboard.FocusedField(this) is TextBox typing)
+                {
+                    Dispatcher.BeginInvoke(() => typing.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+                }
             }
             else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors) or nameof(MainViewModel.NeedsSetup))
             {
@@ -154,6 +162,9 @@ public partial class MainWindow : Window
     /// <summary>Shorter than this, the "Quantity" caption gives its line to the keys.</summary>
     private const double CaptionBelow = 480;
 
+    /// <summary>Shorter than this, the on-screen keyboard and what a design asks take the preview's room between them.</summary>
+    private const double TypingOnlyBelow = 560;
+
     /// <summary>Narrower than this, where prints go leaves the header; Settings shows it in full.</summary>
     private const double SinkInHeaderFrom = 800;
 
@@ -190,7 +201,8 @@ public partial class MainWindow : Window
         else
         {
             double aspect = _vm.PreviewWidth > 0 && _vm.PreviewHeight > 0 ? _vm.PreviewWidth / _vm.PreviewHeight : 2.0 / 3;
-            double labelHeight = height - (_vm.AsksPackDay ? 124 : 64); // under the template picker, and the pack date's
+            // Under the template picker, the pack date's, and up to two of what the design asks.
+            double labelHeight = height - (_vm.AsksPackDay ? 124 : 64) - (76 * Math.Min(_vm.EntryCount, 2));
             double most = Math.Max(MinPreviewWidth, Math.Min(width - QuantityWidth - 2 * Gap - MinProductsWidth, width * 0.45));
             double preview = Math.Clamp(labelHeight * aspect + 6, MinPreviewWidth, most);
             PreviewColumn.Width = new GridLength(preview);
@@ -204,12 +216,28 @@ public partial class MainWindow : Window
             products = width - preview - QuantityWidth - 2 * Gap;
         }
 
+        // On a short screen the keyboard leaves no room for the questions it types into, so the
+        // pickers and the preview give theirs until it goes; Print still says a changed day.
+        bool typingOnly = _vm.ShowKeyboard && _vm.EntryCount > 0 && width >= height && height < TypingOnlyBelow;
+        TemplatePicker.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
+        PackDayPicker.Visibility = typingOnly || !_vm.AsksPackDay ? Visibility.Collapsed : Visibility.Visible;
+        PreviewFrame.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
+
         Products.Tag = products < CompactRowsBelow ? "compact" : null;
         QuantityLabel.Visibility = (height > width ? BottomRow.Height.Value : height) < CaptionBelow
             ? Visibility.Collapsed
             : Visibility.Visible;
         SinkText.Visibility = ActualWidth < SinkInHeaderFrom ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    // The on-screen keyboard types into whichever was last gone to: its keys take no focus.
+    private void OnSearchFocused(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) => _vm.TypeInto(null);
+
+    private void OnQuestionFocused(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) =>
+        _vm.TypeInto((sender as FrameworkElement)?.DataContext as CounterEntry);
+
+    /// <summary>A finger on a question brings the keyboard up; one typed on a keyboard, or scanned, does not need it.</summary>
+    private void OnQuestionTouched(object sender, System.Windows.Input.TouchEventArgs e) => _vm.ShowKeyboard = true;
 
     private static void Place(UIElement element, int row, int column, int rowSpan, int columnSpan)
     {
@@ -350,7 +378,7 @@ public static class KeyboardRows
 
     public static string[] Middle { get; } = ["A", "S", "D", "F", "G", "H", "J", "K", "L"];
 
-    public static string[] Bottom { get; } = ["Z", "X", "C", "V", "B", "N", "M"];
+    public static string[] Bottom { get; } = ["Z", "X", "C", "V", "B", "N", "M", "-"];
 
     // A printer's network address: an IP, or a host name.
     public static string[] HostTop { get; } = ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"];

@@ -45,6 +45,7 @@ public sealed class LabelRender
         TemplateSpec template,
         Product product,
         DateTime packDate,
+        IReadOnlyDictionary<string, string>? answers,
         MonoBitmap? bitmap,
         IReadOnlyList<ZoneOutcome> zones,
         IReadOnlyList<string> warnings)
@@ -53,6 +54,7 @@ public sealed class LabelRender
         Template = template;
         Product = product;
         PackDate = packDate;
+        Answers = answers;
         Bitmap = bitmap;
         Zones = zones;
         Warnings = warnings;
@@ -66,6 +68,9 @@ public sealed class LabelRender
 
     /// <summary>The day the label says its food was packed.</summary>
     public DateTime PackDate { get; }
+
+    /// <summary>What staff entered for the questions the design asks (D26), by question; null where no one was asked.</summary>
+    public IReadOnlyDictionary<string, string>? Answers { get; }
 
     public int Dpi => Station.Printer.Dpi;
 
@@ -148,20 +153,28 @@ public sealed class LabelRenderer
     /// <summary>
     /// Render <paramref name="product"/>. With <paramref name="rasterize"/> false only
     /// the fitting runs -- every refusal is still found, no bitmap is made. That is
-    /// what the preflight report uses.
+    /// what the preflight report uses. Without <paramref name="answers"/> no one has been
+    /// asked what the design asks (<see cref="CounterQuestions"/>), and it is left empty; with
+    /// them, a required one missing refuses its element.
     /// </summary>
-    public LabelRender Render(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize = true)
+    public LabelRender Render(
+        StationProfile station,
+        TemplateSpec template,
+        Product product,
+        DateTime packDate,
+        bool rasterize = true,
+        IReadOnlyDictionary<string, string>? answers = null)
     {
         lock (_gate)
         {
-            return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize));
+            return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize, answers));
         }
     }
 
-    private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize)
+    private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize, IReadOnlyDictionary<string, string>? answers)
     {
         int dpi = station.Printer.Dpi;
-        var context = new FieldContext(product, station, template, packDate);
+        var context = new FieldContext(product, station, template, packDate) { Answers = answers };
         var outcomes = new List<ZoneOutcome>(template.Zones.Count);
         var warnings = new List<string>();
         var barcodes = new List<(ZoneSpec Zone, string Data)>();
@@ -216,6 +229,13 @@ public sealed class LabelRenderer
                             outcomes.Add(DrawPanel(dc, zone, box, context, dpi, warnings));
                             break;
                         case ZoneType.Barcode:
+                            // Part of a barcode's data is not a barcode to check.
+                            if (answers is null && CounterQuestions.In(zone.Text).Any())
+                            {
+                                outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "asked for at the counter"));
+                                break;
+                            }
+
                             string data = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
                             if (data.Length == 0)
                             {
@@ -260,7 +280,7 @@ public sealed class LabelRenderer
                 : Barcodes.Draw(bitmap, zone, data, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
         }
 
-        return new LabelRender(station, template, product, packDate, bitmap, outcomes, warnings);
+        return new LabelRender(station, template, product, packDate, answers, bitmap, outcomes, warnings);
     }
 
     private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings)

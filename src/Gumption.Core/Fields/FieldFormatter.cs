@@ -14,6 +14,12 @@ public sealed record FieldContext(Product Product, StationProfile Station, Templ
     /// (<see cref="NetQuantity.Printed"/>); not a barcode's data or a condition.
     /// </summary>
     internal bool AsLabelText { get; init; }
+
+    /// <summary>
+    /// What staff entered for each question the design asks (<see cref="CounterQuestions"/>),
+    /// by its label, case ignored; null where no one is asked, as in the preflight.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? Answers { get; init; }
 }
 
 /// <summary>
@@ -34,6 +40,8 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// unless the station lets staff choose another (D25). A pack-date code of two-digit year
 /// then Julian day is <c>{packDate:yyjjj}</c>, e.g. "26313".</item>
 /// <item><c>bestBy</c> -- pack date plus the product's <c>shelfLifeDays</c>; empty without it, or at 0.</item>
+/// <item><c>ask:&lt;question&gt;</c> -- what staff enter at the counter for the question,
+/// e.g. <c>{ask:Lot code}</c> (<see cref="CounterQuestions"/>, D26).</item>
 /// <item><c>netQuantity:&lt;form&gt;</c> -- the net quantity statement, composed from the
 /// product's <c>fixedWeight</c> (ounces) in the form the token names, e.g.
 /// <c>{netQuantity:upper lb-oz grams}</c>, and held to the rule pack (<see cref="NetQuantity"/>).</item>
@@ -185,6 +193,11 @@ public static class FieldFormatter
         if (name.Equals("bestBy", StringComparison.OrdinalIgnoreCase))
         {
             return BestByDate.Of(context.Product, context.PackDate) is { } bestBy ? FormatDate(bestBy, format ?? "yyyy-MM-dd") : string.Empty;
+        }
+
+        if (CounterQuestions.IsAsk(name))
+        {
+            return CounterQuestions.Answer(format, context);
         }
 
         if (name.Equals(NetQuantity.Field, StringComparison.OrdinalIgnoreCase))

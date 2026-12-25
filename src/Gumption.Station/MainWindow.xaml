@@ -82,7 +82,7 @@
           </Grid.ColumnDefinitions>
           <TextBox x:Name="Search" Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search products"
                    FontSize="22" Height="52" VerticalContentAlignment="Center" Padding="8,0"
-                   ToolTip="Search by item number or name" />
+                   GotKeyboardFocus="OnSearchFocused" ToolTip="Search by item number or name" />
           <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌨" Width="56"
                   Command="{Binding ToggleKeyboardCommand}" ToolTip="On-screen keyboard" />
           <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="✕" Width="56"
@@ -149,7 +149,7 @@
         </ListBox>
       </DockPanel>
 
-      <!-- On-screen keyboard, for a station with no physical one: under the products and the preview. -->
+      <!-- On-screen keyboard, for a station with no physical one, typing into the search or what a design asks: under the products and the preview. -->
       <Border x:Name="KeyboardPane" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0" Padding="2" Background="#E9ECF0"
               CornerRadius="6" MaxWidth="1100"
               Visibility="{Binding ShowKeyboard, Converter={StaticResource BoolToVisibility}}">
@@ -165,9 +165,9 @@
           </ItemsControl>
           <Grid>
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="7*" />
-              <ColumnDefinition Width="1.75*" />
-              <ColumnDefinition Width="1.25*" />
+              <ColumnDefinition Width="8.4*" />
+              <ColumnDefinition Width="1.1*" />
+              <ColumnDefinition Width="1.1*" />
             </Grid.ColumnDefinitions>
             <ItemsControl Grid.Column="0" ItemsSource="{x:Static local:KeyboardRows.Bottom}" ItemTemplate="{DynamicResource KeyTemplate}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -182,7 +182,7 @@
 
       <!-- Preview: the stock artwork (never printed) under exactly what will print, framed at the label's own shape. -->
       <DockPanel x:Name="PreviewPane" Grid.Column="2">
-        <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+        <ComboBox x:Name="TemplatePicker" DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
                   DisplayMemberPath="Name" Height="52" FontSize="16" VerticalContentAlignment="Center"
                   Margin="0,0,0,8" AutomationProperties.Name="Template" ToolTip="Template: the product's own by default">
           <ComboBox.ItemContainerStyle>
@@ -195,8 +195,7 @@
         <!-- The day the label says its food was packed (D25), where the station lets staff choose one: marked while it is not today. -->
         <ComboBox x:Name="PackDayPicker" DockPanel.Dock="Top" ItemsSource="{Binding PackDays}" SelectedItem="{Binding SelectedPackDay}"
                   Height="52" FontSize="15" VerticalContentAlignment="Center" Margin="0,0,0,8" AutomationProperties.Name="Pack date"
-                  ToolTip="Pack date: the day the label says its food was packed"
-                  Visibility="{Binding AsksPackDay, Converter={StaticResource BoolToVisibility}}">
+                  ToolTip="Pack date: the day the label says its food was packed">
           <ComboBox.Style>
             <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
               <Style.Triggers>
@@ -219,6 +218,32 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <!-- What the design asks staff for (D26), marked while the label waits for it. Two show; more scroll. -->
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="152" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False">
+          <ItemsControl x:Name="Questions" ItemsSource="{Binding Entries}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:CounterEntry}">
+                <StackPanel Margin="0,0,0,8">
+                  <TextBlock Text="{Binding Label}" Foreground="{StaticResource Muted}" FontSize="13" Margin="2,0,0,2" TextTrimming="CharacterEllipsis" />
+                  <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" MaxLength="200"
+                           Height="48" FontSize="20" VerticalContentAlignment="Center" Padding="8,0"
+                           GotKeyboardFocus="OnQuestionFocused" PreviewTouchUp="OnQuestionTouched">
+                    <TextBox.Style>
+                      <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                            <Setter Property="Background" Value="{StaticResource CautionSoft}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBox.Style>
+                  </TextBox>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
         <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly"
                       Visibility="{Binding HasItems, ElementName=ProblemList, Converter={StaticResource BoolToVisibility}}">
           <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}">
@@ -231,7 +256,7 @@
           </ItemsControl>
         </ScrollViewer>
         <!-- The frame hugs the label at any size: the view box gives it the label's shape, scaled to fit. -->
-        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
+        <Border x:Name="PreviewFrame" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
                 HorizontalAlignment="Center" VerticalAlignment="Top">
           <Grid>
             <Viewbox Stretch="Uniform" Margin="2">
