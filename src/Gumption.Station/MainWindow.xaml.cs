@@ -123,6 +123,13 @@ public partial class MainWindow : Window
         _vm.ReloadCommand.Execute(null);
     }
 
+    /// <summary>What was printed, to print again (D27); not behind the PIN, since it is the counter's work.</summary>
+    private void OnPrintedLabels(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        new PrintedLabelsWindow(this, _vm).ShowDialog();
+    }
+
     private void OnAbout(object sender, RoutedEventArgs e) => OpenAbout();
 
     /// <summary>

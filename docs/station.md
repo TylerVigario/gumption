@@ -35,7 +35,8 @@ set up by hand never sees the setup; D15 lists what it takes.
 
 The **☰ Menu** button at the left of the station screen's header
 opens a panel down the left of the screen, its entries a finger's size, each with a
-line on what it does: **Set up this station...**, behind the settings PIN,
+line on what it does: **Printed labels**
+([below](#printing-a-label-again-d27)), **Set up this station...**, behind the settings PIN,
 **Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
 a label being printed. Where this computer's setup comes from is changed on **Sharing**,
 from the setup's first step, Settings' Sharing section, or the screen shown when the
@@ -76,6 +77,28 @@ fills the field; a finger on it brings up the on-screen keyboard, whose letters 
 capitals.
 
 The print log's `entered` column keeps what each label was given, as `Lot code: A17`.
+
+## Printing a label again (D27)
+
+**Printed labels**, first in the station's menu, lists the last 200 prints in this
+station's print log, newest first, each with its time, how many, the day it was dated and
+what was entered for it. Choosing one fills the station screen with that product, design,
+day and those answers, one label to print; nothing prints until the preview has been
+checked and **Print** pressed.
+
+It is the same label where nothing behind it has changed: the product's price, its
+statements and the design are today's, not kept with the log. What could only print as a
+different label is listed and not offered, saying why:
+
+- a product that has left the list, or a design that has gone;
+- a day this station may not choose, on a design that prints the day. Labels are printed
+  again after the day they were dated only where Stations allows
+  [days back](#the-day-a-label-is-dated-d25);
+- a best-by date that would now be later than the one first printed, because the
+  product's shelf life has been lengthened. The print log's `bestby` column keeps the
+  first; a print from before the log had that column cannot be compared.
+
+A station with no `printLog` has nothing to list.
 
 ## Settings
 

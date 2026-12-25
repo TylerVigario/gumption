@@ -442,6 +442,12 @@ internal static partial class RawPrinter
     private static extern bool ClosePrinter(nint printer);
 }
 
+/// <summary>Labels printed at a station, as its print log has them.</summary>
+/// <param name="Packed">The day they were dated; for a row from before the log said it, the day they printed, which was the only one they could have.</param>
+/// <param name="Entered">What staff entered, as <see cref="Fields.CounterQuestions.Written"/> writes it.</param>
+/// <param name="BestBy">The best-by date they carried; null when their design prints none, or the log is from before it said.</param>
+public sealed record PrintedLabel(DateTime Time, string Code, string Name, string Template, int Quantity, DateOnly Packed, string Entered, DateOnly? BestBy = null);
+
 /// <summary>Append-only CSV of prints.</summary>
 /// <param name="path">The log file.</param>
 /// <param name="site">
@@ -452,14 +458,15 @@ public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
 
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby";
 
-    /// <summary>The headers before the site, packed and entered columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
+    /// <summary>The headers before the site, packed, entered and bestby columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
     private static readonly string[] EarlierHeaders =
     [
         "time,station,code,name,template,quantity,ok,message",
         "time,station,code,name,template,quantity,ok,message,site",
         "time,station,code,name,template,quantity,ok,message,site,packed",
+        "time,station,code,name,template,quantity,ok,message,site,packed,entered",
     ];
 
     public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome)
@@ -490,8 +497,65 @@ public sealed class PrintLog(string path, string? site = null)
                 Csv(outcome.Message),
                 Csv(site ?? string.Empty),
                 label.PackDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Csv(string.Join("; ", (label.Answers ?? new Dictionary<string, string>()).Where(a => a.Value.Length > 0).Select(a => $"{a.Key}: {a.Value}")))));
+                Csv(Gumption.Fields.CounterQuestions.Written(label.Answers)),
+                Gumption.Fields.BestByDate.Printed(label.Template, label.Product, label.PackDate)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         }
+    }
+
+    /// <summary>How a test print from the Design screen starts its message.</summary>
+    public const string DesignTest = "design test print";
+
+    /// <summary>
+    /// The labels <paramref name="station"/> printed last, newest first, at most
+    /// <paramref name="most"/>; not what failed, nor a design's test prints. Only the end of the
+    /// log is read, since it grows for as long as the station prints. Empty when there is no log yet.
+    /// </summary>
+    public IReadOnlyList<PrintedLabel> Recent(string station, int most, int tail = 1 << 20)
+    {
+        string text;
+        lock (Gate)
+        {
+            if (!File.Exists(path))
+            {
+                return [];
+            }
+
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file, Encoding.UTF8);
+            if (file.Length <= tail)
+            {
+                text = reader.ReadToEnd();
+            }
+            else
+            {
+                string? header = reader.ReadLine();
+                file.Seek(-tail, SeekOrigin.End);
+                reader.DiscardBufferedData();
+                reader.ReadLine(); // The rest of a row begun before.
+                text = header + "\n" + reader.ReadToEnd();
+            }
+        }
+
+        var table = Gumption.Data.CsvTable.Parse(text);
+        var labels = new List<PrintedLabel>();
+        for (int i = table.Rows.Count - 1; i >= 0 && labels.Count < most; i--)
+        {
+            string Get(string column) => table.Get(table.Rows[i], column);
+            if (Get("station").Equals(station, StringComparison.OrdinalIgnoreCase)
+                && Get("ok") == "true"
+                && !Get("message").StartsWith(DesignTest, StringComparison.Ordinal)
+                && DateTime.TryParseExact(Get("time"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime time)
+                && int.TryParse(Get("quantity"), NumberStyles.None, CultureInfo.InvariantCulture, out int quantity))
+            {
+                DateOnly packed = DateOnly.TryParseExact(Get("packed"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day)
+                    ? day
+                    : DateOnly.FromDateTime(time);
+                labels.Add(new PrintedLabel(time, Get("code"), Get("name"), Get("template"), quantity, packed, Get("entered"),
+                    DateOnly.TryParseExact(Get("bestby"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly bestBy) ? bestBy : null));
+            }
+        }
+
+        return labels;
     }
 
     /// <summary>

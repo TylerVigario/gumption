@@ -185,7 +185,7 @@ public sealed class StationScreenTests
     /// setup cannot load, where Settings cannot open (D15).
     /// </summary>
     [Fact]
-    public void TheMenuHoldsSetUpSettingsStationsDesignReloadAboutAndClose()
+    public void TheMenuHoldsPrintedLabelsSetUpSettingsStationsDesignReloadAboutAndClose()
     {
         string screens = Path.Combine(Repo.Root, "src", "Gumption.Station");
         XDocument main = XDocument.Load(Path.Combine(screens, "MainWindow.xaml"));
@@ -194,7 +194,7 @@ public sealed class StationScreenTests
             .Select(e => (string?)e.Attribute("AutomationProperties.Name"))
             .ToList();
 
-        Assert.Equal(["Set up this station...", "Settings", "Stations", "Design", "Reload", "About", "Close Gumption"], entries);
+        Assert.Equal(["Printed labels", "Set up this station...", "Settings", "Stations", "Design", "Reload", "About", "Close Gumption"], entries);
         XElement errors = Assert.Single(main.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Click") == "OnSharedSite");
         Assert.Equal("Sharing...", (string?)errors.Attribute("Content"));
         Assert.Contains(
