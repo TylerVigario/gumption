@@ -2789,3 +2789,68 @@ Ruled out:
 - **checking the bars' size**: it holds for every UPC-A, not only these.
 - **Reopen when:** a register reads a layout this cannot write, a site has to put the weight
   in, or packages over $99.99 are common at one whose register reads four digits.
+
+## D32. A product list can be an Excel workbook, read as it shows and never guessed at
+
+*Built 2026-12-25, next after D31, as the data model had listed. Tyler Vigario had asked that
+every change be researched at length first; merging it is his yes.*
+
+A shop with no register export keeps its list in a spreadsheet, and "save it as CSV" is a
+step to forget: the label then has last week's price.
+
+- **Values read as the sheet shows them, written plainly.** Someone checks the price they
+  see. $7.99 on the screen may be 7.989 in the file, and 001042 is 1042 with a format.
+- **A date is always `2026-12-25`.** Excel's short date shows differently on each computer,
+  and the file does not say how.
+- **What cannot be told is said, cell by cell, and its label refused** (D4): an error, a
+  formula with no result, digits Excel has lost. A column the station needs in which nothing
+  reads is a list that is not whole.
+- **The sheet is never guessed** when more than one has anything on it.
+- **It is a kind of its own, `"excel"`**, though the file's name would tell. An earlier
+  Gumption refuses a kind it does not know, so a station following a shared site keeps the
+  setup it has. Run on a copy, 0.4.2 did refuse it; given only the workbook's path, it loaded
+  the site and found no products.
+- **Gumption reads the file itself**, with .NET's zip and XML and no new dependency, and
+  checks each part's checksum: .NET 10's `ZipArchive` does not, and a workbook with one byte
+  changed read $8.99 for $5.99 without an error.
+
+Read directly on 2026-12-25:
+- [ECMA-376](https://ecma-international.org/publications-and-standards/standards/ecma-376/),
+  Part 1: cell types, a formula's stored result, number formats, the two date systems and
+  hidden sheets.
+- Microsoft: [CSV](https://support.microsoft.com/excel/excel-formatting-and-features-that-are-not-transferred-to-other-file-formats)
+  "saves only the text and values as they are displayed in cells of the active worksheet",
+  so a workbook read as shown is the list its CSV would be;
+  [leading zeros and large numbers](https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers),
+  with 15 digits kept; Excel for the web
+  [gives long numbers the Scientific format](https://support.microsoft.com/en-US/Excel/format-numbers-to-keep-leading-zeros-in-excel-for-the-web);
+  and [how Excel saves](https://support.microsoft.com/excel/description-of-the-way-that-excel-saves-files):
+  a new file, the old one deleted, the new one renamed. So Gumption holds the file only while
+  it copies it into memory, and lets it be deleted meanwhile.
+- BarTender's support, on what guessing does: a column of mixed values
+  [missing or wrong](https://support.seagullsoftware.com/hc/en-us/articles/360055777774-Database-Records-Do-Not-Match-or-Missing-Data-With-Excel-Database),
+  and [long numbers in scientific notation](https://support.seagullsoftware.com/hc/en-us/articles/360009044014-My-number-is-being-formatted-into-scientific-notation-How-do-I-fix-it-in-Excel-and-then-BarTender).
+- The source of ExcelDataReader 3.9.0 and ExcelNumberFormat 1.1.0, both MIT.
+
+Second-hand: that Excel holds an open workbook for writing, so a reader must allow that,
+comes from developers' forums. LibreOffice does, tried here. What was tried, and what was
+not, is in [not-proven.md](not-proven.md).
+
+Ruled out:
+- **a library**: ExcelDataReader, the likeliest, reads an error newer than it knows, such as
+  `#SPILL!`, and a formula with no result as an empty cell, and ExcelNumberFormat shows 2.675
+  to two places as 2.67. An empty price is one nobody is told of;
+- **Excel itself, or Microsoft's database driver for it**: a station may have neither, and
+  the driver guesses each column's type;
+- **the values as stored**: 7.989 is a price nobody set;
+- **the text exactly as shown**: a currency sign and commas would have to be taken out again
+  by a rule in every station;
+- **the first sheet, or the one last looked at**: either changes as people work in the file;
+- **leaving out hidden rows**: a filter someone left on would take products off the station
+  without a word;
+- **a setting for the row that names the columns**: the first row with anything in it has
+  been enough, and a title above the list shows at once as wrong columns;
+- **`.xls`, `.xlsb`, `.ods` and passwords**: saving as `.xlsx` once is less to go wrong than
+  four more readers.
+- **Reopen when:** a site needs its facts or item values in a workbook, a list has a title
+  above its columns that cannot be moved, or a format refused here turns up in real use.

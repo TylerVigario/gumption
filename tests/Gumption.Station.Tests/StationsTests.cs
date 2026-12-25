@@ -536,7 +536,7 @@ public sealed class StationsTests
         string panel = File.ReadAllText(Path.Combine(folder, "ProductListPanel.xaml"));
         string[] asks =
         [
-            "ProductsSource", "ProductsPath", "ProductsPathNote", "ProductsEncoding", "ProductsDelimiter", "ProductsConnection", "ProductsQuery", "StationColumns",
+            "ProductsSource", "ProductsPath", "ProductsPathNote", "ProductsSheet", "ProductsEncoding", "ProductsDelimiter", "ProductsConnection", "ProductsQuery", "StationColumns",
             "TestListCommand", "ListSummary", "UseSampleCommand", "ItemsNote", "UseStationListCommand", "AsksDatabasePassword", "ForgetDatabasePasswordCommand",
         ];
         Assert.All(asks, ask => Assert.Matches($@"\{{Binding {ask}\b", panel));
@@ -651,5 +651,72 @@ public sealed class StationsTests
 
         design.UseSampleCommand.Execute(null);
         Assert.Equal("comma", design.ProductsDelimiter?.Name);
+    }
+
+    /// <summary>
+    /// A station's list may be an Excel workbook (D32): the panel asks which sheet holds the
+    /// products in place of how a text file was saved. With one sheet there is nothing to
+    /// ask; with several none is guessed, and the station's file names the one chosen.
+    /// </summary>
+    [Fact]
+    public async Task AWorkbooksSheetIsChosenInThePanel()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        Assert.True(design.ProductsIsText);
+        Assert.False(design.ProductsIsWorkbook);
+        Assert.Empty(design.ListSheets);
+
+        XCell[] header = ["code", "name", "price", "uom", "net_wt", "template", "ingredients"];
+        XCell[] almonds = [XCell.Number("100001"), "Roasted Almonds", XCell.Number("7.49", "\"$\"#,##0.00"), "FW", XCell.Number("7"), "A"];
+        design.ProductsPath = new TestWorkbook().Sheet("Items", header, almonds).Sheet("Sheet2").Save(temp.File("one.xlsx"));
+        Assert.True(design.ProductsIsWorkbook);
+        Assert.False(design.ProductsIsText);
+        Assert.Equal(["Items"], design.ListSheets);
+        Assert.Equal("Items", design.ProductsSheet);
+        Assert.Null(design.SelectedStation!.Products.Sheet);
+        Assert.Equal("7.49", Assert.Single(design.ListProducts).Price);
+
+        design.ProductsPath = new TestWorkbook().Sheet("Notes", ["to do"]).Sheet("Items", header, almonds).Save(temp.File("two.xlsx"));
+        Assert.Equal(["Notes", "Items"], design.ListSheets);
+        Assert.Null(design.ProductsSheet);
+        Assert.True(design.ListUnread);
+        Assert.Contains("it has more than one sheet, \"Notes\", \"Items\": choose the one that holds the products", design.ListSummary, StringComparison.Ordinal);
+
+        design.ProductsSheet = "Items";
+        Assert.Equal("Items", design.ProductsSheet);
+        Assert.False(design.ListUnread);
+        Assert.Equal("Roasted Almonds", Assert.Single(design.ListProducts).Name);
+        await design.SaveCommand.ExecuteAsync(null);
+        StationProfile saved = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc")).Config!.FindStation("north")!;
+        Assert.Equal("Items", saved.Products.Sheet);
+        Assert.Contains("\"kind\": \"excel\"", File.ReadAllText(saved.SourceFile!), StringComparison.Ordinal);
+        Assert.Contains("\"sheet\": \"Items\"", File.ReadAllText(saved.SourceFile!), StringComparison.Ordinal);
+
+        // A database looked at and left again leaves the workbook as it was.
+        design.ProductsSource = "A database";
+        Assert.False(design.ProductsIsWorkbook);
+        design.ProductsSource = "A file";
+        Assert.True(design.ProductsIsWorkbook);
+        Assert.Equal("Items", design.ProductsSheet);
+
+        // A sheet renamed in Excel is offered beside those there now, and the list says it is gone.
+        new TestWorkbook().Sheet("Notes", ["to do"]).Sheet("Products", header, almonds).Save(temp.File("two.xlsx"));
+        await design.TestListCommand.ExecuteAsync(null);
+        Assert.Equal(["Notes", "Products", "Items"], design.ListSheets);
+        Assert.Equal("Items", design.ProductsSheet);
+        Assert.Contains("it has no sheet called \"Items\", only \"Notes\", \"Products\"", design.ListTest, StringComparison.Ordinal);
+
+        // Another file's sheets are its own.
+        design.ProductsPath = temp.File("one.xlsx");
+        Assert.Null(design.SelectedStation!.Products.Sheet);
+        Assert.False(design.ListUnread);
+
+        // The made-up sample is a file of text again. This site has none to read.
+        design.UseSampleCommand.Execute(null);
+        Assert.Equal(ProductSourceKind.Csv, design.SelectedStation!.Products.Kind);
+        Assert.True(design.ProductsIsText);
     }
 }

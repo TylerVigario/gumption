@@ -297,7 +297,8 @@ whole list, rather than a connector for each grocery register:
   make one: a spreadsheet, the manual item export of each cloud register whose export
   was documented, and scale-management software's export. No register was found that
   exports on a schedule, so a file is as current as the last export; the station shows
-  how old its copy is. Excel and a watched folder are next.
+  how old its copy is. An Excel workbook is read as it is, since 2026-12-25 (D32). A watched
+  folder is next.
   - The separator is the site's to set, as the encoding is, never guessed from the
     file. A guess from the first lines, as a sniffer makes, takes a header that holds
     more semicolons than commas for a semicolon list without a word, and reads the

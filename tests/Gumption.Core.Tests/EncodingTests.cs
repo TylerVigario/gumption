@@ -118,7 +118,7 @@ public sealed class EncodingTests
         LabelRender refused = new LabelRenderer(config).Render(north, template, asUtf8.Products.Single(), DateTime.Today);
         ZoneOutcome name = refused.Zones.Single(z => z.ZoneId == "name");
         Assert.Equal(ZoneStatus.Refused, name.Status);
-        Assert.StartsWith("holds �, where its data had bytes", name.Detail, StringComparison.Ordinal);
+        Assert.StartsWith("holds �, where its data could not be read", name.Detail, StringComparison.Ordinal);
         Assert.False(refused.Printable);
 
         north.Products.Encoding = "windows-1252";

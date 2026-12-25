@@ -15,6 +15,7 @@ public static class ProductSources
         : spec.Kind switch
     {
         ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding"), Delimiter(spec.Delimiter)),
+        ProductSourceKind.Excel => new ExcelItemSource(config.ResolvePath(spec.Path), spec.Sheet),
         ProductSourceKind.Odbc => new OdbcItemSource(spec.Odbc ?? throw new InvalidDataException("products.odbc: a database list needs its connection and query")),
         _ => throw new NotSupportedException($"item source {spec.Kind}"),
     };

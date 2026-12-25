@@ -158,14 +158,15 @@ public static class StationSetup
     /// </summary>
     public static bool HasColumn(LabelConfig config, ProductSourceSpec spec, string field)
     {
-        if (spec.Columns.TryGetValue(field, out string? column) && !string.IsNullOrWhiteSpace(column) || spec.Kind != ProductSourceKind.Csv)
+        if (spec.Columns.TryGetValue(field, out string? column) && !string.IsNullOrWhiteSpace(column) || spec.Kind == ProductSourceKind.Odbc)
         {
             return true;
         }
 
         try
         {
-            return ProductSources.Items(config, spec).Load().HasColumn(field);
+            ItemList list = ProductSources.Items(config, spec).Load();
+            return list.Header.Count == 0 || list.HasColumn(field);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
         {

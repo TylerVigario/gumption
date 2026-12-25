@@ -85,8 +85,7 @@ internal static class Program
         {
             foreach (StationProfile s in config.Stations)
             {
-                s.Products.Kind = ProductSourceKind.Csv;
-                s.Products.Path = Path.GetFullPath(list);
+                s.Products.ReadFile(Path.GetFullPath(list));
             }
         }
 

@@ -331,16 +331,49 @@ public sealed partial class DesignerViewModel
         get => SelectedStation?.Products.Path ?? string.Empty;
         set => EditProducts(p =>
         {
-            p.Path = value.Trim();
-            if (p.Path.Length > 0)
+            string path = value.Trim();
+            if (path.Length > 0 || p.Kind != ProductSourceKind.Odbc)
             {
-                p.Kind = ProductSourceKind.Csv;
+                p.ReadFile(path);
             }
         });
     }
 
     /// <summary>Whether the station reads its list from a file, whose encoding is asked; a database's driver knows its own.</summary>
     public bool ProductsIsFile => SelectedStation?.Products.Kind != ProductSourceKind.Odbc;
+
+    /// <summary>Whether the station's file is an Excel workbook, whose sheet is asked; it says itself how its text is saved.</summary>
+    public bool ProductsIsWorkbook => SelectedStation?.Products.Kind == ProductSourceKind.Excel;
+
+    /// <summary>Whether the station's file is one of text, whose encoding and separator are asked.</summary>
+    public bool ProductsIsText => ProductsIsFile && !ProductsIsWorkbook;
+
+    /// <summary>The sheets of the station's workbook with anything on them, and the one it names even when that is not among them.</summary>
+    public ObservableCollection<string> ListSheets { get; } = [];
+
+    /// <summary>
+    /// The sheet the products are on: the one named, or the only one there is, which is read
+    /// without being named. Null while there are several and none is chosen.
+    /// </summary>
+    public string? ProductsSheet
+    {
+        get => SelectedStation?.Products.Sheet is { Length: > 0 } named
+            ? ListSheets.FirstOrDefault(s => SameSheet(s, named)) ?? named
+            : ListSheets.Count == 1 ? ListSheets[0] : null;
+        set
+        {
+            if (!string.IsNullOrEmpty(value) && value != ProductsSheet)
+            {
+                EditProducts(p => p.Sheet = value);
+            }
+        }
+    }
+
+    /// <summary>Whether two names are one sheet's: Excel does not let a workbook have two that differ only in case.</summary>
+    private static bool SameSheet(string a, string b) => a.Trim().Equals(b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Each workbook's sheets as read, by its path, until Test reads the list again.</summary>
+    private readonly Dictionary<string, string[]> _sheets = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the station reads its list from a database, whose connection and query the panel shows.</summary>
     public bool ProductsIsDatabase => !ProductsIsFile;
@@ -370,7 +403,7 @@ public sealed partial class DesignerViewModel
             }
             else if (value == FromFile && !ProductsIsFile)
             {
-                EditProducts(p => p.Kind = ProductSourceKind.Csv);
+                EditProducts(p => p.ReadFile(p.Path));
             }
         }
     }
@@ -554,6 +587,7 @@ public sealed partial class DesignerViewModel
             return;
         }
 
+        _sheets.Clear();
         _lists[ListKey(spec)] = (result.List, result.Failed);
         if (ReferenceEquals(SelectedStation, s))
         {
@@ -589,7 +623,7 @@ public sealed partial class DesignerViewModel
     /// <summary>Where a list is read from, and how: what makes two reads the same read.</summary>
     private string ListKey(ProductSourceSpec spec) => spec.Kind == ProductSourceKind.Odbc
         ? $"odbc\n{spec.Odbc?.Connection}\n{spec.Odbc?.Query}\n{spec.Odbc?.TimeoutSeconds}"
-        : $"csv\n{Config!.ResolvePath(spec.Path)}\n{spec.Encoding}\n{spec.Delimiter}";
+        : $"{spec.Kind}\n{Config!.ResolvePath(spec.Path)}\n{spec.Sheet}\n{spec.Encoding}\n{spec.Delimiter}";
 
     /// <summary>What separates the values in the station's list file, as its file names it.</summary>
     public ListDelimiter? ProductsDelimiter
@@ -846,11 +880,51 @@ public sealed partial class DesignerViewModel
             }
         }
 
+        ShowSheets();
         ShowListRead();
         ShowDesignCodes();
         ShowRuleEditors();
         ShowRulePreview();
         OnStationPropertiesChanged();
+    }
+
+    /// <summary>The sheets to choose from, read from the workbook now; made again only when they differ, as the encodings are.</summary>
+    private void ShowSheets()
+    {
+        string[] sheets = [];
+        if (Config is not null && ProductsIsWorkbook && SelectedStation is { } s)
+        {
+            string path = Config.ResolvePath(s.Products.Path);
+            if (!_sheets.TryGetValue(path, out string[]? read))
+            {
+                try
+                {
+                    read = [.. ExcelWorkbook.Open(path).Sheets];
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
+                {
+                    _logger.LogDebug(ex, "The sheets of {Station}'s workbook could not be read", s.Id); // the list as read says why
+                    read = [];
+                }
+
+                _sheets[path] = read;
+            }
+
+            sheets = read;
+            if (s.Products.Sheet is { Length: > 0 } named && !sheets.Any(name => SameSheet(name, named)))
+            {
+                sheets = [.. sheets, named];
+            }
+        }
+
+        if (!ListSheets.SequenceEqual(sheets))
+        {
+            ListSheets.Clear();
+            foreach (string sheet in sheets)
+            {
+                ListSheets.Add(sheet);
+            }
+        }
     }
 
     /// <summary>
@@ -1035,7 +1109,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(PackDaysBack), nameof(PackDaysAhead), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(PackDaysBack), nameof(PackDaysAhead), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsWorkbook), nameof(ProductsIsText), nameof(ProductsSheet), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
         {
             OnPropertyChanged(p);
         }
