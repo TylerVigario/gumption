@@ -153,7 +153,8 @@ run** puts them in a [run](#printing-several-products-d28), as many of each as w
 last; **Add only this** puts in the one chosen. Once printed, a tag is off the list.
 
 A **shelf tag** is a design that prints `{price}`, and neither a day (`{packDate}`,
-`{bestBy}`) nor anything staff enter. With more than one such design, the window asks which.
+`{bestBy}`), nor anything staff enter, nor a price in its barcode. With more than one such
+design, the window asks which.
 
 **The price on a tag** is the one in the print log, in its `price` column, for the last tag
 of that design printed at this station. So Gumption does not know the price on a tag printed

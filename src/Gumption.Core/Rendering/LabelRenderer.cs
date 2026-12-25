@@ -241,6 +241,10 @@ public sealed class LabelRenderer
                             {
                                 outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "no data"));
                             }
+                            else if (BarcodePrice.Refusal(zone, data) is { } price)
+                            {
+                                outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, price, data));
+                            }
                             else
                             {
                                 barcodes.Add((zone, data));

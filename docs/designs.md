@@ -36,6 +36,9 @@ column of its own, or one typed into a design, are not checked, but for "sell by
 prints its price: [Product data](product-data.md#packages-weighed-as-they-are-packed-d30)
 says what each needs.
 
+**A price in the barcode**, for a register to charge, is `{barcodePrice}`
+([below](#a-price-in-the-barcode-d31)).
+
 **Something staff enter at the counter.** `{ask:Lot code}` asks for "Lot code" as the label
 is printed, and prints the answer; the words after the colon are the question, and are the
 design's. A label is refused until it is answered. `{ask:Lot code (optional)}` may be left
@@ -70,6 +73,47 @@ is a station's ([Stations](sites-and-stations.md#stations)), including its print
 stock**, since different stocks sit differently in one printer, or the site's, in
 `gumption.jsonc`. Resolution and print width are per printer. The one thing no file can
 do is set regulated text below the 1/16" floor.
+
+## A price in the barcode (D31)
+
+A register can read what a package costs from its barcode, as it does from a deli scale's
+label. The barcode is a UPC-A or an EAN-13 whose digits are a 2, the item's code and the
+price. The design's **Data** writes them, and `{barcodePrice}` is the price, in cents:
+
+| The register's guide says | Data | $9.16 of item 12345 |
+|---|---|---|
+| UPC-A, 4 price digits and a price check digit (2IIIIIVPPPPC) | `2{itemNumber:D5}{barcodePrice:check 4}` | 2 12345 1 0916 |
+| UPC-A, 5 price digits (2IIIIIPPPPPC) | `2{itemNumber:D5}{barcodePrice:5}` | 2 12345 00916 |
+| UPC-A, 4 price digits after a digit it ignores | `2{itemNumber:D5}0{barcodePrice:4}` | 2 12345 0 0916 |
+| EAN-13, 5 price digits (02IIIIIPPPPPC or 20IIIIIPPPPPC) | `02{itemNumber:D5}{barcodePrice:5}` | 02 12345 00916 |
+
+**Ask whoever supports the register which it reads, and scan a cheap package and a dear one
+before any go on sale.** Registers differ, and one set for another layout charges another
+price from the same bars. So the number of digits has no default, and a design without it
+does not load.
+
+- **The item's code** is whatever field the register knows the item by. `:D5` fills it to
+  five digits. One already six digits long and starting with 2 goes in whole:
+  `{itemNumber}{barcodePrice:check 4}`.
+- **The price** is a weighed package's total
+  ([Product data](product-data.md#packages-weighed-as-they-are-packed-d30)), or the
+  product's `price` when that is for the package.
+- **The last digit**, the C, is added. `{barcodeDigits}` in a text element prints the whole
+  number, for a cashier to key when a label will not scan. GS1's standard has it under the
+  bars.
+- **The size** in that standard, for a register: a narrow bar of 0.013 in, never under
+  0.0098 in from a label printer, and bars at least 0.72 in tall. Gumption does not check it.
+
+A label is refused, saying why, when its price has more digits than the barcode, when the
+item's code does not fit, and when nothing says what the package costs. Four digits stop at
+$99.99: for a dearer package, choose a design with five, if the register reads both, or one
+with no price in its barcode, for the cashier to key.
+
+**The register charges the price printed**, so a label packed before a price changed still
+rings up at the old one. A design with a price in its barcode is a package's label, not a
+[shelf tag](station.md#tags-for-changed-prices-d29), and **Changed prices** does not list it.
+
+A Gumption from before this refuses these barcodes.
 
 ## The Design screen
 

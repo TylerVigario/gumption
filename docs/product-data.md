@@ -259,7 +259,7 @@ product's list, or its item values, says so:
 | Field | What |
 |---|---|
 | `weighed` | `yes`: staff type each package's net weight as its label is printed ([At the station](station.md#packages-weighed-as-they-are-packed-d30)). Its `fixedWeight`, if it has one, is not used |
-| `pricePer` | `lb` when `price` is for a pound, `each` when it is for the package. Needed only where a design prints `{totalPrice}` |
+| `pricePer` | `lb` when `price` is for a pound, `each` when it is for the package. Needed only where a design prints `{totalPrice}` or puts the price in a barcode |
 
 `{netQuantity}` states the weight typed. For these products its token also says:
 - `lb-decimal` for "NET WT 1.53 LB", which 101.7(j)(2) allows such a package, at 1 lb or
@@ -282,8 +282,8 @@ An element shown only `when` there is a `{fixedWeight}` hides for these products
 design of their own, or drop the `when`. The preflight and the Design screen show the weight
 as 0.00.
 
-**A barcode that carries the price** or the weight, as a register may read one, is not
-built.
+**A barcode can carry the price**, so that a register charges what the label says:
+[Designs](designs.md#a-price-in-the-barcode-d31).
 
 ## Best-by and use-by dates
 
