@@ -228,11 +228,19 @@ README's *Status* says it in short.
     the rest agreed with that library's reading but where Gumption differs on purpose;
   - a workbook LibreOffice 26.8 saved, which the tests now read, and 8,096 numbers in 46
     formats, against LibreOffice's own CSV of them as shown;
-  - 55,744 rows, in about 0.7 s.
+  - 55,744 rows, in about 0.7 s;
+  - a workbook of 3,000 products open in LibreOffice 26.8, run with no window, as it saved
+    new prices over it 125 times. LibreOffice refuses a reader that does not allow for its
+    writing, and Gumption read the file. In some 2,000 reads none was wrong or mixed two
+    saves, and no save failed. A read during a save was sometimes locked out, for 63 ms at
+    most where it was timed; a station's read that met one printed from its copy;
+  - a workbook replaced 950 times the way Microsoft says Excel saves, by a small program
+    standing in for it, with three readers at once: no replacement failed, and each read got
+    the whole workbook or found no file.
 
-  Not yet tried: a workbook open in Excel, for which a test's own lock stands in; one read
-  as Excel saves over it, on this computer or a share; one saved by Excel for the web or by
-  Google Sheets for this; and a large one on a store's slower computer.
+  Not yet tried: Excel itself, with a workbook open or saving over it; any workbook on a
+  share; one saved by Excel for the web or by Google Sheets for this; and a large one on a
+  store's slower computer.
 - **A database item list has been read from SQL Server LocalDB only.** The tests, and CI,
   read LocalDB through the SQL Server driver that comes with Windows, with Windows
   sign-in. On 2026-12-15 the station app ran against it on this development machine,

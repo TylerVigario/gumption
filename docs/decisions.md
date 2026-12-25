@@ -2833,7 +2833,8 @@ Read directly on 2026-12-25:
 - The source of ExcelDataReader 3.9.0 and ExcelNumberFormat 1.1.0, both MIT.
 
 Second-hand: that Excel holds an open workbook for writing, so a reader must allow that,
-comes from developers' forums. What has not been tried is in [not-proven.md](not-proven.md).
+comes from developers' forums. LibreOffice does, tried here. What was tried, and what was
+not, is in [not-proven.md](not-proven.md).
 
 Ruled out:
 - **a library**: ExcelDataReader, the likeliest, reads an error newer than it knows, such as
