@@ -61,7 +61,7 @@ public sealed partial class MainViewModel : ObservableObject
     private List<ProductRow> _all = [];
     private int _previewVersion;
     private bool _checkingSite;
-    private bool _checkingSources;
+    private Task _sourcesChecked = Task.CompletedTask;
 
     public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
     {
@@ -245,40 +245,30 @@ public sealed partial class MainViewModel : ObservableObject
     /// gone unconfirmed past the site's limit, which holds every label. Like the site check,
     /// it never interrupts a print: one that finds a print begun leaves the reload to the next.
     /// </summary>
-    internal async Task CheckSourcesAsync()
+    internal Task CheckSourcesAsync() =>
+        !_session.Ready || !_sourcesChecked.IsCompleted || IsBusy ? Task.CompletedTask : _sourcesChecked = ReadSourcesAsync();
+
+    private async Task ReadSourcesAsync()
     {
-        if (!_session.Ready || _checkingSources || IsBusy)
+        // A load reads both, so a change in the items needs no check of the facts.
+        bool reload = Reloads(await _session.CheckItemsAsync());
+        if (IsBusy)
         {
             return;
         }
 
-        _checkingSources = true;
-        try
+        if (!reload)
         {
-            // A load reads both, so a change in the items needs no check of the facts.
-            bool reload = Reloads(await _session.CheckItemsAsync());
+            reload = Reloads(await _session.CheckFactsAsync());
             if (IsBusy)
             {
                 return;
             }
-
-            if (!reload)
-            {
-                reload = Reloads(await _session.CheckFactsAsync());
-                if (IsBusy)
-                {
-                    return;
-                }
-            }
-
-            if (reload || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
-            {
-                Load(refresh: false);
-            }
         }
-        finally
+
+        if (reload || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
         {
-            _checkingSources = false;
+            Load(refresh: false);
         }
     }
 

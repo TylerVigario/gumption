@@ -84,6 +84,82 @@ public sealed class TagTests
         Assert.Empty(check.Unknown);
     }
 
+    /// <summary>A price changed at the register a moment ago is found, though a check begun before the change is still under way.</summary>
+    [Fact]
+    public async Task TheListIsReadAgainBeforePricesAreCompared()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        station.View.CountTagsOnShelf(Tag(station), station.Session.Products);
+        string list = Path.Combine(temp.File("site"), "sample", "products.csv");
+
+        Task check = station.View.CheckSourcesAsync();
+        Sites.Edit(list, ",6.49,", ",6.99,");
+        File.SetLastWriteTime(list, new DateTime(2026, 12, 3, 23, 5, 0, DateTimeKind.Local));
+        ListRead read = await station.View.ReadListAsync();
+        Assert.True(check.IsCompleted);
+        Assert.True(read.Current, read.Text);
+        Assert.Equal("Prices are as the product list has them now. Its file was written Thu, Dec 3, 2026 at 11:05 PM.", read.Text);
+        Assert.Equal("$6.49 is now $6.99", Assert.Single((await station.View.CheckTagsAsync(Tag(station))).Changed).Prices);
+    }
+
+    [Fact]
+    public async Task PricesThatAreNotOfNowSaySo()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        string list = Path.Combine(temp.File("site"), "sample", "products.csv");
+        station.Clock.Now = new DateTime(2026, 12, 24, 14, 5, 0, DateTimeKind.Local);
+        Assert.True((await station.View.ReadListAsync()).Current);
+
+        // Not read in the middle of a print, which a list read again could change.
+        station.Clock.Now = station.Clock.Now.AddMinutes(20);
+        station.View.IsBusy = true;
+        ListRead read = await station.View.ReadListAsync();
+        Assert.False(read.Current);
+        Assert.Equal("Labels are printing, so the product list was not read again. These are its prices from today at 2:05 PM: one changed since is not listed.", read.Text);
+        station.View.IsBusy = false;
+
+        // The register is away: its last prices, dated.
+        File.Move(list, list + ".away");
+        station.Clock.Now = station.Clock.Now.AddDays(2);
+        read = await station.View.ReadListAsync();
+        Assert.False(read.Current);
+        Assert.Equal("The product list cannot be read now. These are its prices from Thu, Dec 24, 2026 at 2:05 PM: one changed since is not listed.", read.Text);
+        Assert.True(station.View.IsReady);
+
+        // Still away the next time it is opened.
+        Assert.Equal(read, await station.View.ReadListAsync());
+
+        // Past the station's limit those prices are still dated, and no tag prints from them.
+        station.Clock.Now = station.Clock.Now.AddDays(8);
+        read = await station.View.ReadListAsync();
+        Assert.Contains("These are its prices from Thu, Dec 24, 2026", read.Text, StringComparison.Ordinal);
+        station.View.AddTagsToRun(Tag(station), [new TagRow(station.View.VisibleProducts[0], new TagPrinted(station.Clock.Now.DateTime, "1", 1))]);
+        await station.View.PrintRunAsync(station.View.RunRoll);
+        Assert.StartsWith("NOTHING PRINTED", station.View.RunNote, StringComparison.Ordinal);
+
+        // Back, with no Reload pressed.
+        File.Move(list + ".away", list);
+        Assert.True((await station.View.ReadListAsync()).Current);
+        await station.View.PrintRunAsync(station.View.RunRoll);
+        Assert.Empty(station.View.Run);
+    }
+
+    /// <summary>With nothing loaded there is nothing to compare, which is not the same as no tag being wrong.</summary>
+    [Fact]
+    public async Task AStationThatIsNotReadySaysThatInstead()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        File.WriteAllText(Path.Combine(temp.File("site"), "gumption.jsonc"), "{");
+        station.View.ReloadCommand.Execute(null);
+        ListRead read = await station.View.ReadListAsync();
+        Assert.Equal((false, false), (read.Current, station.View.IsReady));
+        Assert.StartsWith("The station is not ready to print", read.Text, StringComparison.Ordinal);
+        Assert.Empty(station.View.TagDesigns);
+    }
+
     /// <summary>Only this station's own, printed, and with a price in the log; the last one counts.</summary>
     [Fact]
     public void TheLastTagInTheLogCounts()

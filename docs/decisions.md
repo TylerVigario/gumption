@@ -2625,6 +2625,10 @@ Prices change at the register, and the tags that are now wrong have to be found.
 - **The price list is compared with the last tag printed**, which the print log now keeps
   (`price`), and not with the list as it was. A price that went up and came back needs no
   tag, and one that changed a month ago with no tag printed still does.
+- **The list is read again as the window opens**, and the window says how old its prices are
+  (added the same day). The station reads it every ten minutes, which is long enough to print
+  the price just replaced for someone who came because it changed. For an exported file it
+  says when that was written, since reading an old export again makes it no newer.
 - **What is not known is said.** A product with no tag in the log is counted on the window,
   not passed over as right.
 - **Staff may say the tags already up are right.** Otherwise a shop would have to print a
@@ -2646,6 +2650,7 @@ Read directly on 2026-12-25:
   on being switched on takes the price list as it stands "rather than asking the shop to
   reprint its whole catalogue".
 - Labelmend, for Shopify: "When a price changes, the item lands on a reprint list".
+- BarTender's automation has a setting "to reload databases just before the job is printed".
 - Microsoft's Retail essentials makes shelf labels "when the price or comparison price of a
   product has changed in a store".
 
@@ -2654,6 +2659,11 @@ Ruled out:
   copy before is not what is on the shelf;
 - **counting every tag as right from the start**, as the Odoo module does: a wrong tag would
   then be hidden with nobody asked;
+- **refusing to compare while the list cannot be read**: the station prints labels from its
+  copy then too, for as long as its limit allows, and a tag wrong since last week is still
+  worth finding;
+- **reading the list again before every print**: with the register away, each label would
+  wait for it to time out;
 - **printing them by itself when a price changes:** a tag has to be carried to the shelf, and
   the printer may hold another roll;
 - **comparing everything a tag prints:** a reworded name would list a tag as wrong, and the

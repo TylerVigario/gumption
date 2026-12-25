@@ -143,6 +143,12 @@ products that is. **Tags already up are right...** has staff check the shelf and
 those products are kept in the log at today's price, as prints of 0 labels, and are listed
 once a price changes. Until then, or until a tag is printed, they are not.
 
+**The price now** is the product list's, read again as the window opens, so a price changed
+at the register a moment ago is found without waiting for the station's next read of it. The
+window says so, and when the list is a file, when that was written: a register's export is
+only as new as its last one. When the list cannot be read, or labels are printing, it says
+which day's prices it compares instead.
+
 Only `{price}` is compared. A changed name, or a sale or unit price in a field of its own,
 is not noticed.
 
