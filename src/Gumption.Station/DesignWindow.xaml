@@ -805,9 +805,24 @@
                       <StackPanel Visibility="{Binding IsBarcode, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Barcode" />
                         <TextBlock x:Name="SymbologyLabel" Style="{StaticResource FieldLabel}" Text="Symbology" />
-                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Symbologies}" SelectedItem="{Binding Symbology}" AutomationProperties.LabeledBy="{Binding ElementName=SymbologyLabel}" />
+                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Symbologies}" SelectedValue="{Binding Symbology}" SelectedValuePath="Symbology" AutomationProperties.LabeledBy="{Binding ElementName=SymbologyLabel}" />
                         <TextBlock x:Name="BarcodeDataLabel" Style="{StaticResource FieldLabel}" Text="Data (e.g. {itemNumber})" />
-                        <TextBox Text="{Binding Text}" AutomationProperties.LabeledBy="{Binding ElementName=BarcodeDataLabel}" />
+                        <TextBox Text="{Binding Text}" AutomationProperties.LabeledBy="{Binding ElementName=BarcodeDataLabel}">
+                          <TextBox.Style>
+                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsGs1}" Value="True">
+                                  <Setter Property="AcceptsReturn" Value="True" />
+                                  <Setter Property="TextWrapping" Value="Wrap" />
+                                  <Setter Property="Height" Value="96" />
+                                  <Setter Property="VerticalContentAlignment" Value="Top" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBox.Style>
+                        </TextBox>
+                        <TextBlock Visibility="{Binding IsGs1, Converter={StaticResource BoolToVisibility}}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="(01) is the item number, (13) the day packed, (15) best by, (10) the lot, (3202) the pounds. Any but the item number, on a line of its own, is left out for a product with nothing to put there." />
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

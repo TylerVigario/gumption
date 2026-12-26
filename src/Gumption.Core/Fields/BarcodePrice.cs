@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gumption.Configuration;
+using Gumption.Rendering;
 
 namespace Gumption.Fields;
 
@@ -68,12 +69,12 @@ public static class BarcodePrice
 
         if (Takes(zone.Symbology) is not { } takes)
         {
-            return $"a barcode with a price in it is a UPC-A or an EAN-13, and this is {zone.Symbology}";
+            return $"a barcode with a price in it is a UPC-A or an EAN-13, and this is {BarcodeNames.Of(zone.Symbology)}";
         }
 
         if (data.Length != takes || !data.All(char.IsAsciiDigit))
         {
-            return $"\"{data}\" is not the {takes} digits {zone.Symbology} takes before its check digit, which is added: " +
+            return $"\"{data}\" is not the {takes} digits {BarcodeNames.Of(zone.Symbology)} takes before its check digit, which is added: " +
                 "check this item's code, and the digits the design puts around it";
         }
 
@@ -129,8 +130,8 @@ public static class BarcodePrice
             : (char)('0' + FiveMinus.IndexOf((char)('0' + ((10 - (Sum(FivePlus, TwoMinus, FiveMinus, FivePlus, TwoMinus) % 10)) % 10)), StringComparison.Ordinal));
     }
 
-    /// <summary>The last digit of a UPC-A or an EAN-13: 7.9.1, threes and ones from the right.</summary>
-    private static char Gs1CheckDigit(string data)
+    /// <summary>The last digit of a UPC-A, an EAN-13 or any of GS1's item numbers: 7.9.1, threes and ones from the right.</summary>
+    internal static char Gs1CheckDigit(string data)
     {
         int sum = data.Reverse().Select((c, i) => (c - '0') * (i % 2 == 0 ? 3 : 1)).Sum();
         return (char)('0' + ((10 - (sum % 10)) % 10));

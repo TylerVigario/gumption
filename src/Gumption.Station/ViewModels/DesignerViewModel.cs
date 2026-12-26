@@ -25,6 +25,12 @@ namespace Gumption.Station.ViewModels;
 /// </summary>
 public sealed record DesignContext(string StationId, IReadOnlyList<Product> Products, string? TemplateId, string? ProductCode);
 
+/// <summary>A kind of barcode, by the name people call it.</summary>
+public sealed record SymbologyChoice(BarcodeSymbology Symbology, string Name)
+{
+    public override string ToString() => Name;
+}
+
 /// <summary>
 /// The Design screen: stocks and templates, the elements of the selected template, a live
 /// preview rendered exactly as a station would print it, validation as you go, a
@@ -35,7 +41,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 {
     private static readonly string[] KnownFields =
     [
-        "{name}", "{price:0.00}", "TOTAL ${totalPrice}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}", "{barcodeDigits}",
+        "{name}", "{price:0.00}", "TOTAL ${totalPrice}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}", "{barcodeDigits}", "{gs1Text}",
         "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "BEST if Used by {bestBy:MM/dd/yy}", "USE by {bestBy:MM/dd/yy}", "{bestBy:MM/dd/yy}", "Lot {ask:Lot code}", "{station.packagedAt}", "{station.facilityStatement}",
     ];
 
@@ -143,7 +149,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     public static IReadOnlyList<ImageStretch> Stretches { get; } = Enum.GetValues<ImageStretch>();
 
-    public static IReadOnlyList<BarcodeSymbology> Symbologies { get; } = Enum.GetValues<BarcodeSymbology>();
+    public static IReadOnlyList<SymbologyChoice> Symbologies { get; } = [.. Enum.GetValues<BarcodeSymbology>().Select(s => new SymbologyChoice(s, BarcodeNames.Of(s)))];
 
     public static IReadOnlyList<int> Rotations { get; } = [0, 90, 270];
 
@@ -1341,7 +1347,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             {
                 bool bars = z.Zone is { Type: ZoneType.Barcode, NarrowBar: not null };
                 z.BarSize = bars ? RegisterBarcode.BarSize(z.Zone, render.Dpi) : null;
-                z.BarcodeAdvice = bars ? RegisterBarcode.Advice(z.Zone, render.Dpi) : null;
+                z.BarcodeAdvice = bars ? Preflight.AdviceFor(t, z.Zone, render.Dpi) : null;
                 ZoneOutcome? o = render.Zones.FirstOrDefault(x => ReferenceEquals(t.Zones.FirstOrDefault(zz => zz.Id == x.ZoneId), z.Zone));
                 z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : null;
             }

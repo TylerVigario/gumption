@@ -24,6 +24,9 @@ public static class WeighedPackage
     /// <summary>The field that prints a weighed package's price: the price per pound times its weight.</summary>
     public const string TotalPrice = "totalPrice";
 
+    /// <summary>The field that gives a barcode the weight entered, in pounds: <c>(3202){packageWeight}</c>.</summary>
+    public const string PackageWeight = "packageWeight";
+
     /// <summary>What staff are asked, before anything the design asks.</summary>
     public static CounterQuestion Question { get; } = new("Net weight (lb)", Required: true);
 
@@ -38,7 +41,7 @@ public static class WeighedPackage
     /// <summary>Whether this label waits for a weight: the product is weighed, and an element that prints needs it.</summary>
     public static bool Asks(FieldContext context) =>
         Is(context.Product) && context.Template.Zones.Any(z =>
-            Names(NetQuantity.WithWeightFormat(z.Text ?? string.Empty, context.Template, context.Product), NetQuantity.Field, TotalPrice, BarcodePrice.Field)
+            Names(NetQuantity.WithWeightFormat(z.Text ?? string.Empty, context.Template, context.Product), NetQuantity.Field, TotalPrice, BarcodePrice.Field, PackageWeight)
             && CounterQuestions.Prints(z, context));
 
     /// <summary>
@@ -79,6 +82,26 @@ public static class WeighedPackage
             ? $"{Question.Label} is not entered"
             : $"{Question.Label}: enter \"{typed}\" as the scale shows it, with two places, such as 1.53 or 8.00. If the scale shows more, leave the rest off";
         return 0;
+    }
+
+    /// <summary>
+    /// The weight entered, for a barcode. In words it would be a statement of weight that
+    /// nothing holds to the rules for one, so there it is refused.
+    /// </summary>
+    internal static decimal Weight(FieldContext context)
+    {
+        if (context.AsLabelText)
+        {
+            throw new FieldFormatException($"{{{PackageWeight}}} is for a barcode; {{{NetQuantity.Field}:upper lb-decimal no-man-wt}} prints a weighed package's weight");
+        }
+
+        if (Unclear(context.Product) is { } unclear)
+        {
+            throw new FieldFormatException(unclear);
+        }
+
+        decimal pounds = Pounds(context.Answers, out string? problem);
+        return problem is null ? pounds : throw new FieldFormatException(problem);
     }
 
     /// <summary>

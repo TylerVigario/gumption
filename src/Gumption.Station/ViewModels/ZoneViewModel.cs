@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gumption.Configuration;
+using Gumption.Fields;
 using Gumption.Rendering;
 using Gumption.Typography;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -63,7 +64,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public string Label => Zone.Type switch
     {
         ZoneType.Text => $"{Zone.Id}{(Zone.Regulated ? " (regulated)" : string.Empty)}",
-        ZoneType.Barcode => $"{Zone.Id} [{Zone.Symbology}]",
+        ZoneType.Barcode => $"{Zone.Id} [{BarcodeNames.Of(Zone.Symbology)}]",
         ZoneType.NutritionFacts => $"{Zone.Id} [Nutrition Facts]",
         _ => $"{Zone.Id} [{Zone.Type}]",
     };
@@ -144,7 +145,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public ZoneType Type
     {
         get => Zone.Type;
-        set => Edit(value, Type, () => ChangeType(value), [nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox), nameof(IsNutritionFacts), nameof(Panel), .. BoldNames]);
+        set => Edit(value, Type, () => ChangeType(value), [nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsGs1), nameof(IsBox), nameof(IsNutritionFacts), nameof(Panel), .. BoldNames]);
     }
 
     public bool IsText => Zone.Type == ZoneType.Text;
@@ -343,7 +344,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     // ---- barcode ----
 
-    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Edit(value, Symbology, () => Zone.Symbology = value, nameof(Symbology), nameof(Label)); }
+    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Edit(value, Symbology, () => Zone.Symbology = value, nameof(Symbology), nameof(IsGs1), nameof(Label)); }
+
+    /// <summary>Whether the data is GS1's fields, which may have a line each (D35).</summary>
+    public bool IsGs1 => Gs1Barcode.Is(Zone);
 
     public string WideRatioText
     {

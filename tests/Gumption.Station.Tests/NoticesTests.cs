@@ -71,6 +71,15 @@ public sealed partial class NoticesTests
         Assert.Contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION", notices, StringComparison.Ordinal);
     }
 
+    /// <summary>The list of GS1's identifiers built into Gumption is the release its notice names (D35).</summary>
+    [Fact]
+    public void GS1sListIsTheReleaseItsNoticeNames()
+    {
+        string release = File.ReadLines(Path.Combine(Repo.Root, "third_party", "gs1-syntax-dictionary", "gs1-syntax-dictionary.txt"))
+            .First(line => line.StartsWith("# Release: ", StringComparison.Ordinal))["# Release: ".Length..];
+        Assert.Matches($@"GS1's Barcode Syntax Dictionary:[^:]+Release:\s+{release}\s", Notices);
+    }
+
     /// <summary>
     /// Velopack's notices are for the Velopack that ships: its library, and vpk, which writes
     /// the executables and the MSI. When Dependabot moves them, this fails until

@@ -119,9 +119,11 @@ public sealed class DesignTests
     [InlineData(BarcodeSymbology.UpcA, "03600029145", BarcodeFormat.UPC_A)]
     [InlineData(BarcodeSymbology.QrCode, "https://example.com/p/100001", BarcodeFormat.QR_CODE)]
     [InlineData(BarcodeSymbology.DataMatrix, "100001", BarcodeFormat.DATA_MATRIX)]
+    [InlineData(BarcodeSymbology.Gs1Code128, "(01)09521234543213", BarcodeFormat.CODE_128)]
+    [InlineData(BarcodeSymbology.Gs1DataMatrix, "(01)09521234543213", BarcodeFormat.DATA_MATRIX)]
     public void EverySymbologyReadsBackFromTheDrawnLabel(BarcodeSymbology symbology, string data, BarcodeFormat format)
     {
-        bool twoD = symbology is BarcodeSymbology.QrCode or BarcodeSymbology.DataMatrix;
+        bool twoD = symbology is BarcodeSymbology.QrCode or BarcodeSymbology.DataMatrix or BarcodeSymbology.Gs1DataMatrix;
         ZoneSpec code = Zone("code", ZoneType.Barcode, 0.1, 0.1, 2.8, twoD ? 1.8 : 0.8);
         code.Symbology = symbology;
         code.Text = data;
@@ -134,6 +136,8 @@ public sealed class DesignTests
         Result? result = Decode(r.Bitmap!, format);
         Assert.NotNull(result);
         string expected = symbology == BarcodeSymbology.UpcA ? data + "2" : data; // UPC-A check digit computed
+        expected = expected.Replace("(01)", "01", StringComparison.Ordinal); // GS1's parentheses are for people,
+        result = symbology == BarcodeSymbology.Gs1DataMatrix ? new Result(result!.Text.TrimStart('\u001D'), null, null, format) : result; // and FNC1 for the scanner.
         Assert.Equal(format, result!.BarcodeFormat);
         Assert.StartsWith(symbology == BarcodeSymbology.Ean13 ? data : expected, result.Text, StringComparison.Ordinal);
     }

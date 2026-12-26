@@ -8,7 +8,8 @@ configuration's `designs/` folder:
 - **`templates/<id>.json`** — a design: which stock it is printed on, and its elements.
   Elements are **text** (fixed size or auto-fit, wrap, align, rotate, conditional),
   **regulated text** (fitted from the legal floor up, refused rather than shrunk),
-  **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
+  **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR Code, Data Matrix, GS1-128 and GS1
+  DataMatrix, in whole dots),
   **images** (PNG, JPEG, BMP, GIF or TIFF), **boxes and lines**, and **Nutrition Facts
   panels** ([below](#a-nutrition-facts-panel)). Fields come from
   the product, the station and the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
@@ -38,6 +39,9 @@ says what each needs.
 
 **A price in the barcode**, for a register to charge, is `{barcodePrice}`
 ([below](#a-price-in-the-barcode-d31)).
+
+**A case's barcode**, a GS1-128 or a GS1 DataMatrix with the item number, lot, date or
+weight a warehouse scans, is [below](#a-barcode-for-a-case-d35).
 
 **Something staff enter at the counter.** `{ask:Lot code}` asks for "Lot code" as the label
 is printed, and prints the answer; the words after the colon are the question, and are the
@@ -135,8 +139,68 @@ label still prints.** It is a standard and not a law, and a barcode below it may
 slowly or only one way round. So scan one at the register before relying on it.
 
 Gumption looks only at the element's own box. Text or a line that reaches into the clear
-space beside the bars is not seen. Nothing is said of other barcodes' size: a register may
-read a Code 39 or a Code 128 too, but GS1's table for registers has no size for them.
+space beside the bars is not seen. Nothing is said of the size of a Code 39, a Code 128, a
+QR Code or a plain Data Matrix: a register may read one, but GS1's table for registers has
+no size for them. A case's barcode has a table of its own, below.
+
+## A barcode for a case (D35)
+
+A distributor or a store's warehouse scans a case for what it is, its lot, its date and its
+weight, all from one barcode. GS1 gives each kind a number, written in parentheses. Choose
+**GS1-128**, the long one, or **GS1 DataMatrix**, a small square, whichever the customer
+takes, and write the **Data** with a line for each:
+
+```
+(01){gtin}
+(13){packDate:yyMMdd}
+(3202){packageWeight}
+(10){ask:Lot code}
+```
+
+| | Kind | Data |
+|---|---|---|
+| `(01)` | the item number, or GTIN | A column of the list, here `gtin`. One of 8, 12 or 13 digits is filled out to 14. Its last digit must be the right check digit |
+| `(13)` | the day packed | `{packDate:yyMMdd}` |
+| `(15)`, `(17)` | best by, use by | `{bestBy:yyMMdd}` |
+| `(10)` | the lot | A column, `{ask:Lot code}` or `{packDate:yyjjj}`. Up to 20 letters, digits and marks, no spaces |
+| `(3202)` | net weight in pounds, 2 decimals | `{packageWeight}`, what staff enter for a [weighed package](product-data.md#packages-weighed-as-they-are-packed-d30). Its last digit is the decimals: `(3201)` holds one |
+| `(37)`, `(02)`, `(00)` | a pallet's count, contents and number | Columns, or `{ask:…}` |
+
+**Any of GS1's numbers works**: Gumption holds GS1's own list of them. The parentheses are
+not in the barcode, nor is a decimal point.
+
+- **A case has a GTIN of its own**, not the one on the package inside. It comes from the
+  business's GS1 company prefix; Gumption makes none up.
+- **A line is left out** for a product with nothing to put there, except the item number,
+  without which the label is refused. Two on one line are both needed.
+- **A price** in one, such as `(3922){totalPrice}`, is in dollars whether or not it has a
+  point: 12 is $12.00.
+- **Print the same in words** beside it, for someone to key when it will not scan: a text
+  element with `{gs1Text}`, or `{gs1Text:01 13}` for only those. No field breaks across
+  lines.
+
+A label is refused, saying why, when a value is not what GS1 allows there: a wrong check
+digit, a date that is not one, too long a lot, a space in it, more decimals than the number
+says. So is a GS1-128 of more than 48 characters or 6.5 in. Not checked: whether a country's
+or a currency's code is a real one, and whether the GTIN is yours.
+
+**The size.** GS1 asks for these on a case, as advice, as for a register's:
+
+| | GS1-128 | GS1 DataMatrix |
+|---|---|---|
+| Narrow bar, or square | 0.0195 to 0.04 in: `0.02in` | 0.0292 in on a case, 0.015 in at a register |
+| Bars' height | 1.25 in | |
+| On a case too small for it | 0.0098 in, and 0.5 in tall | |
+
+That is long: a GTIN alone takes 3 in, and with a date and a lot of six characters 5.6 in.
+On a 4 in label put the GTIN in one barcode and the rest in another, as GS1 allows, or ask
+the customer what size they take. The Design screen says when a barcode is under GS1's size,
+when nothing prints it in words, and when GS1 wants another field with one, as a lot wants a
+GTIN.
+
+**Before the first shipment, send the customer a printed sample**: many have rules of their
+own, and will scan one. At a register, a GS1 DataMatrix goes beside the UPC, not in its
+place.
 
 ## The Design screen
 

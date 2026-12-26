@@ -18,6 +18,9 @@ public sealed record FieldContext(Product Product, StationProfile Station, Templ
     /// <summary>Whether a barcode's digits are being worked out, which so cannot be among themselves (<see cref="BarcodePrice.Digits"/>).</summary>
     internal bool WritingBarcodeDigits { get; init; }
 
+    /// <summary>Whether a GS1 barcode's data is being worked out, which so cannot hold its own text (<see cref="Gs1Barcode.Text"/>).</summary>
+    internal bool WritingGs1 { get; init; }
+
     /// <summary>
     /// What staff entered for each question the design asks (<see cref="CounterQuestions"/>),
     /// by its label, case ignored; null where no one is asked, as in the preflight.
@@ -53,6 +56,9 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// <item><c>barcodePrice:&lt;digits&gt;</c> -- what the package costs, as a register reads it
 /// from a barcode, and <c>barcodeDigits</c> -- the digits to print under one
 /// (<see cref="BarcodePrice"/>, D31).</item>
+/// <item><c>gs1Text</c> -- what the label's GS1 barcodes say, to print beside them, and
+/// <c>packageWeight</c> -- for a barcode, the weight staff enter for a package weighed as
+/// it is packed (<see cref="Gs1Barcode"/>, D35).</item>
 /// <item><c>weight</c> -- the template's weight format for the product's <c>uom</c>.</item>
 /// <item>anything else -- a product field.</item>
 /// </list>
@@ -234,6 +240,17 @@ public static class FieldFormatter
         if (name.Equals(BarcodePrice.DigitsField, StringComparison.OrdinalIgnoreCase))
         {
             return BarcodePrice.Digits(context);
+        }
+
+        if (name.Equals(Gs1Barcode.Field, StringComparison.OrdinalIgnoreCase))
+        {
+            return Gs1Barcode.Text(format, context);
+        }
+
+        if (name.Equals(WeighedPackage.PackageWeight, StringComparison.OrdinalIgnoreCase)
+            && (WeighedPackage.Is(context.Product) || WeighedPackage.Unclear(context.Product) is not null))
+        {
+            return FormatNumber(WeighedPackage.Weight(context), format ?? "0.00", name);
         }
 
         if (name.Equals("weight", StringComparison.OrdinalIgnoreCase))

@@ -179,7 +179,7 @@ public sealed class LabelRenderer
         var context = new FieldContext(product, station, template, packDate) { Answers = answers };
         var outcomes = new List<ZoneOutcome>(template.Zones.Count);
         var warnings = new List<string>();
-        var barcodes = new List<(ZoneSpec Zone, string Data)>();
+        var barcodes = new List<(ZoneSpec Zone, string Data, string Message)>();
 
         (Length calX, Length calY) = station.Printer.OffsetFor(template.Stock.Id);
         double offsetX = calX.ToDiu().Value;
@@ -238,7 +238,9 @@ public sealed class LabelRenderer
                                 break;
                             }
 
-                            string data = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
+                            bool gs1 = Gs1Barcode.Is(zone) && !BarcodePrice.In(zone.Text);
+                            IReadOnlyList<Gs1Element> elements = gs1 ? Gs1Barcode.Elements(zone, context) : [];
+                            string data = gs1 ? string.Concat(elements) : FieldFormatter.Expand(zone.Text ?? string.Empty, context);
                             if (data.Length == 0)
                             {
                                 outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "no data"));
@@ -249,7 +251,7 @@ public sealed class LabelRenderer
                             }
                             else
                             {
-                                barcodes.Add((zone, data));
+                                barcodes.Add((zone, data, gs1 ? Gs1Barcode.Message(elements) : data));
                                 outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, Text: data)); // checked below
                             }
 
@@ -276,14 +278,14 @@ public sealed class LabelRenderer
             bitmap = MonoBitmap.FromPbgra32(pixels, pixelW, pixelH);
         }
 
-        foreach ((ZoneSpec zone, string data) in barcodes)
+        foreach ((ZoneSpec zone, string data, string message) in barcodes)
         {
             int index = outcomes.FindIndex(o => o.ZoneId == zone.Id);
             int zoneX = (zone.X + calX).ToDots(dpi);
             int zoneY = (zone.Y + calY).ToDots(dpi);
             outcomes[index] = data.Contains(TextEncodings.Unreadable)
                 ? new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, Unreadable, data)
-                : Barcodes.Draw(bitmap, zone, data, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
+                : Barcodes.Draw(bitmap, zone, data, message, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
         }
 
         return new LabelRender(station, template, product, packDate, answers, bitmap, outcomes, warnings);

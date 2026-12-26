@@ -35,7 +35,7 @@ public static class RegisterBarcode
     public static string BarSize(ZoneSpec zone, int dpi)
     {
         int dots = Barcodes.Module(zone, dpi);
-        string what = zone.Symbology is BarcodeSymbology.QrCode or BarcodeSymbology.DataMatrix ? "Squares" : "Narrow bars";
+        string what = zone.Symbology is BarcodeSymbology.QrCode or BarcodeSymbology.DataMatrix or BarcodeSymbology.Gs1DataMatrix ? "Squares" : "Narrow bars";
         return $"{what} print {Counted.Of(dots, "dot")} wide at {dpi} dpi: {Inches((double)dots / dpi)} in.";
     }
 

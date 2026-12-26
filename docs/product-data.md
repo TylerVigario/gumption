@@ -330,7 +330,8 @@ design of their own, or drop the `when`. The preflight and the Design screen sho
 as 0.00.
 
 **A barcode can carry the price**, so that a register charges what the label says:
-[Designs](designs.md#a-price-in-the-barcode-d31).
+[Designs](designs.md#a-price-in-the-barcode-d31). A case's barcode can carry the weight:
+[Designs](designs.md#a-barcode-for-a-case-d35).
 
 ## Best-by and use-by dates
 
