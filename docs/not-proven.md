@@ -143,6 +143,16 @@ README's *Status* says it in short.
     - On 2026-12-16 the same test, signing with a clock 41 minutes slow, was refused
       `RequestTimeTooSkewed`, and Gumption said the clock was 41 minutes behind the
       server's, by the server's `Date`.
+  - Tried on 2026-12-25 with 0.4.2's own code, built from its tag, and this version's, each
+    following one folder on this computer (D33):
+    - A setup with bold words, once published, was not installed by 0.4.2, which kept the
+      one it had and could not publish over it. This version then installed it in the same
+      machine folder.
+    - With the bold words taken out and published, 0.4.2 installed it.
+    - A setup 0.4.2 had refused, its list an Excel workbook, was still refused by the
+      version after it until that day's change, and was installed after.
+    - Not tried: an installed 0.4.2 at a station, updated by its own updater, or what its
+      screens then say.
   - Not yet tried:
     - a real Windows file share between two machines;
     - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,

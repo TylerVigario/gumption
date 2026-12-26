@@ -10,6 +10,12 @@ public enum PublishOutcome
     /// <summary>Someone else published since this copy was made; nothing was changed.</summary>
     Conflict,
 
+    /// <summary>
+    /// The site now uses something an earlier Gumption does not know, and what is published
+    /// there does not: a computer not updated would stop following it. Nothing was changed.
+    /// </summary>
+    LeavesOldBehind,
+
     /// <summary>The site was not published, for the reason given.</summary>
     Refused,
 }
@@ -32,6 +38,7 @@ public static class SitePublisher
     /// <param name="runtimeDirectory">Where what a station writes goes, to check the site as a following station loads it; null for beside the configuration.</param>
     /// <param name="basedOn">The snapshot this site was edited from, or null if it was not made from one.</param>
     /// <param name="replaceTheirs">Publish even if someone else has published since: asked for after a conflict, never assumed.</param>
+    /// <param name="leaveOldBehind">Publish even if computers with an earlier Gumption then keep the setup they have: asked for after <see cref="PublishOutcome.LeavesOldBehind"/>, never assumed.</param>
     /// <param name="by">Who is publishing, as stations will show it.</param>
     /// <param name="now">The time.</param>
     /// <param name="ct">Cancellation.</param>
@@ -41,6 +48,7 @@ public static class SitePublisher
         string? runtimeDirectory,
         string? basedOn,
         bool replaceTheirs,
+        bool leaveOldBehind,
         string by,
         DateTimeOffset now,
         CancellationToken ct = default)
@@ -68,21 +76,39 @@ public static class SitePublisher
         await target.PrepareAsync(ct).ConfigureAwait(false);
         RemoteObject? found = await target.ReadAsync(SitePointer.FileName, ct).ConfigureAwait(false);
         SitePointer? current = found is null ? null : SitePointer.FromJson(found.Content);
+        if (current?.TooNew is { } tooNew)
+        {
+            // Over it, this site would take away at every station what this Gumption cannot see.
+            return Refused($"a newer Gumption published the setup at {target.Display}, and {tooNew}; update Gumption here first");
+        }
+
         if (!replaceTheirs && !string.Equals(current?.Snapshot, basedOn, StringComparison.Ordinal))
         {
             return Conflict(current, target);
         }
 
+        IReadOnlyList<SiteNeed> needs = SiteNeeds.Of(loaded.Config!);
+        SiteNeed[] added = [.. needs.Where(n => current?.Needs?.Any(c => string.Equals(c.Feature, n.Feature, StringComparison.Ordinal)) != true)];
+        if (current is not null && added.Length > 0 && !leaveOldBehind)
+        {
+            string stops = loaded.Config!.SiteCopy.RefuseAfterDays is { } days ? $", and stops printing after {Counted.Of((int)Math.Ceiling(days), "day")}" : string.Empty;
+            return new PublishResult(PublishOutcome.LeavesOldBehind, null, null, null,
+                $"This setup now uses {SiteNeeds.Words(added)}, which Gumption {SiteNeeds.After(added)} and earlier do not know. A computer that follows it with one of those keeps the setup it has until its Gumption is updated{stops}.");
+        }
+
         (byte[] zip, SnapshotManifest manifest) = SiteSnapshot.Pack(folder, files, by, current?.Snapshot, now);
         var pointer = new SitePointer(
-            SitePointer.CurrentFormat,
+            needs.Count > 0 ? SitePointer.NeedsFormat : SitePointer.CurrentFormat,
             SiteSnapshot.NameFor(manifest),
             SiteSnapshot.Hash(zip),
             zip.LongLength,
             manifest.ContentId,
             manifest.Published,
             by,
-            current?.Snapshot);
+            current?.Snapshot)
+        {
+            Needs = needs.Count > 0 ? needs : null,
+        };
 
         await target.WriteAsync(pointer.Snapshot, zip, ct).ConfigureAwait(false);
         if (!await target.ReplaceAsync(SitePointer.FileName, pointer.ToJson(), found, ct).ConfigureAwait(false))

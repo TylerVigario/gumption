@@ -986,7 +986,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             if (_shared is { Status.HasChanges: true })
             {
-                await PublishAsync(replaceTheirs: false);
+                await PublishAsync();
                 return;
             }
 
@@ -1057,15 +1057,16 @@ public sealed partial class DesignerViewModel : ObservableObject
         if (_shared is { } shared)
         {
             _shared = shared with { Status = shared.Status with { HasChanges = true } };
-            await PublishAsync(replaceTheirs: false);
+            await PublishAsync();
         }
     }
 
     /// <summary>
     /// Publish the working copy to the shared site (D8), and install it here at once. On a
     /// conflict, the person saving chooses: theirs is kept unless they say to replace it.
+    /// They choose too when it would leave computers with an earlier Gumption behind (D33).
     /// </summary>
-    private async Task PublishAsync(bool replaceTheirs)
+    private async Task PublishAsync(bool replaceTheirs = false, bool leaveOldBehind = false)
     {
         if (_shared is not { } shared || _local.Shared is not { } settings || Config is null)
         {
@@ -1082,7 +1083,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             using SiteRemote target = SiteRemotes.Open(settings.PublishTarget);
-            result = await SitePublisher.PublishAsync(target, shared.Work.Folder, machine, shared.Status.BasedOn, replaceTheirs, by, DateTimeOffset.UtcNow);
+            result = await SitePublisher.PublishAsync(target, shared.Work.Folder, machine, shared.Status.BasedOn, replaceTheirs, leaveOldBehind, by, DateTimeOffset.UtcNow);
         }
         catch (Exception ex) when (SiteRemotes.IsUnreachable(ex))
         {
@@ -1123,7 +1124,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             case PublishOutcome.Conflict when !replaceTheirs:
                 if (Choose($"{result.Message}\n\nPublishing yours replaces theirs at every station. Keeping theirs discards your changes here.", "Publish mine", "Keep theirs"))
                 {
-                    await PublishAsync(replaceTheirs: true);
+                    await PublishAsync(replaceTheirs: true, leaveOldBehind);
                     return;
                 }
 
@@ -1153,6 +1154,17 @@ public sealed partial class DesignerViewModel : ObservableObject
                 IsDirty = false;
                 Reload();
                 Status = "Kept theirs: your changes were discarded, and the designs published last are open.";
+                return;
+
+            case PublishOutcome.LeavesOldBehind when !leaveOldBehind:
+                if (Choose($"{result.Message}\n\nPublish it now?", "Publish now", "Not yet"))
+                {
+                    await PublishAsync(replaceTheirs, leaveOldBehind: true);
+                    return;
+                }
+
+                Status = "Not published yet: your changes are saved on this computer. Save publishes them, once the other computers' Gumption is updated.";
+                SiteNote = $"This computer has changes not yet published to {shared.Follower.Location}. Save publishes them.";
                 return;
 
             default:

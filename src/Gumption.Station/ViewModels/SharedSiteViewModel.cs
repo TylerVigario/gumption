@@ -212,8 +212,9 @@ public sealed partial class SharedSiteViewModel : ObservableObject
             string what = found is null
                 ? "nothing is published there yet"
                 : SitePointer.FromJson(found.Content) is var p ? $"{p.By} published there {p.Published.ToLocalTime():d MMM yyyy HH:mm}" : string.Empty;
+            string tooNew = found is not null && SitePointer.FromJson(found.Content).TooNew is { } why ? $", but {why}, so update Gumption here first" : string.Empty;
             string publish = remote.CanWrite ? "this computer may publish there" : "it can be read but not published to";
-            return $"{remote.Display} answered: {what}; {publish}.";
+            return $"{remote.Display} answered: {what}{tooNew}; {publish}.";
         }
         catch (UntrustedKeyException ex)
         {
@@ -266,14 +267,21 @@ public sealed partial class SharedSiteViewModel : ObservableObject
         try
         {
             using SiteRemote remote = SiteRemotes.Open(target.Spec(null), target.PlainSecret());
-            PublishResult result = await SitePublisher.PublishAsync(remote, folder, null, null, false, Environment.MachineName, DateTimeOffset.UtcNow);
+            Task<PublishResult> PublishAsync(bool replaceTheirs, bool leaveOldBehind = false) =>
+                SitePublisher.PublishAsync(remote, folder, null, null, replaceTheirs, leaveOldBehind, Environment.MachineName, DateTimeOffset.UtcNow);
+
+            PublishResult result = await PublishAsync(replaceTheirs: false);
             if (result.Outcome == PublishOutcome.Conflict && result.Theirs is { } theirs
                 && Choose($"{theirs.By} already published a setup there, at {theirs.Published.ToLocalTime():d MMM yyyy HH:mm}. Replace it, at every station that follows it, with the setup in {folder}?", "Replace it", "Keep it"))
             {
-                result = await SitePublisher.PublishAsync(remote, folder, null, null, true, Environment.MachineName, DateTimeOffset.UtcNow);
+                result = await PublishAsync(replaceTheirs: true);
+                if (result.Outcome == PublishOutcome.LeavesOldBehind && Choose($"{result.Message}\n\nPublish it now?", "Publish now", "Not yet"))
+                {
+                    result = await PublishAsync(replaceTheirs: true, leaveOldBehind: true);
+                }
             }
 
-            Status = result.Outcome == PublishOutcome.Conflict ? "Kept what is there; nothing was published." : result.Message;
+            Status = result.Outcome is PublishOutcome.Conflict or PublishOutcome.LeavesOldBehind ? "Kept what is there; nothing was published." : result.Message;
         }
         catch (UntrustedKeyException ex)
         {
