@@ -638,9 +638,9 @@ table's, kept as plain text. The bold signal word, the box, the type size and th
 placement are the design's and Gumption's (D21). A field inside a bold run prints bold,
 so the signal word can be the design's text or a value from the facts source.
 
-**Not yet assessed:** USDA's country-of-origin labeling (7 CFR 65), which covers
-peanuts, pecans and macadamia nuts sold by retailers subject to PACA. Whether it
-applies is a per-site question [not re-read].
+**No pack for bioengineered food (7 CFR 66) or country of origin (7 CFR 65)** [read
+2026-12-26] (D38). Both turn on an ingredient's source, which Larder could record from a
+supplier's papers; the words are then a statement of the product's like any other.
 
 Every label records the packs and versions it was checked against. A new pack version
 re-runs the preflight over every product in the current snapshot and reports what

@@ -292,6 +292,37 @@ Gumption checks only the English.
 for acrylamide in food against the California Chamber of Commerce's members. Ask a lawyer
 whether you still want one.
 
+## Bioengineered food, and country of origin (D38)
+
+Two federal rules ask some foods to say more. **Gumption does not check either**: both turn
+on where an ingredient came from, which the supplier's papers say and a product list does
+not. To print one, give it a column of its own in the product list, such as `bioengineered`
+or `origin`, and a line of its own in the design, `{bioengineered}`. The line is left out for
+a product with nothing there.
+
+**Bioengineered food** (7 CFR 66). A store that packages a food itself is responsible for
+its disclosure; for food that comes packaged, the maker is.
+- The words are "Bioengineered food" where all of it is, or "Contains a bioengineered food
+  ingredient", either in the plural. "GMO" and "genetically modified" are not the rule's
+  words. USDA's symbol, unaltered, will do instead, in black and white too: add it as an
+  image.
+- It goes beside the packer's name and address, or on the front, easy to see and read.
+- USDA's list has corn, soybeans, canola, sugarbeets, potatoes and more. Corn syrup or
+  soybean oil may need no disclosure today where records show that refining left nothing to
+  detect. A court has ended that exception, and disclosure by QR code or text message alone,
+  from January 1, 2028. USDA is writing new rules, so look again before then.
+- Restaurants, makers with under $2.5 million a year in receipts, and certified organic food
+  are exempt.
+
+**Country of origin** (7 CFR 65). Grocers large enough in fresh produce to come under the
+Perishable Agricultural Commodities Act say where some foods are from.
+- They include peanuts, pecans and macadamia nuts, fresh and frozen produce, and lamb, goat
+  and chicken. Fish has a rule of its own, 7 CFR 60.
+- Roasting, or mixing with another such food or one like chocolate, takes a food out of the
+  rule. Raw pecans are in it, and roasted peanuts are not.
+- "Product of USA", "Grown in Mexico" or the country alone will do, on the label or on a
+  sign. For nuts and produce, a state will too.
+
 ## A Nutrition Facts panel
 
 An element of type `nutritionFacts` draws a product's **finished** Nutrition Facts panel:
