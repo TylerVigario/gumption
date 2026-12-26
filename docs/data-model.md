@@ -78,15 +78,16 @@ renamed or reused.
 **Allergens.**
 - `allergen` is one of the US major food allergens: milk, eggs, fish, crustacean
   shellfish, tree nuts, wheat, peanuts, soybeans, sesame (FALCPA, with sesame added by
-  the FASTER Act from 2023) [not re-read].
+  the FASTER Act from 2023) [read: 21 U.S.C. 321(qq)].
 - `detail` holds the species, which the law asks for with tree nuts, fish and
-  crustacean shellfish [not re-read].
+  crustacean shellfish [read: 21 U.S.C. 343(w)(2)].
 - `containment` is `contains` or `may contain`. The second is voluntary, advisory
-  wording, not a declaration the law defines [not re-read].
+  wording, not a declaration the law defines [read: FDA's allergen guidance, D.12].
 - GS1 equivalents are `allergenTypeCode` (BMS 375) and `levelOfContainmentCode`
   (BMS 376).
-- The statement as printed stays the site's wording. The structured list lets the
-  preflight check that the statement names every allergen it should.
+- The statement as printed stays the site's wording. Until there is a structured list, the
+  preflight reads the statement against the ingredients' words (D36), and cannot see an
+  allergen no word gives away. The list, from Larder's recipes, would let it.
 
 **The panel.**
 - **With Larder,** Gumption receives the panel finished: the figures rounded, the
@@ -612,6 +613,10 @@ citation:
 beside a food's quality or safety date, what each exempts, and the day each starts, from
 the statute and the bill [read]. It is one pack for all states, since a label sold in
 several takes words every one of them has. A station names those that apply.
+
+**`us-food-allergens`, built 2026-12-26 (D36).** How a "Contains" statement names the major
+food allergens and its type size beside the ingredients', from the statute and FDA's guidance
+[read]. Which allergens a food has is Larder's, or the facts table's.
 
 **`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product
 decision, not a free warning string. Its wording depends on the form (full or short),
