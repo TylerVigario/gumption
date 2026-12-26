@@ -3139,3 +3139,49 @@ Ruled out:
 - **the warnings for other products,** with their triangle: Gumption's labels are food's.
 - **Reopen when:** the draft amendments are adopted, an appeal changes the acrylamide
   ruling, or a business wants the warning in another language checked.
+
+## D38. Bioengineered food and country of origin are explained, and not checked
+
+*Decided 2026-12-26, after research into whether to check a bioengineered food's
+disclosure. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+Gumption reads an allergen statement (D36) and a Proposition 65 warning (D37). The same was
+looked at for these two, and the guide says what they ask instead.
+
+- **What matters cannot be seen.** Whether a food must say it is bioengineered turns on
+  records of its source or its refining. "Corn syrup" may need a disclosure from one supplier
+  and none from another. A finding on every product with corn or soy would be ignored, and
+  silence on the rest would be believed.
+- **The rule is being rewritten.** Two of its ways to disclose and its exception for
+  undetectable material end on 2028-01-01, and USDA's proposal is under review.
+- **The words alone are not worth a check yet.** They are two short phrases, and nothing
+  found shows a store getting them wrong.
+- **Nothing is needed to print them:** a column and a line do it.
+
+Read directly on 2026-12-26:
+- [7 CFR 66](https://www.ecfr.gov/current/title-7/part-66). 66.100(a)(2): "If a retailer
+  packages a food", that retailer is responsible. 66.102: the words. 66.104: the symbol, in
+  black and white too. 66.100(d): where it goes. 66.5: who is exempt. 66.6: the list.
+- [Natural Grocers v.
+  Rollins](https://cdn.ca9.uscourts.gov/datastore/opinions/2025/10/31/22-16770.pdf), Ninth
+  Circuit, 2025-10-31, its summary: leaving out highly refined foods was legal error; the
+  link and text-message rules are to be vacated; the word "bioengineered" stands.
+- [The White House's list of rules under
+  review](https://www.reginfo.gov/public/do/eoReviewSearch?rin=0581-AE52): "National
+  Bioengineered Food Disclosure Standard--Court Remand", a proposed rule, pending.
+- USDA's questions and answers: it cannot fine or recall for this, though a state that adopts
+  the same rule may set remedies.
+- [7 CFR 65](https://www.ecfr.gov/current/title-7/part-65). 65.135: the foods. 65.220:
+  roasting makes a "processed food item". 65.240: the retailers. 65.400: the words.
+
+Second-hand: that the district court set 2028-01-01, in an order of 2026-08-03, is from [a law
+firm's account](https://www.haynesboone.com/news/alerts/court-orders-january-2028-deadline-for-bioengineered-food-disclosure-rule-changes).
+
+Ruled out:
+- **listing crops to look for in the ingredients:** above;
+- **USDA's symbol shipped with Gumption:** it is USDA's to give out, and a business adds it as
+  it does any image;
+- **asking for an origin on raw nuts:** Gumption cannot tell a grocer under the Act from one
+  that is not, and a sign at the shelf serves as well as a label.
+- **Reopen when:** USDA's new rule is final, or Larder sends an ingredient's source.
