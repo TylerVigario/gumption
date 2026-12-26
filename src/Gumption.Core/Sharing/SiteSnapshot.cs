@@ -24,7 +24,7 @@ public sealed record SnapshotManifest(string Format, string ContentId, DateTimeO
 /// <c>current.json</c> at a shared location: which snapshot is the site now. The only
 /// file there that is ever replaced; every snapshot is written once and never changed.
 /// </summary>
-/// <param name="Format"><see cref="CurrentFormat"/>, or <see cref="NeedsFormat"/> when it has <see cref="Needs"/>.</param>
+/// <param name="Format">Always <see cref="CurrentFormat"/>.</param>
 /// <param name="Snapshot">The snapshot's name at the location: <c>snapshots/&lt;name&gt;.zip</c>.</param>
 /// <param name="Sha256">The SHA-256 of the snapshot file, checked before it is used.</param>
 /// <param name="Size">Its size in bytes.</param>
@@ -36,22 +36,6 @@ public sealed partial record SitePointer(string Format, string Snapshot, string 
 {
     public const string FileName = "current.json";
     public const string CurrentFormat = "gumption.site/1";
-
-    /// <summary>
-    /// The format of a pointer with <see cref="Needs"/>. A Gumption from before them reads
-    /// only <see cref="CurrentFormat"/>, so it refuses this one and keeps the setup it has.
-    /// </summary>
-    public const string NeedsFormat = "gumption.site/2";
-
-    /// <summary>What the site uses that an earlier Gumption does not know (D33); null when nothing, so that one goes on following it.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public IReadOnlyList<SiteNeed>? Needs { get; init; }
-
-    /// <summary>Why this Gumption cannot print the site it names, or null: it uses something this one does not know.</summary>
-    [JsonIgnore]
-    public string? TooNew => SiteNeeds.Unknown(Needs) is { Count: > 0 } unknown
-        ? $"it uses {SiteNeeds.Words(unknown)}, which {BuildInfo.Name} on this computer does not know"
-        : null;
 
     /// <summary>The snapshot's name without its folder or extension, as stations and the print log show it.</summary>
     [JsonIgnore]
@@ -72,14 +56,9 @@ public sealed partial record SitePointer(string Format, string Snapshot, string 
             throw new InvalidDataException($"{FileName} cannot be read: {ex.Message}", ex);
         }
 
-        if (pointer is null || pointer.Format is not (CurrentFormat or NeedsFormat))
+        if (pointer is null || !string.Equals(pointer.Format, CurrentFormat, StringComparison.Ordinal))
         {
-            throw new InvalidDataException($"{FileName} is in format \"{pointer?.Format}\", and {BuildInfo.Name} on this computer reads \"{CurrentFormat}\" and \"{NeedsFormat}\"; if a newer Gumption published it, update Gumption here");
-        }
-
-        if (pointer.Format == NeedsFormat && SiteNeeds.Problem(pointer.Needs ?? []) is { } problem)
-        {
-            throw new InvalidDataException($"{FileName} {problem}");
+            throw new InvalidDataException($"{FileName} is in format \"{pointer?.Format}\"; this version of Gumption reads \"{CurrentFormat}\"");
         }
 
         // Text.Json leaves a missing field null whatever its type says: one written by hand

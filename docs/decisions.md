@@ -352,8 +352,11 @@ asks: publish mine, or keep theirs.
   - Old snapshots stay at the shared location; Gumption never deletes one. There is no
     screen to go back to one.
   - A missing font refuses an install at the station that lacks it, not at the publisher,
-    whose machine may differ. A product list that is not on this machine is a warning,
-    not an error, since a shared site names lists that are on other stations.
+    whose machine may differ. What a station refused is not fetched again until another is
+    published or Gumption there starts again. Until 2026-12-25 only a publish did it, so a
+    station given the font went on refusing the setup. A product list that is not on this
+    machine is a warning, not an error, since a shared site names lists that are on other
+    stations.
   - The print log gains a `site` column. A log made before has the column added to its
     header in place.
   - A site that names one of its own files by its full path is not published. Each
@@ -2320,10 +2323,8 @@ Ruled out:
   (`UnknownSettings`), and a test looks at each.
 - **taking a slip for what it probably meant:** a guess at a site's intent, in a file
   another person may read differently.
-- **a site saying which Gumption it needs**, refused by an older one: worth it only for a
-  setting that must not be passed over. There was none then; D33 has it.
-- **Reopen when:** a shared site's older station is found to have lost a setting all the
-  same.
+- **a site saying which Gumption it needs**, refused by an older one: not before 1.0 (D33).
+- **Reopen when:** 1.0 is made, with D33.
 
 ## D24. The words beside a food's date are held to the states a station names
 
@@ -2854,75 +2855,24 @@ Ruled out:
 - **Reopen when:** a site needs its facts or item values in a workbook, a list has a title
   above its columns that cannot be moved, or a format refused here turns up in real use.
 
-## D33. A published setup names what it uses that an older Gumption does not know
+## D33. Before 1.0, moving to another version is done by hand
 
-*Built 2026-12-25, when D23's reason to reopen had come true. Tyler Vigario had asked that
-every change be researched at length first; merging it is his yes.*
+*Decided 2026-12-25 by Tyler Vigario: "prior to 1.0 every migration is completely manual".*
 
-A shared site's computers are not updated all at once. 0.4.2's own code, given setups that
-use what has been built since, printed these without a word:
+The 0.x releases are test versions, made as such. Whoever runs them updates each computer and
+changes its files themselves. So Gumption carries nothing to keep one 0.x working with
+another: no check of which version a setup needs, no converting of old files, no test of what
+an earlier 0.x does with a new setting. A guide says in a line where an older one differs.
 
-| The setup uses | 0.4.2 printed |
-|---|---|
-| bold words | `<b>Contains</b> Tree Nuts`, with the tags |
-| a state's law on date labels | "Sell by 12/25/26", which the law refuses |
-| a question at the counter | the label without its lot code |
-| a package weighed as it is packed | its price per pound as its price, and the list's weight |
-| the filter This or another | products it leaves out |
-
-- **The pointer names them** (`needs`), each with words to show and the last release without
-  it. A Gumption that does not know a name does not fetch the setup: it keeps the one it
-  has, says why, and may not publish over it.
-- **By name, not by version.** The next release's number is not known until it is made
-  (D12), and a build from source may have none.
-- **0.4.2 is held too.** It refuses a pointer in a format it does not know, so one with
-  needs is `gumption.site/2`. A setup that needs nothing stays `gumption.site/1`, and 0.4.2
-  follows it.
-- **Whoever publishes is asked, once**, when a setup first needs something: a store not
-  updated stops printing after `refuseAfterDays`, and nobody there did anything.
-- **A test asks of every new setting** whether a station must know it.
-- **A refused setup is tried again when Gumption starts.** It was refused until the next
-  publish, so a computer that refused one and was then updated, or given the font it lacked,
-  went on refusing it.
-- **Not guarded:** an older Gumption put back on a computer that already has the newer setup
-  prints from it, as before.
-
-Read directly on 2026-12-25:
-- Git's [repository versions](https://git-scm.com/docs/repository-version): with an
-  extension it has not implemented, "the operation MUST NOT proceed"; and with none in use
-  the version should stay 0, since raising it "provides no benefit" and shuts older Gits
-  out.
-- [Delta Lake's protocol](https://github.com/delta-io/delta/blob/master/PROTOCOL.md):
-  numbers for readers and writers first, and now lists of features by name.
-- [ZIP](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT), 4.4.3: the version
-  needed is that of the newest feature used.
-  [SQLite](https://www.sqlite.org/fileformat2.html), 1.3.3: a file may be read-only to an
-  older version, or closed to it.
-- [Cargo](https://doc.rust-lang.org/cargo/reference/rust-version.html): saying the version
-  needed "avoids reporting a less direct diagnostic like invalid syntax", which is what
-  0.4.2 said of an Excel list.
-- [Chrome's
-  extensions](https://developer.chrome.com/docs/extensions/reference/manifest/minimum-chrome-version):
-  an older browser stops getting updates, and "This happens silently so you should exercise
-  caution".
-- BarTender's help: a document [saved for an earlier
-  version](https://help.seagullscientific.com/2022/en/Content/Saving_a_Label_Format_as_a_Previous_Version_Format.htm)
-  loses what that version does not have.
-
-Second-hand, from a search's summary: BarTender refuses any document a newer version saved,
-its error 3324. Nothing was found on what NiceLabel, ZebraDesigner or CODESOFT do.
+- **A shared site's computers run one version.** An older 0.x passes over a setting it does
+  not know, and may print a label without it. Update them all before publishing a setup that
+  uses something new.
+- **D23 stands:** a setting not known is said and kept. It finds slips too.
+- [Semantic Versioning](https://semver.org/) says the same of major version zero: "Anything
+  MAY change at any time" (read 2026-12-25).
 
 Ruled out:
-- **every publish needing the publisher's version**, as BarTender's does: one computer
-  updated would stop all the others for nothing;
-- **the site's owner writing the version it needs**, as Terraform's do: they would have to
-  know which release each setting came in, and forget;
-- **an error for every setting not known**: D23 says why not;
-- **installing it and refusing only the labels it changes**: the older Gumption is the one
-  that does not know which those are;
-- **letting an older computer publish over it when told to**: it would take away at every
-  store what its screen cannot show;
-- **listing the versions the other computers have**: a station only reads the shared place,
-  and may not be able to write there.
-- **Reopen when:** a site needs its older computers to go on following in part, or stations
-  come to report to one place.
+- **a published setup naming what it uses that an older Gumption does not know**, so that one
+  keeps the setup it has: built in #133 and taken out the same day. It guarded test versions
+  that are moved by hand, and asked something of every setting added after.
+- **Reopen when:** 1.0 is made, and computers are updated by people who did not plan it.

@@ -27,10 +27,10 @@ a pattern typed. Under the filters, a sentence says which rows they read togethe
 many of the list's. A column has one filter of each kind, so a second on the same column
 says so and is not kept.
 
-`includeAny` is newer than 0.4.2. A shared setup that uses it is not installed where
-Gumption is older ([Several stations, one
-site](sites-and-stations.md#several-stations-one-site)). In a computer's own setup, 0.4.2
-passes over it without a word and reads the rows it would have left out.
+`includeAny` is newer than 0.4.2. That Gumption, or one before it, passes over the setting
+without a word and reads the rows it would have left out, and a save of the station there
+takes it out of the file. Update every station that follows a shared site before
+publishing one that uses it.
 
 A site's patterns, in these filters, in the [rules](#rules-and-item-values) and in the
 [facts'](#facts) `include` and `expect`, run on every station
@@ -215,9 +215,8 @@ password to open it, an older one (`.xls`), a binary one (`.xlsb`) and OpenDocum
 (`.ods`) are not read: save it as Excel Workbook (`.xlsx`). The facts table, its keys and the
 item values are CSV.
 
-Gumption 0.4.2, and any before it, does not know `"kind": "excel"`. A computer following a
-shared site with one keeps the setup it has, and says why, until it is updated
-([Several stations, one site](sites-and-stations.md#several-stations-one-site)).
+Gumption 0.4.2, and any before it, does not know `"kind": "excel"`. A station following a
+shared site there keeps the setup it has, and says why, until it is updated.
 
 ## Separators and encodings
 

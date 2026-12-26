@@ -93,8 +93,8 @@ public sealed class SiteFollower
 
     /// <summary>
     /// The snapshot each machine folder refused since this Gumption started. One refused in
-    /// an earlier run is tried once more: what refused it may have been a Gumption updated
-    /// since, or a font installed since.
+    /// an earlier run is tried once more: what refused it may have been a font installed
+    /// since, or a Gumption updated since.
     /// </summary>
     private static readonly ConcurrentDictionary<string, string> RefusedSinceStart = new(StringComparer.OrdinalIgnoreCase);
 
@@ -188,12 +188,6 @@ public sealed class SiteFollower
                 string earlier = $"{Location} still names an earlier publish, {pointer.Name}, than the {have.Name} this computer has, which it keeps";
                 Update(s => s with { Checked = now, Problem = earlier });
                 return new FollowResult(FollowOutcome.Earlier, pointer, earlier);
-            }
-
-            if (pointer.TooNew is { } tooNew)
-            {
-                // Said before it is fetched: it could not be used.
-                return Refuse(pointer, $"{tooNew}; it is installed once Gumption here is updated", now);
             }
 
             if (string.Equals(state.Refused, pointer.Snapshot, StringComparison.Ordinal)
