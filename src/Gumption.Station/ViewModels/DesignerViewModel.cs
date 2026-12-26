@@ -863,7 +863,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                 break;
             case ZoneType.Barcode:
                 zone.Text = "{itemNumber}";
-                zone.NarrowBar = Length.FromInches(0.0066);
+                zone.NarrowBar = RegisterBarcode.StartingBar;
                 break;
             case ZoneType.Image:
                 zone.Image = "assets/image.png";
@@ -1339,6 +1339,9 @@ public sealed partial class DesignerViewModel : ObservableObject
 
             foreach (ZoneViewModel z in Zones)
             {
+                bool bars = z.Zone is { Type: ZoneType.Barcode, NarrowBar: not null };
+                z.BarSize = bars ? RegisterBarcode.BarSize(z.Zone, render.Dpi) : null;
+                z.BarcodeAdvice = bars ? RegisterBarcode.Advice(z.Zone, render.Dpi) : null;
                 ZoneOutcome? o = render.Zones.FirstOrDefault(x => ReferenceEquals(t.Zones.FirstOrDefault(zz => zz.Id == x.ZoneId), z.Zone));
                 z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : null;
             }
@@ -1388,6 +1391,14 @@ public sealed partial class DesignerViewModel : ObservableObject
                 issue.Where.StartsWith("stations", StringComparison.OrdinalIgnoreCase))
             {
                 Issues.Add(issue.ToString());
+            }
+        }
+
+        if (SelectedTemplate is { } design)
+        {
+            foreach ((string zone, string advice) in Preflight.OfDesign(design, PreviewStation().Printer.Dpi))
+            {
+                Issues.Add(new ConfigIssue(IssueSeverity.Warning, $"{template}.zones[{zone}]", advice).ToString());
             }
         }
     }

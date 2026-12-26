@@ -224,6 +224,11 @@
       </Style.Triggers>
     </Style>
 
+    <!-- Worth changing, though the label prints. -->
+    <Style TargetType="TextBlock" x:Key="Advice" BasedOn="{StaticResource Refusal}">
+      <Setter Property="Foreground" Value="{StaticResource Caution}" />
+    </Style>
+
     <Style TargetType="Border" x:Key="SlidingPanel">
       <Setter Property="Background" Value="{StaticResource Panel}" />
       <Setter Property="BorderBrush" Value="{StaticResource Line}" />
@@ -824,6 +829,8 @@
                             <TextBox Text="{Binding QuietZoneText}" ToolTip="Modules each side; empty = the symbology's minimum" AutomationProperties.LabeledBy="{Binding ElementName=QuietZoneLabel}" />
                           </StackPanel>
                         </Grid>
+                        <TextBlock Text="{Binding BarSize}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding BarcodeAdvice}" Style="{StaticResource Advice}" />
                       </StackPanel>
 
                       <!-- Image -->

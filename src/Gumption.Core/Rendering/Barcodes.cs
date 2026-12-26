@@ -24,9 +24,12 @@ namespace Gumption.Rendering;
 /// </remarks>
 internal static class Barcodes
 {
+    /// <summary>The printer dots in a narrow bar, or in a 2-D code's square.</summary>
+    public static int Module(ZoneSpec zone, int dpi) => Math.Max(1, zone.NarrowBar!.Value.ToDots(dpi));
+
     public static ZoneOutcome Draw(MonoBitmap? bitmap, ZoneSpec zone, string data, int x, int y, int width, int height, int dpi)
     {
-        int module = Math.Max(1, zone.NarrowBar!.Value.ToDots(dpi));
+        int module = Module(zone, dpi);
 
         try
         {

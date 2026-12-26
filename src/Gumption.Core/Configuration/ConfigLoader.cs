@@ -726,7 +726,7 @@ public static class ConfigLoader
 
                 if (zone.NarrowBar is null || zone.NarrowBar <= Length.Zero)
                 {
-                    error($"{at}.narrowBar", "a barcode zone needs a narrow bar (or module) width, e.g. \"0.0066in\"");
+                    error($"{at}.narrowBar", "a barcode zone needs a narrow bar (or module) width, e.g. \"0.01in\"");
                 }
 
                 if (zone.Symbology == BarcodeSymbology.Code39 && zone.WideRatio is < 2.0 or > 3.0)
