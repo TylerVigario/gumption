@@ -141,9 +141,31 @@ sent has left the run, and Print carries on with the rest. *Sent* means handed t
 printer, or to Windows for it: labels lost to a jam after that are printed again from
 [Printed labels](#printing-a-label-again-d27).
 
-A run is this station's and is not saved: it goes when Gumption closes or changes station.
+A run is this station's, and goes when Gumption closes or changes station, unless it is
+[saved](#saved-runs-d40).
 Each label keeps the day it was added with, so a run left overnight prints that day, or,
 where the station does not allow it, does not print.
+
+### Saved runs (D40)
+
+**Save the run**, in the run, keeps its products by a name such as "Morning": the design and
+how many labels of each. **Saved runs**, in the station's menu, lists them, to open or delete.
+
+**Opening one prints nothing.** Its products go into the run, dated today, and are changed,
+removed or printed there as any others. That changes this printing only: to keep a change,
+save the run again under the same name. Printing does not use a saved run up.
+
+- **The day, a lot, a weight and anything else entered are not saved**, since each belongs to
+  one day's packing. A label that asks for one says it is not entered: **Change** puts it on
+  the screen to be given it. Print refuses a label that must have it, and prints one where it
+  is optional without it.
+- **Labels are made anew**, from the product list and the design as they are when it prints.
+- **A product no longer in the list, or whose design is gone, is left out**, and the run names
+  it. The saved run still has it, until it is saved again.
+- A run opened into one already begun adds to it. A product already there on the same design
+  is left as it is.
+
+They are kept on this computer, for this station, in `runs` beside its settings.
 
 ## Tags for changed prices (D29)
 

@@ -198,4 +198,131 @@ public sealed class PrintRunTests
         Assert.StartsWith("NOT ADDED", view.StatusMessage, StringComparison.Ordinal);
         Assert.Equal(999, Assert.Single(view.Run).Quantity);
     }
+
+    /// <summary>Yesterday's lot or day on today's food would be wrong, so neither is kept (D40).</summary>
+    [Fact]
+    public async Task ASavedRunIsOpenedAnotherDayWithThatDaysDateAndNoLot()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, Printer printer) = Start(temp);
+        MainViewModel view = station.View;
+        view.StartRun();
+        await Add(view, "100001", 12, lot: "A17");
+        await Add(view, "100001", 8, lot: "B2");
+        await Add(view, "100002", 3, "shelf-2x1");
+        view.SaveRun("  Morning ");
+        Assert.StartsWith("Saved as Morning: 2 products", view.RunNote, StringComparison.Ordinal);
+        await view.PrintRunAsync(view.RunRoll);
+        await view.PrintRunAsync(view.RunRoll);
+        Assert.False(view.IsMakingRun);
+        Assert.Empty(view.RunName);
+        printer.Sent.Clear();
+
+        station.Clock.Now = new DateTime(2026, 12, 26, 6, 0, 0, DateTimeKind.Local);
+        SavedRunRow saved = Assert.Single(view.SavedRuns());
+        Assert.Equal("Morning. 2 products, 23 labels: 20 x Roasted Salted Almonds, 3 x Trail Mix", saved.ToString());
+        view.OpenRun(saved.Run);
+        Assert.Empty(printer.Sent);
+        Assert.Equal("Morning", view.RunName);
+        Assert.EndsWith("Lot code not entered (optional)", view.Run[0].Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("A17", view.Run[0].ToString(), StringComparison.Ordinal);
+
+        view.OpenRun(saved.Run); // Twice prints nothing twice.
+        Assert.Equal([20, 3], view.Run.Select(l => l.Quantity));
+        await view.PrintRunAsync(view.RunRoll);
+        await view.PrintRunAsync(view.RunRoll);
+        Assert.Equal(["100001 x20 product-4x6 12-26", "100002 x3 shelf-2x1 12-26"], printer.Sent);
+        Assert.Single(view.SavedRuns()); // Printing it does not use it up.
+    }
+
+    [Fact]
+    public async Task ASavedRunSaysWhatIsGoneAndOpensTheRest()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, _) = Start(temp);
+        MainViewModel view = station.View;
+        view.StartRun();
+        await Add(view, "100001", 1);
+        await Add(view, "100004", 3);
+        view.SaveRun("Morning");
+        view.EndRun();
+        string products = Path.Combine(temp.File("site"), "sample", "products.csv");
+        File.WriteAllLines(products, File.ReadAllLines(products).Where(l => !l.StartsWith("100004", StringComparison.Ordinal)));
+        view.ReloadCommand.Execute(null);
+
+        view.OpenRun(view.SavedRuns().Single().Run);
+        Assert.Equal("100001", Assert.Single(view.Run).Code);
+        Assert.Matches("^LEFT OUT of Morning: .+ \\(no longer in the product list\\)\\. ", view.RunNote);
+        Assert.EndsWith("1 left out", view.StatusMessage, StringComparison.Ordinal);
+    }
+
+    /// <summary>A label that must have a lot is refused until it is given one, a saved run's as any other.</summary>
+    [Fact]
+    public async Task ASavedRunsLabelWaitsForWhatItMustBeGiven()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, Printer printer) = Start(temp);
+        MainViewModel view = station.View;
+        view.StartRun();
+        await Add(view, "100001", 5, lot: "A17");
+        view.SaveRun("Morning");
+        view.EndRun();
+        Sites.Edit(Path.Combine(temp.File("site"), "designs", "templates", "product-4x6.json"), "Lot code (optional)", "Lot code");
+        view.ReloadCommand.Execute(null);
+        station.Session.Sink = printer;
+
+        view.OpenRun(view.SavedRuns().Single().Run);
+        await view.PrintRunAsync(view.RunRoll);
+        Assert.Empty(printer.Sent);
+        Assert.Contains("Lot code is not entered", view.Run[0].Problem, StringComparison.Ordinal);
+        Assert.True(view.ChangeInRun(view.Run[0]));
+        Assert.Equal(("100001", "5"), (view.SelectedProduct!.Code, view.Quantity));
+    }
+
+    [Fact]
+    public async Task ASavedRunOpenedIntoAnotherIsNoLongerSavedUnderItsName()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, _) = Start(temp);
+        MainViewModel view = station.View;
+        view.StartRun();
+        await Add(view, "100001", 1);
+        view.SaveRun("Morning");
+        view.EndRun();
+        view.StartRun();
+        await Add(view, "100002", 2);
+        view.OpenRun(view.SavedRuns().Single().Run);
+        Assert.Equal(2, view.Run.Count);
+        Assert.Empty(view.RunName);
+
+        view.SaveRun("MORNING"); // The same name, whatever its case.
+        Assert.Equal("MORNING", Assert.Single(view.SavedRuns()).Name);
+        view.DeleteSavedRun("morning");
+        Assert.Empty(view.SavedRuns());
+    }
+
+    /// <summary>Axe.Windows fails a name over 512 characters, which a long run's products would pass.</summary>
+    [Fact]
+    public void ALongSavedRunNamesItsFirstProducts()
+    {
+        var row = new SavedRunRow(new SavedRun("Holiday", [.. Enumerable.Range(1, 60).Select(i => new SavedRunLine($"{i}", $"Box {i}", "product-4x6", 2))]));
+        Assert.Equal("Holiday. 60 products, 120 labels: 2 x Box 1, 2 x Box 2, 2 x Box 3, 2 x Box 4, 2 x Box 5 and 55 more", row.ToString());
+    }
+
+    /// <summary>What a damaged file holds may still be recovered, so saving does not write over it.</summary>
+    [Theory]
+    [InlineData("{ \"format\": \"gumption.saved-runs/1\", \"runs\": [ {")]
+    [InlineData("{ \"format\": \"gumption.saved-runs/2\", \"runs\": [] }")]
+    [InlineData("{ \"format\": \"gumption.saved-runs/1\", \"runs\": [ { \"name\": \"Morning\" } ] }")]
+    [InlineData("[]")]
+    public void AFileOfSavedRunsThatCannotBeReadIsLeftAsItIs(string text)
+    {
+        using var temp = new TempFolder();
+        string path = temp.File("station.json");
+        File.WriteAllText(path, text);
+        var store = new SavedRunStore(path);
+        Assert.Throws<InvalidDataException>(store.Load);
+        Assert.Throws<InvalidDataException>(() => store.Save(new SavedRun("Evening", [])));
+        Assert.Equal(text, File.ReadAllText(path));
+    }
 }

@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Gumption.Station.ViewModels;
 
 /// <summary>One product's labels in a run (D28): what was on the screen when it was added.</summary>
-public sealed partial class RunLine(string code, string name, string design, string roll, DateOnly packed, bool showDay, IReadOnlyDictionary<string, string> answers) : ObservableObject
+public sealed partial class RunLine(string code, string name, string design, string roll, DateOnly packed, bool showDay, IReadOnlyDictionary<string, string> answers, string missing = "") : ObservableObject
 {
     public string Code { get; } = code;
 
@@ -41,6 +41,7 @@ public sealed partial class RunLine(string code, string name, string design, str
     {
         showDay ? $"Packed {Packed.ToString("ddd, MMM d, yyyy", CultureInfo.InvariantCulture)}" : string.Empty,
         Entered,
+        missing, // What a saved run's label is still asked for (D40).
     }.Where(d => d.Length > 0));
 
     /// <summary>What a screen reader, or UI automation, calls the row.</summary>
@@ -91,6 +92,7 @@ public sealed partial class MainViewModel
     public void EndRun()
     {
         Run.Clear();
+        RunName = string.Empty;
         IsMakingRun = false;
         ShowRun();
     }

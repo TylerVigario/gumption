@@ -2610,9 +2610,8 @@ Ruled out:
   waiting is Windows' or the printer's to cancel;
 - **a blank label between products:** it costs stock on every run, and nobody has asked.
 
-*Not yet:* runs saved by name, which both food products have, and a run filled from a
-spreadsheet.
-- **Reopen when:** the same run is made every day, or labels from a run end up on the wrong
+Runs saved by name came next (D40). *Not yet:* a run filled from a spreadsheet.
+- **Reopen when:** labels from a run end up on the wrong
   product.
 
 ## D29. A changed price is one that differs from the last tag printed
@@ -3230,3 +3229,47 @@ Ruled out:
 - **leaving the struck words out:** that is a guess at what was meant.
 - **Reopen when:** a site needs its item values in a workbook, or crosses things out and means
   them to print.
+
+## D40. A run is saved by name, without its day or its lots
+
+*Built 2026-12-26, which D28 had left. Tyler Vigario had asked that every change be
+researched at length first; merging it is his yes.*
+
+Many mornings pack the same products, and each had to be found and added again.
+
+- **It keeps products, designs and quantities, and nothing of one day's packing.** A lot saved
+  on Monday and printed on Tuesday's food would send a recall to the wrong packages, and
+  nothing on the label would show it. What a label still asks for is said on its line.
+- **Opening it fills the run and prints nothing.** What D28 settled then holds: one roll at a
+  time, all checked first, a refusal stops it and keeps the rest.
+- **It gives up part of D28's care.** There, every label is looked at before it is added;
+  here it was looked at when the run was made, and the product or design may have changed
+  since. Each is still checked before the first prints, and Change shows any one.
+- **It is this station's, on its computer.** Staff save them at the counter, and a shared
+  site's copy is not theirs to change (D8).
+- **A file that cannot be read is left alone.** Writing over it would lose every saved run.
+
+Read directly on 2026-12-26:
+- Ecolab's [Prep-n-Print Flex guide](https://pnpflex.ecolab.com/assets/documents/AMWebsiteSupport.pdf):
+  foods are kept in a batch "with default quantities indicating the typical number of labels",
+  which a location may raise or lower.
+- DateCodeGenie's [prep lists](https://support.ncco.com/how-to-use-prep-lists-on-the-app):
+  changes made at the printer "will change the current print job only".
+- LabelFood's [bulk labels](https://labelfood.co.uk/cloud-app/bulk-labels/): the shelf life is
+  "worked out at the moment of printing, not at the moment you built the list", and "Printing
+  does not clear a job."
+- DayMark's [MenuPilot guide](https://cdn.shopify.com/s/files/1/0607/7179/5105/files/Menu_Pilot_User_Guide.pdf):
+  batches with a name, opened, printed, renamed and deleted.
+- None of the four, in what was read, says what becomes of a lot or of an item that is gone.
+
+Ruled out:
+- **a Print button on the saved run**, as DayMark has: it would print with nothing seen, not
+  even which roll it needs;
+- **saving the lot and warning that it is old:** a warning seen every morning is not read;
+- **keeping a changed quantity by itself:** a holiday's count would be the next day's;
+- **leaving a gone product in the run, marked:** the run would not print until somebody
+  removed it, every morning;
+- **behind the PIN:** it is the counter's work, and nothing prints from it that could not
+  anyway.
+- **Reopen when:** stores want one list between them, or a saved run is made from a
+  spreadsheet or an order.
