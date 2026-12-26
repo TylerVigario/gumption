@@ -618,17 +618,11 @@ several takes words every one of them has. A station names those that apply.
 food allergens and its type size beside the ingredients', from the statute and FDA's guidance
 [read]. Which allergens a food has is Larder's, or the facts table's.
 
-**`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product
-decision, not a free warning string. Its wording depends on the form (full or short),
-the chemicals named and what they cause. Since 1 January 2025, a food label's warning
-[read in [OEHHA's approved text](https://oehha.ca.gov/media/downloads/crnr/finalregtext112624approval.pdf)
-of the amendments filed 26 November 2024, and Title 27 as current]:
-- is set off from the other information and enclosed in a box (27 CCR 25607.1(b));
-- opens with "WARNING:", "CA WARNING:" or "CALIFORNIA WARNING:" in bold capitals; only
-  the signal word must be bold, and a food's warning carries no symbol (25607.2);
-- in the short form, which food may use since that date, names at least one chemical,
-  points to www.P65Warnings.ca.gov/food, and is in type of at least 6 points, as
-  conspicuous as 25601(c) requires (25602(a)(4)). The long form has no number.
+**`us-ca-prop65`, built 2026-12-26 (D37).** The words and form California accepts for a
+warning on a food's label (27 CCR 25602 and 25607.1 to 25607.2) [read]: its three opening
+words, its full, short and acrylamide texts, the box, and the short form's 6 points. A food's
+warning carries no symbol. The old short form that names no chemical, allowed on products
+made before 2028-01-01, is in 25603(c), for products other than food.
 
 The rule that a short-form warning be no smaller than the largest type of the label's
 other consumer information was struck on the same date, so nothing ties a warning's size
@@ -642,9 +636,7 @@ capitals stand over three quarters of its em would fall under it.
 Split by job: whether a product needs it and its wording are Larder's, or a facts
 table's, kept as plain text. The bold signal word, the box, the type size and the
 placement are the design's and Gumption's (D21). A field inside a bold run prints bold,
-so the signal word can be the design's text or a value from the facts source. What the
-pack would check: the box, one of the three signal words, the /food address, and the
-6-point floor.
+so the signal word can be the design's text or a value from the facts source.
 
 **Not yet assessed:** USDA's country-of-origin labeling (7 CFR 65), which covers
 peanuts, pecans and macadamia nuts sold by retailers subject to PACA. Whether it

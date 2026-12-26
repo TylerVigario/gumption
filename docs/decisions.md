@@ -3083,3 +3083,59 @@ Ruled out:
 - **checking "may contain" lines:** the law does not address them.
 - **Reopen when:** Larder sends a list of allergens from its recipes, FDA's nut list moves,
   or a product can say it is USDA's.
+
+## D37. A Proposition 65 warning is compared with California's own words, as advice
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+California gives exact words for a Proposition 65 warning on food, and the form it takes on
+a label. The words changed on 2025-01-01, and the older "Cancer - www.P65Warnings.ca.gov"
+is on many products and in many templates. On a food's label it is not one of them.
+
+- **What differs is a finding, never a refusal.** The words are a safe harbor: a warning in
+  them is accepted, and one in others is not unlawful for that alone.
+- **The warning is read as it prints**, whether its opening is the design's or the data's.
+  It is known by its address, by "known to the State of California to cause" and the like,
+  so a warning about honey and infants is left alone.
+- **More words may follow**, since a warning may say how to avoid the exposure.
+- **The box is one the design draws**, outlined, round the warning and nothing else. A
+  border round the whole label sets nothing off.
+- **The 6 points are the short form's**, and the font's own size, the plain meaning of
+  "6-point type". The rule for the long form gives no number.
+- **Whether a food needs a warning is never said**, not even that a list has none.
+- **A product's warnings that its design leaves off are said**, whatever they warn of.
+
+Read directly on 2026-12-26, in Title 27 of the California Code of Regulations as Cornell
+publishes it, since the state's own site refuses programs:
+- [25607.2](https://www.law.cornell.edu/regulations/california/27-CCR-25607.2): the words;
+  [25607.1](https://www.law.cornell.edu/regulations/california/27-CCR-25607.1): "set off from
+  other surrounding information, enclosed in a box", and in the label's other languages too.
+- [25602](https://www.law.cornell.edu/regulations/california/27-CCR-25602): "In no case shall
+  the warning appear in a type size smaller than 6-point type."
+- [25601](https://www.law.cornell.edu/regulations/california/27-CCR-25601): as conspicuous as
+  the reader needs, and what may be added.
+- [25603](https://www.law.cornell.edu/regulations/california/27-CCR-25603): (c) keeps the old
+  short form for products made before 2028-01-01, "Unless otherwise specified in Section
+  25607", which is food's. That it so does not reach food is a reading, not a ruling.
+- [California Chamber of Commerce v.
+  Bonta](https://cases.justia.com/federal/district-courts/california/caedce/2:2019cv02019/362462/301/0.pdf),
+  2025-05-02: the warning requirement "is unconstitutional as applied to dietary acrylamide",
+  and may not be enforced against the Chamber, its members and those it represents. Whether
+  it was appealed was not found. California's acrylamide texts are still in the regulation,
+  so they are taken as its words.
+
+Second-hand, from searches' summaries: the state published draft amendments in July 2026 that
+would let the short form name "one or more chemicals", which this already takes. Label
+programs and sellers offer templates; none was found that says it checks a warning's words.
+
+Ruled out:
+- **refusing the label:** above;
+- **writing the warning from a chemical and what it causes:** a business that picks the
+  wrong one prints a wrong warning in the right words, and Larder's data is the place for it;
+- **checking the chemical against California's list:** the list changes, and a name
+  spelled another way would be called wrong;
+- **a setting for who sells in California:** a design that prints the warning has said so;
+- **the warnings for other products,** with their triangle: Gumption's labels are food's.
+- **Reopen when:** the draft amendments are adopted, an appeal changes the acrylamide
+  ruling, or a business wants the warning in another language checked.

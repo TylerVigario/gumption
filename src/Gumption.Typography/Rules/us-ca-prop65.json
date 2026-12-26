@@ -1,0 +1,61 @@
+{
+  "pack": "us-ca-prop65",
+  "version": "1",
+  "read": "2026-12-26",
+  "scope": "The safe-harbor warnings of California's Proposition 65 for a food's label: words and form the state accepts as clear and reasonable. A business may warn in others, without that protection. Whether a food needs a warning, and for which chemical, is not here.",
+  "signalWords": {
+    "value": [
+      "WARNING:",
+      "CA WARNING:",
+      "CALIFORNIA WARNING:"
+    ],
+    "cite": "27 CCR 25607.2(a)(1) and (b)(1)",
+    "text": "in all capital letters and bold print"
+  },
+  "full": {
+    "value": [
+      "Consuming this product can expose you to chemicals including [name of one or more chemicals], which is [are] known to the State of California to cause cancer. For more information go to www.P65Warnings.ca.gov/food.",
+      "Consuming this product can expose you to chemicals including [name of one or more chemicals], which is [are] known to the State of California to cause birth defects or other reproductive harm. For more information go to www.P65Warnings.ca.gov/food.",
+      "Consuming this product can expose you to chemicals including [name of one or more chemicals], which is [are] known to the State of California to cause cancer and [name of one or more chemicals], which is [are] known to the State of California to cause birth defects or other reproductive harm. For more information go to www.P65Warnings.ca.gov/food.",
+      "Consuming this product can expose you to chemicals including [name of one or more chemicals], which is [are] known to the State of California to cause cancer and birth defects or other reproductive harm. For more information go to www.P65Warnings.ca.gov/food."
+    ],
+    "cite": "27 CCR 25607.2(a)(2) to (5)",
+    "text": "Where a warning is being provided for an exposure to a single chemical the words \"chemicals including\" may be deleted"
+  },
+  "shortForm": {
+    "value": [
+      "Cancer risk from exposure to [name of chemical]. See www.P65Warnings.ca.gov/food.",
+      "Can expose you to [name of chemical], a carcinogen. See www.P65Warnings.ca.gov/food.",
+      "Risk of reproductive harm from exposure to [name of chemical]. See www.P65Warnings.ca.gov/food.",
+      "Can expose you to [name of chemical], a reproductive toxicant. See www.P65Warnings.ca.gov/food.",
+      "Risk of cancer from exposure to [name of chemical] and reproductive harm from exposure to [name of chemical]. See www.P65Warnings.ca.gov/food.",
+      "Can expose you to [name of chemical], a carcinogen, and [name of chemical], a reproductive toxicant. See www.P65Warnings.ca.gov/food.",
+      "Risk of cancer and reproductive harm from exposure to [name of chemical]. See www.P65Warnings.ca.gov/food.",
+      "Can expose you to [name of chemical], a carcinogen and reproductive toxicant. See www.P65Warnings.ca.gov/food."
+    ],
+    "cite": "27 CCR 25607.2(b)(2)"
+  },
+  "acrylamide": {
+    "value": [
+      "Consuming this product can expose you to acrylamide, a probable human carcinogen formed in some foods during cooking or processing at high temperatures. Many factors affect your cancer risk, including the frequency and amount of the chemical consumed. For more information including ways to reduce your exposure, see www.P65Warnings.ca.gov/acrylamide.",
+      "Consuming this product can expose you to acrylamide. The International Agency for Research on Cancer has found that acrylamide is probably carcinogenic to humans.",
+      "Consuming this product can expose you to acrylamide. The United States Environmental Protection Agency has found that acrylamide is likely to be carcinogenic to humans.",
+      "Consuming this product can expose you to acrylamide. The United States National Toxicology Program has found that acrylamide is reasonably anticipated to cause cancer in humans.",
+      "Consuming this product can expose you to acrylamide, a chemical formed in some foods during cooking or processing at high temperatures. The International Agency for Research on Cancer has found that acrylamide is probably carcinogenic to humans.",
+      "Consuming this product can expose you to acrylamide, a chemical formed in some foods during cooking or processing at high temperatures. The United States Environmental Protection Agency has found that acrylamide is likely to be carcinogenic to humans.",
+      "Consuming this product can expose you to acrylamide, a chemical formed in some foods during cooking or processing at high temperatures. The United States National Toxicology Program has found that acrylamide is reasonably anticipated to cause cancer in humans."
+    ],
+    "cite": "27 CCR 25607.2(c)",
+    "text": "\"United States\" may be abbreviated as \"US\" and the words \"Environmental Protection Agency\" as \"EPA\"."
+  },
+  "shortFormMinimumPoints": {
+    "value": 6,
+    "cite": "27 CCR 25602(a)(4)",
+    "text": "In no case shall the warning appear in a type size smaller than 6-point type."
+  },
+  "setOff": {
+    "value": "box",
+    "cite": "27 CCR 25607.1(b)",
+    "text": "it must be set off from other surrounding information, enclosed in a box"
+  }
+}
