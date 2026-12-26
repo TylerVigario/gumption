@@ -254,7 +254,7 @@ public sealed class ExcelListTests
 
         ItemList list = ProductSources.Items(new LabelConfig(), new ProductSourceSpec { Path = path }).Load();
 
-        Assert.Equal([$"{path}: this is not a file of text, but a spreadsheet or another program's own file: save it as CSV, or a product list as an Excel workbook (.xlsx)"], list.Faults);
+        Assert.Equal([$"{path}: this is not a file of text, but a spreadsheet or another program's own file: save it as CSV, or a product list or a facts table as an Excel workbook (.xlsx)"], list.Faults);
     }
 
     /// <summary>What other programs write: no cell addresses, text in the cell itself, text in runs of several fonts, and the strict form's own names.</summary>

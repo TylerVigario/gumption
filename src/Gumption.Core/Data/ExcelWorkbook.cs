@@ -27,18 +27,7 @@ public sealed class ExcelItemSource(string path, string? sheet = null) : IItemSo
     /// <summary>The workbook and the sheet named: another sheet is another list, whose offline copy is not this one's.</summary>
     public string Source => _sheet is null ? path : $"{path} [{_sheet}]";
 
-    public ItemList Load()
-    {
-        try
-        {
-            return ExcelWorkbook.Open(path).Read(_sheet, Source);
-        }
-        catch (InvalidDataException ex)
-        {
-            string fault = $"{Source}: {ex.Message}";
-            return new ItemList(Source, [], [], [fault]) { Faults = [fault] };
-        }
-    }
+    public ItemList Load() => ExcelWorkbook.List(path, _sheet, Source, "choose the one that holds the products");
 }
 
 /// <summary>
@@ -73,9 +62,10 @@ public sealed partial class ExcelWorkbook
 
     private readonly Dictionary<string, ZipArchiveEntry> _parts = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Sheet> _sheets = [];
-    private readonly List<string> _strings = [];
+    private readonly List<ExcelText> _strings = [];
     private readonly List<ExcelNumberFormat?> _formats = [];
     private readonly List<int> _formatIds = [];
+    private readonly List<bool> _struck = [];
     private readonly bool _from1904;
     private IReadOnlyList<string>? _filled;
 
@@ -158,6 +148,27 @@ public sealed partial class ExcelWorkbook
         return Reading(() => new ExcelWorkbook(file));
     }
 
+    /// <summary>
+    /// The list on a sheet of the workbook at <paramref name="path"/>, or an empty one whose
+    /// fault says why there is none. Throws only for a file that cannot be reached.
+    /// </summary>
+    /// <param name="path">The workbook.</param>
+    /// <param name="sheet">The sheet, or null for the only one with anything on it.</param>
+    /// <param name="source">What the list's problems call it.</param>
+    /// <param name="choose">What to do when several sheets have something on them and none is named.</param>
+    internal static ItemList List(string path, string? sheet, string source, string choose)
+    {
+        try
+        {
+            return Open(path).Read(sheet, source, choose);
+        }
+        catch (InvalidDataException ex)
+        {
+            string fault = $"{source}: {ex.Message}";
+            return new ItemList(source, [], [], [fault]) { Faults = [fault] };
+        }
+    }
+
     /// <summary>The sheets a person sees that have anything on them, in the workbook's order.</summary>
     public IReadOnlyList<string> Sheets => _filled ??= Reading(() => _sheets.Where(s => s.Visible && Rows(s).Any(r => r.Any(HasAnything))).Select(s => s.Name).ToList());
 
@@ -166,7 +177,7 @@ public sealed partial class ExcelWorkbook
     /// null. Which of several holds the products is asked, never guessed: the first, or the
     /// one last looked at, changes when somebody moves a tab or saves on another.
     /// </summary>
-    internal ItemList Read(string? sheet, string source)
+    private ItemList Read(string? sheet, string source, string choose)
     {
         Sheet read;
         if (sheet is not null)
@@ -180,7 +191,7 @@ public sealed partial class ExcelWorkbook
             {
                 0 => throw new InvalidDataException("it has nothing on any sheet"),
                 1 => _sheets.First(s => s.Name == Sheets[0]),
-                _ => throw new InvalidDataException($"it has more than one sheet, {Names(Sheets)}: choose the one that holds the products"),
+                _ => throw new InvalidDataException($"it has more than one sheet, {Names(Sheets)}: {choose}"),
             };
         }
 
@@ -284,6 +295,7 @@ public sealed partial class ExcelWorkbook
         int column = -1;
         string? type = null;
         string? value = null;
+        bool struck = false;
         int style = 0;
         bool formula = false;
         bool more = xml.Read();
@@ -303,6 +315,7 @@ public sealed partial class ExcelWorkbook
                         type = xml.GetAttribute("t");
                         style = Number(xml.GetAttribute("s")) ?? 0;
                         value = null;
+                        struck = false;
                         formula = false;
                         break;
                     case "f":
@@ -312,7 +325,7 @@ public sealed partial class ExcelWorkbook
                         value = xml.ReadElementContentAsString();
                         continue; // already at what follows it
                     case "is":
-                        value = TextOf(xml);
+                        value = TextOf(xml, out struck);
                         break;
                 }
             }
@@ -321,7 +334,7 @@ public sealed partial class ExcelWorkbook
                 switch (xml.LocalName)
                 {
                     case "c" when value is not null || formula:
-                        row?.Add(new Cell(column, rowNumber, ReadCell(type, value, style)));
+                        row?.Add(new Cell(column, rowNumber, struck ? Struck : ReadCell(type, value, style)));
                         break;
                     case "row" when row is { Count: > 0 }:
                         yield return row;
@@ -336,6 +349,12 @@ public sealed partial class ExcelWorkbook
         }
     }
 
+    /// <summary>
+    /// A cell with anything struck through: crossed out by somebody who left it to be seen,
+    /// so whether it is meant to print cannot be told.
+    /// </summary>
+    private static ExcelText Struck => ExcelText.Unread("text struck through, which may not be meant to print: delete that text, or take the strikethrough off");
+
     private ExcelText ReadCell(string? type, string? value, int style)
     {
         if (value is null)
@@ -348,11 +367,16 @@ public sealed partial class ExcelWorkbook
             return new ExcelText(string.Empty);
         }
 
+        if (style < _struck.Count && _struck[style])
+        {
+            return Struck;
+        }
+
         switch (type)
         {
             case "s":
                 return Number(value) is { } index && index < _strings.Count
-                    ? new ExcelText(_strings[index])
+                    ? _strings[index]
                     : throw new InvalidDataException("it is damaged: a cell names a text it does not hold. Open it in Excel and save it again");
             case "str":
                 return new ExcelText(Unescape(value));
@@ -394,7 +418,8 @@ public sealed partial class ExcelWorkbook
         {
             if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "si" && Main.Contains(xml.NamespaceURI))
             {
-                _strings.Add(TextOf(xml));
+                string text = TextOf(xml, out bool struck);
+                _strings.Add(struck ? Struck : new ExcelText(text));
             }
         }
     }
@@ -402,10 +427,12 @@ public sealed partial class ExcelWorkbook
     /// <summary>
     /// The text of the string <paramref name="xml"/> is at the start of, its runs together
     /// whatever their fonts, without the reading aid (<c>rPh</c>) an East Asian text may
-    /// carry. Leaves <paramref name="xml"/> at the string's end.
+    /// carry. Leaves <paramref name="xml"/> at the string's end. <paramref name="struck"/> says
+    /// whether any run with something in it is struck through.
     /// </summary>
-    private static string TextOf(XmlReader xml)
+    private static string TextOf(XmlReader xml, out bool struck)
     {
+        struck = false;
         if (xml.IsEmptyElement)
         {
             return string.Empty;
@@ -413,6 +440,7 @@ public sealed partial class ExcelWorkbook
 
         int depth = xml.Depth;
         var text = new StringBuilder();
+        bool run = false; // whether the run being read is struck through
         bool more = xml.Read();
         while (more && !(xml.NodeType == XmlNodeType.EndElement && xml.Depth == depth))
         {
@@ -424,8 +452,15 @@ public sealed partial class ExcelWorkbook
 
             if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "t")
             {
-                text.Append(Unescape(xml.ReadElementContentAsString()));
+                string part = Unescape(xml.ReadElementContentAsString());
+                struck |= run && !string.IsNullOrWhiteSpace(part);
+                text.Append(part);
                 continue;
+            }
+
+            if (xml.NodeType == XmlNodeType.Element && xml.LocalName is "r" or "strike")
+            {
+                run = xml.LocalName == "strike" && IsOn(xml.GetAttribute("val"));
             }
 
             more = xml.Read();
@@ -434,8 +469,12 @@ public sealed partial class ExcelWorkbook
         return text.ToString();
     }
 
+    /// <summary>Whether an element that turns something on, as <c>strike</c> does, does: with no value it does.</summary>
+    private static bool IsOn(string? value) => value is null or "1" or "true";
+
     private void ReadFormats(XElement styles)
     {
+        bool[] struck = [.. Child(styles, "fonts")?.Elements().Select(font => Child(font, "strike") is { } strike && IsOn(strike.Attribute("val")?.Value)) ?? []];
         var own = new Dictionary<int, string>();
         foreach (XElement format in Child(styles, "numFmts")?.Elements() ?? [])
         {
@@ -456,6 +495,7 @@ public sealed partial class ExcelWorkbook
 
             _formats.Add(format);
             _formatIds.Add(id);
+            _struck.Add(Number(cell.Attribute("fontId")?.Value) is { } font && font < struck.Length && struck[font]);
         }
     }
 

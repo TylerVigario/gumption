@@ -238,6 +238,9 @@ README's *Status* says it in short.
     standing in for it, with three readers at once: no replacement failed, and each read got
     the whole workbook or found no file.
 
+  On 2026-12-26 a facts table LibreOffice saved, with words struck through, was read, and the
+  tests now read it (D39).
+
   Not yet tried: Excel itself, with a workbook open or saving over it; any workbook on a
   share; one saved by Excel for the web or by Google Sheets for this; and a large one on a
   store's slower computer.

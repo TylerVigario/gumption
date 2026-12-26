@@ -165,7 +165,8 @@ It holds:
   workbook its `sheet`; its `columns`, its `include`, `includeAny` and `exclude`
   filters ([Product data](product-data.md)), its `rules`, their
   `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
-  `facts` join and `offline` copy ([Product data](product-data.md)).
+  `facts` join, a workbook's sheets named by `sheet` and `keysSheet`, and `offline` copy
+  ([Product data](product-data.md)).
 - `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
   packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose
   values are all empty hides itself, so a station that leaves empty a value a design

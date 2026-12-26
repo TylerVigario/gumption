@@ -70,7 +70,9 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
         // leave a code unmapped on purpose, and a fallback site would map it wrongly.
         if (keyed is not null)
         {
-            return keyed.Length == 0
+            return keyed.Contains(TextEncodings.Unreadable)
+                ? FactsMatch.None($"the item list's {ItemKeyColumn} cannot be read, so it has no facts")
+                : keyed.Length == 0
                 ? FactsMatch.None("no facts key in the item list")
                 : Match(keyed, []);
         }

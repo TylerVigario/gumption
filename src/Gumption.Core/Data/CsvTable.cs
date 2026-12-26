@@ -37,6 +37,15 @@ public sealed class CsvTable
     /// <summary>Rows with the wrong number of fields, duplicate headers and the like.</summary>
     public IReadOnlyList<string> Problems { get; }
 
+    /// <summary>
+    /// The problems that make it not a whole table. For a file of text, every one; a
+    /// workbook's single cell that cannot be read is a problem and not a fault (D32).
+    /// </summary>
+    public IReadOnlyList<string> Faults { get => field ?? Problems; private init; }
+
+    /// <summary>A table read from a sheet of a workbook.</summary>
+    internal static CsvTable Of(ItemList list) => new(list.Source, [.. list.Header], [.. list.Rows], [.. list.Problems]) { Faults = list.Faults };
+
     public bool HasColumn(string name) => _index.ContainsKey(name);
 
     public string Get(string[] row, string column) =>
@@ -56,7 +65,7 @@ public sealed class CsvTable
         byte[] file = File.ReadAllBytes(path);
         if (ExcelWorkbook.IsPacked(file))
         {
-            return new CsvTable(path, [], [], [$"{path}: this is not a file of text, but a spreadsheet or another program's own file: save it as CSV, or a product list as an Excel workbook (.xlsx)"]);
+            return new CsvTable(path, [], [], [$"{path}: this is not a file of text, but a spreadsheet or another program's own file: save it as CSV, or a product list or a facts table as an Excel workbook (.xlsx)"]);
         }
 
         // The mark, which Excel and many exports write, is taken off rather than left

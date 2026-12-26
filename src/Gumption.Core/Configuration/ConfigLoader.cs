@@ -397,8 +397,13 @@ public static class ConfigLoader
             ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
             ValidatePatterns(facts.Expect, $"{at}.products.facts.expect", error);
 
-            foreach ((string name, string? path) in new[] { ("table", facts.Table), ("keys", facts.Keys) })
+            foreach ((string name, string? path, string? sheet, string setting) in new[] { ("table", facts.Table, facts.Sheet, "sheet"), ("keys", facts.Keys, facts.KeysSheet, "keysSheet") })
             {
+                if (!string.IsNullOrWhiteSpace(sheet) && !ExcelWorkbook.IsNamed(path))
+                {
+                    warn($"{at}.products.facts.{setting}", $"names the sheet \"{sheet}\", and \"{name}\" is not an Excel workbook (.xlsx or .xlsm), so it is not used");
+                }
+
                 // A warning, not an error: a facts table on a share that cannot be reached
                 // now is what the station's offline copy is for.
                 if (path is not null && !File.Exists(config.ResolvePath(path)))

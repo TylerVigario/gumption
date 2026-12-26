@@ -807,7 +807,14 @@ public sealed class FactsSpec
     /// The facts table: one row per product, or per version of one -- only rows whose
     /// <see cref="StatusColumn"/> is <see cref="CurrentStatus"/> are used.
     /// </summary>
+    /// <remarks>A CSV file, or an Excel workbook (<c>.xlsx</c>, <c>.xlsm</c>) by its name (D39).</remarks>
     public required string Table { get; set; }
+
+    /// <summary>
+    /// The sheet of a workbook that holds the facts table. Null reads the only sheet with
+    /// anything on it; a workbook with several is a fault until one is named.
+    /// </summary>
+    public string? Sheet { get; set; }
 
     /// <summary>The facts table's product-id column.</summary>
     public string KeyColumn { get; set; } = "product";
@@ -835,7 +842,11 @@ public sealed class FactsSpec
     /// The keys file, columns <c>site,code,product</c>: which product id each site's item
     /// code is. Optional when the item list carries the id itself (<see cref="ProductColumn"/>).
     /// </summary>
+    /// <remarks>A CSV file or a workbook, as <see cref="Table"/> is; it may be the same workbook.</remarks>
     public string? Keys { get; set; }
+
+    /// <summary>The sheet of a workbook that holds the keys, as <see cref="Sheet"/> is the facts table's.</summary>
+    public string? KeysSheet { get; set; }
 
     /// <summary>
     /// This station's store, as the keys file's <c>site</c> column names it: whose rows say

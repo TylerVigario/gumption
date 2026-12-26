@@ -19,6 +19,9 @@ internal sealed record XCell(string? Type, string? Value, string? Format = null,
     public static XCell Worked(string formula, string? result, string? type = null) => new(type, result, Formula: formula);
 
     public static XCell None { get; } = new(null, null);
+
+    /// <summary>Whether the whole cell is struck through.</summary>
+    public bool Struck { get; init; }
 }
 
 /// <summary>
@@ -33,7 +36,7 @@ internal sealed class TestWorkbook
 
     private readonly List<(string Name, string State, XCell[][] Rows)> _sheets = [];
     private readonly List<string> _strings = [];
-    private readonly List<string> _formats = [];
+    private readonly List<(string Code, bool Struck)> _formats = [];
 
     /// <summary>Whether the workbook counts its dates from 1904, as Excel for the Mac once did.</summary>
     public bool From1904 { get; init; }
@@ -69,8 +72,8 @@ internal sealed class TestWorkbook
                 $"<Relationship Id=\"rId98\" Type=\"{Office}/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId99\" Type=\"{Office}/sharedStrings\" Target=\"sharedStrings.xml\"/></Relationships>",
             ["xl/sharedStrings.xml"] = $"<sst xmlns=\"{Main}\">" + string.Concat(_strings.Select(s => $"<si><t xml:space=\"preserve\">{SecurityElement.Escape(s)}</t></si>")) + "</sst>",
             ["xl/styles.xml"] = $"<styleSheet xmlns=\"{Main}\"><numFmts>" +
-                string.Concat(_formats.Select((f, i) => $"<numFmt numFmtId=\"{164 + i}\" formatCode=\"{SecurityElement.Escape(f)}\"/>")) + "</numFmts><cellXfs><xf numFmtId=\"0\"/>" +
-                string.Concat(_formats.Select((_, i) => $"<xf numFmtId=\"{164 + i}\"/>")) + "</cellXfs></styleSheet>",
+                string.Concat(_formats.Select((f, i) => $"<numFmt numFmtId=\"{164 + i}\" formatCode=\"{SecurityElement.Escape(f.Code)}\"/>")) + "</numFmts><fonts><font/><font><strike/></font></fonts><cellXfs><xf numFmtId=\"0\"/>" +
+                string.Concat(_formats.Select((f, i) => $"<xf numFmtId=\"{164 + i}\" fontId=\"{(f.Struck ? 1 : 0)}\"/>")) + "</cellXfs></styleSheet>",
         };
         for (int i = 0; i < sheets.Length; i++)
         {
@@ -120,8 +123,9 @@ internal sealed class TestWorkbook
         }
 
         int style = 0;
-        if (cell.Format is { } format)
+        if (cell.Format is not null || cell.Struck)
         {
+            (string, bool) format = (cell.Format ?? "General", cell.Struck);
             style = _formats.IndexOf(format) + 1;
             if (style == 0)
             {
