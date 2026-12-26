@@ -257,7 +257,7 @@ public sealed class RemoteTests
         PublishResult first;
         using (SiteRemote target = SiteRemotes.Open(spec, secret))
         {
-            first = await SitePublisher.PublishAsync(target, desk, null, null, replaceTheirs: true, false, "desk", DateTimeOffset.UtcNow, Ct);
+            first = await SitePublisher.PublishAsync(target, desk, null, null, replaceTheirs: true, "desk", DateTimeOffset.UtcNow, Ct);
             Assert.True(first.Outcome == PublishOutcome.Published, first.Message);
         }
 
@@ -278,14 +278,14 @@ public sealed class RemoteTests
         using (SiteRemote target = SiteRemotes.Open(spec, secret))
         {
             RemoteObject? before = await target.ReadAsync(SitePointer.FileName, Ct);
-            PublishResult second = await SitePublisher.PublishAsync(target, desk, null, first.Pointer.Snapshot, false, false, "desk", DateTimeOffset.UtcNow.AddSeconds(1), Ct);
+            PublishResult second = await SitePublisher.PublishAsync(target, desk, null, first.Pointer.Snapshot, false, "desk", DateTimeOffset.UtcNow.AddSeconds(1), Ct);
             Assert.True(second.Outcome == PublishOutcome.Published, second.Message);
 
             // The server's own check, not the publisher's: a replace of what has since changed is refused.
             Assert.False(await target.ReplaceAsync(SitePointer.FileName, first.Pointer.ToJson(), before, Ct), "a stale replace was accepted");
             Assert.False(await target.ReplaceAsync(SitePointer.FileName, first.Pointer.ToJson(), null, Ct), "a first-publish replace over an existing pointer was accepted");
 
-            PublishResult stale = await SitePublisher.PublishAsync(target, desk, null, first.Pointer.Snapshot, false, false, "other desk", DateTimeOffset.UtcNow.AddSeconds(2), Ct);
+            PublishResult stale = await SitePublisher.PublishAsync(target, desk, null, first.Pointer.Snapshot, false, "other desk", DateTimeOffset.UtcNow.AddSeconds(2), Ct);
             Assert.Equal(PublishOutcome.Conflict, stale.Outcome);
             Assert.Equal(second.Pointer!.Snapshot, stale.Theirs!.Snapshot);
 
@@ -352,7 +352,7 @@ public sealed class RemoteTests
 
         using SiteRemote target = SiteRemotes.Open(web, null);
         Assert.False(target.CanWrite);
-        PublishResult refused = await SitePublisher.PublishAsync(target, temp.File("desk"), null, null, false, false, "desk", DateTimeOffset.UtcNow, Ct);
+        PublishResult refused = await SitePublisher.PublishAsync(target, temp.File("desk"), null, null, false, "desk", DateTimeOffset.UtcNow, Ct);
         Assert.Equal(PublishOutcome.Refused, refused.Outcome);
         Assert.Contains("can be read but not published to", refused.Message, StringComparison.Ordinal);
     }

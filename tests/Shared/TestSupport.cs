@@ -120,10 +120,10 @@ internal static class Sites
 
     public static RemoteSpec Folder(string path) => new() { Location = path };
 
-    public static Task<PublishResult> Publish(string share, string site, string? basedOn, string by = "desk", bool replaceTheirs = false, DateTimeOffset? at = null, bool leaveOldBehind = false)
+    public static Task<PublishResult> Publish(string share, string site, string? basedOn, string by = "desk", bool replaceTheirs = false, DateTimeOffset? at = null)
     {
         using SiteRemote target = SiteRemotes.Open(Folder(share), null);
-        return SitePublisher.PublishAsync(target, site, null, basedOn, replaceTheirs, leaveOldBehind, by, at ?? DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
+        return SitePublisher.PublishAsync(target, site, null, basedOn, replaceTheirs, by, at ?? DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
     }
 
     public static void Edit(string file, string from, string to)

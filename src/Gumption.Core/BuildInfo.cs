@@ -13,9 +13,6 @@ public static class BuildInfo
     public static string Description { get; } = Describe(
         typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
-    /// <summary>This build without its commit, for a sentence: <c>Gumption 1.2.0</c>.</summary>
-    public static string Name { get; } = Description.Split(" (commit", 2)[0];
-
     /// <summary>Gumption's copyright notice, as the build sets it: <c>Copyright</c> in Directory.Build.props.</summary>
     public static string Copyright { get; } =
         typeof(BuildInfo).Assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;

@@ -72,13 +72,6 @@ and says so, until its station is chosen in **Settings → Station**. From then 
   printing after `siteCopy.refuseAfterDays` (7); either can be turned off. Both count
   from the last check that found its copy the latest, whether the checks since failed or
   are still under way, as after a computer has been switched off.
-- **A computer whose Gumption is too old for the setup keeps the one it has** (D33). A
-  setup may use something an earlier Gumption would pass over, and print a wrong label
-  without, such as bold words in a text or a question at the counter. The first time Save
-  would publish one, it says so and asks. A computer not updated then says why it is not
-  following, cannot publish, and stops printing after `siteCopy.refuseAfterDays` as with any
-  copy it cannot confirm. Updated, it installs the setup at its next check. Update every
-  computer first, and nothing stops.
 - **A setup a computer refused**, for a font it lacks say, is tried again when Gumption
   there is started again.
 - **The print log's `site` column** names the snapshot each label came from.
@@ -183,8 +176,8 @@ It holds:
   neither (D24). It has no default, and the checks warn while it is unset and a design the
   station prints has such a date. New York's law applies to food made from 2028-07-01:
   until then the preflight says which labels it will refuse, and they print. Stations sets
-  it on Labels, as *Date-label laws*. A shared setup that names one needs a Gumption newer
-  than 0.4.2 ([above](#several-stations-one-site)).
+  it on Labels, as *Date-label laws*. It is newer than 0.4.2, which passes over it and
+  takes it out of the file on a save.
 - `packDaysBack` and `packDaysAhead`: how many days before and after today staff may date
   a label at the station ([At the station](station.md#the-day-a-label-is-dated-d25)), from
   0 to 365 each. Neither is allowed unless set. Stations sets them on Labels, as *Pack

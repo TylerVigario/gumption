@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using Gumption.Configuration;
 using Gumption.Sharing;
 using Xunit;
@@ -301,7 +303,7 @@ public sealed class SharedSiteTests
 
         using (SiteRemote target = SiteRemotes.Open(Sites.Folder(share), null))
         {
-            PublishResult result = await SitePublisher.PublishAsync(target, work.Folder, north.MachineFolder, status.BasedOn, false, false, "north", DateTimeOffset.UtcNow.AddMinutes(1), TestContext.Current.CancellationToken);
+            PublishResult result = await SitePublisher.PublishAsync(target, work.Folder, north.MachineFolder, status.BasedOn, false, "north", DateTimeOffset.UtcNow.AddMinutes(1), TestContext.Current.CancellationToken);
             Assert.Equal(PublishOutcome.Published, result.Outcome);
             Assert.Equal(FollowOutcome.Installed, north.Install(result.Pointer!, result.Zip!).Outcome);
             work.Published(result.Pointer!);
@@ -384,6 +386,46 @@ public sealed class SharedSiteTests
         Assert.False(File.Exists(path));
     }
 
+    /// <summary>
+    /// A station remembers what it refused, so as not to fetch it at every check. What refused
+    /// it may be put right since, by a font installed or Gumption updated: it is tried once
+    /// more after a start.
+    /// </summary>
+    [Fact]
+    public async Task WhatWasRefusedIsTriedAgainOnceWhenGumptionStarts()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName, desk = Sites.CopyStarter(temp.File("desk")), machine = temp.File("station");
+        PublishResult first = await Sites.Publish(share, desk, null);
+        Assert.Equal(FollowOutcome.Installed, (await Started().RefreshAsync(ct)).Outcome);
+        File.AppendAllText(Path.Combine(desk, "gumption.jsonc"), "\n// changed\n");
+        PublishResult second = await Sites.Publish(share, desk, first.Pointer!.Snapshot);
+
+        // As a run that refused it leaves the machine, with nothing wrong with it now.
+        string state = Path.Combine(machine, "shared", "state.json");
+        Dictionary<string, object?> kept = JsonSerializer.Deserialize<Dictionary<string, object?>>(File.ReadAllBytes(state))!;
+        kept["refused"] = second.Pointer!.Snapshot;
+        kept["refusal"] = kept["problem"] = "not installed: the setup has 1 error on this computer";
+        File.WriteAllBytes(state, JsonSerializer.SerializeToUtf8Bytes(kept));
+
+        SiteFollower station = Started();
+        Assert.Equal(FollowOutcome.Installed, (await station.RefreshAsync(ct)).Outcome);
+        Assert.Null(station.State.Refused);
+        Assert.Null(station.State.Problem);
+
+        // One this run refuses is fetched once for each start, and no more.
+        string snapshot = Path.Combine(share, second.Pointer.Snapshot);
+        SitePointer damaged = second.Pointer with { Sha256 = new string('0', 64), Published = second.Pointer.Published.AddMinutes(1), BasedOn = second.Pointer.Snapshot };
+        File.WriteAllBytes(Path.Combine(share, SitePointer.FileName), damaged.ToJson());
+        Assert.Equal(FollowOutcome.Refused, (await station.RefreshAsync(ct)).Outcome);
+        File.Delete(snapshot);
+        Assert.Equal(FollowOutcome.Refused, (await station.RefreshAsync(ct)).Outcome);
+        Assert.Equal(FollowOutcome.Unreachable, (await Started().RefreshAsync(ct)).Outcome); // looked for again
+
+        SiteFollower Started() => new(machine, Sites.Folder(share), refusedThisRun: new ConcurrentDictionary<string, string>());
+    }
+
     [Fact]
     public async Task ABrokenSiteIsRefusedAndTheStationKeepsPrintingTheLastGoodOne()
     {
@@ -459,7 +501,7 @@ public sealed class SharedSiteTests
         string desk = Sites.CopyStarter(temp.File("desk"));
         using (SiteRemote target = SiteRemotes.Open(Sites.Folder(share)))
         {
-            PublishResult result = await SitePublisher.PublishAsync(target, desk, null, null, false, false, "desk", DateTimeOffset.UtcNow, ct);
+            PublishResult result = await SitePublisher.PublishAsync(target, desk, null, null, false, "desk", DateTimeOffset.UtcNow, ct);
             Assert.True(result.Outcome == PublishOutcome.Published, result.Message);
         }
 
@@ -475,7 +517,7 @@ public sealed class SharedSiteTests
         using SiteRemote target = SiteRemotes.Open(Sites.Folder(nowhere));
 
         var ex = await Assert.ThrowsAnyAsync<IOException>(() =>
-            SitePublisher.PublishAsync(target, desk, null, null, false, false, "desk", DateTimeOffset.UtcNow, TestContext.Current.CancellationToken));
+            SitePublisher.PublishAsync(target, desk, null, null, false, "desk", DateTimeOffset.UtcNow, TestContext.Current.CancellationToken));
         Assert.Contains("cannot be reached", ex.Message, StringComparison.Ordinal);
     }
 
