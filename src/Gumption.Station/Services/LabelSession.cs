@@ -578,6 +578,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         return new OfflineFactsSource(facts, new FactsCopyStore(folder), spec.Offline, clock);
     }
 
+    /// <summary>The runs saved at the station running now (D40), beside the machine's settings.</summary>
+    public SavedRunStore SavedRuns => new(Path.Combine(MachineFolder, "runs", $"{Station!.Id}.json"));
+
     /// <summary>Save this machine's settings and load everything again with them.</summary>
     public void SaveLocal(LocalSettings settings)
     {

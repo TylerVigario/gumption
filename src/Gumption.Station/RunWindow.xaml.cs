@@ -43,6 +43,7 @@ public partial class RunWindow : Window
         Change.IsEnabled = one;
         Remove.IsEnabled = one;
         PrintRun.IsEnabled = _vm.Run.Count > 0 && !_vm.IsBusy;
+        Save.IsEnabled = _vm.Run.Count > 0 && !_vm.IsBusy;
         Cancel.IsEnabled = _vm.IsMakingRun && !_vm.IsBusy;
     }
 
@@ -80,6 +81,8 @@ public partial class RunWindow : Window
             Close();
         }
     }
+
+    private void OnSave(object sender, RoutedEventArgs e) => new SaveRunWindow(this, _vm).ShowDialog();
 
     private void OnBack(object sender, RoutedEventArgs e) => Close();
 }

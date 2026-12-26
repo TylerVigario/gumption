@@ -144,6 +144,18 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Runs kept by name (D40), and then the run one was opened into.</summary>
+    private void OnSavedRuns(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        var saved = new SavedRunsWindow(this, _vm);
+        saved.ShowDialog();
+        if (saved.Opened)
+        {
+            new RunWindow(this, _vm).ShowDialog();
+        }
+    }
+
     /// <summary>Shelf tags with an old price (D29), and then the run they were put in.</summary>
     private void OnTags(object sender, RoutedEventArgs e)
     {

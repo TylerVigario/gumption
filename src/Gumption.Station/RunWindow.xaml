@@ -24,6 +24,7 @@
       <Button x:Name="Only" Style="{StaticResource KeyButton}" Content="Print only this" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnPrintOnly" />
       <Button x:Name="Change" Style="{StaticResource KeyButton}" Content="Change" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnChange" />
       <Button x:Name="Remove" Style="{StaticResource KeyButton}" Content="Remove" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnRemove" />
+      <Button x:Name="Save" Style="{StaticResource KeyButton}" Content="Save the run..." FontSize="17" Padding="18,0" Click="OnSave" />
       <Button x:Name="Cancel" Style="{StaticResource KeyButton}" Content="Cancel the run" FontSize="17" Padding="18,0" Click="OnCancelRun" />
     </WrapPanel>
     <ListBox x:Name="Lines" ItemsSource="{Binding Run}" AutomationProperties.Name="Products in the run" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"

@@ -146,8 +146,8 @@ in the file by hand. Paths in it are relative to the site, not to the `stations`
 It holds:
 
 - `id`: fixed once the station is made. Each computer's settings name the station by
-  it, its offline copies of the items and the facts are kept under it, and the print log
-  records it.
+  it, its offline copies of the items and the facts and its saved runs are kept under it,
+  and the print log records it.
 - `name`: the station screen's title, after the business's name, and what Settings →
   Station and the Design screen call it.
 - `template`: the design a product uses when it does not name one. `templateCodes` maps
