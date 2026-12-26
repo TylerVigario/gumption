@@ -267,6 +267,31 @@ are two elements:
 - **Put the statement right after the ingredients, or beside them.** Gumption does not check
   where it is.
 
+## A Proposition 65 warning (D37)
+
+California sets words for this warning on a food's label, and a warning in those words is
+one the state accepts. Whether a food needs one, and for which chemical, is the business's to
+find out: Gumption does not say. To print one:
+
+1. Add a text element of its own: `<b>WARNING:</b> {warnings}`, with a bold face, and "CA
+   WARNING:" or "CALIFORNIA WARNING:" if you like. If products have other warnings in that
+   column, keep these in a column of their own.
+2. Draw a box element round it, with an outline and nothing else inside.
+3. In the product list, write the rest, such as "Cancer risk from exposure to lead. See
+   www.P65Warnings.ca.gov/food."
+4. Hide both for other products: give each the condition `{warnings}`.
+
+The preflight puts a product to review when the opening is not in bold capitals, the words
+are not California's for food, the warning is not alone in a box, or the short form prints
+under 6 points. The long form begins "Consuming this product can expose you to". The label
+still prints, since the law allows other wording, without the same protection. A warning that
+is a picture is not read. If the label speaks another language too, so must the warning;
+Gumption checks only the English.
+
+**Acrylamide:** in May 2025 a federal court barred California from enforcing the warning
+for acrylamide in food against the California Chamber of Commerce's members. Ask a lawyer
+whether you still want one.
+
 ## A Nutrition Facts panel
 
 An element of type `nutritionFacts` draws a product's **finished** Nutrition Facts panel:

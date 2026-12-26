@@ -381,6 +381,9 @@ words, and does not know what every ingredient is made of: it says nothing of bu
 or an anchovy, or of an oil, which is exempt when highly refined. Whoever writes the
 statement works from the recipe and the suppliers' sheets.
 
+`warnings` is for any other statement, such as one about honey and infants. A design that
+prints the ingredients and not a product's `{warnings}` is said too.
+
 "May contain" and "made in a facility that" are not a "Contains" statement and are not
 checked.
 
