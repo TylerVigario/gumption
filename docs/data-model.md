@@ -403,7 +403,8 @@ Sheets and QuickBooks Online); NiceLabel reads text, Excel, Access, SQL Server a
 MySQL, and anything else over OLE DB or ODBC. The research found the same floor at
 TEKLYNX and in ZebraDesigner's paid edition: files, and ODBC for any database.
 
-**Facts sources:** a CSV facts table (built), and Larder (D3), reached through its
+**Facts sources:** a facts table in CSV (built) or on a sheet of an
+Excel workbook (built, D39), and Larder (D3), reached through its
 published API.
 
 **Typical sources:** a register's own database (read-only) for item numbers, names,

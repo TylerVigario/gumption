@@ -221,13 +221,12 @@ internal static class Program
     /// </summary>
     private static void ProposeKeys(LabelConfig config, StationProfile station, IReadOnlyList<Product> products, string there, string outDir)
     {
-        if (station.Products.Facts is not { Keys: { } keysPath, Site: { } here } facts)
+        if (station.Products.Facts is not { Site: { } here } facts || ProductSources.Keys(config, facts) is not { } keys)
         {
             Console.WriteLine($"  proposed keys: {station.Name} has no keys file, so there is nothing to propose");
             return;
         }
 
-        CsvTable keys = CsvTable.Load(config.ResolvePath(keysPath), TextEncodings.Find(facts.Encoding));
         foreach (string problem in keys.Problems)
         {
             Console.WriteLine($"  keys: {problem}");

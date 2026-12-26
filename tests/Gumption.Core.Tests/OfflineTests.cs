@@ -54,7 +54,7 @@ public sealed class OfflineCopyTests
         using TempFolder dir = Fixture.Temp();
         string table = Path.Combine(Fixture.Folder, "facts", "products.csv");
         var spec = new FactsSpec { Table = table, Expect = new(StringComparer.OrdinalIgnoreCase) { ["label"] = "(?i)^(house)?$" } };
-        var facts = new Switchable(new CsvFactsSource(spec, table, null));
+        var facts = new Switchable(new FactsTableSource(spec, table, null));
         var offline = new OfflineFactsSource(facts, new FactsCopyStore(dir.Path), new OfflineSpec(), new TestClock(T0));
 
         FactsMatch live = offline.Load().Copy.Find("1", "pistachios");
@@ -205,7 +205,7 @@ public sealed class OfflineCopyTests
     public void AReadThatIsNotAWholeTableDoesNotReplaceAWholeCopy(string broken, string fault)
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource source, string table, _) = Source(dir);
+        (FactsTableSource source, string table, _) = Source(dir);
         var clock = new TestClock(T0);
         var store = new FactsCopyStore(Path.Combine(dir.Path, "copy"));
         var offline = new OfflineFactsSource(source, store, new OfflineSpec(), clock);
@@ -228,7 +228,7 @@ public sealed class OfflineCopyTests
     public void AReadNotTakenAgesTheCopyUntilTheLimitHoldsEveryLabel()
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource source, string table, _) = Source(dir);
+        (FactsTableSource source, string table, _) = Source(dir);
         var clock = new TestClock(T0);
         var offline = new OfflineFactsSource(source, new FactsCopyStore(Path.Combine(dir.Path, "copy")), new OfflineSpec(), clock);
         offline.Load();
@@ -245,7 +245,7 @@ public sealed class OfflineCopyTests
     public void WithNoWholeCopyTheNewestReadIsTaken()
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource source, string table, _) = Source(dir);
+        (FactsTableSource source, string table, _) = Source(dir);
         string whole = File.ReadAllText(table).TrimEnd() + "\n";
         var offline = new OfflineFactsSource(source, new FactsCopyStore(Path.Combine(dir.Path, "copy")), new OfflineSpec(), new TestClock(T0));
 
@@ -271,7 +271,7 @@ public sealed class OfflineCopyTests
     public void ACopyKeptBeforeTheChecksDoesNotHoldBackARead()
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource source, string table, _) = Source(dir);
+        (FactsTableSource source, string table, _) = Source(dir);
         var store = new FactsCopyStore(Path.Combine(dir.Path, "copy"));
         FactsCopy read = source.Read();
         store.Save(new FactsCopy { Source = read.Source, ItemKeyColumn = read.ItemKeyColumn, Products = read.Products, Map = read.Map, Problems = read.Problems }, T0);
@@ -291,11 +291,11 @@ public sealed class OfflineCopyTests
     public void AMissingColumnIsAFaultNotAnEmptyTable()
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource _, string table, string keys) = Source(dir);
+        (FactsTableSource _, string table, string keys) = Source(dir);
         var spec = new FactsSpec { Table = table, Keys = keys, Site = "north", Include = new(StringComparer.OrdinalIgnoreCase) { ["grade"] = "^A$" } };
         File.WriteAllText(keys, "site,code,item\nnorth,100001,almonds\n");
 
-        FactsCopy copy = new CsvFactsSource(spec, table, keys).Read();
+        FactsCopy copy = new FactsTableSource(spec, table, keys).Read();
 
         Assert.Equal(
             [$"{table}: there is no column \"grade\", which the include filter names", $"{keys}: there is no column \"product\", which every keys file has"],
@@ -307,7 +307,7 @@ public sealed class OfflineCopyTests
     public void TextNotInTheTablesEncodingIsAFault()
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource source, string table, _) = Source(dir);
+        (FactsTableSource source, string table, _) = Source(dir);
         File.WriteAllBytes(table, [.. File.ReadAllBytes(table), .. "almonds,3,draft,house,Caf"u8, 0xE9, .. ",,,,\n"u8]);
 
         FactsCopy copy = source.Read();
@@ -323,7 +323,7 @@ public sealed class OfflineCopyTests
     public void WhatConcernsOneProductIsNotAFault()
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource source, string table, string keys) = Source(dir);
+        (FactsTableSource source, string table, string keys) = Source(dir);
         var offline = new OfflineFactsSource(source, new FactsCopyStore(Path.Combine(dir.Path, "copy")), new OfflineSpec(), new TestClock(T0));
         offline.Load();
         File.AppendAllText(keys, "north,100001,cashews\n");
@@ -342,19 +342,19 @@ public sealed class OfflineCopyTests
     public void ACopyOfAnotherFactsTableIsNotUsed()
     {
         using TempFolder dir = Fixture.Temp();
-        (CsvFactsSource source, string table, string keys) = Source(dir);
+        (FactsTableSource source, string table, string keys) = Source(dir);
         var store = new FactsCopyStore(Path.Combine(dir.Path, "copy"));
         new OfflineFactsSource(source, store, new OfflineSpec(), new TestClock(T0)).Load();
 
         string other = Path.Combine(dir.Path, "source", "other.csv");
-        var elsewhere = new OfflineFactsSource(new CsvFactsSource(new FactsSpec { Table = other, Keys = keys, Site = "north" }, other, keys), store, new OfflineSpec(), new TestClock(T0));
+        var elsewhere = new OfflineFactsSource(new FactsTableSource(new FactsSpec { Table = other, Keys = keys, Site = "north" }, other, keys), store, new OfflineSpec(), new TestClock(T0));
 
         IOException ex = Assert.Throws<IOException>(elsewhere.Load);
         Assert.EndsWith($"; and this station's offline copy is of {table}, not of {other}", ex.Message, StringComparison.Ordinal);
     }
 
     /// <summary>The fixture's facts table and keys file, copied so a test can break them, read for the north store.</summary>
-    private static (CsvFactsSource Source, string Table, string Keys) Source(TempFolder dir)
+    private static (FactsTableSource Source, string Table, string Keys) Source(TempFolder dir)
     {
         string folder = Path.Combine(dir.Path, "source");
         Directory.CreateDirectory(folder);
@@ -362,7 +362,7 @@ public sealed class OfflineCopyTests
         string keys = Path.Combine(folder, "keys.csv");
         File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), table);
         File.Copy(Path.Combine(Fixture.Folder, "facts", "keys.csv"), keys);
-        return (new CsvFactsSource(new FactsSpec { Table = table, Keys = keys, Site = "north" }, table, keys), table, keys);
+        return (new FactsTableSource(new FactsSpec { Table = table, Keys = keys, Site = "north" }, table, keys), table, keys);
     }
 
     private static (LabelConfig Config, StationProfile Station) Station(string id)

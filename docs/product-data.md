@@ -3,7 +3,7 @@
 A station reads its products through two adapters: an **item source** (codes, names,
 prices) and a **facts source** (statements, and which product each code is). The items
 come from a file (CSV, text separated by tabs, semicolons or pipes, or an Excel workbook)
-or from a database; the facts from CSV. **Larder**, the facts server,
+or from a database; the facts from CSV or a workbook. **Larder**, the facts server,
 is next ([`data-model.md`](data-model.md#sources-and-snapshots)).
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"`
@@ -199,7 +199,10 @@ other products print. These are:
 - a number of more than 15 digits, whose last digits Excel has already made zeros;
 - a number in the Scientific format, unless all its digits are plain. A code such as 12E4
   becomes 120000 as it is typed;
-- a fraction, a number shown in thousands, and a format Gumption does not know.
+- a fraction, a number shown in thousands, and a format Gumption does not know;
+- text struck through, all of it or a word: somebody crossed it out and left it to be seen,
+  and the label would print it. Delete it, or take the strikethrough off. One that
+  conditional formatting draws is not seen.
 
 A product whose item number cannot be read is left out, and the problems say so. When
 nothing in a column the station uses can be read, the list is not whole, and the station
@@ -212,8 +215,8 @@ not bring them back.
 The station reads the workbook as last saved, also while someone has it open. One damaged,
 or caught half-saved, is not taken, and the station prints from its copy. A workbook with a
 password to open it, an older one (`.xls`), a binary one (`.xlsb`) and OpenDocument's
-(`.ods`) are not read: save it as Excel Workbook (`.xlsx`). The facts table, its keys and the
-item values are CSV.
+(`.ods`) are not read: save it as Excel Workbook (`.xlsx`). The facts table and its keys can
+be in a workbook too ([Facts](#facts)). The item values are CSV.
 
 Gumption 0.4.2, and any before it, does not know `"kind": "excel"`. A station following a
 shared site there keeps the setup it has, and says why, until it is updated.
@@ -412,6 +415,25 @@ product or per version of one — join in through `facts`:
   matched by exact header).
 - **`include`** drops facts rows; **`expect`** keeps them and flags the product when a
   column does not match — for a table that also holds rows meant for other uses.
+
+**The table and the keys can each be a sheet of an Excel workbook** (D39), the product list's
+or another. Name the workbook as the file, and the sheet where it has several:
+
+```json
+"facts": {
+  "table": "products.xlsx", "sheet": "Facts",
+  "keys": "products.xlsx", "keysSheet": "Keys",
+  "site": "north"
+}
+```
+
+Cells read as a product list's do ([From an Excel workbook](#from-an-excel-workbook)), and a
+long statement is read whole, with its line breaks. For statements in particular:
+- **Format the columns as Text.** Excel turns a serving of `1/4` into a date as it is typed.
+- **Bold in a cell is not read.** The design has its own bold.
+- **A row whose status cannot be read leaves its product with no facts**, though an older row
+  is there: which of them is current is not known. So does one an `include` filter cannot
+  read. The data's problems name the product.
 
 A product with no facts and no ingredients from the item list or the item values is
 **held** (D20): its label would read as if the food had no ingredients. The hold says how

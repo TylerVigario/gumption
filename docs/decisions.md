@@ -3185,3 +3185,48 @@ Ruled out:
 - **asking for an origin on raw nuts:** Gumption cannot tell a grocer under the Act from one
   that is not, and a sign at the shelf serves as well as a label.
 - **Reopen when:** USDA's new rule is final, or Larder sends an ingredient's source.
+
+## D39. A facts table can be on a sheet of a workbook, and a doubt never prints an older row
+
+*Built 2026-12-26, which D32 had left until a site needed it. Tyler Vigario had asked that
+every change be researched at length first; merging it is his yes.*
+
+A shop that keeps its products in a workbook keeps its ingredients there as well, and had to
+save those two sheets as CSV after every change. Larder is for a site that wants its facts
+worked out and kept; this is for one that has a spreadsheet.
+
+- **One reader for both.** A sheet fills the same facts copy a CSV file does and Larder will,
+  so nothing after it knows which it was, and Larder's contract is unchanged.
+- **The file's name says it is a workbook.** A product list has a `kind` because it may also be
+  a database; a facts table is a file either way.
+- **The sheet is named, never guessed,** as a product list's is.
+- **A status that cannot be read takes the product's facts away.** Skipping the row, as was
+  done, would print version 1 with version 2 unread beside it: the wrong ingredients, and
+  nothing on the label to show it. The same holds for bytes that are not text in a CSV file.
+- **Text struck through cannot be told.** A person who crosses out "milk" and leaves it to be
+  seen does not mean it to print, and a CSV, or a reader that takes the text alone, prints it.
+  This holds for a product list too, where a row crossed out may be a product no longer sold.
+
+Read directly on 2026-12-26: the workbook LibreOffice 26.8 writes for struck words, whole and
+in part.
+
+Second-hand, from search results and not opened: [Excel's
+limits](https://support.microsoft.com/en-us/excel/excel-specifications-and-limits), 32,767
+characters in a cell; [BarTender's
+support](https://support.seagullsoftware.com/hc/en-us/articles/360006978073-BarTender-not-reading-all-desired-data-from-an-Excel-cell)
+and users, on Microsoft's driver cutting a cell at 255 characters, which Gumption, reading the
+file itself, does not; and
+[ReciPal](https://www.recipal.com/blog/features/exporting-recipe-data-to-a-spreadsheet), whose
+nutrition figures export to a spreadsheet.
+
+Ruled out:
+- **a Nutrition Facts panel built from columns of figures:** rounding and daily values are
+  Larder's (D3), and a sheet of figures would bring them here by another door. A finished
+  panel in a cell reads as it does from CSV;
+- **reading a cell's bold:** the design has its own (`<b>`), and a facts source that styled
+  text would be a second place to look;
+- **the item values in a workbook:** the Rules panel would have to ask for their sheet, and
+  nobody has asked;
+- **leaving the struck words out:** that is a guess at what was meant.
+- **Reopen when:** a site needs its item values in a workbook, or crosses things out and means
+  them to print.
