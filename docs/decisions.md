@@ -3024,3 +3024,62 @@ Ruled out:
   asks a small packer for either.
 - **Reopen when:** a customer's scanner or verifier fails a label that passes this, a
   customer asks for a DataBar, or registers take a 2-D code alone.
+
+## D36. A "Contains" statement is read against the ingredients, and printed no smaller
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+"Contains: Tree Nuts" looks right and is not: the law wants the nut's name. A statement in
+smaller type than the ingredients is not right either, and Gumption, which fits each element
+to its own box, could print one without a word.
+
+- **The type size is kept, not reported.** How a label prints is Gumption's (D3). Where the
+  two are apart, the ingredients are fitted to no more than the statement's size, and refused
+  if they cannot be. The sizes compared are point sizes, the plain meaning of "type size".
+- **What a statement says is a finding, not a refusal.** Meat and poultry are USDA's and not
+  held to this law, and no list says which products those are. Nobody at a counter can
+  correct a list either.
+- **The words are read as they print**, with the design's own "Contains" before the value.
+- **Only FDA's examples stand for an allergen they do not name**: whey, casein, semolina and
+  a few more. A longer list made here would look complete, and a wrong one is trusted. The
+  guide says what is not known.
+- **Doubt is silence for what is often exempt or not the food**: oils, which are exempt when
+  highly refined, almond flavor, and "oat milk". A finding that is always wrong for a
+  product teaches people to skip them all.
+- **A fish is not checked against a list.** There are too many; any word beside "fish" that
+  is no other allergen is taken for its name.
+
+Read directly on 2026-12-26:
+- [21 U.S.C. 343(w)](https://www.law.cornell.edu/uscode/text/21/343): "Contains", then the
+  sources, "immediately after or is adjacent to the list of ingredients (in a type size no
+  smaller than the type size used in the list of ingredients)"; or each named in the list;
+  and "the name of the specific type of nut or species of fish or Crustacean shellfish".
+- [21 U.S.C. 321(qq)](https://www.law.cornell.edu/uscode/text/21/321): the nine, and highly
+  refined oils exempt.
+- [FDA's guidance on food allergens, edition 5](https://www.fda.gov/media/117410/download),
+  January 2025, which is not binding. C.5: neither the list nor the statement "can broadly
+  declare" tree nuts, fish or shellfish. Table 1: the twelve nuts. C.8: others "should not be
+  included in the "Contains" statement". D.6: a statement names every one. D.7: it begins
+  with "Contains", and singular or plural, soy or soya, will do. Its footnote 2: meat,
+  poultry and some egg products are USDA's.
+- [FDA's questions and
+  answers](https://www.fda.gov/food/food-allergensgluten-free-guidance-documents-regulatory-information/frequently-asked-questions-food-allergen-labeling-guidance-industry):
+  coconut and eleven more nuts are off the list.
+- [Food Label Maker's page](https://foodlabelmaker.com/features/allergen-management-software/):
+  it finds allergens in a recipe's ingredients and writes the statement. No label program was
+  found that says it checks a statement written elsewhere, or its type size; the search was
+  not exhaustive.
+
+Second-hand, from a search's summary: a study of 1,471 FDA allergen and gluten recalls, 2013
+to 2019, laid 71% of those with a known cause to labeling.
+
+Ruled out:
+- **writing the statement from the ingredients:** a word list would leave out what it does
+  not know, and a label would say so with confidence;
+- **refusing the label:** above; it can follow once a source says what a product is;
+- **enlarging the statement to match:** it may not fit, and its box is the design's;
+- **checking that the statement is beside the ingredients:** the law sets no distance;
+- **checking "may contain" lines:** the law does not address them.
+- **Reopen when:** Larder sends a list of allergens from its recipes, FDA's nut list moves,
+  or a product can say it is USDA's.

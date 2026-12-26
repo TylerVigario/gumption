@@ -360,6 +360,30 @@ labeler's to know: Gumption has no figure of its own.
 What is too small, neither law says. Shellfish is left to its own rules, which either law
 gives way to where they differ.
 
+## Allergens (D36)
+
+The `allergens` value is the statement as it prints, such as "Contains: Tree Nuts
+(Almonds), Milk." Gumption reads it beside the ingredients, and the preflight puts a product
+to review when:
+
+- it names a group and not the kind, as "Contains: Tree Nuts" does: the law wants the nut,
+  the fish or the shellfish by name;
+- the ingredients name a major allergen the "Contains" statement does not. A statement names
+  them all, or is left off where the ingredients name each;
+- it names a nut FDA stopped counting in 2025, such as coconut;
+- it names allergens and does not begin with "Contains", which the design may print instead;
+- there is no statement, and an ingredient such as whey never says milk;
+- the design prints the ingredients and not `{allergens}`.
+
+These are for a person to look at: the label still prints, since meat and poultry are held to
+USDA's rules and not these. **Nothing found does not mean nothing is wrong.** Gumption reads
+words, and does not know what every ingredient is made of: it says nothing of butter, tahini
+or an anchovy, or of an oil, which is exempt when highly refined. Whoever writes the
+statement works from the recipe and the suppliers' sheets.
+
+"May contain" and "made in a facility that" are not a "Contains" statement and are not
+checked.
+
 ## Facts
 
 Statements kept in their own table — ingredients, allergens, warnings, one row per

@@ -185,6 +185,10 @@ public static class Preflight
                 }
             }
 
+            // Which elements print is the render's to say: one hidden by its condition says nothing.
+            findings.AddRange(AllergenStatement.Findings(
+                [.. template.Zones.Where(z => render.Zones.Any(o => o.ZoneId == z.Id && o.Status != ZoneStatus.Hidden))], product));
+
             // Only where a facts table is configured is the item list the second-best source;
             // for a site without one, the item list is where statements belong.
             foreach (string field in station.Products.Facts is null ? [] : new[] { "ingredients", "allergens" })

@@ -9,6 +9,7 @@
   <!-- Rule packs: the law as cited data, inside the program so no site file can change it. -->
   <ItemGroup>
     <EmbeddedResource Include="Rules\us-fda.json" LogicalName="Gumption.Typography.Rules.us-fda.json" />
+    <EmbeddedResource Include="Rules\us-food-allergens.json" LogicalName="Gumption.Typography.Rules.us-food-allergens.json" />
     <EmbeddedResource Include="Rules\us-state-date-labels.json" LogicalName="Gumption.Typography.Rules.us-state-date-labels.json" />
   </ItemGroup>
 

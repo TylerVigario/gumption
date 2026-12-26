@@ -255,6 +255,18 @@ over it, one at a time. While the on-screen keyboard is up, its Hide key takes t
 of the panel's Keyboard button; on a screen too short to show a field above it, as at
 800 x 552, the toolbar and the status line step aside too, until Hide brings them back.
 
+## Ingredients and allergens (D36)
+
+Print both in one element, `Ingredients: {ingredients}` with `{allergens}` on the next line,
+and they are one size and side by side, as the law asks of a "Contains" statement. Where they
+are two elements:
+
+- **The ingredients never print larger than the statement.** The law allows the statement no
+  smaller a type, so Gumption fits the ingredients to no more than its size. Ingredients that
+  cannot be that small, such as a fixed size, are refused, saying both sizes.
+- **Put the statement right after the ingredients, or beside them.** Gumption does not check
+  where it is.
+
 ## A Nutrition Facts panel
 
 An element of type `nutritionFacts` draws a product's **finished** Nutrition Facts panel:

@@ -8,6 +8,7 @@ using Gumption.Data;
 using Gumption.Fields;
 using Gumption.Nutrition;
 using Gumption.Typography;
+using Gumption.Typography.Rules;
 
 namespace Gumption.Rendering;
 
@@ -194,6 +195,8 @@ public sealed class LabelRenderer
         double stockW = template.Stock.Width.ToDiu().Value;
         double stockH = template.Stock.Height.ToDiu().Value;
 
+        Points? statement = StatementSize(template, context, dpi, offsetX, offsetY);
+
         using (DrawingContext dc = visual.RenderOpen())
         {
             dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, stockW, stockH));
@@ -210,16 +213,13 @@ public sealed class LabelRenderer
                         continue;
                     }
 
-                    var box = new Rect(
-                        zone.X.ToDiu().Value + offsetX,
-                        zone.Y.ToDiu().Value + offsetY,
-                        zone.Width.ToDiu().Value,
-                        zone.Height.ToDiu().Value);
+                    Rect box = BoxOf(zone, offsetX, offsetY);
 
                     switch (zone.Type)
                     {
                         case ZoneType.Text:
-                            outcomes.Add(DrawText(dc, zone, box, context, dpi, warnings));
+                            outcomes.Add(DrawText(dc, zone, box, context, dpi, warnings,
+                                AllergenStatement.Prints(zone, AllergenStatement.IngredientsField, product) ? statement : null));
                             break;
                         case ZoneType.Image:
                             outcomes.Add(DrawImage(dc, zone, box));
@@ -291,7 +291,52 @@ public sealed class LabelRenderer
         return new LabelRender(station, template, product, packDate, answers, bitmap, outcomes, warnings);
     }
 
-    private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings)
+    private static Rect BoxOf(ZoneSpec zone, double offsetX, double offsetY) => new(
+        zone.X.ToDiu().Value + offsetX,
+        zone.Y.ToDiu().Value + offsetY,
+        zone.Width.ToDiu().Value,
+        zone.Height.ToDiu().Value);
+
+    /// <summary>
+    /// The type size of the label's "Contains" statement, which the ingredient list may not
+    /// exceed (21 U.S.C. 343(w)(1)(A), D36). Null where nothing is to be held to it: no such
+    /// statement, or one that shares its element, and so its size, with the ingredients.
+    /// </summary>
+    private Points? StatementSize(TemplateSpec template, FieldContext context, int dpi, double offsetX, double offsetY)
+    {
+        ZoneSpec[] statements = [.. template.Zones.Where(z => AllergenStatement.IsStatement(z, context.Product))];
+        if (statements.Length == 0
+            || statements.Any(z => AllergenStatement.Prints(z, AllergenStatement.IngredientsField, context.Product))
+            || !template.Zones.Any(z => AllergenStatement.Prints(z, AllergenStatement.IngredientsField, context.Product)))
+        {
+            return null;
+        }
+
+        // Fitted here, ahead of the label, because the list may be drawn first.
+        Points? largest = null;
+        using DrawingContext nowhere = new DrawingVisual().RenderOpen();
+        foreach (ZoneSpec zone in statements)
+        {
+            try
+            {
+                if (FieldFormatter.IsTruthy(zone.When, context)
+                    && DrawText(nowhere, zone, BoxOf(zone, offsetX, offsetY), context, dpi, [], null) is { Status: ZoneStatus.Drawn, Size: { } size }
+                    && !(largest?.Value >= size.Value))
+                {
+                    largest = size;
+                }
+            }
+            catch (FieldFormatException)
+            {
+                // Said when the element itself is drawn.
+            }
+        }
+
+        return largest;
+    }
+
+    /// <param name="limit">The largest type this element may have; it is refused where it cannot be that small.</param>
+    private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings, Points? limit)
     {
         if (NetQuantity.Refusal(zone.Text, context) is { } netQuantity)
         {
@@ -361,12 +406,12 @@ public sealed class LabelRenderer
 
         if (zone.Regulated)
         {
-            return DrawRegulated(dc, zone, box, text, face, emphasis, boldMetrics, alignment, context, dpi);
+            return DrawRegulated(dc, zone, box, text, face, emphasis, boldMetrics, alignment, context, dpi, limit);
         }
 
         if (zone.Rotate == 0)
         {
-            return DrawUnregulated(dc, zone, box, text, face, emphasis, alignment);
+            return DrawUnregulated(dc, zone, box, text, face, emphasis, alignment, limit);
         }
 
         // Fit to the box as the reader sees it -- width and height swapped -- then turn it
@@ -376,7 +421,7 @@ public sealed class LabelRenderer
         dc.PushTransform(new RotateTransform(zone.Rotate));
         try
         {
-            return DrawUnregulated(dc, zone, upright, text, face, emphasis, alignment);
+            return DrawUnregulated(dc, zone, upright, text, face, emphasis, alignment, limit);
         }
         finally
         {
@@ -387,7 +432,7 @@ public sealed class LabelRenderer
 
     private static ZoneOutcome DrawRegulated(
         DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, FaceMetrics? boldMetrics,
-        TextAlignment alignment, FieldContext context, int dpi)
+        TextAlignment alignment, FieldContext context, int dpi, Points? limit)
     {
         Points requested = ComplianceRule.MinimumLetterHeight;
         if (zone.MinLetterHeight is { } configured)
@@ -429,7 +474,12 @@ public sealed class LabelRenderer
             floor = least.Value > floor.Value ? least : floor;
         }
 
-        var fitter = new TextFitter { MaximumSize = zone.MaxSize?.ToPoints() ?? new Points(72) };
+        if (floor.Value > limit?.Value)
+        {
+            return OverLimit(zone, text, floor, limit.Value);
+        }
+
+        var fitter = new TextFitter { MaximumSize = Least(zone.MaxSize?.ToPoints() ?? new Points(72), limit) };
         FitResult result = fitter.FitFrom(text, face.Metrics!.Face, emphasis, new Diu(box.Width), new Diu(box.Height), floor);
 
         switch (result)
@@ -453,8 +503,16 @@ public sealed class LabelRenderer
         }
     }
 
+    private static Points Least(Points size, Points? limit) => limit is { } most && most.Value < size.Value ? most : size;
+
+    private static ZoneOutcome OverLimit(ZoneSpec zone, string text, Points size, Points limit) =>
+        new(zone.Id, zone.Type, ZoneStatus.Refused,
+            $"the ingredients would print at {size} or more and the \"Contains\" statement at {limit}, and it may not be the smaller " +
+            $"({AllergenRules.Us.TypeSize.Cite}): give the statement more room or larger type, or print both in one element",
+            text, size, Regulated: zone.Regulated);
+
     private static ZoneOutcome DrawUnregulated(
-        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, TextAlignment alignment)
+        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, TextAlignment alignment, Points? limit)
     {
         Typeface typeface = face.Spec.Typeface;
         double? maxWidth = zone.Wrap ? box.Width : null;
@@ -463,6 +521,12 @@ public sealed class LabelRenderer
         {
             FormattedText probe = Format(text, typeface, size, maxWidth, TextAlignment.Left, emphasis);
             return probe.Height <= box.Height + 0.01 && (zone.Wrap || probe.Width <= box.Width + 0.01);
+        }
+
+        Points smallest = (zone.Size ?? zone.MinSize)!.Value.ToPoints();
+        if (smallest.Value > limit?.Value)
+        {
+            return OverLimit(zone, text, smallest, limit.Value);
         }
 
         Points chosen;
@@ -478,7 +542,7 @@ public sealed class LabelRenderer
         else
         {
             Points min = zone.MinSize!.Value.ToPoints();
-            Points max = zone.MaxSize?.ToPoints() ?? new Points(72);
+            Points max = Least(zone.MaxSize?.ToPoints() ?? new Points(72), limit);
             if (!Fits(min))
             {
                 return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
