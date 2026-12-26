@@ -646,6 +646,11 @@ public static class ConfigLoader
                     error(where, unsaid);
                 }
 
+                if (name.Equals(Fields.Gs1Barcode.Field, StringComparison.OrdinalIgnoreCase) && Fields.Gs1Barcode.FormatProblem(format) is { } noField)
+                {
+                    error(where, noField);
+                }
+
                 if (format is not null && IsNumberPlaceholder(name) && Fields.FieldFormatter.FormatProblem(format) is { } problem)
                 {
                     warn(where, $"{{{name}:{format}}}: {problem}; a label whose {name} is a number is refused");
@@ -659,7 +664,7 @@ public static class ConfigLoader
         }
     }
 
-    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a barcode's price or digits, a station value or the weight.</summary>
+    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a barcode's price, digits or text, a station value or the weight.</summary>
     private static bool IsNumberPlaceholder(string name) =>
         !name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("packDate", StringComparison.OrdinalIgnoreCase) &&
@@ -668,6 +673,7 @@ public static class ConfigLoader
         !Fields.CounterQuestions.IsAsk(name) &&
         !name.Equals(Fields.BarcodePrice.Field, StringComparison.OrdinalIgnoreCase) &&
         !name.Equals(Fields.BarcodePrice.DigitsField, StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals(Fields.Gs1Barcode.Field, StringComparison.OrdinalIgnoreCase) &&
         !name.Equals(Fields.NetQuantity.Field, StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateZone(
@@ -722,6 +728,10 @@ public static class ConfigLoader
                 if (string.IsNullOrWhiteSpace(zone.Text))
                 {
                     error($"{at}.text", "a barcode zone needs the data to encode, e.g. \"{upc}\"");
+                }
+                else if (Fields.Gs1Barcode.Is(zone) && Fields.Gs1Barcode.Problem(zone.Text) is { } notGs1)
+                {
+                    error($"{at}.text", notGs1);
                 }
 
                 if (zone.NarrowBar is null || zone.NarrowBar <= Length.Zero)

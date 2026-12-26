@@ -113,10 +113,10 @@ lists it first. Its words become its line in the changelog, linked to your pull 
 
 Type a change by what reaches a station. A change to a file that ships is never `docs`: the
 starter in `config/`, `LICENSE`, `THIRD-PARTY-NOTICES.txt` and the notices in
-`third_party/velopack` all ship beside `Gumption.exe`, so a change to one is `feat`, `fix` or
-`build`. A type that cannot
-reach a station makes no release, and a maintainer cannot make one for it by naming the step:
-the change waits for the next one that counts.
+`third_party/velopack` all ship beside `Gumption.exe`, and
+`third_party/gs1-syntax-dictionary` inside it, so a change to one is `feat`, `fix` or
+`build`. A type that cannot reach a station makes no release, and a maintainer cannot make
+one for it by naming the step: the change waits for the next one that counts.
 
 Each pull request also runs the release's rehearsal, which writes nothing: it decides the
 version the release would, and builds the release's files twice, as the release does,

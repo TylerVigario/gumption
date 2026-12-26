@@ -2935,3 +2935,92 @@ Ruled out:
 - **Reopen when:** a barcode that passes this fails at a register, a site must meet a
   retailer's own rules, or GS1's DataBar or 2-D codes are added, which have rows of their
   own.
+
+## D35. A case's barcode is held to GS1's own list of what may go in one
+
+*Built 2026-12-25. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A business that sells cases to a distributor is asked for a GS1-128: one barcode with the
+item's number, its lot, its date and its weight. Gumption drew a Code 128 of any text, which
+is not one: a GS1-128 begins with a character that says GS1's fields follow, and uses it
+again to end a field whose length a scanner cannot know. A design could not write either.
+
+- **The data is written as GS1 writes it for people**, `(01){gtin}(10){ask:Lot code}`, and
+  Gumption puts in what a scanner needs. The numbers in parentheses are read from the design
+  only, so a lot typed as "A(21)B" is a lot.
+- **GS1's list is used, not a copy typed in.** GS1 publishes all 541 identifiers in a file
+  for programs, under the Apache licence: lengths, characters, checks, and which go
+  together. It is built in unmodified, so a kind nobody here thought of works, and a newer
+  list replaces it.
+- **What GS1 does not allow in a field is refused**, since it would scan as something else
+  or not at all: a wrong check digit, a date that is none, a character or a length. So is
+  more than 48 characters or 6.5 in, which GS1 allows no GS1-128.
+- **A value is never bent to fit.** A weight of 42.155 is not rounded into two decimals, and
+  a lot with a space is not closed up. What GS1 itself says to add is added: zeros before an
+  item number of 8, 12 or 13 digits, and a weight's in front.
+- **A price is always dollars.** "12" as an amount is $12.00, not the 12 cents its digits
+  alone would be, because a list keeps prices that way.
+- **A field with nothing in it is left out only on a line of its own**, as a line of text
+  is, and the item number never is: a lot says nothing without the item it is of.
+- **Its size, its words beside it and fields that want each other are advice** (D34): a
+  small case may have a smaller one, and the item number may be printed on the carton
+  already.
+- **The weight is `{packageWeight}`, and only a barcode's.** In words it would be a
+  statement of weight that nothing held to the rules for one.
+- **Data Matrix codewords are Gumption's own.** ZXing.Net 0.16.11 writes GS1's kind only in
+  its compact mode, and that read back "ABC123" as "ABC123GR2u" here, in a reader of other
+  code. Its error correction and placing are used; the characters are encoded in the plain
+  mode, which is short to write. The one symbol both drew at the same size was the same,
+  square for square.
+
+Read directly on 2026-12-25:
+- [GS1 General Specifications](https://ref.gs1.org/standards/genspecs/) 26.0. 7.8: the
+  separator, and table 7-6 of what needs none. 5.4.4.3: 48 characters and 6.500 in. 4.14:
+  the words "SHALL appear except in rare circumstances", with parentheses, and a field
+  "SHALL NOT be broken into multiple lines". Table 5-47, a case in distribution: bars of
+  0.0195 to 0.0400 in, 1.250 in tall; where the case is too small, 0.0098 and 0.500. Table
+  5-46: a 2-D code at a register "SHALL be in addition to a 1D barcode".
+- [GS1's Barcode Syntax Dictionary](https://github.com/gs1/gs1-syntax-dictionary), release
+  2026-01-27, which says fields that go together are looked for over every barcode on an
+  item.
+- [A foodservice distributor's
+  requirements](https://gfs.ca/wp-content/uploads/2025/11/North-American-Barcode-Requirements.pdf),
+  effective 2025-11-02: a GTIN on every case; weight in the barcode of one sold by weight,
+  with the example (01)90093901523320(11)200826(3202)004215; "may result in an
+  administration fee"; and send samples to be verified.
+- [FDA's traceability
+  rule](https://www.fda.gov/food/food-safety-modernization-act-fsma/fsma-final-rule-requirements-additional-traceability-records-certain-foods):
+  a lot code follows each food on [its
+  list](https://www.fda.gov/food/food-safety-modernization-act-fsma/food-traceability-list),
+  nut butters and soft cheeses among them. Congress directed that it not be enforced before
+  2028-07-20. [Its
+  FAQ](https://www.fda.gov/food/food-safety-modernization-act-fsma/frequently-asked-questions-fsma-food-traceability-rule):
+  businesses "are not required to rely on barcode scanning". The distributor above asks for
+  the lot in a barcode all the same.
+- [The Produce Traceability Initiative's case
+  label](https://producetraceability.org/wp-content/uploads/2025/03/FINAL_PTI_Harmonized_Traceabilty_Case_Label_November_2024.pdf):
+  a GS1-128 of GTIN, date and lot.
+- [BarTender's help](https://help.seagullscientific.com/2019/en/Content/mod_bar_ucc.htm): it
+  adds the first character and the check digits, and leaves the separator to be typed by
+  hand.
+
+Checked on 2026-12-25 against GS1's own Syntax Engine, on 21,640 made-up values: Gumption
+refused 17 that it accepts, each an amount too large once read as dollars. It refused some
+that Gumption accepts: codes with lists of their own, such as a country's, and the insides
+of coupons, bank numbers and the like. On 6,000 sets of fields, the two agreed every time on
+which go together.
+
+Ruled out:
+- **a form with a box for each field**, as BarTender has: Gumption's data is text with
+  placeholders everywhere else, and 541 kinds make a long form;
+- **a table of the common dozen**, typed in: the next customer asks for the thirteenth;
+- **working out a case's GTIN from the package's**: the digit before it is the business's
+  choice, and a wrong one is another case's number;
+- **refusing a design below GS1's size**: 0.02 in bars do not fit the usual three fields on
+  a 4 in label, GS1 allows smaller on a small case, and what a customer takes is theirs to
+  say;
+- **GS1 DataBar and GS1's own QR code**: ZXing.Net draws no DataBar, and nothing read here
+  asks a small packer for either.
+- **Reopen when:** a customer's scanner or verifier fails a label that passes this, a
+  customer asks for a DataBar, or registers take a 2-D code alone.

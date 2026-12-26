@@ -913,6 +913,12 @@ public enum BarcodeSymbology
     Ean13,
     QrCode,
     DataMatrix,
+
+    /// <summary>GS1-128, for a case: a Code 128 of GS1's fields (<see cref="Fields.Gs1Barcode"/>).</summary>
+    Gs1Code128,
+
+    /// <summary>The same fields in a square.</summary>
+    Gs1DataMatrix,
 }
 
 /// <summary>A rectangle on the label and what goes in it.</summary>

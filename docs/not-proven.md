@@ -241,6 +241,11 @@ README's *Status* says it in short.
   Not yet tried: Excel itself, with a workbook open or saving over it; any workbook on a
   share; one saved by Excel for the web or by Google Sheets for this; and a large one on a
   store's slower computer.
+- **No GS1 barcode has been scanned from a printed label (D35).** On 2026-12-25, 374 GS1-128
+  and 400 GS1 DataMatrix of made-up data, drawn dot for dot into pictures, were read back
+  exactly by zxing-cpp, a reader that shares no code with the library Gumption draws them
+  with. GS1's own Syntax Engine took apart every one as meant. Not yet tried: a printed one
+  under a warehouse's or a register's scanner, a verifier's grade, and a customer's yes.
 - **A database item list has been read from SQL Server LocalDB only.** The tests, and CI,
   read LocalDB through the SQL Server driver that comes with Windows, with Windows
   sign-in. On 2026-12-15 the station app ran against it on this development machine,

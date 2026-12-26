@@ -103,9 +103,13 @@ public static class Preflight
     /// </summary>
     public static IEnumerable<(string ZoneId, string Advice)> OfDesign(TemplateSpec template, int dpi) =>
         from zone in template.Zones
-        let advice = RegisterBarcode.Advice(zone, dpi)
+        let advice = AdviceFor(template, zone, dpi)
         where advice is not null
         select (zone.Id, advice);
+
+    /// <summary>What is worth changing in one barcode of a design: its size for a register (D34), or what GS1 asks of one for a case (D35).</summary>
+    public static string? AdviceFor(TemplateSpec template, ZoneSpec zone, int dpi) =>
+        RegisterBarcode.Advice(zone, dpi) ?? CaseBarcode.Advice(template, zone, dpi);
 
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,

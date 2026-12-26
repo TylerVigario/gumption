@@ -1,4 +1,5 @@
 using Gumption.Configuration;
+using Gumption.Fields;
 using ZXing;
 using ZXing.Common;
 using ZXing.Datamatrix;
@@ -27,7 +28,11 @@ internal static class Barcodes
     /// <summary>The printer dots in a narrow bar, or in a 2-D code's square.</summary>
     public static int Module(ZoneSpec zone, int dpi) => Math.Max(1, zone.NarrowBar!.Value.ToDots(dpi));
 
-    public static ZoneOutcome Draw(MonoBitmap? bitmap, ZoneSpec zone, string data, int x, int y, int width, int height, int dpi)
+    /// <summary>
+    /// Draws <paramref name="data"/>, or says why it cannot. <paramref name="message"/> is the
+    /// same as the bars hold it, which for GS1's fields is not how a person reads them.
+    /// </summary>
+    public static ZoneOutcome Draw(MonoBitmap? bitmap, ZoneSpec zone, string data, string message, int x, int y, int width, int height, int dpi)
     {
         int module = Module(zone, dpi);
 
@@ -41,12 +46,14 @@ internal static class Barcodes
                 BarcodeSymbology.UpcA => DrawLinear(bitmap, zone, data, UpcA(data), 11, x, y, width, height, module),
                 BarcodeSymbology.QrCode => DrawMatrix(bitmap, zone, data, Qr(data), 4, x, y, width, height, module),
                 BarcodeSymbology.DataMatrix => DrawMatrix(bitmap, zone, data, DataMatrix(data), 1, x, y, width, height, module),
-                _ => Refused(zone, data, $"{zone.Symbology} is not supported"),
+                BarcodeSymbology.Gs1Code128 => DrawGs1Code128(bitmap, zone, data, message, x, y, width, height, module, dpi),
+                BarcodeSymbology.Gs1DataMatrix => DrawMatrix(bitmap, zone, data, Gs1DataMatrix.Encode(message), 1, x, y, width, height, module),
+                _ => Refused(zone, data, $"{BarcodeNames.Of(zone.Symbology)} is not supported"),
             };
         }
         catch (Exception ex) when (ex is ArgumentException or WriterException or System.FormatException or InvalidOperationException)
         {
-            return Refused(zone, data, $"\"{data}\" cannot be encoded as {zone.Symbology}: {ex.Message}");
+            return Refused(zone, data, $"\"{data}\" cannot be encoded as {BarcodeNames.Of(zone.Symbology)}: {ex.Message}");
         }
     }
 
@@ -75,6 +82,27 @@ internal static class Barcodes
         return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, $"{symbol} dots wide, narrow {narrow}, wide {wide}", data);
     }
 
+    /// <summary>
+    /// GS1-128: a Code 128 that starts with FNC1, which also ends a field. GS1 General
+    /// Specifications 26.0, 5.4.4.3: at most 48 characters and 6.5 in with its clear space.
+    /// </summary>
+    private static ZoneOutcome DrawGs1Code128(
+        MonoBitmap? bitmap, ZoneSpec zone, string data, string message, int x, int y, int width, int height, int module, int dpi)
+    {
+        const char Fnc1 = '\u00F1'; // ZXing.Net's stand-in for it.
+        if (message.Length > 48)
+        {
+            return Refused(zone, data,
+                $"\"{data}\" is {message.Length} characters, and a GS1-128 holds 48: put some of it in a second barcode, or use a GS1 DataMatrix");
+        }
+
+        bool[] modules = new Code128Writer().encode(Fnc1 + message.Replace(Gs1Barcode.Separator, Fnc1));
+        double inches = (double)(modules.Length + (2 * (zone.QuietZone ?? 10))) * module / dpi;
+        return inches > 6.5
+            ? Refused(zone, data, $"GS1-128 of \"{data}\" is {inches:0.##} in long with its clear space, and GS1 allows 6.5: use a narrower bar, or put some of it in a second barcode")
+            : DrawLinear(bitmap, zone, data, modules, 10, x, y, width, height, module);
+    }
+
     private static ZoneOutcome DrawLinear(
         MonoBitmap? bitmap, ZoneSpec zone, string data, bool[] modules, int defaultQuiet, int x, int y, int width, int height, int module)
     {
@@ -83,7 +111,7 @@ internal static class Barcodes
         if (symbol + (2 * quiet) > width)
         {
             return Refused(zone, data,
-                $"{zone.Symbology} of \"{data}\" needs {symbol + (2 * quiet)} dots with quiet zones at {module}-dot modules; the zone is {width}");
+                $"{BarcodeNames.Of(zone.Symbology)} of \"{data}\" needs {symbol + (2 * quiet)} dots with quiet zones at {module}-dot modules; the zone is {width}");
         }
 
         if (bitmap is not null)
@@ -113,7 +141,7 @@ internal static class Barcodes
         if (w + (2 * quiet) > width || h + (2 * quiet) > height)
         {
             return Refused(zone, data,
-                $"{zone.Symbology} of \"{data}\" is {cols}x{rows} modules: {w + (2 * quiet)}x{h + (2 * quiet)} dots with its quiet zone " +
+                $"{BarcodeNames.Of(zone.Symbology)} of \"{data}\" is {cols}x{rows} modules: {w + (2 * quiet)}x{h + (2 * quiet)} dots with its quiet zone " +
                 $"at {module}-dot modules; the zone is {width}x{height}");
         }
 
