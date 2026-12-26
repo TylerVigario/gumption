@@ -2786,7 +2786,7 @@ Ruled out:
 - **printing the label without its barcode over $99.99**, as Ishida's scales do: nothing
   would tell staff it is missing, and a design without one is a tap away;
 - **a symbology other than UPC-A and EAN-13**: the standard gives these numbers to no other;
-- **checking the bars' size**: it holds for every UPC-A, not only these.
+- **checking the bars' size** here: it holds for every UPC-A, not only these (D34).
 - **Reopen when:** a register reads a layout this cannot write, a site has to put the weight
   in, or packages over $99.99 are common at one whose register reads four digits.
 
@@ -2876,3 +2876,62 @@ Ruled out:
   keeps the setup it has: built in #133 and taken out the same day. It guarded test versions
   that are moved by hand, and asked something of every setting added after.
 - **Reopen when:** 1.0 is made, and computers are updated by people who did not plan it.
+
+## D34. A barcode for a register is advised on its size, and never refused for it
+
+*Built 2026-12-25. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A barcode added on the Design screen started with a narrow bar of 0.0066 in. That is one dot
+at 203 dpi, 0.0049 in, and two at 305, 0.0066 in. GS1's least for a register is 0.0098 in,
+and one counter scanner's own sheet stops at 0.0078 in. Nothing said so: the label printed,
+and a cashier would have found out.
+
+- **A new barcode starts at 0.01 in**, as the starter's designs do: 0.0098 in or more at
+  203, 300, 305, 406, 600 and 609 dpi. The test pattern's was the same slip, and is the same
+  now.
+- **The Design screen says what the bars print**, in dots and inches on the station's
+  printer. What is asked and what prints differ by up to half a dot.
+- **A UPC-A or an EAN-13 is held to GS1's table for registers**: its bars' width, their
+  height for that width, and its width with the clear space.
+- **Those two only.** A register may read a Code 39 or a Code 128 as well, but the table has
+  no size for them, and scanners read them finer: the DS9208's least for a Code 39 is 4 mil.
+- **As advice, to whoever makes the design.** It is a standard and not a law, one under it
+  may scan, and a small one on a shelf tag may be meant for a handheld scanner. No product
+  is held or marked for it: nobody at the counter can change a design.
+- **Height is let fall 2% short, and width 1%** (judgement). The table's own 0.013 in and
+  0.9 in come to 0.0131 in and 0.908 in at 305 dpi, and nobody should be sent after that.
+
+Read directly on 2026-12-25:
+- [GS1 General Specifications](https://ref.gs1.org/standards/genspecs/) 26.0. Table 5-44:
+  bars of 0.0104, 0.0130 and 0.0260 in take heights of 0.720, 0.900 and 1.800 in, "a direct
+  relationship"; clear space of 9 bars each side of a UPC-A, and 11 and 7 of an EAN-13.
+  Under 0.0104 in, down to 0.0098, "is only applicable to on demand (e.g., thermal, laser)
+  print processes". 5.12.6.3: such a symbol keeps an ordinary one's 1.175 in of width. Table
+  5-60: 2 dots at 203 dpi are 75.76%, and 3 are over 100%. Truncation "removes the
+  omnidirectional scanning capability".
+- [GS1 Canada's EAN/UPC
+  reference](https://www.gs1ca.org/gs1ca-components/documents/EAN-UPC-Symbol-Reference.pdf):
+  bars shorter than their width calls for "will result in a "FAIL" symbol certification".
+- [Zebra's DS9208
+  sheet](https://www.zebra.com/content/dam/zebra_dam/en/spec-sheets/ds9208-spec-sheet-en-us.pdf),
+  a counter scanner: "UPC - 7.8 mil (60%)" as its least, and ranges from 10 mil up.
+- [Zebra's ZPL
+  guide](https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-zpl-commands/r-zpl-bu.html):
+  an 8 dot/mm printhead "produces the UPC/EAN symbologies at a magnification factor of 77
+  percent", which is 2 dots.
+- [BarTender's help](https://help.seagullscientific.com/2022/en/Content/HIDD_BC_XDIM.htm):
+  it shows the actual width beside the target, "calculated from the selected printer and
+  printer resolution". Nothing was found, there or for NiceLabel and ZebraDesigner, on
+  warning that a barcode is under GS1's size.
+
+Ruled out:
+- **refusing the label**: that is for what the law requires (D4), and would stop a store
+  whose barcodes scan today;
+- **marking every product for review**: a fault of the design would hide each product's own;
+- **a setting for whether a register scans it**: a UPC-A or an EAN-13 is made for one;
+- **choosing the width for the design**, to fit the element: what the design asks would then
+  not be what prints, and BarTender's help warns of its own that it "may cause problems".
+- **Reopen when:** a barcode that passes this fails at a register, a site must meet a
+  retailer's own rules, or GS1's DataBar or 2-D codes are added, which have rows of their
+  own.

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gumption.Configuration;
+using Gumption.Rendering;
 using Gumption.Typography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,6 +41,14 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     /// <summary>Set by the preview: the zone could not be drawn, and why.</summary>
     [ObservableProperty]
     public partial string? Problem { get; set; }
+
+    /// <summary>Set by the preview: how wide a barcode's bars print on the station's printer.</summary>
+    [ObservableProperty]
+    public partial string? BarSize { get; set; }
+
+    /// <summary>Set by the preview: why a register may not scan the barcode, though it prints (D34).</summary>
+    [ObservableProperty]
+    public partial string? BarcodeAdvice { get; set; }
 
     // ---- canvas geometry, in DIU ----
 
@@ -161,7 +170,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
         if (type == ZoneType.Barcode)
         {
-            Zone.NarrowBar ??= Length.FromInches(0.0066);
+            Zone.NarrowBar ??= RegisterBarcode.StartingBar;
             Zone.Text ??= "{itemNumber}";
         }
 

@@ -101,8 +101,7 @@ does not load.
 - **The last digit**, the C, is added. `{barcodeDigits}` in a text element prints the whole
   number, for a cashier to key when a label will not scan. GS1's standard has it under the
   bars.
-- **The size** in that standard, for a register: a narrow bar of 0.013 in, never under
-  0.0098 in from a label printer, and bars at least 0.72 in tall. Gumption does not check it.
+- **The size** matters as for any barcode a register scans ([below](#a-barcodes-size-d34)).
 
 A label is refused, saying why, when its price has more digits than the barcode, when the
 item's code does not fit, and when nothing says what the package costs. Four digits stop at
@@ -114,6 +113,30 @@ rings up at the old one. A design with a price in its barcode is a package's lab
 [shelf tag](station.md#tags-for-changed-prices-d29), and **Changed prices** does not list it.
 
 A Gumption from before this refuses these barcodes.
+
+## A barcode's size (D34)
+
+A printer prints whole dots, so a narrow bar is rarely exactly what the design asks: 0.013
+in is 3 dots at 203 dpi, 0.0148 in, and 4 at 300 dpi, 0.0133 in. The Design screen says
+under **Narrow bar** what it comes to on the printer of the station previewed. A new barcode
+starts at 0.01 in.
+
+A UPC-A or an EAN-13 is for a register, and GS1's standard says what size one needs:
+
+| | From a label printer |
+|---|---|
+| Narrow bar | 0.0098 to 0.026 in; 0.013 in is the size it was made for |
+| Bars' height | 0.72 in, and more for wider bars: 0.9 in at 0.013 in |
+| Width, with the clear space beside the bars | 1.18 in, and more for wider bars |
+
+The Design screen says when one is under these, and what to set, beneath the barcode's
+settings and under **Validation**; so does the preflight tool, once for each design. **The
+label still prints.** It is a standard and not a law, and a barcode below it may scan, more
+slowly or only one way round. So scan one at the register before relying on it.
+
+Gumption looks only at the element's own box. Text or a line that reaches into the clear
+space beside the bars is not seen. Nothing is said of other barcodes' size: a register may
+read a Code 39 or a Code 128 too, but GS1's table for registers has no size for them.
 
 ## The Design screen
 

@@ -96,6 +96,17 @@ public static class Preflight
             ? $"{zone.Id}: no shelfLifeDays for this product, so its {{bestBy}} date does not print; give the product its shelfLifeDays, or 0 if it takes no date"
             : null;
 
+    /// <summary>
+    /// What is worth changing in a design whatever the product, by element: said once to
+    /// whoever makes the design, not against every product at the counter, where nobody can
+    /// change it.
+    /// </summary>
+    public static IEnumerable<(string ZoneId, string Advice)> OfDesign(TemplateSpec template, int dpi) =>
+        from zone in template.Zones
+        let advice = RegisterBarcode.Advice(zone, dpi)
+        where advice is not null
+        select (zone.Id, advice);
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -224,6 +235,10 @@ public static class Preflight
             int review = group.Count(r => r.Status == PreflightStatus.Review);
             int blocked = group.Count(r => r.Status == PreflightStatus.Blocked);
             sb.AppendLine(CultureInfo.InvariantCulture, $"  {group.Key}: {ok} ok, {review} to review, {blocked} blocked");
+            foreach ((string zone, string advice) in OfDesign(group.First().Template, station.Printer.Dpi))
+            {
+                sb.AppendLine(CultureInfo.InvariantCulture, $"    ! {zone}: {advice}");
+            }
         }
 
         return sb.ToString();
