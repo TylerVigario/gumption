@@ -7,6 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Xps.Packaging;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Printing;
 using Gumption.Rendering;
 using Xunit;
@@ -451,6 +452,50 @@ public sealed class PrintingTests
         }
     }
 
+    /// <summary>Labels that differ go over one connection, a job each, so nothing prints between them (D41).</summary>
+    [Fact]
+    public async Task NumberedLabelsGoOverOneConnection()
+    {
+        var (config, station, render) = Label();
+        LabelRender[] set = [.. Enumerable.Range(1, 3).Select(n =>
+            new LabelRenderer(config).Render(station, render.Template, render.Product, render.PackDate, number: new LabelNumber(n, 3)))];
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            CancellationToken cancel = TestContext.Current.CancellationToken;
+            Task<byte[]> received = Task.Run(
+                async () =>
+                {
+                    using TcpClient client = await listener.AcceptTcpClientAsync(cancel);
+                    using var ms = new MemoryStream();
+                    await client.GetStream().CopyToAsync(ms, cancel);
+                    return ms.ToArray();
+                },
+                cancel);
+            ILabelEncoder zpl = LabelEncoders.For(PrinterLanguage.Zpl);
+            PrintOutcome outcome = new TcpSink("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, zpl).Print(set, 3);
+            Assert.True(outcome.Ok, outcome.Message);
+            Assert.Equal(set.SelectMany(l => LabelSinks.Job(l, 1, zpl)), await received.WaitAsync(TimeSpan.FromSeconds(10), cancel));
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    [Fact]
+    public void NumberedLabelsToFilesAreAFileEach()
+    {
+        using var temp = new TempFolder();
+        var (config, station, render) = Label();
+        ILabelSink files = new PngSink(temp.File("out"), null);
+        PrintOutcome outcome = files.Print(Enumerable.Range(2, 2).Select(n =>
+            new LabelRenderer(config).Render(station, render.Template, render.Product, render.PackDate, number: new LabelNumber(n, 12))), 2);
+        Assert.True(outcome.Ok, outcome.Message);
+        Assert.Equal(["2of12.png", "3of12.png"], Directory.GetFiles(temp.File("out")).Select(f => f[(f.LastIndexOf('-') + 1)..]).Order());
+    }
+
     [Fact]
     public void AnUnreachablePrinterFailsQuicklyAndSaysWhere()
     {
@@ -478,6 +523,18 @@ public sealed class PrintingTests
                     DriverSink.Write(XpsDocument.CreateXpsDocumentWriter(doc), DriverSink.Page(render), ticket, 3);
                 }
 
+                using (var doc = new XpsDocument(path + ".set", FileAccess.ReadWrite))
+                {
+                    // Pages that differ, drawn as they are written (D41).
+                    var ticket = new PrintTicket { PageMediaSize = new PageMediaSize(192, 96) };
+                    DriverSink.Write(XpsDocument.CreateXpsDocumentWriter(doc), Enumerable.Range(1, 4).Select(_ => DriverSink.Page(render)), ticket);
+                }
+
+                using (var doc = new XpsDocument(path + ".set", FileAccess.Read))
+                {
+                    Assert.Equal(4, doc.GetFixedDocumentSequence().DocumentPaginator.PageCount);
+                }
+
                 using (var doc = new XpsDocument(path, FileAccess.Read))
                 {
                     DocumentPaginator pages = doc.GetFixedDocumentSequence().DocumentPaginator;
@@ -492,6 +549,7 @@ public sealed class PrintingTests
         finally
         {
             File.Delete(path);
+            File.Delete(path + ".set");
         }
     }
 }

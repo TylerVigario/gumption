@@ -42,7 +42,8 @@ public static class CounterQuestions
     /// <summary>
     /// What <paramref name="template"/> asks, each question once. Given a label's
     /// <paramref name="context"/>, not what is asked only by an element that label leaves out,
-    /// and first the weight, for a product weighed as it is packed (D30).
+    /// and first the weight, for a product weighed as it is packed (D30). Last, where the
+    /// design numbers its labels, which of them to print (D41).
     /// </summary>
     public static IReadOnlyList<CounterQuestion> For(TemplateSpec template, FieldContext? context = null) =>
     [
@@ -50,6 +51,7 @@ public static class CounterQuestions
             .Concat(template.Zones
                 .Where(z => context is null || Prints(z, context))
                 .SelectMany(z => In(z.When).Concat(In(z.Text))))
+            .Concat(LabelNumbers.Print(template) ? [LabelNumbers.Question] : [])
             .GroupBy(q => q.Label, StringComparer.OrdinalIgnoreCase)
             .Select(g => new CounterQuestion(g.First().Label, g.Any(q => q.Required))),
     ];

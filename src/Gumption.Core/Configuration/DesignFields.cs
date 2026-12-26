@@ -26,7 +26,7 @@ public static partial class DesignFields
     /// word for a count reads <c>count</c> too, and <c>{weight}</c> reads
     /// <c>uom</c> and what its formats name. A <c>{totalPrice}</c> or a
     /// <c>{barcodePrice}</c> reads <c>weighed</c> and <c>pricePer</c>, and a
-    /// <c>{packageWeight}</c> reads <c>weighed</c>. <c>{packDate}</c>, <c>{ask:…}</c>, <c>{station.…}</c> and a
+    /// <c>{packageWeight}</c> reads <c>weighed</c>. <c>{packDate}</c>, <c>{ask:…}</c>, <c>{labelNumber}</c>, <c>{station.…}</c> and a
     /// facts column named directly, <c>{facts.…}</c>, are not the list's.
     /// </remarks>
     public static IReadOnlyList<string> ProductFields(LabelConfig config, StationProfile station)
@@ -42,7 +42,7 @@ public static partial class DesignFields
 
             switch (name.ToLowerInvariant())
             {
-                case "packdate" or "barcodedigits" or "gs1text" or Fields.CounterQuestions.Field:
+                case "packdate" or "barcodedigits" or "gs1text" or "labelnumber" or "labelcount" or Fields.CounterQuestions.Field:
                     break;
                 case "bestby":
                     fields.Add("shelfLifeDays");

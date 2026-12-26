@@ -20,8 +20,16 @@ public sealed partial class CounterEntry(CounterQuestion question, Action change
     /// <summary>Whether it is a weighed package's net weight (D30), which is for one label only.</summary>
     public bool IsWeight => Question == WeighedPackage.Question;
 
+    /// <summary>Whether it is which labels of a numbered set to print (D41), which is for one print only.</summary>
+    public bool IsNumbers => Question == LabelNumbers.Question;
+
+    /// <summary>Whether it is waited for although a first print may leave it empty: a set printed again, of which only staff know what was lost (D41).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMissing))]
+    public partial bool MustChoose { get; set; }
+
     /// <summary>Whether the label waits for it.</summary>
-    public bool IsMissing => IsWeight ? !WeighedPackage.TryRead(Text, out _) : Question.Required && Text.Trim().Length == 0;
+    public bool IsMissing => MustChoose && Text.Trim().Length == 0 || IsWeight ? !WeighedPackage.TryRead(Text, out _) : Question.Required && Text.Trim().Length == 0;
 
     public override string ToString() => Label;
 
@@ -91,6 +99,7 @@ public sealed partial class MainViewModel
         foreach (CounterEntry entry in Entries)
         {
             entry.Text = string.Empty;
+            entry.MustChoose = false;
         }
 
         _clearingEntries = false;
@@ -107,6 +116,33 @@ public sealed partial class MainViewModel
 
         weight.Text = string.Empty;
         return true;
+    }
+
+    /// <summary>The labels of the set on screen that Print would print; null for a design that does not number them.</summary>
+    private IReadOnlyList<LabelNumber>? Numbers() =>
+        Entries.Any(e => e.IsNumbers) ? LabelNumbers.Chosen(Answers(), Math.Max(1, ParsedQuantity), out _) : null;
+
+    /// <summary>
+    /// After some of a set were printed again, puts the screen back to one label: left as it
+    /// was, the next Print would print those again, or with them forgotten the whole set.
+    /// </summary>
+    private void ClearNumbers()
+    {
+        if (Entries.FirstOrDefault(e => e.IsNumbers && e.Text.Length > 0) is { } numbers)
+        {
+            Quantity = "1";
+            numbers.MustChoose = false;
+            numbers.Text = string.Empty;
+        }
+    }
+
+    /// <summary>A numbered label shows how many there are.</summary>
+    partial void OnQuantityChanged(string value)
+    {
+        if (!_clearingEntries && Entries.Any(e => e.IsNumbers))
+        {
+            _ = RefreshPreviewAsync();
+        }
     }
 
     /// <summary>Asks what the label on screen needs, keeping the answer to a question asked already: another design may ask the same.</summary>

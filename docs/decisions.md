@@ -3273,3 +3273,47 @@ Ruled out:
   anyway.
 - **Reopen when:** stores want one list between them, or a saved run is made from a
   spreadsheet or an order.
+
+## D41. A label can say which of its print it is, and remembers nothing
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+An order goes out in several boxes, and whoever receives it wants to know that all came.
+Every label of a print was the same picture, so "3 of 12" was written by hand.
+
+- **`{labelNumber}` and `{labelCount}` are of one print**, starting at 1 each time. The
+  quantity already says how many there are, so nothing new is asked.
+- **A label printed again keeps its number.** Printed labels fills in one label (D27), which
+  here would have come out as "1 of 1". So the print log keeps which printed, staff say which
+  was lost, and Print waits until they do.
+- **Every label is tried before the first is sent.** "10 of 40" is wider than "9 of 40", and
+  a set that stopped at the tenth would be nine labels to throw away.
+- **They go as one job**, so no other print comes between them, each drawn as it is sent. On
+  the desk this was built on, trying, drawing and passing on 999 took 40 seconds.
+- **They are not serial numbers.** The loader warns where one is a GS1 barcode's serial.
+
+Read directly on 2026-12-26:
+- BarTender's [Serialization help](https://help.seagullscientific.com/11.5/en/Content/Managed/Serialization.html)
+  opens with 10 boxes whose labels read "1 of 10", "2 of 10", so that all "are received".
+- NiceLabel's [2019 guide](https://www.dcp.nl/media/wysiwyg/pdf-files/NiceLabel_2019_Pro_and_PowerForms_User_Guide-en.pdf):
+  a counter starts from an initial value, or, where asked to, continues from the last one,
+  kept in a file beside the label. It may use the printer's own counter, with its own fonts.
+- Zebra's [`^SN`](https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-zpl-commands/r-zpl-sn.html):
+  the printer counts, and after running out of paper or ribbon repeats the label it was on.
+- GS1 General Specifications 26.0: a serial number, (21), "is assigned to an entity for its
+  lifetime" and is not duplicated for a GTIN (3.5.2); a pallet's number, an SSCC, is not used
+  again within a year of shipping (4.4.1).
+- Nothing read says how to print a lost label of a set again. That part is Gumption's own.
+
+Ruled out:
+- **the printer's own counter:** its numbers print in its fonts, not the design's, and each
+  language counts in its own way;
+- **a number that carries on from the last print, here:** it must never repeat, not after a
+  computer is replaced nor between two stations printing one item. That needs a decision on
+  where the last number is kept;
+- **asking for the number and the count at the counter:** that is `{ask:...}`, one label at a
+  time, typed twelve times;
+- **filling in the whole set to print again:** twelve labels for one lost.
+- **Reopen when:** a business needs serial numbers that never repeat, or a set of more than
+  999.

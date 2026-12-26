@@ -56,6 +56,15 @@ say whether one will fit: a label it does not fit is refused as it is entered.
 A Gumption from before this prints the label without the answer and says nothing, so on a
 shared site update every station before a design asks.
 
+**Which label of the print it is.** `Box {labelNumber} of {labelCount}` prints "Box 1 of 12",
+"Box 2 of 12" and so on, one label each, for a quantity of 12. The numbers start again at 1
+with every print and every product, so they are not serial numbers: nothing remembers them,
+and tomorrow's box 1 is another box 1. `{labelNumber:D2}` pads to `01`. Both work in a
+barcode's data and a `when` too. The Design screen, test prints and the preflight show 999
+of 999, the longest there is, so what fits there fits any
+([At the station](station.md#numbered-labels-d41)). A Gumption from before this prints
+neither number and says nothing, so update every station of a shared site first.
+
 **Bold within a text element.** `<b>` and `</b>` in an element's text print what is between
 them in its **bold face** (`boldFace`, named as `face` is, usually the same family at weight
 Bold with its own file), such as a warning's signal word: `<b>CA WARNING:</b> {warning}`.

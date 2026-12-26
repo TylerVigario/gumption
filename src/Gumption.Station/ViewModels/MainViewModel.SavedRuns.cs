@@ -39,7 +39,8 @@ public sealed partial class MainViewModel
     /// <summary>
     /// Keeps the run's products and quantities as <paramref name="name"/>. What was entered or
     /// chosen for one day's packing is not kept, so two lots of a product are one line, and a
-    /// weighed product, each of whose packages is a line, is one label to weigh again.
+    /// weighed product, each of whose packages is a line, is one label to weigh again. Two
+    /// numbered sets stay two.
     /// </summary>
     public void SaveRun(string name)
     {
@@ -49,7 +50,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        SavedRunLine[] lines = [.. Run.GroupBy(l => (l.Code, l.Design)).Select(g => new SavedRunLine(
+        SavedRunLine[] lines = [.. Run.GroupBy(l => (l.Code, l.Design, Set: Numbered(l.Design) ? Run.IndexOf(l) : 0)).Select(g => new SavedRunLine(
             g.Key.Code,
             g.First().Name,
             g.Key.Design,
@@ -59,6 +60,8 @@ public sealed partial class MainViewModel
         RunNote = $"Saved as {name}: {Counted.Of(lines.Length, "product")} and how many labels of each. The day, and anything entered such as a lot, are not saved.";
         _logger.LogInformation("Saved the run {Name}, {Count} products", name, lines.Length);
     }
+
+    private bool Numbered(string design) => _session.Config!.FindTemplate(design) is { } template && LabelNumbers.Print(template);
 
     public void DeleteSavedRun(string name)
     {
@@ -86,6 +89,7 @@ public sealed partial class MainViewModel
         StartRun();
         DateOnly today = Today;
         int added = 0;
+        RunLine[] before = [.. Run];
         var gone = new List<string>();
         foreach (SavedRunLine line in saved.Lines)
         {
@@ -95,7 +99,7 @@ public sealed partial class MainViewModel
                 continue;
             }
 
-            if (Run.Any(l => l.Code == line.Code && l.Design == line.Design))
+            if (before.Any(l => l.Code == line.Code && l.Design == line.Design))
             {
                 continue;
             }
@@ -104,7 +108,7 @@ public sealed partial class MainViewModel
             TemplateSpec template = _session.Config!.FindTemplate(line.Design)!;
             IReadOnlyList<CounterQuestion> asked = CounterQuestions.For(template, new FieldContext(row.Product, _session.Station!, template, today.ToDateTime(TimeOnly.MinValue)));
             Insert(new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, today, PrintsDay(template), new Dictionary<string, string>(),
-                string.Join("; ", asked.Select(q => $"{q.Label} not entered{(q.Required ? string.Empty : " (optional)")}")))
+                string.Join("; ", asked.Where(q => q != LabelNumbers.Question).Select(q => $"{q.Label} not entered{(q.Required ? string.Empty : " (optional)")}")))
             {
                 Quantity = asked.Contains(WeighedPackage.Question) ? 1 : Math.Clamp(line.Quantity, 1, MaxQuantity),
             });
