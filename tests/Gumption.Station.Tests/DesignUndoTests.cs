@@ -264,7 +264,7 @@ public sealed class DesignUndoTests
         File.WriteAllText(file, text[..(element + 1)] + "\"fromTheFuture\": 7," + text[(element + 1)..]);
 
         design.Zones[0].Text = "changed";
-        design.ReloadCommand.Execute(null);
+        design.ReloadCommand.ExecuteAndWait();
         Assert.False(design.CanUndo);
 
         design.SelectedZone = design.Zones[0];

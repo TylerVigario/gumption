@@ -14,7 +14,8 @@ entities below are what Gumption needs from those sources, whichever program hol
 them.
 
 **The FDA rules are split the same way (D3).** Larder decides what a Nutrition Facts
-panel *says*; Gumption decides how a label *prints*. See *Rule packs*.
+panel *says*; Gumption decides how a label *prints*. See *Rule packs*. Which program checks
+what follows from it, and is D48's.
 
 Legal references are marked: **[read]** means checked against the regulation's text in
 the eCFR (Title 21 current to 2026-11-05) while writing this; **[not re-read]** means
@@ -67,7 +68,8 @@ or at two stores at two prices, is one food and several items.
 | `version`, `status`, `effective` | one row per version of the food | a new recipe or a corrected spec sheet is a new version under the same `id` |
 | `name` | statement of identity | 21 CFR 101.3 |
 | `ingredients` | the ingredient statement, as it prints | 101.4 |
-| `allergens` | a list of `{ allergen, containment, detail }` and the statement as it prints | see below |
+| `allergens` | the statement as it prints | see below |
+| `allergenList` | which allergens the food has, as data | proposed; see below |
 | `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |
 | `panel` | the finished Nutrition Facts panel | see below |
 
@@ -76,18 +78,70 @@ and some sites build ids from names. So code never parses an id, and an id is ne
 renamed or reused.
 
 **Allergens.**
-- `allergen` is one of the US major food allergens: milk, eggs, fish, crustacean
-  shellfish, tree nuts, wheat, peanuts, soybeans, sesame (FALCPA, with sesame added by
-  the FASTER Act from 2023) [read: 21 U.S.C. 321(qq)].
-- `detail` holds the species, which the law asks for with tree nuts, fish and
-  crustacean shellfish [read: 21 U.S.C. 343(w)(2)].
-- `containment` is `contains` or `may contain`. The second is voluntary, advisory
-  wording, not a declaration the law defines [read: FDA's allergen guidance, D.12].
-- GS1 equivalents are `allergenTypeCode` (BMS 375) and `levelOfContainmentCode`
-  (BMS 376).
-- The statement as printed stays the site's wording. Until there is a structured list, the
-  preflight reads the statement against the ingredients' words (D36), and cannot see an
-  allergen no word gives away. The list, from Larder's recipes, would let it.
+The statement as printed stays the site's wording. The preflight reads it against the
+ingredients' words (D36, D47), and cannot see an allergen no word gives away, nor know what a
+supplier has answered. A list of what the food has would let it (D48).
+
+*Proposed 2026-12-27, not built: `gumption.allergens/1`,* JSON in one field, as a panel is, so
+a facts table can carry it in a column, `allergenList`, and Larder in its API:
+
+```json
+{
+  "format": "gumption.allergens/1",
+  "contains": [
+    { "allergen": "milk" },
+    { "allergen": "tree nuts", "detail": "almonds" },
+    { "allergen": "fish", "detail": "anchovy" }
+  ],
+  "mayContain": [ { "allergen": "sesame" } ],
+  "cleared": [
+    { "allergen": "peanuts", "ingredient": "peanut oil", "because": "highly refined" }
+  ]
+}
+```
+
+- **`allergen`** is one of the nine US major food allergens: milk, eggs, fish, crustacean
+  shellfish, tree nuts, wheat, peanuts, soybeans, sesame [read: 21 U.S.C. 321(qq)].
+- **`detail`** is the kind of nut or species, which the law asks for with tree nuts, fish
+  and crustacean shellfish [read: 21 U.S.C. 343(w)(2)]. An entry for one of those without it
+  is refused. Any species may be named, since there are too many to list.
+- **`contains` is every major allergen in the food.** Empty says that it has none; no list
+  at all says that nobody has said. The two must never look alike, so `contains` is
+  required.
+- **`mayContain`** is what the advisory wording names. The law defines none [read: FDA's
+  allergen guidance, D.12], so it is optional, and left out says nothing.
+- **`cleared`** answers a question the ingredients' words raise. `ingredient` is the words as
+  the ingredients print them, and `because` is one of three:
+  - `highly refined`: an oil, or something made from one [read: 21 U.S.C. 321(qq)(2)(A)];
+  - `exempted`: by petition or notice to FDA [read: 321(qq)(2)(B)];
+  - `not the allergen`: the words only sound like it.
+
+  It clears those words and no others: when the ingredients change, the question comes back.
+- **A list that cannot be read is said and not used**, and the words are read as they are
+  without one.
+
+What the preflight would do with it, on the label as it prints:
+
+| The list | The label | Said |
+|---|---|---|
+| contains it | the "Contains" statement does not name it, or there is none and the ingredients do not | the label leaves out an allergen the food has |
+| does not contain it | the "Contains" statement names it | the label names an allergen the list does not |
+| neither contains nor clears it | the ingredients' words name it | the ingredients and the list disagree |
+| clears it | the ingredients have those words | nothing |
+| none | | D36's and D47's findings, as now |
+
+Against GS1's vocabulary, version 1.19 [read 2026-12-27]: `contains` and `mayContain` are its
+`CONTAINS`, "Intentionally included in the product", and `MAY_CONTAIN`. Its `FREE_FROM` has no
+equal here: an allergen not in `contains` is no ingredient, which promises less. Its allergen codes come in two
+sets, such as `AM` and `MILK`, the second read with the regulation it names. The words here
+are the ones a label prints; a code beside them is Larder's to keep. Nothing in it was found
+that says why an ingredient is not an allergen, which `cleared` does.
+
+Open, for when it is built:
+- whether a label that leaves out an allergen the list has is refused rather than put to
+  review. D36 does not refuse, for want of a source that knows; this would be one. Meat
+  and poultry are still USDA's, and the list does not say which a food is;
+- whether `mayContain` is compared with the advisory wording at all.
 
 **The panel.**
 - **With Larder,** Gumption receives the panel finished: the figures rounded, the
@@ -577,7 +631,9 @@ tests pin each value to its citation. State law counts as "US" under D1.
   allergen line and the order of ingredients.
 - **Gumption's: how a label prints.** Type sizes, the 101.2(c) floor and the 3:1 cap;
   the net quantity's heights, placement and wording; and drawing each panel format.
-- **The one contract** is the API's description of a finished panel.
+- **The contracts** are the API's description of a finished panel, and the proposed list of a
+  food's allergens (*Product*). The rules are still each program's own: Gumption's words for
+  allergens are for reading a label, and decide nothing about a food (D48).
 
 **Gumption's pack is `us-fda`,** shipped with the program as data
 (`Gumption.Typography/Rules/us-fda.json`), each value with its citation. Its format
@@ -622,7 +678,8 @@ several takes words every one of them has. A station names those that apply.
 
 **`us-food-allergens`, built 2026-12-26 (D36).** How a "Contains" statement names the major
 food allergens and its type size beside the ingredients', from the statute and FDA's guidance
-[read]. Which allergens a food has is Larder's, or the facts table's.
+[read]; since D47, what an ingredient list calls an oil that is an allergen and one that is
+not. Which allergens a food has is Larder's, or the facts table's.
 
 **`us-ca-prop65`, built 2026-12-26 (D37).** The words and form California accepts for a
 warning on a food's label (27 CCR 25602 and 25607.1 to 25607.2) [read]: its three opening

@@ -518,13 +518,21 @@ public sealed partial class DesignerViewModel
         if (spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(key))
         {
             ListUnread = true;
-            ListSummary = "Not read with these settings yet: press Test.";
+            ListSummary = IsReading(spec) ? ReadingList : "Not read with these settings yet: press Test.";
+            return;
+        }
+
+        if (IsUnread(spec))
+        {
+            ListUnread = true;
+            ListSummary = ReadingList;
+            _ = ReadElsewhereAsync(spec);
             return;
         }
 
         try
         {
-            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), ProductSources.Facts(config, spec), ProductSources.ItemValues(config, spec));
+            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), FactsOf(spec), ProductSources.ItemValues(config, spec));
             _listRead = read.Products;
             foreach (Product p in read.Products.Take(5))
             {
@@ -571,7 +579,7 @@ public sealed partial class DesignerViewModel
             odbc.ProtectedPassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _local.DatabasePassword;
         }
 
-        ListTest = "Reading the list...";
+        ListTest = ReadingList;
         ItemListTestResult result = await ItemListTest.RunAsync(Config, spec);
         string said = result.Said;
         if (result.Failed is not null && spec.Odbc is { ProtectedPassword: null } database && OdbcChecks.NamesUser(database.Connection))
@@ -589,12 +597,20 @@ public sealed partial class DesignerViewModel
 
         _sheets.Clear();
         _lists[ListKey(spec)] = (result.List, result.Failed);
+        if (IsUnread(spec) || ProductSources.ItemsAreElsewhere(Config, spec) && spec.Kind == ProductSourceKind.Excel)
+        {
+            LabelConfig config = Config;
+            await ReadElsewhereAsync(spec, sheets: true);
+            if (!ReferenceEquals(config, Config))
+            {
+                return;
+            }
+        }
+
         if (ReferenceEquals(SelectedStation, s))
         {
             _products.Remove(s.Id);
-            string? keep = SelectedProduct?.Code;
-            ShowProducts(s);
-            SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
+            ShowProductsKept(s);
             ShowStation();
         }
     }
@@ -897,17 +913,14 @@ public sealed partial class DesignerViewModel
             string path = Config.ResolvePath(s.Products.Path);
             if (!_sheets.TryGetValue(path, out string[]? read))
             {
-                try
+                if (ProductSources.ItemsAreElsewhere(Config, s.Products))
                 {
-                    read = [.. ExcelWorkbook.Open(path).Sheets];
+                    read = []; // read with the list, which shows them when it is
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
+                else
                 {
-                    _logger.LogDebug(ex, "The sheets of {Station}'s workbook could not be read", s.Id); // the list as read says why
-                    read = [];
+                    _sheets[path] = read = SheetsOf(path);
                 }
-
-                _sheets[path] = read;
             }
 
             sheets = read;
@@ -943,7 +956,7 @@ public sealed partial class DesignerViewModel
         ProductSourceSpec spec = AsPrinted(s).Products;
         try
         {
-            if (spec.Kind != ProductSourceKind.Odbc || _lists.ContainsKey(ListKey(spec)))
+            if (!IsUnread(spec))
             {
                 header = ReadList(spec).Header;
             }
@@ -1068,7 +1081,7 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// A change to where or how the products are read: they are read again for the preview,
-    /// and a new list or encoding refills the panel, since its columns may differ. A database
+    /// away from the screen when they are on another computer, and a new list or encoding refills the panel, since its columns may differ. A database
     /// is not read on an edit, unless it was read with these settings before: it is read on
     /// Test, away from the screen, and the preview shows a stand-in product meanwhile.
     /// </summary>
@@ -1093,9 +1106,7 @@ public sealed partial class DesignerViewModel
             _products[s.Id] = [Placeholder()];
         }
 
-        string? keep = SelectedProduct?.Code;
-        ShowProducts(s);
-        SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
+        ShowProductsKept(s);
         if (refill)
         {
             ShowStation();

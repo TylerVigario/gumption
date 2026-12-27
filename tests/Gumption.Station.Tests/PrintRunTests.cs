@@ -136,7 +136,7 @@ public sealed class PrintRunTests
         await Add(view, "100004", 3);
         string products = Path.Combine(temp.File("site"), "sample", "products.csv");
         File.WriteAllLines(products, File.ReadAllLines(products).Where(l => !l.StartsWith("100004", StringComparison.Ordinal)));
-        view.ReloadCommand.Execute(null);
+        view.ReloadCommand.ExecuteAndWait();
         station.Session.Sink = printer;
         Assert.Equal(2, view.Run.Count); // A list read again does not lose the run.
 
@@ -248,7 +248,7 @@ public sealed class PrintRunTests
         view.EndRun();
         string products = Path.Combine(temp.File("site"), "sample", "products.csv");
         File.WriteAllLines(products, File.ReadAllLines(products).Where(l => !l.StartsWith("100004", StringComparison.Ordinal)));
-        view.ReloadCommand.Execute(null);
+        view.ReloadCommand.ExecuteAndWait();
 
         view.OpenRun(view.SavedRuns().Single().Run);
         Assert.Equal("100001", Assert.Single(view.Run).Code);
@@ -268,7 +268,7 @@ public sealed class PrintRunTests
         view.SaveRun("Morning");
         view.EndRun();
         Sites.Edit(Path.Combine(temp.File("site"), "designs", "templates", "product-4x6.json"), "Lot code (optional)", "Lot code");
-        view.ReloadCommand.Execute(null);
+        view.ReloadCommand.ExecuteAndWait();
         station.Session.Sink = printer;
 
         view.OpenRun(view.SavedRuns().Single().Run);

@@ -99,16 +99,25 @@ is a load error.
 One the rules read otherwise is a load error saying how, so a shared site whose rules
 were changed to read one wrongly is not installed at any station that follows it (D8).
 
-`itemValues` names a CSV of values given item by item, in the site's folder so a shared
-site carries it: a column `itemNumber`, and one for each field it gives, such as
+`itemValues` names a CSV or an Excel workbook of values given item by item, in the site's
+folder so a shared site carries it: a column `itemNumber`, and one for each field it gives, such as
 `fixedWeight` in ounces, `count` and `countAlone` (D19), or `name`. Each station reads
 only the file it names, and one item number can be a different product at another store,
 so give each station a file of its own unless the stores' numbers mean the same products.
 A value the file gives takes the place of the list's and of a rule's, for what the list
 lacks or gets wrong: the weight or count of a product whose name has none, or the whole of
 a name cut short. Where it gives a statement the law requires that a rule read
-differently, the product is held until one of them is corrected. A file that is missing is
-warned of when the configuration loads.
+differently, the product is held until one of them is corrected.
+
+In a workbook ([read as a list is](#from-an-excel-workbook)) with several sheets, Stations asks
+for the **Sheet with the item values** (`"itemValuesSheet": "Values"`).
+
+Item values in doubt hold products rather than let one print without its correction (D50):
+- **every product**, while the file is missing or cannot be read, has no `itemNumber` column,
+  or its sheet is not chosen; and while the item number cannot be read in a row that gives a
+  statement the law requires;
+- **one product**, whose regulated value there cannot be read, or whose item number is there
+  with more or fewer zeros before it, as when Excel makes `001042` into `1042`.
 
 Stations sets the filters, the rules and the item values, and shows every product of the
 station's list as they read it: the held first, then those to check, each with the name
@@ -136,9 +145,11 @@ database's maker provides, installed on the station. Stations, or the guided set
 it up: choose *A database* under *Products come from*, give the connection and the query,
 and press **Test**, which reads the list away from the screen and says how many items
 came back, with which columns, and what is not right. The screen reads a station's
-database once, when it first shows the station, and then only on Test or Reload: never
-on an edit, since one that does not answer would hold the screen until its timeout. Its
-preview and column choices show what was read. Its `odbc` section has:
+database once, when it first shows the station, and then only on Test or Reload, never on
+an edit. It reads away from the window, which goes on answering (D46): the preview shows a
+made-up product and says why until the list is read, or that it could not be. A list or a
+facts table on another computer's share is read the same way. The preview and the column
+choices show what was read. Its `odbc` section has:
 - **`connection`**, the ODBC connection string: a data source set up on the station
   (`DSN=Register`), or a driver and its settings
   (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
@@ -158,8 +169,10 @@ preview and column choices show what was read. Its `odbc` section has:
   connect as a database user that can only read all the same, since a check of the text
   is not a lock.
 - **`timeoutSeconds`**, from 1 to 600, default 15: how long connecting, and then the
-  query, may take. A station starting or reloading with the database down waits that
-  long, then prints from its copy.
+  query, may take. A driver may take longer to give up on a server that is not there: the
+  SQL Server driver that comes with Windows took 22 s, set to 5 or to 15. A station starting
+  or reloading with the database down says it is reading for that long, then prints from its
+  copy.
 
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
 which a design's price format prints as `8.49`. A file a computer's Settings named in an
@@ -216,7 +229,8 @@ The station reads the workbook as last saved, also while someone has it open. On
 or caught half-saved, is not taken, and the station prints from its copy. A workbook with a
 password to open it, an older one (`.xls`), a binary one (`.xlsb`) and OpenDocument's
 (`.ods`) are not read: save it as Excel Workbook (`.xlsx`). The facts table and its keys can
-be in a workbook too ([Facts](#facts)). The item values are CSV.
+be in a workbook too ([Facts](#facts)), and so can the
+[item values](#rules-and-item-values).
 
 Gumption 0.4.2, and any before it, does not know `"kind": "excel"`. A station following a
 shared site there keeps the setup it has, and says why, until it is updated.
@@ -376,13 +390,26 @@ to review when:
 - it names a nut FDA stopped counting in 2025, such as coconut;
 - it names allergens and does not begin with "Contains", which the design may print instead;
 - there is no statement, and an ingredient such as whey never says milk;
+- the ingredients have an oil of peanuts, sesame or a tree nut, and the "Contains" statement
+  does not name it (D47, below);
 - the design prints the ingredients and not `{allergens}`.
 
 These are for a person to look at: the label still prints, since meat and poultry are held to
 USDA's rules and not these. **Nothing found does not mean nothing is wrong.** Gumption reads
 words, and does not know what every ingredient is made of: it says nothing of butter, tahini
-or an anchovy, or of an oil, which is exempt when highly refined. Whoever writes the
-statement works from the recipe and the suppliers' sheets.
+or an anchovy. Whoever writes the statement works from the recipe and the suppliers' sheets.
+
+**Oils.** A highly refined oil is no allergen, and any other oil of an allergen is one. Most
+ingredient lists do not say which theirs is, so "peanut oil" beside a "Contains" statement
+without peanuts is a question for the supplier:
+
+- it is highly refined, which is to say refined, bleached and deodorized: write "highly
+  refined peanut oil" in the ingredients, and Gumption asks no more;
+- it is not, or nobody can say: name peanuts in the statement.
+
+An oil the list calls unrefined, cold-pressed, virgin or crude is taken for the allergen
+without asking. Soybean oil is not asked about unless the list calls it one of those. With no
+"Contains" statement, naming the oil in the ingredients is enough.
 
 `warnings` is for any other statement, such as one about honey and infants. A design that
 prints the ingredients and not a product's `{warnings}` is said too.

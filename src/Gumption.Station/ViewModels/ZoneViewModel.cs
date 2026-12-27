@@ -20,7 +20,7 @@ namespace Gumption.Station.ViewModels;
 /// it was shown is not an edit, and raises nothing: leaving a field hands its text back,
 /// and so does closing the on-screen keyboard on it.
 /// </remarks>
-public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
+public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null) : ObservableObject
 {
     /// <summary>Whether a drag or a nudge has moved it since it was last snapped.</summary>
     private bool _moved;
@@ -262,10 +262,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public VerticalAlign VAlign { get => Zone.VAlign; set => Edit(value, VAlign, () => Zone.VAlign = value, nameof(VAlign)); }
 
     /// <summary>The face the text is set in.</summary>
-    public FaceViewModel Face => _face ??= new FaceViewModel(() => Zone.Face, () => Zone.Face ??= NewFace(), Touched, bold: false);
+    public FaceViewModel Face => _face ??= new FaceViewModel(() => Zone.Face, () => Zone.Face ??= NewFace(), Touched, bold: false, fonts);
 
     /// <summary>The face the text's bold runs print in, while the element has one (D21).</summary>
-    public FaceViewModel BoldFace => _boldFace ??= new FaceViewModel(() => Zone.BoldFace, () => Zone.BoldFace ??= BoldOf(Zone.Face ??= NewFace()), Touched, bold: true);
+    public FaceViewModel BoldFace => _boldFace ??= new FaceViewModel(() => Zone.BoldFace, () => Zone.BoldFace ??= BoldOf(Zone.Face ??= NewFace()), Touched, bold: true, fonts);
 
     /// <summary>Whether the text has a bold run, <c>&lt;b&gt;...&lt;/b&gt;</c>.</summary>
     public bool HasBoldRun => Fields.BoldRuns.Uses(Zone.Text);

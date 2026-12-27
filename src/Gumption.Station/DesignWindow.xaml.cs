@@ -494,9 +494,9 @@ public partial class DesignWindow : Window
     /// The guided setup (D15). It has a working copy of its own, so changes here are saved or
     /// given up first. The PIN was asked to open this screen, so it is not asked again.
     /// </summary>
-    private void OnSetUp(object sender, RoutedEventArgs e)
+    private async void OnSetUp(object sender, RoutedEventArgs e)
     {
-        if (_session is not { } session || _setup is not { } setup)
+        if (_session is not { } session || _setup is not { } setup || session.IsLoading)
         {
             return;
         }
@@ -511,7 +511,13 @@ public partial class DesignWindow : Window
             return;
         }
 
-        session.Load(refresh: false);
+        _vm.Status = "Reading the setup...";
+        await session.LoadAsync(refresh: false);
+        if (!IsVisible)
+        {
+            return; // closed while it was read
+        }
+
         ComputerUse? before = session.Local.Use;
         new SetupWindow(setup(), session) { Owner = this }.ShowDialog();
         _vm.Reopen();
@@ -585,6 +591,20 @@ public partial class DesignWindow : Window
             InitialDirectory = _vm.Config?.BaseDirectory,
         };
         return dialog.ShowDialog(this) == true ? _vm.RelativeToConfig(dialog.FileName) : null;
+    }
+
+    private void OnAddFont(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Add a font to this setup",
+            Filter = $"Fonts|{string.Join(';', SiteFonts.Extensions.Select(x => $"*{x}"))}",
+            Multiselect = true,
+        };
+        if (sender is FrameworkElement { DataContext: FaceViewModel face } && dialog.ShowDialog(this) == true)
+        {
+            _vm.AddFonts(face, dialog.FileNames);
+        }
     }
 
     private void OnBrowseZoneImage(object sender, RoutedEventArgs e)

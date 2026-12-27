@@ -26,6 +26,10 @@ README's *Status* says it in short.
   face's measurements, not counted in dots, so the legal floor does not depend on it, but
   a label and its preview may differ by that much. The test that a save changes nothing
   allows 16 dots for it.
+- **A setup's own font (D49) has printed only as a picture.** Tests publish one to a folder and
+  a second computer's settings on the same computer print in it. Not tried: a store's computer,
+  Windows 10, a computer whose administrator blocks untrusted fonts, a bought font, and
+  choosing the file in Windows' own window on the Design screen.
 - **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
   are drawn into the label's picture as any face is, and that picture is what every route
   sends.
@@ -138,7 +142,9 @@ README's *Status* says it in short.
 
     Against each, the test publishes, follows, and has a stale replace refused, and an
     untrusted key is refused. Over FTP and SFTP, a lock left ten minutes before is
-    broken, and one just taken is not. To run it against other servers, set
+    broken, and one just taken is not. Since 2026-12-27 a pointer put on
+    WsgiDAV in the same second as the one before, sharing its ETag, is also kept from a
+    stale replace (D51). To run it against other servers, set
     `GUMPTION_TEST_REMOTES` to a JSON file listing them, as `RealServerTests` describes.
   - Tried on 2026-12-24 against pyftpdlib 2.2.0, serving plain FTP, once as it comes and
     once with MDTM switched off, and asyncssh 2.25.0, on a computer at UTC-8, with a lock
@@ -167,7 +173,8 @@ README's *Status* says it in short.
     - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,
       to keys that may not list the bucket, has been answered only by a stand-in server
       in the tests, as Amazon documents it;
-    - an OpenSSH, IIS or Nextcloud server. A server that refuses to make the folders
+    - an OpenSSH, IIS, Apache or Nextcloud server. That Apache's weak ETag no longer refuses
+      a publish (D51) rests on its code and a stand-in. A server that refuses to make the folders
       above the site's has been tried only as a stand-in;
     - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
 - **Installing and updating have run on one computer, not at a station (D11).**
@@ -276,6 +283,8 @@ README's *Status* says it in short.
   and said why; when the database came back online, the next check read it again. The
   preflight report from the database was byte-identical to the one from the same items
   in a file. Not yet tried: a register's own database, another database engine,
-  another driver, or a database on another computer. To run those
+  another driver, or a database on another computer. One that cannot be reached was tried on
+  2026-12-27, at an address where nothing answers: the windows went on answering (D46). A
+  share that does not answer has not been. To run those
   tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
   which the tests may make a database, as `TestDatabase` in the tests describes.

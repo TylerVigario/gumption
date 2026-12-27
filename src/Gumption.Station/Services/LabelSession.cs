@@ -54,41 +54,86 @@ public sealed record ConfigLocation(string Path, string? Problem, SiteFollower? 
 
 /// <summary>
 /// The loaded state of one station: configuration, products, renderer and printer.
-/// Reloadable, so a configuration or data change needs no restart.
+/// Reloadable, so a configuration or data change needs no restart. A load is read away from
+/// the screen and put in place whole (D46): until then the station has what it had.
 /// </summary>
 public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<LabelSession> logger, TimeProvider clock)
 {
-    public LabelConfig? Config { get; private set; }
+    public LabelConfig? Config => _now.Config;
 
-    public StationProfile? Station { get; private set; }
+    public StationProfile? Station => _now.Station;
 
-    public IReadOnlyList<Product> Products { get; private set; } = [];
+    public IReadOnlyList<Product> Products => _now.Products;
 
-    public IReadOnlyList<ConfigIssue> Issues { get; private set; } = [];
+    public IReadOnlyList<ConfigIssue> Issues => _now.Issues;
 
-    public IReadOnlyList<string> DataProblems { get; private set; } = [];
+    public IReadOnlyList<string> DataProblems => _now.DataProblems;
 
     /// <summary>
     /// When the items this station prints from were last confirmed current: when it read
     /// them from their source, or, printing from its offline copy, when that copy was.
     /// Null until the station has loaded. The site's limit on their age counts from this.
     /// </summary>
-    public DateTimeOffset? ItemsConfirmed => _items?.Confirmed;
+    public DateTimeOffset? ItemsConfirmed => _now.Items?.Confirmed;
 
     /// <summary>Whether the items came from this station's offline copy, because their source could not be read, or what it held was not a whole list.</summary>
-    public bool ItemsFromCopy => _items?.FromCopy ?? false;
+    public bool ItemsFromCopy => _now.Items?.FromCopy ?? false;
 
     /// <summary>
     /// When the facts this station prints from were last confirmed current, as for the
     /// items. Null when there is no facts source.
     /// </summary>
-    public DateTimeOffset? FactsConfirmed => _facts?.Confirmed;
+    public DateTimeOffset? FactsConfirmed => _now.Facts?.Confirmed;
 
     /// <summary>Whether the facts came from this station's offline copy, because their source could not be read, or what it held was not a whole table.</summary>
-    public bool FactsFromCopy => _facts?.FromCopy ?? false;
+    public bool FactsFromCopy => _now.Facts?.FromCopy ?? false;
 
-    private Kept? _items;
-    private Kept? _facts;
+    /// <summary>What the last load read, replaced whole by the next.</summary>
+    private Loaded _now = new();
+
+    /// <summary>How many loads have begun: one that ends after a later one began is not put in place.</summary>
+    private int _loads;
+    private Task _loading = Task.CompletedTask;
+
+    /// <summary>Everything one load reads, as it is gathered.</summary>
+    private sealed class Loaded
+    {
+        public LabelConfig? Config { get; set; }
+
+        public StationProfile? Station { get; set; }
+
+        public IReadOnlyList<Product> Products { get; set; } = [];
+
+        public IReadOnlyList<ConfigIssue> Issues { get; set; } = [];
+
+        public IReadOnlyList<string> DataProblems { get; set; } = [];
+
+        public LabelRenderer? Renderer { get; set; }
+
+        public ILabelSink? Sink { get; set; }
+
+        public IReadOnlyList<string> RouteWarnings { get; set; } = [];
+
+        public PrintLog? Log { get; set; }
+
+        public string ConfigPath { get; set; } = string.Empty;
+
+        public SiteFollower? Following { get; set; }
+
+        public string SiteStatus { get; set; } = string.Empty;
+
+        public bool SiteNeedsAttention { get; set; }
+
+        public string? Held { get; set; }
+
+        public LocalSettings Local { get; set; } = new();
+
+        public IReadOnlyList<SetupGap> SetupGaps { get; set; } = [];
+
+        public Kept? Items { get; set; }
+
+        public Kept? Facts { get; set; }
+    }
 
     /// <summary>One source the station keeps a copy of, as it loaded it.</summary>
     /// <param name="Name">What the log calls it: "Items", "Facts".</param>
@@ -105,38 +150,42 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <summary>What a check read: whether from the copy and why, and the content's hash.</summary>
     private sealed record CheckRead(DateTimeOffset? CopyConfirmed, bool NotTaken, string? Why, string Hash);
 
-    public LabelRenderer? Renderer { get; private set; }
+    public LabelRenderer? Renderer => _now.Renderer;
 
-    public ILabelSink? Sink { get; internal set; }
+    public ILabelSink? Sink
+    {
+        get => _now.Sink;
+        internal set => _now.Sink = value;
+    }
 
     /// <summary>Things about the printer route worth showing, e.g. a resolution mismatch.</summary>
-    public IReadOnlyList<string> RouteWarnings { get; private set; } = [];
+    public IReadOnlyList<string> RouteWarnings => _now.RouteWarnings;
 
-    public PrintLog? Log { get; private set; }
+    public PrintLog? Log => _now.Log;
 
-    public string ConfigPath { get; private set; } = string.Empty;
+    public string ConfigPath => _now.ConfigPath;
 
     /// <summary>The shared site this machine follows (D8), or null when it has a site of its own.</summary>
-    public SiteFollower? Following { get; private set; }
+    public SiteFollower? Following => _now.Following;
 
     /// <summary>One line on the shared site: who published what this machine prints, and how current its copy is. Empty when it follows none.</summary>
-    public string SiteStatus { get; private set; } = string.Empty;
+    public string SiteStatus => _now.SiteStatus;
 
     /// <summary>Whether <see cref="SiteStatus"/> is something to act on: the copy has not been confirmed current for a while, or a publish was refused.</summary>
-    public bool SiteNeedsAttention { get; private set; }
+    public bool SiteNeedsAttention => _now.SiteNeedsAttention;
 
     /// <summary>
     /// Why every label is held though the configuration is sound: this machine's copy of
     /// the shared site has gone unconfirmed past the site's limit. Null otherwise. Not one
     /// of <see cref="Issues"/>, which are faults in the configuration to fix.
     /// </summary>
-    public string? Held { get; private set; }
+    public string? Held => _now.Held;
 
     /// <summary>The time, for every age and hold the station judges: the system's, or a test's.</summary>
     public TimeProvider Clock => clock;
 
     /// <summary>This machine's settings, as loaded. The settings screen edits a copy and saves it back.</summary>
-    public LocalSettings Local { get; private set; } = new();
+    public LocalSettings Local => _now.Local;
 
     public string LocalSettingsPath => options.Value.SettingsPath;
 
@@ -155,7 +204,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <see cref="Config"/> and <see cref="Station"/> are loaded for the setup, and nothing
     /// else is: no products, no printer.
     /// </summary>
-    public IReadOnlyList<SetupGap> SetupGaps { get; private set; } = [];
+    public IReadOnlyList<SetupGap> SetupGaps => _now.SetupGaps;
 
     /// <summary>Whether the station needs its guided setup before it prints (D15).</summary>
     public bool NeedsSetup => SetupGaps.Count > 0;
@@ -257,12 +306,12 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
 
         OfflineSpec policy = station.Products.Offline;
-        if (_items is { Held: false } items && OfflineItemSource.Hold(policy, now - items.Confirmed) is { } itemsHold)
+        if (_now.Items is { Held: false } items && OfflineItemSource.Hold(policy, now - items.Confirmed) is { } itemsHold)
         {
             return itemsHold;
         }
 
-        return _facts is { Held: false } facts ? OfflineFactsSource.Hold(policy, now - facts.Confirmed) : null;
+        return _now.Facts is { Held: false } facts ? OfflineFactsSource.Hold(policy, now - facts.Confirmed) : null;
     }
 
     /// <summary>
@@ -272,7 +321,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// anything else, the station loads again to print what is current.
     /// </summary>
     public Task<SourceCheck> CheckItemsAsync() =>
-        Config is { } config && Station is { } station && _items is { } items
+        Config is { } config && Station is { } station && _now.Items is { } items
             ? CheckAsync(items, () =>
             {
                 ItemsLoad read = OfflineItems(config, station).Load();
@@ -282,7 +331,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     /// <summary>Read the facts source again, as <see cref="CheckItemsAsync"/> does the items.</summary>
     public Task<SourceCheck> CheckFactsAsync() =>
-        Config is { } config && Station is { } station && _facts is { } facts && OfflineFacts(config, station) is { } source
+        Config is { } config && Station is { } station && _now.Facts is { } facts && OfflineFacts(config, station) is { } source
             ? CheckAsync(facts, () =>
             {
                 FactsLoad read = source.Load();
@@ -305,7 +354,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             return SourceCheck.Failed;
         }
 
-        if (!ReferenceEquals(kept, _items) && !ReferenceEquals(kept, _facts))
+        if (!ReferenceEquals(kept, _now.Items) && !ReferenceEquals(kept, _now.Facts))
         {
             return SourceCheck.NotChecked; // loaded again meanwhile, and that load read it
         }
@@ -367,16 +416,62 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         return (status, old || state.Refused is not null || hold is not null, hold);
     }
 
+    /// <summary>Whether a load is being read.</summary>
+    public bool IsLoading => !_loading.IsCompleted;
 
-    /// <summary>Load everything again.</summary>
+    /// <summary>
+    /// Load everything again, away from the screen: a database or a share that does not
+    /// answer is waited for there. Called while another load is read, it takes that one's
+    /// place, and both callers wait for this one. Loads are begun, and put in place, on the
+    /// thread that shows the station.
+    /// </summary>
     /// <param name="refresh">
     /// Whether to check the shared site first, waiting up to 15 s. False when the caller has
     /// just checked it, so a reload never waits on the network twice.
     /// </param>
-    public void Load(bool refresh = true)
+    public Task LoadAsync(bool refresh = true)
     {
-        Reload(refresh);
+        int load = ++_loads;
+        return _loading = LoadingAsync(load, refresh);
+    }
+
+    private async Task LoadingAsync(int load, bool refresh)
+    {
+        Loaded read = await ReadAsync(refresh);
+        if (load != _loads)
+        {
+            await _loading;
+            return;
+        }
+
+        _now = read;
         LogIssues();
+    }
+
+    /// <summary>
+    /// Load again without being asked to, as a check that found something changed does: not
+    /// while another load is read, and what was read is dropped when one began meanwhile or
+    /// <paramref name="busy"/> says the station is printing. False when it was not put in
+    /// place; the next check finds the same change.
+    /// </summary>
+    public async Task<bool> LoadUnlessAsync(Func<bool> busy)
+    {
+        if (IsLoading)
+        {
+            return false;
+        }
+
+        int load = _loads;
+        Loaded read = await ReadAsync(refresh: false);
+        if (load != _loads || busy())
+        {
+            return false;
+        }
+
+        _loads++;
+        _now = read;
+        LogIssues();
+        return true;
     }
 
     /// <summary>
@@ -392,76 +487,72 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
     }
 
-    private void Reload(bool refresh)
+    /// <summary>
+    /// Reads everything, away from the screen but for this machine's settings. Those are a
+    /// small file here, saved on the screen's thread: read there too, they are never read
+    /// while they are written.
+    /// </summary>
+    private Task<Loaded> ReadAsync(bool refresh)
     {
-        Config = null;
-        Station = null;
-        Renderer = null;
-        Sink = null;
-        Log = null;
-        Products = [];
-        DataProblems = [];
-        _items = null;
-        _facts = null;
-        Following = null;
-        SiteStatus = string.Empty;
-        SiteNeedsAttention = false;
-        Held = null;
-        SetupGaps = [];
+        LocalSettings local = LocalSettings.Load(LocalSettingsPath, out string? localError);
+        return Task.Run(() => Read(local, localError, refresh));
+    }
 
+    private Loaded Read(LocalSettings local, string? localError, bool refresh)
+    {
         // This machine's settings first: they say whether the site is a shared one.
-        Local = LocalSettings.Load(LocalSettingsPath, out string? localError);
+        var now = new Loaded { Local = local };
         IReadOnlyList<ConfigIssue> early = localError is null ? [] : [new ConfigIssue(IssueSeverity.Warning, "settings", localError)];
         if (localError is not null)
         {
             logger.LogWarning("{Error}", localError);
         }
 
-        if (refresh && !ConfigNamed && Local.Shared is { } shared)
+        if (refresh && !ConfigNamed && now.Local.Shared is { } shared)
         {
             var follower = new SiteFollower(MachineFolder, shared.Read, clock: clock);
             FollowResult? checkedNow = Refresh(follower, TimeSpan.FromSeconds(15));
             logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, checkedNow?.Outcome.ToString() ?? "still checking", checkedNow?.Problem);
         }
 
-        ConfigLocation where = Locate(options.Value.Config, Local, MachineFolder, clock);
-        ConfigPath = where.Path;
-        Following = where.Following;
+        ConfigLocation where = Locate(options.Value.Config, now.Local, MachineFolder, clock);
+        now.ConfigPath = where.Path;
+        now.Following = where.Following;
         if (where.Problem is { } problem)
         {
-            Issues = [.. early, new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
-            SiteStatus = Following is null ? string.Empty : problem;
-            SiteNeedsAttention = Following is not null;
-            return;
+            now.Issues = [.. early, new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
+            now.SiteStatus = now.Following is null ? string.Empty : problem;
+            now.SiteNeedsAttention = now.Following is not null;
+            return now;
         }
 
-        logger.LogInformation("Loading configuration from {Path}", ConfigPath);
+        logger.LogInformation("Loading configuration from {Path}", now.ConfigPath);
 
-        LoadResult result = ConfigLoader.Load(ConfigPath, Following is null ? null : MachineFolder);
-        Issues = [.. early, .. result.Issues];
+        LoadResult result = ConfigLoader.Load(now.ConfigPath, now.Following is null ? null : MachineFolder);
+        now.Issues = [.. early, .. result.Issues];
         if (!result.Ok)
         {
-            return;
+            return now;
         }
 
         LabelConfig config = result.Config!;
-        if (Following is not null)
+        if (now.Following is not null)
         {
-            (string status, bool attention, string? hold) = DescribeSite(Following, config.SiteCopy, clock.GetUtcNow());
-            SiteStatus = status;
-            SiteNeedsAttention = attention;
+            (string status, bool attention, string? hold) = DescribeSite(now.Following, config.SiteCopy, clock.GetUtcNow());
+            now.SiteStatus = status;
+            now.SiteNeedsAttention = attention;
             if (hold is not null)
             {
-                Held = hold;
+                now.Held = hold;
                 logger.LogWarning("Labels held: {Hold}", hold);
-                return;
+                return now;
             }
         }
 
         // This machine's settings, applied to a copy of its station: which station it is,
         // its printer, where its product file lands.
-        StationProfile? station = Local.Apply(config, options.Value.Station);
-        string? asked = options.Value.Station ?? Local.Station ?? config.DefaultStation;
+        StationProfile? station = now.Local.Apply(config, options.Value.Station);
+        string? asked = options.Value.Station ?? now.Local.Station ?? config.DefaultStation;
         if (station is null && asked is not null)
         {
             // Something set that stopped working (D15): the station this computer chose was
@@ -471,14 +562,14 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             // overrule it, so the command line is what to change.
             if (options.Value.Station is null)
             {
-                Config = config;
+                now.Config = config;
             }
 
             string remedy = options.Value.Station is not null
                 ? "; --station names it, so start Gumption with one the configuration has, or without --station"
                 : "; choose this computer's station in Settings";
-            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, "station", $"no station \"{asked}\" in the configuration{remedy}")];
-            return;
+            now.Issues = [.. now.Issues, new ConfigIssue(IssueSeverity.Error, "station", $"no station \"{asked}\" in the configuration{remedy}")];
+            return now;
         }
 
         // Not ready to print its own labels: the guided setup, before anything is read
@@ -487,11 +578,19 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         IReadOnlyList<SetupGap> gaps = StationSetup.Gaps(config, station);
         if (station is null || gaps.Count > 0)
         {
-            Config = config;
-            Station = station;
-            SetupGaps = gaps;
+            now.Config = config;
+            now.Station = station;
+            now.SetupGaps = gaps;
             logger.LogInformation("Not set up yet: {Gaps}", string.Join(" ", gaps.Select(g => g.Message)));
-            return;
+            return now;
+        }
+
+        // A computer for designing prints no station's labels (D45), so it does not wait for one's products.
+        if (now.Local.Use == ComputerUse.Design)
+        {
+            now.Config = config;
+            now.Station = station;
+            return now;
         }
 
         ProductLoadResult products;
@@ -501,43 +600,45 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            Issues = [.. Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", ex.Message)];
+            now.Issues = [.. now.Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", ex.Message)];
             logger.LogError(ex, "Products could not be loaded");
 
             // The configuration loaded; only the list could not be read, and there is no copy.
             // Kept, though the station is not ready, so Settings can open to correct what
             // reads the list on this computer: its file's path, or its database's password.
-            Config = config;
-            Station = station;
-            return;
+            now.Config = config;
+            now.Station = station;
+            return now;
         }
 
-        Config = config;
-        Station = station;
-        Products = products.Products;
-        DataProblems = products.Problems;
+        now.Config = config;
+        now.Station = station;
+        now.Products = products.Products;
+        now.DataProblems = products.Problems;
         if (products.Items is { } items)
         {
-            _items = Track("Items", items.CopyConfirmed, items.Hold, items.NotTaken, items.Problems, items.Items.ToJson());
+            now.Items = Track("Items", items.CopyConfirmed, items.Hold, items.NotTaken, items.Problems, items.Items.ToJson());
         }
 
         if (products.Facts is { } facts)
         {
-            _facts = Track("Facts", facts.CopyConfirmed, facts.Hold, facts.NotTaken, facts.Problems, facts.Copy.ToJson());
+            now.Facts = Track("Facts", facts.CopyConfirmed, facts.Hold, facts.NotTaken, facts.Problems, facts.Copy.ToJson());
         }
 
-        Renderer = new LabelRenderer(config);
+        now.Renderer = new LabelRenderer(config);
         PrintRoute route = LabelSinks.Resolve(config, station);
-        Sink = route.Sink;
-        RouteWarnings = route.Warnings;
+        now.Sink = route.Sink;
+        now.RouteWarnings = route.Warnings;
         foreach (string warning in route.Warnings)
         {
             logger.LogWarning("Printer route: {Warning}", warning);
         }
 
-        Log = station.PrintLog is { } log ? new PrintLog(config.ResolveRuntimePath(log), Following?.State.Installed?.Name) : null;
+        now.Log = station.PrintLog is { } log ? new PrintLog(config.ResolveRuntimePath(log), now.Following?.State.Installed?.Name) : null;
 
-        logger.LogInformation("Station {Station}: {Count} products, sink: {Sink}", station.Id, Products.Count, Sink.Description);
+        logger.LogInformation("Station {Station}: {Count} products, sink: {Sink}", station.Id, now.Products.Count, now.Sink.Description);
+
+        return now;
     }
 
     /// <summary>
@@ -597,12 +698,11 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         ? new OrderFolder(orders, config.ResolveRuntimePath(orders.Folder), Path.Combine(MachineFolder, "orders-printed", $"{Station.Id}.json"))
         : null;
 
-    /// <summary>Save this machine's settings and load everything again with them.</summary>
+    /// <summary>Save this machine's settings. The station has what it had until it loads again, which is its caller's next step (<see cref="LoadAsync"/>).</summary>
     public void SaveLocal(LocalSettings settings)
     {
         settings.Save(LocalSettingsPath);
         logger.LogInformation("Saved this machine's settings to {Path}", LocalSettingsPath);
-        Load();
     }
 }
 

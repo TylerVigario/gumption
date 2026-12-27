@@ -50,21 +50,12 @@ public partial class MainWindow : Window
                     Dispatcher.BeginInvoke(() => typing.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
                 }
             }
-            else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors) or nameof(MainViewModel.NeedsSetup))
+            else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors) or nameof(MainViewModel.NeedsSetup) or nameof(MainViewModel.ShowsLoading))
             {
                 HideUnderErrors();
             }
         };
         HideUnderErrors();
-
-        // A station not ready to print its own labels opens into its setup (D15).
-        ContentRendered += (_, _) =>
-        {
-            if (_vm.NeedsSetup)
-            {
-                OpenSetup();
-            }
-        };
 
         // The menu's Close Gumption: closing the main window ends the program.
         viewModel.CloseRequested += (_, _) => Close();
@@ -95,6 +86,15 @@ public partial class MainWindow : Window
     public event EventHandler? UseChanged;
 
     private void OnSetUp(object sender, RoutedEventArgs e) => OpenSetup();
+
+    /// <summary>Once the station first loads: one not ready to print its own labels opens into its setup (D15).</summary>
+    public void OfferSetup()
+    {
+        if (_vm.NeedsSetup && IsVisible)
+        {
+            OpenSetup();
+        }
+    }
 
     /// <summary>
     /// The guided setup (D15), with every answer already given filled in, behind the settings
@@ -203,13 +203,13 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The errors, or what the setup has yet to answer, cover the working area; what they
+    /// The errors, what the setup has yet to answer, or that the station is being read, cover the working area; what they
     /// cover is hidden as well, so it cannot be reached by the keyboard or a screen reader
     /// either.
     /// </summary>
     private void HideUnderErrors()
     {
-        Visibility panes = _vm.HasLoadErrors || _vm.NeedsSetup ? Visibility.Hidden : Visibility.Visible;
+        Visibility panes = _vm.HasLoadErrors || _vm.NeedsSetup || _vm.ShowsLoading ? Visibility.Hidden : Visibility.Visible;
         ProductsPane.Visibility = panes;
         PreviewPane.Visibility = panes;
         QuantityPane.Visibility = panes;
@@ -374,12 +374,12 @@ public partial class MainWindow : Window
     /// nothing has loaded too, since a shared site that cannot be reached is what it fixes;
     /// then the PIN is the one in the last copy this machine installed, or in its own site.
     /// </summary>
-    private void OnSharedSite(object sender, RoutedEventArgs e)
+    private async void OnSharedSite(object sender, RoutedEventArgs e)
     {
         _vm.IsMenuOpen = false;
         if (OpenSharedSite(this, _session))
         {
-            _vm.ShowSession(); // the session has already reloaded with the new settings
+            await _vm.LoadAsync(); // with the new settings
         }
     }
 
@@ -410,7 +410,7 @@ public partial class MainWindow : Window
     private void OnUpdateNotice(object sender, RoutedEventArgs e) => OpenAbout();
 
     /// <summary>This machine's settings, behind the PIN if the configuration sets one.</summary>
-    private void OnSettings(object sender, RoutedEventArgs e)
+    private async void OnSettings(object sender, RoutedEventArgs e)
     {
         _vm.IsMenuOpen = false;
         if (_session.Config is null)
@@ -430,7 +430,7 @@ public partial class MainWindow : Window
         var settings = new SettingsWindow(model, _session) { Owner = this };
         if (settings.ShowDialog() == true || settings.SharedSiteChanged)
         {
-            _vm.ShowSession(); // the session has already reloaded with the new settings
+            await _vm.LoadAsync(); // with the new settings
         }
     }
 }

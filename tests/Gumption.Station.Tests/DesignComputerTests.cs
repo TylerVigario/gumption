@@ -150,6 +150,7 @@ public sealed class DesignComputerTests
         LocalSettings local = Saved(computer);
         local.Use = ComputerUse.Print;
         computer.Session.SaveLocal(local);
+        await computer.Session.LoadAsync();
 
         Assert.True(new SettingsViewModel(computer.Session).TrySave());
 
@@ -167,6 +168,7 @@ public sealed class DesignComputerTests
         // Its first start fetches the setup, with no station to have done it.
         DesignerViewModel design = computer.Design();
         design.StartAlone();
+        await design.FetchAtStartAsync();
         Assert.NotNull(design.Config);
         Assert.NotEmpty(design.Templates);
         Assert.DoesNotContain("could not be checked", design.SiteNote, StringComparison.Ordinal);
@@ -177,12 +179,12 @@ public sealed class DesignComputerTests
         string path = Directory.EnumerateFiles(Path.Combine(site.Desk, "designs"), file, SearchOption.AllDirectories).Single();
         Sites.Edit(path, $"\"{name}\"", "\"Renamed elsewhere\"");
         await site.PublishChange("another desk", site.First.Pointer!.Snapshot);
-        design.Reload();
+        await design.ReloadAsync();
         Assert.Contains(design.Templates, t => t.Name == "Renamed elsewhere");
 
         // Opened from a station, which checks as it runs, it reads the copy that is here.
         Directory.Move(site.Share, site.Share + "-away");
-        design.Reload();
+        await design.ReloadAsync();
         Assert.NotEmpty(design.Templates);
         Assert.Contains("Whether anything newer is published could not be checked: ", design.SiteNote, StringComparison.Ordinal);
         DesignerViewModel over = computer.Design();
@@ -197,6 +199,7 @@ public sealed class DesignComputerTests
         TestStation computer = Fresh(temp);
         DesignerViewModel design = computer.Design();
         design.StartAlone();
+        await design.FetchAtStartAsync();
         var install = new StandInInstall { Newer = "9.0.0" };
         var updates = new UpdatesViewModel(install, computer.Session, NullLogger<UpdatesViewModel>.Instance)
         {
@@ -225,6 +228,7 @@ public sealed class DesignComputerTests
         Sites.Edit(Path.Combine(temp.File("site"), "gumption.jsonc"), "\"designFolder\": \"designs\",", "\"designFolder\": \"designs\", \"updates\": { \"check\": false },");
         DesignerViewModel design = computer.Design();
         design.StartAlone();
+        await design.FetchAtStartAsync();
         var install = new StandInInstall { Newer = "9.0.0" };
         var updates = new UpdatesViewModel(install, computer.Session, NullLogger<UpdatesViewModel>.Instance) { Site = () => design.Config };
 

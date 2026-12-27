@@ -265,8 +265,8 @@ public sealed class NutritionPanelTests
 
     private static (FaceMetrics Regular, FaceMetrics Bold) Arial2()
     {
-        ResolvedFace regular = FaceResolver.Resolve(Face(), out _)!;
-        ResolvedFace bold = FaceResolver.Resolve(Face("Bold", "arialbd.ttf"), out _)!;
+        ResolvedFace regular = FaceResolver.Resolve(Face(), null, out _)!;
+        ResolvedFace bold = FaceResolver.Resolve(Face("Bold", "arialbd.ttf"), null, out _)!;
         return (regular.Metrics!, bold.Metrics!);
     }
 

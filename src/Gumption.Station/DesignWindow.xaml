@@ -235,13 +235,17 @@
     </Style>
     <!-- A face's fields, for the face text is set in and the face bold runs print in (D21):
          one set of fields, so the two cannot drift apart. Gumption's own fonts are the same
-         file on every computer; Windows' are whatever each computer has (D16). -->
+         file on every computer, and so are the setup's (D49); Windows' are whatever each
+         computer has (D16). -->
     <DataTemplate x:Key="FaceFields" DataType="{x:Type vm:FaceViewModel}">
       <StackPanel>
         <TextBlock x:Name="FaceSourceLabel" Style="{StaticResource FieldLabel}" Text="{Binding SourceLabel}" />
-        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FontSources}" SelectedItem="{Binding Source}" AutomationProperties.LabeledBy="{Binding ElementName=FaceSourceLabel}" />
+        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FontSources}" SelectedValuePath="Value" SelectedValue="{Binding Source}" AutomationProperties.LabeledBy="{Binding ElementName=FaceSourceLabel}" />
         <TextBlock x:Name="FaceLabel" Style="{StaticResource FieldLabel}" Text="{Binding FamilyLabel}" />
         <local:FontFamilyBox Families="{Binding Families}" Family="{Binding Family}" Label="{Binding Text, ElementName=FaceLabel}" />
+        <Button Content="Add a font..." HorizontalAlignment="Left" Margin="0,4,0,0" ToolTip="Copy a font file into this setup, for every computer that prints from it"
+                AutomationProperties.Name="{Binding AddFontName}" Click="OnAddFont"
+                Visibility="{Binding IsSetupFont, Converter={StaticResource BoolToVisibility}}" />
         <Grid Margin="0,4,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -579,6 +583,19 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+              <!-- Shown only while a made-up product stands in for the station's (D46). -->
+              <TextBlock Text="{Binding ProductsNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                         MaxHeight="72" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ProductsNote}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
             </StackPanel>
             <Grid x:Name="DesignsLists" SizeChanged="OnDesignsPanelChanged">
               <!-- Each list keeps at least two of its rows in view. Not three: at the 1024 x 720

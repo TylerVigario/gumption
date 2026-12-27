@@ -81,6 +81,10 @@ public sealed class LabelConfig
     [JsonIgnore]
     public string? SourceFile { get; set; }
 
+    /// <summary>The site's own fonts, in <c>fonts</c> in its folder (D49).</summary>
+    [JsonIgnore]
+    public SiteFonts SiteFonts => new(BaseDirectory);
+
     public TemplateSpec? FindTemplate(string id) =>
         Templates.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
 
@@ -670,14 +674,21 @@ public sealed class ProductSourceSpec
     public List<RuleCase> Cases { get; set; } = [];
 
     /// <summary>
-    /// A CSV file of values for single items, relative to the site: an <c>itemNumber</c>
+    /// A file of values for single items, relative to the site: an <c>itemNumber</c>
     /// column, and a column for each field it gives, such as <c>fixedWeight</c> or
     /// <c>name</c>. An empty cell gives nothing. It is read after the rules, for what a list
     /// lacks and no rule can find, such as a weight the name does not carry; a weight it
-    /// gives that differs from one a rule found holds the product until they agree. UTF-8,
-    /// separated by commas. In the site's folder, it goes with the site.
+    /// gives that differs from one a rule found holds the product until they agree. While it
+    /// cannot be read, every product is held (D50). In the site's folder, it goes with the site.
     /// </summary>
+    /// <remarks>UTF-8 separated by commas, or an Excel workbook (<c>.xlsx</c>, <c>.xlsm</c>) by its name.</remarks>
     public string? ItemValues { get; set; }
+
+    /// <summary>
+    /// The sheet of a workbook that holds the item values. Null reads the only sheet with
+    /// anything on it; a workbook with several gives nothing until one is named.
+    /// </summary>
+    public string? ItemValuesSheet { get; set; }
 
     public FactsSpec? Facts { get; set; }
 
@@ -1136,7 +1147,8 @@ public sealed class FaceConfig
 
     /// <summary>
     /// Where the font comes from: <c>gumption</c>, Gumption's own fonts, the same file on
-    /// every computer; or <c>windows</c>, the default, the fonts installed on this one.
+    /// every computer; <c>site</c>, the site's own, which go with it (D49); or
+    /// <c>windows</c>, the default, the fonts installed on this one.
     /// </summary>
     public FontSource Source { get; set; } = FontSource.Windows;
 

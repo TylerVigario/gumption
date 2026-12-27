@@ -374,8 +374,38 @@ public sealed partial class DesignerViewModel
         set
         {
             string path = value.Trim();
-            EditRules(p => p.ItemValues = path.Length == 0 ? null : path);
+            if (path == ItemValuesPath)
+            {
+                return;
+            }
+
+            EditRules(p =>
+            {
+                p.ItemValues = path.Length == 0 ? null : path;
+                p.ItemValuesSheet = null; // the other file's
+            });
             ShowItemValues();
+        }
+    }
+
+    /// <summary>The sheets of the item values' workbook with anything on them, and the one named even when that is not among them; none for a file of text.</summary>
+    public ObservableCollection<string> ItemValuesSheets { get; } = [];
+
+    public bool ItemValuesIsWorkbook => ExcelWorkbook.IsNamed(ItemValuesPath);
+
+    /// <summary>The sheet the item values are on, as <see cref="ProductsSheet"/> is the products'.</summary>
+    public string? ItemValuesSheet
+    {
+        get => SelectedStation?.Products.ItemValuesSheet is { Length: > 0 } named
+            ? ItemValuesSheets.FirstOrDefault(s => SameSheet(s, named)) ?? named
+            : ItemValuesSheets.Count == 1 ? ItemValuesSheets[0] : null;
+        set
+        {
+            if (!string.IsNullOrEmpty(value) && value != ItemValuesSheet)
+            {
+                EditRules(p => p.ItemValuesSheet = value);
+                ShowItemValues();
+            }
         }
     }
 
@@ -759,7 +789,7 @@ public sealed partial class DesignerViewModel
     private ItemList? WholeList()
     {
         if (Config is null || SelectedStation is not { Products: { HasList: true } spec } ||
-            spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(ListKey(spec)))
+            IsUnread(spec))
         {
             return null;
         }
@@ -984,11 +1014,42 @@ public sealed partial class DesignerViewModel
         }
     }
 
+    private void ShowItemValuesSheets()
+    {
+        string[] sheets = Config is not null && ItemValuesIsWorkbook ? SheetsOf(Config.ResolvePath(ItemValuesPath)) : [];
+        if (SelectedStation?.Products.ItemValuesSheet is { Length: > 0 } named && ItemValuesIsWorkbook && !sheets.Any(s => SameSheet(s, named)))
+        {
+            sheets = [.. sheets, named];
+        }
+
+        // Made again only when they differ, as the list's sheets are.
+        if (!ItemValuesSheets.SequenceEqual(sheets))
+        {
+            ItemValuesSheets.Clear();
+            foreach (string sheet in sheets)
+            {
+                ItemValuesSheets.Add(sheet);
+            }
+        }
+
+        OnPropertyChanged(nameof(ItemValuesIsWorkbook));
+        OnPropertyChanged(nameof(ItemValuesSheet));
+    }
+
     private void ShowItemValues()
     {
         ItemValuesNote = string.Empty;
+        ShowItemValuesSheets();
         if (Config is null || SelectedStation is not { } s || ProductSources.ItemValues(Config, s.Products) is not { } table)
         {
+            return;
+        }
+
+        if (table.Hold is { } hold)
+        {
+            ItemValuesNote = ItemValuesSheets.Count > 1 && ItemValuesSheet is null
+                ? "Choose the sheet with the item values. Until then every product is held."
+                : $"Every product is held: {hold}.";
             return;
         }
 

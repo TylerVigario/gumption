@@ -41,7 +41,7 @@ internal static class CapacityRule
         {
             foreach (ZoneSpec zone in template.Zones.Where(z => z.Type == ZoneType.Text && z.Regulated))
             {
-                ResolvedFace face = FaceResolver.Resolve(zone.Face!, out _)!;
+                ResolvedFace face = FaceResolver.Resolve(zone.Face!, config.SiteFonts, out _)!;
                 FaceMetrics metrics = face.Metrics!;
                 string file = metrics.FontFile;
 

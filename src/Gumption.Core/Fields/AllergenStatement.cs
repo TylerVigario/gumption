@@ -28,6 +28,8 @@ public static partial class AllergenStatement
     private static readonly Allergen[] Nuts = [.. Rules.TreeNuts.Value.Select(a => new Allergen(a, @"\s+(?:extract|flavou?r(?:ing)?)s?\b"))];
     private static readonly Allergen[] Seafood = [.. Rules.Seafood.Value.Select(a => new Allergen(a, null))];
     private static readonly Allergen[] All = [.. Single, .. Nuts, .. Seafood];
+    private static readonly Regex Refined = Any(Rules.RefinedOil.Value);
+    private static readonly Regex Unrefined = Any(Rules.UnrefinedOil.Value);
     private static readonly (string Name, Regex Words)[] NotMajor = [.. Rules.NotMajor.Value.Select(n => (n, Any([n])))];
 
     /// <summary>Whether a text element prints the product's allergen statement, or with <see cref="IngredientsField"/> its ingredients.</summary>
@@ -71,7 +73,8 @@ public static partial class AllergenStatement
             }
         }
 
-        string ingredients = Ingredients(product.Get(list is null ? IngredientsField : Named(list.Text, IngredientsField)!));
+        string listed = product.Get(list is null ? IngredientsField : Named(list.Text, IngredientsField)!);
+        string ingredients = Ingredients(listed);
         if (statement is null)
         {
             // The ingredient list may name them itself, and then no statement is needed.
@@ -83,7 +86,17 @@ public static partial class AllergenStatement
             yield break;
         }
 
-        List<Allergen> missing = [.. All.Where(a => !a.IsNamed(statement) && (a.IsNamed(ingredients) || a.IsFrom(ingredients) is not null))];
+        // With no statement, a list that names the oil by what it is from has declared it (FDA's D.9).
+        Oil[] oils = [.. Oils(listed)];
+        List<Allergen> missing = [.. All.Where(a => !a.IsNamed(statement) && (a.IsNamed(ingredients) || a.IsFrom(ingredients) is not null || oils.Any(o => o.IsRefined == false && a.IsNamed(o.Text))))];
+        (Allergen Allergen, string Oil)[] asked =
+        [
+            .. from a in Single.Concat(Nuts)
+               where !a.IsNamed(statement) && !missing.Contains(a) && Rules.OilToAskOf.Value.Contains(a.Name)
+               let oil = oils.FirstOrDefault(o => o.IsRefined is null && a.IsNamed(o.Text))
+               where oil is not null
+               select (a, oil.Text),
+        ];
         string[] left = [.. NotMajor.Where(n => n.Words.IsMatch(statement)).Select(n => n.Name)];
         foreach ((string group, Allergen[] kinds) in Unnamed(statement, left.Length > 0))
         {
@@ -95,6 +108,11 @@ public static partial class AllergenStatement
         if (missing.Count > 0)
         {
             yield return $"allergens: the ingredients have {And([.. missing.Select(a => a.Name)])}, and the \"Contains\" statement does not name {(missing.Count == 1 ? "it" : "them")}: it names every major allergen, or is left off ({Rules.AllNamed.Cite})";
+        }
+
+        foreach ((Allergen allergen, string oil) in asked)
+        {
+            yield return $"allergens: the ingredients have \"{oil}\", and the \"Contains\" statement does not name {allergen.Name}. Check with the supplier: unless that oil is highly refined, the statement must name {allergen.Name}; if it is, call it \"highly refined\" in the ingredients ({Rules.RefinedOil.Cite})";
         }
 
         if (left.Length > 0)
@@ -146,13 +164,35 @@ public static partial class AllergenStatement
     }
 
     /// <summary>Ingredients without what only sounds like an allergen: "oat milk", "wheat-free", an oil and what it is from, "may contain".</summary>
-    private static string Ingredients(string text)
+    private static string Ingredients(string text) => OilWords().Replace(WithOils(text), " "); // The oils are read apart: Oils.
+
+    private static string WithOils(string text) => PlantMilk().Replace(Free().Replace(WithoutAdvice(Plain(text)), " "), "$1");
+
+    /// <summary>
+    /// The oils a list names, each with what it says of how it is refined. A highly refined oil
+    /// is no allergen (21 U.S.C. 321(qq)(2)(A)) and any other is, and a list seldom says which.
+    /// </summary>
+    private static IEnumerable<Oil> Oils(string ingredients)
     {
-        text = Free().Replace(WithoutAdvice(Plain(text)), " ");
-        text = PlantMilk().Replace(text, "$1");
-        // A highly refined oil is no allergen (21 U.S.C. 321(qq)(2)(A)), and a list seldom says which are.
-        return Oil().Replace(text, " ");
+        string text = WithOils(ingredients);
+        int from = 0;
+        foreach (Match oil in OilWords().Matches(text))
+        {
+            // What describes it may stand before what is matched: "organic cold-pressed peanut oil".
+            int start = Math.Max(from, text.LastIndexOfAny([',', ';', '.', ':', '(', ')', '[', ']'], Math.Max(oil.Index - 1, 0)) + 1);
+            from = oil.Index + oil.Length;
+
+            // "Refined, bleached, deodorized" has commas of its own.
+            string before = text[..oil.Index];
+            string described = text[Math.Min(start, oil.Index)..from];
+            bool refined = Refined.IsMatch(described) || Refined.Matches(before) is [.., { } last] && before[(last.Index + last.Length)..].Trim().Length == 0;
+            yield return new Oil(oil.Value.Trim(), refined ? true : Unrefined.IsMatch(described) ? false : null);
+        }
     }
+
+    /// <param name="Text">The oil and what it is from, as the list has it.</param>
+    /// <param name="IsRefined">Whether the list calls it highly refined, or the opposite; null where it says neither.</param>
+    private sealed record Oil(string Text, bool? IsRefined);
 
     /// <summary>
     /// <paramref name="text"/> without its advisory wording, such as "may contain" or "made in a
@@ -247,8 +287,12 @@ public static partial class AllergenStatement
     [GeneratedRegex(@"\b(coconut|almond|oat|rice|soy|cashew|hemp|pea|macadamia|hazelnut|walnut|pistachio|flax)[\s-]*milk\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PlantMilk();
 
-    [GeneratedRegex(@"\b(?:(?:peanut|soy|soybean)\s+(?:and|or|and/or|&)\s+)?\w+(?:\s+(?:nut|seed|kernel|germ))?\s+oils?\b(?:\s*[(\[](?![^)\]]*(?:contain|lecithin|milk))[^()\[\]]*[)\]])?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex Oil();
+    /// <summary>
+    /// An oil, what it is from, and the oils it may be: "peanut, canola and/or sunflower oil",
+    /// "vegetable oil (contains one or more of: peanut, corn)".
+    /// </summary>
+    [GeneratedRegex(@"\b(?:(?:(?:peanut|soybean|canola|rapeseed|corn|cottonseed|sunflower|safflower|palm|coconut)\s*,\s*)*(?:peanut|soy|soybean|canola|rapeseed|corn|cottonseed|sunflower|safflower|palm|coconut)\s*,?\s+(?:and/or|and|or|&)\s+)?\w+(?:\s+(?:nut|seed|kernel|germ))?\s+oils?\b(?:\s*[(\[](?![^)\]]*(?:contain(?!s?\s+(?:one|1)\s+or\s+more)|lecithin|milk))[^()\[\]]*[)\]])?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OilWords();
 
     [GeneratedRegex(@"\{([^{}:]+)(?::[^}]*)?\}")]
     private static partial Regex Placeholder();

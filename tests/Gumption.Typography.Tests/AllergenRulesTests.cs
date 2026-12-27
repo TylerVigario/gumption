@@ -16,8 +16,8 @@ public sealed class AllergenRulesTests
     [Fact]
     public void ThePackSaysWhatItIsAndWhatItDoesNotKnow()
     {
-        Assert.Equal("us-food-allergens 1", Pack.ToString());
-        Assert.Equal("2026-12-26", Pack.Read);
+        Assert.Equal("us-food-allergens 2", Pack.ToString());
+        Assert.Equal("2026-12-27", Pack.Read);
         Assert.Contains("not one known to be free of allergens", Pack.Scope, StringComparison.Ordinal);
     }
 
@@ -41,6 +41,18 @@ public sealed class AllergenRulesTests
         Assert.Equal(["durum", "spelt", "semolina", "einkorn", "emmer", "khorasan", "triticale"], Pack.Allergens.Value[2].From);
         Assert.Equal(["soy", "soya", "soybean"], Pack.Allergens.Value[4].Words);
         Assert.Equal(["bass", "cod", "flounder", "haddock", "pollock", "salmon", "tilapia", "crab", "lobster", "shrimp"], Pack.Seafood.Value.Select(a => a.Name));
+    }
+
+    /// <summary>The words are the guidance's own and their opposites; which oils to ask about is an allergy charity's word, and the pack says so.</summary>
+    [Fact]
+    public void AnOilIsAnAllergenUnlessHighlyRefined()
+    {
+        Assert.Equal(["highly refined", "fully refined", "refined, bleached, deodorized", "refined, bleached and deodorized"], Pack.RefinedOil.Value);
+        Assert.Equal("21 U.S.C. 321(qq)(2)(A); FDA's allergen guidance, edition 5, D.9", Pack.RefinedOil.Cite);
+        Assert.Equal(["unrefined", "cold pressed", "virgin", "crude"], Pack.UnrefinedOil.Value);
+        Assert.Equal("FDA's allergen guidance, edition 5, D.9", Pack.UnrefinedOil.Cite);
+        Assert.Equal(["peanuts", "sesame", .. Pack.TreeNuts.Value.Select(n => n.Name)], Pack.OilToAskOf.Value);
+        Assert.StartsWith("FARE's pages", Pack.OilToAskOf.Cite, StringComparison.Ordinal);
     }
 
     /// <summary>Table 1's twelve, with its walnuts, black, California, English and Japanese, found by the one word.</summary>

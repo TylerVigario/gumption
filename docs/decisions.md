@@ -76,8 +76,8 @@ Larder's published API. Larder's own design and decisions are not recorded here.
   ingredients. Gumption owns how a label prints: type sizes, the net quantity's
   heights, placement and wording, and drawing each panel format. The one contract is
   the API's description of a finished panel. Gumption draws it and refuses one it
-  cannot draw or whose content is incomplete; it does not compute it again. A site
-  without Larder supplies the panel's figures as they print
+  cannot draw or whose content is incomplete; it does not compute it again. Which program
+  checks what is D48's. A site without Larder supplies the panel's figures as they print
   ([`data-model.md`](data-model.md#rule-packs)).
 - **The Larder adapter is Gumption's:** "The Larder adapter in Gumption would be owner
   by Gumption". It is built here, against Larder's published API.
@@ -343,12 +343,7 @@ asks: publish mine, or keep theirs.
     are tested with a stand-in that lets go when a test says, and what ran against
     servers is in [`not-proven.md`](not-proven.md).
   - A WebDAV publish is refused as stale by the server, which compares the pointer's ETag.
-    A server whose ETag is the file's time in whole seconds and its size, as WsgiDAV
-    4.4.1's is, gives two pointers of one size written in the same second the same one,
-    so it accepts a publish made against the first over the second. That takes a publish
-    finished within a second of the one before it, and another computer that read the
-    pointer between them. Gumption does not guard against it. Found on 2026-12-24, when
-    `RealServerTests` failed against WsgiDAV in one run of three.
+    Two pointers written in one second may share an ETag, so it is let settle first (D51).
   - Old snapshots stay at the shared location; Gumption never deletes one. There is no
     screen to go back to one.
   - A missing font refuses an install at the station that lacks it, not at the publisher,
@@ -1418,14 +1413,12 @@ specification and Windows identify a font.*
   - A design that named a style in its family string, or a width by the family (`"Arial
     Narrow"` with a normal stretch), is refused in a regulated zone until it names the
     family, weight and stretch it means; the message says which.
-  - Not built: a site's own fonts carried in its configuration and published with its
-    shared setup, under the site's licence, the same folder mechanism.
+  - Built after (2026-12-27): a site's own fonts, published with its shared setup (D49).
   - Built after (2026-12-16): the o counted in printer dots. Hinted Windows faces were
     found to draw it a row short of its outline at the floor, and the floor is raised
     until it is not (`DrawnLetter`, and [How the legal type size binds the
     build](designs.md#how-the-legal-type-size-binds-the-build)). Gumption's own unhinted Noto Sans needed no raise at any resolution tried.
-- **Reopen when:** a site needs a face Gumption does not ship and may license for every
-  computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
+- **Reopen when:** a Noto Sans release changes the o (the hash test
   fails first); or WPF gains a way to say it found no such face.
 
 ## D17. A station's changes to its list are data, and a value they cannot read holds its product
@@ -2852,8 +2845,8 @@ Ruled out:
   been enough, and a title above the list shows at once as wrong columns;
 - **`.xls`, `.xlsb`, `.ods` and passwords**: saving as `.xlsx` once is less to go wrong than
   four more readers.
-- **Reopen when:** a site needs its facts or item values in a workbook, a list has a title
-  above its columns that cannot be moved, or a format refused here turns up in real use.
+- **Reopen when:** a list has a title above its columns that cannot be moved, or a format
+  refused here turns up in real use.
 
 ## D33. Before 1.0, moving to another version is done by hand
 
@@ -3045,8 +3038,8 @@ to its own box, could print one without a word.
   a few more. A longer list made here would look complete, and a wrong one is trusted. The
   guide says what is not known.
 - **Doubt is silence for what is often exempt or not the food**: oils, which are exempt when
-  highly refined, almond flavor, and "oat milk". A finding that is always wrong for a
-  product teaches people to skip them all.
+  highly refined (some are asked about since D47), almond flavor, and "oat milk". A finding
+  that is always wrong for a product teaches people to skip them all.
 - **A fish is not checked against a list.** There are too many; any word beside "fish" that
   is no other allergen is taken for its name.
 
@@ -3225,11 +3218,9 @@ Ruled out:
   panel in a cell reads as it does from CSV;
 - **reading a cell's bold:** the design has its own (`<b>`), and a facts source that styled
   text would be a second place to look;
-- **the item values in a workbook:** the Rules panel would have to ask for their sheet, and
-  nobody has asked;
+- **the item values in a workbook**, since built (D50);
 - **leaving the struck words out:** that is a guess at what was meant.
-- **Reopen when:** a site needs its item values in a workbook, or crosses things out and means
-  them to print.
+- **Reopen when:** a site crosses things out and means them to print.
 
 ## D40. A run is saved by name, without its day or its lots
 
@@ -3574,3 +3565,366 @@ Ruled out:
   designer's test prints need aligning, which only a station's setup and Settings offer; or
   a Design screen left open for days misses publishes often enough that it should check as a
   station does.
+
+## D46. A window never waits for another computer
+
+*Built 2026-12-27. Tyler Vigario reported hangs, the worst on choosing a station whose SQL
+Server his network could not reach, and had asked that every change be researched at length
+first; merging it is his yes.*
+
+Gumption read a station's product list on the thread that draws its window. A list in a file
+on the same computer is read before anyone notices. A database on a server that is not there
+took 22 s to say so, and Windows calls a window hung after 5. It happened on choosing a
+station or pressing Reload on the Design screen, and on starting, reloading, saving Settings
+or taking a step of the guided setup at a station. A running station whose database went away
+waited twice: its check was off the window's thread, and the load the check led to was not.
+
+- **What may wait on another computer is read away from the window.** On the Design screen
+  and Stations that is a database, and a list or facts table on a share, by its name or by a
+  mapped drive. At a station it is the whole load.
+- **What is on this computer is still read at once there,** so choosing a file shows its
+  products with nothing in between.
+- **The preview shows a made-up product meanwhile, and says so.** It goes on saying so when
+  the list could not be read, with the reason. That was only in the log before.
+- **An answer is used only where it is still wanted:** not once another station is chosen,
+  everything is loaded again, or Test has read the list since. A list that could not be read
+  is waited for once, until Reload or Test.
+- **A station keeps what it has until a load is over, then takes the new one whole.** After a
+  check finds a change it goes on printing, and a print begun meanwhile keeps the load
+  waiting for the next check, as before.
+- **Nothing prints during a load somebody asked for.** It may follow a change of printer or
+  station, and the label would go where it no longer should. After half a second the screen
+  says that it is reading, and for what.
+- **The last load asked for is the one shown,** whichever ends first.
+- **A computer for designing (D45) does not read a station's products to open its setup,**
+  since it prints none, and its window opens on the designs it has before it asks a shared
+  site for newer ones. A change made before those come is kept.
+
+Measured on 2026-12-27, with the SQL Server driver that comes with Windows: an address where
+nothing answers took 22.1 s to fail, with a timeout of 5 s and of 15 s, with and without a
+named instance. A name that does not exist took 5.7 s and 15.8 s. With this change the Design
+screen's window answered within 49 ms, and the station's within 186 ms, all the while.
+
+Read directly on 2026-12-27:
+- Microsoft's [preventing hangs in Windows
+  applications](https://learn.microsoft.com/en-us/windows/win32/win7appqual/preventing-hangs-in-windows-applications):
+  a hang is "a UI thread that has not processed messages for at least 5 seconds", and file and
+  network calls "can block for many seconds if not minutes". Its example is a window that
+  shows at once and fills in a size when a worker thread has it.
+- WPF's [threading
+  model](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model): for a
+  query on a remote server, "handle the big operation in a separate thread, leaving the UI
+  thread free".
+- .NET's
+  [`DbConnection.OpenAsync`](https://learn.microsoft.com/en-us/dotnet/api/system.data.common.dbconnection.openasync):
+  unless a provider overrides it, it "invokes the synchronous Open() call and returns a
+  completed task".
+- Microsoft's [progress bars](https://learn.microsoft.com/en-us/windows/win32/uxguide/progress-bars)
+  guidance: feedback for what takes two seconds or longer. Nielsen's [response
+  times](https://www.nngroup.com/articles/response-times-3-important-limits/): none is needed
+  below one second.
+
+How BarTender behaves with a database that does not answer was searched for and not found in
+its own documentation.
+
+Ruled out:
+- **a shorter timeout:** the driver did not keep to it, and a slow register would then never
+  be read;
+- **ODBC's asynchronous calls:** by the page above, they block unless a provider has its own;
+- **asking whether the server is there first, by a ping or its port:** a firewall may drop
+  either and let the driver through, and a driver need not use a port at all;
+- **reading every list in the background, this computer's own too:** each choice would flash
+  a made-up product to save no wait;
+- **going on printing during a load somebody asked for:** the last label for the old printer
+  is the one nobody finds;
+- **a Cancel button on the wait:** there is nothing to cancel to. On the Design screen
+  everything goes on, and at a station the copy comes next.
+- **Reopen when:** a station's load is waited for often enough that it should start from its
+  copy and read the source after; or something else that waits on another computer, such as a
+  picture on a share or a printer on a print server, is found holding a window.
+
+## D47. An oil that may be an allergen is asked about
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+D36 said nothing of any oil, since the law exempts a highly refined one. The law does not
+exempt the rest, so "peanut oil" beside "Contains: Almonds" is either right or an undeclared
+allergen, and the label does not show which. Silence hid the second.
+
+- **It is a question, and says how to settle it.** The supplier knows; the finding names the
+  oil and both answers. Like D36's others it puts the product to review and prints.
+- **The answer is kept in the ingredients**, as "highly refined peanut oil". It is true, a
+  shopper with the allergy gains by it, and there is no second list of answers to go stale.
+- **"Refined" alone is still asked about.** FDA means refined, bleached and deodorized.
+- **An oil the list calls unrefined, cold-pressed, virgin or crude is the allergen**, and is
+  said as D36 says a missing one. "Expeller-pressed" is only asked about: it says how the oil
+  was got out, and it may have been refined after. This is judgement.
+- **Peanut, sesame and tree nut oils are asked about, and soybean oil is not.** Soybean oil is
+  in a great many foods and is as a rule highly refined, so asking would teach people to skip
+  the question. That is judgement; no figure was found for how much of any oil is refined.
+- **Not with no "Contains" statement.** The list then declares the oil by naming its source,
+  which FDA says is enough.
+
+Read directly on 2026-12-27:
+- [21 U.S.C. 321(qq)(2)(A)](https://www.law.cornell.edu/uscode/text/21/321): "Any highly
+  refined oil derived from a food specified in paragraph (1)" is no major food allergen.
+- [FDA's guidance on food allergens, edition 5](https://www.fda.gov/media/117410/download),
+  D.9, which is not binding: highly refined oils "are intended to signify refined, bleached,
+  deodorized oils"; "If an oil that is derived from a major food allergen is not highly
+  refined, then the source of the oil must be declared", in the ingredient list, a "Contains"
+  statement or both. Its D.6 has a statement name every allergen, so one that is there and
+  leaves the oil's out is not enough.
+- [21 CFR 101.4(b)(14)](https://www.law.cornell.edu/cfr/text/21/101.4): each oil by its own
+  name, or a blend with its oils in parentheses, which may list some "not present". Hence
+  "vegetable oil (contains one or more of: peanut, canola)" is asked about too.
+- FARE, an allergy charity, on
+  [peanut](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/peanut),
+  [sesame](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/sesame),
+  [soy](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/soy)
+  and [tree nuts](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/tree-nut):
+  "sesame oil is not highly refined"; walnut and almond oils "often are not"; cold-pressed,
+  expelled or extruded peanut and soy oils are not.
+- [Hourihane and others, BMJ 1997](https://pubmed.ncbi.nlm.nih.gov/9133891/), its abstract: of
+  60 people allergic to peanuts none reacted to refined peanut oil, and six to crude.
+
+Second-hand, from a search's summary: Canada wants the source of every peanut oil declared,
+refined or not.
+
+Ruled out:
+- **counting every such oil as the allergen:** wrong for a refined one, and always wrong for
+  the product that has it;
+- **a setting or a column that says an oil is refined:** the ingredients can say it, where the
+  shopper reads it too;
+- **taking sesame oil for sesame without asking:** likely right, but a charity's word is not
+  the law's, and the question reaches the same answer;
+- **refusing the label:** D36's reasons.
+- **Reopen when:** FDA says more of what "highly refined" covers, Larder sends an ingredient's
+  allergens from the supplier's sheet, or soybean oil turns out to need the question.
+
+## D48. The facts source knows the food, and Gumption checks the label against it
+
+*Decided 2026-12-27, after Tyler Vigario asked how what Larder validates and what Gumption
+validates fit together, and said yes to settling it before another check is added; merging
+it is his yes.*
+
+D3 split who decides: Larder what a label says, Gumption how it prints. It did not say who
+checks. D36, D37 and D47 then each had Gumption read what a label says, for want of anyone
+else who had, and each only noted that Larder might change it. An oil that Larder knew to be
+refined would still have been asked about.
+
+There are three questions, and each has one owner:
+
+| The question | Who answers |
+|---|---|
+| **Is the fact right?** What is in the food, whether an oil is refined, whether a warning is needed | The facts source. Gumption reads the words for a hint only where it has no answer |
+| **Does the label say what the facts say?** The wording that prints, beside the facts | Gumption, always, whoever wrote the wording |
+| **Did it print, whole, legibly and in the form the law sets?** | Gumption, always |
+
+- **An answer settles a question; saying nothing does not.** A list of allergens that leaves
+  out peanuts, beside ingredients with peanut oil, may be right or may have missed it. The
+  words may still raise the question, and only an answer to it ends it. So more data never
+  makes Gumption quieter by accident.
+- **It turns on the data, never on the program that sent it.** No setting says "Larder checks
+  this". A site with a spreadsheet may give the same answers in a column and gets the same.
+- **"Already checked" is not an answer.** A flag says that someone looked, not at what, and
+  stays true when the wording changes under it. The facts themselves can be compared again
+  every time a label is checked.
+- **The second question is not repeated work.** Larder cannot see the label: a design may
+  leave a field out, or put its own words before it, and a station may take its wording from
+  an item list.
+- **Nothing is taken from a site without Larder.** Where there is no answer the words are read
+  as they are now.
+- **A new check says which question it asks.** One of the first kind names the answer that
+  would end it, and where the facts would carry it.
+
+What that makes of today's checks:
+
+| Check | Question | With an answer from the facts |
+|---|---|---|
+| Allergens the words give away (D36), oils (D47) | first | the food's list is compared with the label instead (proposed, [`data-model.md`](data-model.md#product-what-the-food-is)) |
+| "Contains" as the law words it, each nut named (D36) | second | no change |
+| A Proposition 65 warning's words (D37) | second | no change: it never says whether one is needed |
+| Bioengineered food, origin (D38) | first | not checked, and still not: the words come with the facts |
+| Statements the design leaves off | second | no change |
+| A Nutrition Facts panel is whole and can be drawn (D22) | second and third | no change: its figures are never worked out again |
+| Type sizes, the net quantity, date wording (D24), barcodes | third | no change |
+
+Read directly on 2026-12-27:
+- [FDA's draft guidance on preventive controls, chapter 11, the food allergen
+  program](https://www.fda.gov/media/172318/download), not final and not binding. A maker
+  writes a "food allergen label specification" from the recipe and its suppliers'
+  information, and checks each label against it: "Reconcile allergen-related label
+  information on the product label [...] with the food allergen label specification", for
+  labels it prints itself "soon after you print the labels". Its example bakery has on record
+  that its suppliers' shortening is made from highly refined soybean oil. That is the first
+  question and the second, kept apart, and an answer kept as a fact.
+- [21 CFR 117.135(c)(2)(ii)](https://www.law.cornell.edu/cfr/text/21/117.135): allergen
+  controls include "ensuring that the finished food is not misbranded under section 403(w)".
+  Whether a store that packs its own food is held to this part was not looked into; the
+  method is borrowed, not the duty.
+- [GS1's web vocabulary](https://ref.gs1.org/voc/), version 1.19: an allergen and its level,
+  "Contains", "May Contain" or "Free From", with the statement apart.
+- [meez's help](https://intercom.help/getmeez/en/articles/5852804-generating-nutrition-labels-for-recipes):
+  a recipe program that keeps allergens on each ingredient, its own or one a user adds.
+
+Second-hand, from a search's summary: CostGuard sends a label program its recipes' wording and
+allergens as a CSV file. No program was found that says it compares a label with the
+recipe's allergens; the search was short.
+
+Not known: what Larder's own design says. It was not read for this, and may ask for changes.
+
+Ruled out:
+- **Gumption leaving content to Larder altogether:** a site without it would lose the checks,
+  and one with it would lose the second question, which only Gumption can ask;
+- **a list of allergens that silences the words outright:** simpler, and a list someone half
+  filled in would then hide what the ingredients plainly say;
+- **both programs sharing one list of allergen words:** D3 ruled out shared rules. The words
+  decide nothing where there is an answer, so the two need not agree;
+- **building the list now:** nothing sends one yet, and Larder should be able to change the
+  proposal while that is free.
+- **Reopen when:** Larder's design disagrees, or a check is wanted that fits none of the three.
+
+## D49. A site's own fonts go with its setup
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A design in a font a store's computer lacks was refused there, and the way out was to install
+the font on each computer by hand. D16 named the remedy: a site's fonts folder.
+
+- **A face takes one with `"source": "site"`**, from `fonts` in the site's folder. It is looked
+  up there alone, never in Windows', and is measured, checked and refused as any other face.
+- **They go where the site goes.** A shared site's snapshot holds every file of the site, each
+  with its hash, so nothing new sends or checks them.
+- **The Design screen adds them**, asking first. It says where the file will go, what the font
+  says of being copied, how its licence begins, and that Windows' own fonts may not be copied.
+- **Gumption asks and does not judge.** What a font's licence allows is between the business and
+  whoever sold it. The font's own flag is for fonts inside documents, a business may have
+  bought more than it says, and one that says it is free may not be.
+- **WPF is given a copy, in a folder named by the fonts' hashes** (`%TEMP%\Gumption\fonts`),
+  never the site's folder. Each of these was seen on .NET 10 on 2026-12-27:
+  - a folder WPF looked in while it had no fonts has none until the program ends, whatever is
+    added, so a font just added would not be found;
+  - a font file WPF has used cannot be written over ("a user-mapped section open"), so a site
+    could not be changed under a station printing from it.
+
+  A folder made whole before WPF hears of it, and never changed after, has neither fault. A
+  file cleared from it, as Windows clears temporary files, is copied again.
+- **A question too long for the screen scrolls**, so its answers can always be reached.
+
+Read directly on 2026-12-27:
+- [OpenType's OS/2 table, `fsType`](https://learn.microsoft.com/en-us/typography/opentype/spec/os2#fstype):
+  "Indicates font embedding licensing rights for the font". Installable: "for use by other
+  users"; editable: "temporarily loaded on other systems"; restricted: "must not be modified,
+  embedded or exchanged in any manner without first obtaining explicit permission".
+- [Microsoft on packaging fonts with
+  applications](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/packaging-fonts-with-applications):
+  "this type flag only refers to embedded fonts stored in a document", and WPF does "not check
+  or enforce any font embedding permission bits".
+- [Microsoft's font redistribution
+  FAQ](https://learn.microsoft.com/en-us/typography/fonts/font-faq): "the redistribution of
+  fonts supplied with Windows is generally not allowed".
+- Of the 470 font files of one Windows 11 computer, 171 said installable, 296 editable and 3
+  print and preview. So the flag alone would call many of Windows' own fonts free to give.
+
+Second-hand, from a search's summary: NiceLabel has a font installed on each computer that
+prints, and puts Arial in its place where it is missing. Its own pages refuse programs.
+
+Ruled out:
+- **installing the font in Windows on each computer:** it needs an administrator or changes the
+  account, and stays when the setup drops it;
+- **refusing a font by its flag:** above, and it would refuse fonts a business has licensed;
+- **a note of who holds the licence, kept with the font:** a business keeps its own papers;
+- **the font inside each design's file:** a copy for each design, and no designer could tell
+  which was current.
+- **Reopen when:** a site's fonts are too large to send at every publish, since a snapshot is
+  whole; or a business wants to see and remove, on a screen, fonts no design uses.
+
+## D50. Item values can be in a workbook, and none that is in doubt lets a product print
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A shop whose list is a workbook (D32) had to keep its corrections in a CSV file beside it.
+
+- **A sheet of a workbook, by the file's name**, read as a facts table is (D39). With several
+  sheets the one is named, on Stations' Rules or as `itemValuesSheet`, never guessed.
+- **Item values that cannot be read hold every product.** They were reported, and only a
+  product whose rule had failed was held. But the file also corrects what the list has wrong:
+  with it unread, a product given its allergens there printed the list's statement without
+  them, and nothing on the label showed it. A file missing, damaged, with no `itemNumber`
+  column or with its sheet not chosen is one that cannot be read. This holds for CSV too.
+- **An item number that cannot be read holds every product when its row gives a statement the
+  law requires**, since the product it corrects may be any. A row giving only a name or
+  a price is reported.
+- **A regulated value that cannot be read holds its product**, on every design.
+- **An item number that differs from the list's only by the zeros before it holds the product
+  it may mean.** `001042` typed in a spreadsheet becomes `1042`, which matched nothing and was
+  not reported. A number the list has as written is never doubted, and one it has in no form
+  is not reported: it may be another store's, or a product no longer sold.
+
+Read directly on 2026-12-27:
+- [Microsoft on leading
+  zeros](https://support.microsoft.com/en-us/office/keeping-leading-zeros-and-large-numbers-1bf7b935-36e1-4985-842f-5dfa51f85fe7):
+  "Excel automatically removes leading zeros", and formatting as Text "will not restore leading
+  zeros that were removed prior to formatting".
+- [Power Query on errors](https://learn.microsoft.com/en-us/power-query/dealing-with-errors): a
+  source that cannot be read stops the query, and a cell that cannot be read does not.
+- A workbook LibreOffice wrote from a CSV, whose values the starter's products took.
+
+Second-hand, from a search's summary: Google Merchant Center, whose supplemental feeds correct
+a main one, rejects a row whose ID the main one lacks and reports it.
+
+Ruled out:
+- **matching the numbers without their zeros:** a list may have both `1042` and `001042`;
+- **printing from a copy of the item values**, as from a list's: the file goes with the site,
+  which each computer already holds, and an older correction may be the wrong one;
+- **reporting every item the list lacks**, as Google does: a file two stores share would report
+  each store's at the other, and the one that matters would be lost among them.
+- **Reopen when:** a site keeps its item values on a share that is often out of reach, or a
+  number that cannot be read stops a store that would rather print.
+
+## D51. A WebDAV publish waits until the pointer's ETag is its alone
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+Over WebDAV the server refuses a stale publish, by the ETag of the pointer it was made from
+(D8). Many servers make an ETag of the file's time in whole seconds and its size. Two pointers
+of one size written in the same second then share one, and a publish made from the first
+replaced the second without a word. `RealServerTests` met it on 2026-12-24.
+
+- **Before replacing the pointer, Gumption lets 2 s pass since it was first read, and reads it
+  again.** Found changed, the publish is a conflict. Found the same, the pointer is at least
+  2 s old, so nothing written from then on can have its ETag, and the server's own check
+  refuses whatever comes between that read and the write.
+- **It takes no clock but this computer's own stopwatch**, so a server or a file store whose
+  clock is wrong changes nothing. Packing and sending the snapshot count towards the 2 s. The
+  first publish to a location, which needs no ETag, does not wait.
+- **A publish soon after another is no longer refused for nothing by Apache.** It gives a weak
+  ETag for a second after a file is written, which a server may match to no `If-Match`: a
+  conflict with nobody. The second read gets the strong one.
+- **A server that gives no ETag, or only weak ones, is checked and then written**, and the
+  message after a publish says it cannot refuse one made in the same moment, as FTP's does.
+  With only weak ones, every publish was a conflict before.
+
+Read directly on 2026-12-27:
+- [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.1), 8.8.1: a time "with only
+  one-second resolution, might be a weak validator if it is possible for the representation to
+  be modified twice during a single second and retrieved between those modifications". 13.1.1:
+  a server "MUST use the strong comparison function" for `If-Match`.
+- The servers' code: WsgiDAV 4.4.1 and sabre/dav's plain files make the ETag of the file's
+  number, size and time in seconds. Apache's marks one weak "if the request was made within a
+  second of the last-modified date". Nextcloud's comes from its own database. nginx's WebDAV
+  module has no `If-Match`, and its check for one runs on an answer of 200 alone, after a
+  file is written, so it seems not to refuse a stale write; nginx was not run.
+
+Ruled out:
+- **a WebDAV lock** (`LOCK`): a server "is not required to support locking" (RFC 4918), and one
+  left by a computer that lost its connection stops every publish until it runs out;
+- **comparing `Date` with `Last-Modified`**, to wait only when the pointer is new: the two may
+  come from different clocks, a NAS's and its disk's, and 2 s once a publish is a small price;
+- **pointers of different sizes**, padded so that no two match: it helps only by chance.
+- **Reopen when:** a server in use refuses no stale write, as nginx seems to, and two people
+  publish there.

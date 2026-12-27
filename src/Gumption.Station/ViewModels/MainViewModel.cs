@@ -93,7 +93,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     internal async Task CheckSiteAsync()
     {
-        if (_session.Following is not { } follower || _checkingSite || IsBusy)
+        if (_session.Following is not { } follower || _checkingSite || IsBusy || _session.IsLoading)
         {
             return;
         }
@@ -113,7 +113,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, result.Outcome, result.Problem);
-            if (IsBusy)
+            if (IsBusy || _session.IsLoading)
             {
                 return;
             }
@@ -125,14 +125,14 @@ public sealed partial class MainViewModel : ObservableObject
             // how the station notices the hold has lifted.
             if (otherCopy || (!_session.Ready && installed is not null))
             {
-                Load(refresh: false);
+                await LoadBetweenPrintsAsync();
             }
             else if (_session.Config is { } config)
             {
                 (string status, bool attention, string? hold) = LabelSession.DescribeSite(follower, config.SiteCopy, _session.Clock.GetUtcNow());
                 if (hold is not null)
                 {
-                    Load(refresh: false);
+                    await LoadBetweenPrintsAsync();
                     return;
                 }
 
@@ -159,7 +159,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string StationTitle { get; set; } = "Gumption";
 
     [ObservableProperty]
-    public partial string SinkDescription { get; set; } = string.Empty;
+    public partial string SinkDescription { get; set; } = "Not read yet";
 
     /// <summary>The site's logo, from its branding; null shows none.</summary>
     [ObservableProperty]
@@ -247,7 +247,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// it never interrupts a print: one that finds a print begun leaves the reload to the next.
     /// </summary>
     internal Task CheckSourcesAsync() =>
-        !_session.Ready || !_sourcesChecked.IsCompleted || IsBusy ? Task.CompletedTask : _sourcesChecked = ReadSourcesAsync();
+        !_session.Ready || !_sourcesChecked.IsCompleted || IsBusy || _session.IsLoading ? Task.CompletedTask : _sourcesChecked = ReadSourcesAsync();
 
     private async Task ReadSourcesAsync()
     {
@@ -269,25 +269,76 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (reload || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
         {
-            Load(refresh: false);
+            await LoadBetweenPrintsAsync();
         }
     }
 
     private static bool Reloads(SourceCheck check) => check is SourceCheck.Changed or SourceCheck.Unreachable or SourceCheck.NotTaken;
 
-    public void Initialize() => Reload();
-
-    // No parameter: one would make ReloadCommand a RelayCommand<bool>, which the buttons,
-    // binding no parameter, could never run.
+    // No parameter: one would make ReloadCommand an AsyncRelayCommand<bool>, which the
+    // buttons, binding no parameter, could never run.
     [RelayCommand]
-    private void Reload() => Load(refresh: true);
+    private Task ReloadAsync() => LoadAsync();
 
-    /// <summary>Load again; <paramref name="refresh"/> false when the shared site was just checked.</summary>
-    private void Load(bool refresh)
+    /// <summary>How long a load may take before the screen says what it waits for: most are over sooner, and would only flash it.</summary>
+    internal static readonly TimeSpan LoadingShownAfter = TimeSpan.FromMilliseconds(500);
+
+    private int _loadsWaited;
+
+    /// <summary>
+    /// Load everything again because someone asked for it, or opened Gumption (D46). The
+    /// window answers meanwhile, but nothing prints: what is on screen is about to be
+    /// replaced, perhaps because this computer's printer or station was just changed.
+    /// </summary>
+    /// <param name="refresh">False when the shared site was just checked.</param>
+    public async Task LoadAsync(bool refresh = true)
     {
-        _session.Load(refresh);
+        _loadsWaited++;
+        IsLoading = true;
+        try
+        {
+            Task load = _session.LoadAsync(refresh);
+            if (await Task.WhenAny(load, Task.Delay(LoadingShownAfter)) != load)
+            {
+                ShowsLoading = true;
+            }
+
+            await load;
+        }
+        finally
+        {
+            if (--_loadsWaited == 0)
+            {
+                IsLoading = false;
+                ShowsLoading = false;
+            }
+        }
+
         ShowSession();
     }
+
+    /// <summary>Load again because a check found a change: the station prints from what it has until that is read, and keeps it if a print began meanwhile.</summary>
+    private async Task LoadBetweenPrintsAsync()
+    {
+        if (await _session.LoadUnlessAsync(() => IsBusy))
+        {
+            ShowSession();
+        }
+    }
+
+    /// <summary>Whether a load someone waits for is being read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLoaded))]
+    [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
+    public partial bool IsLoading { get; set; }
+
+    /// <summary>What the menu opens is of the station as loaded, so it waits while that is read.</summary>
+    public bool IsLoaded => !IsLoading;
+
+    /// <summary>Whether the screen says it is reading, in place of the products and the preview.</summary>
+    [ObservableProperty]
+    public partial bool ShowsLoading { get; set; }
 
     /// <summary>Show whatever the session holds now -- after a reload, or after settings were saved.</summary>
     public void ShowSession()
@@ -650,7 +701,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- print ----
 
-    private bool CanPrint() => !IsBusy && LabelPrintable && ParsedQuantity is >= 1 and <= MaxQuantity;
+    private bool CanPrint() => !IsBusy && !IsLoading && LabelPrintable && ParsedQuantity is >= 1 and <= MaxQuantity;
 
     [RelayCommand(CanExecute = nameof(CanPrint))]
     private async Task PrintAsync()
@@ -664,7 +715,7 @@ public sealed partial class MainViewModel : ObservableObject
         // would at a start: loading again shows why, and lifts the hold once reconnected.
         if (_session.HoldNow(_session.Clock.GetUtcNow()) is not null)
         {
-            Load(refresh: false);
+            await LoadAsync(refresh: false);
             return;
         }
 

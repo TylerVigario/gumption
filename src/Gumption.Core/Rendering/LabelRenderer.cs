@@ -760,7 +760,7 @@ public sealed class LabelRenderer
     {
         if (!_faces.TryGetValue(config, out ResolvedFace? face))
         {
-            face = FaceResolver.Resolve(config, out _);
+            face = FaceResolver.Resolve(config, _config.SiteFonts, out _);
             _faces[config] = face;
         }
 

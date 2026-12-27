@@ -25,6 +25,15 @@ public sealed class AllergenRules
     /// <summary><c>all</c>: a statement names every major allergen in the food, even one the ingredients name.</summary>
     public required Cited<string> AllNamed { get; init; }
 
+    /// <summary>What an ingredient list calls an oil that is no allergen: refined, bleached and deodorized.</summary>
+    public required Cited<IReadOnlyList<string>> RefinedOil { get; init; }
+
+    /// <summary>What it calls one that is an allergen still.</summary>
+    public required Cited<IReadOnlyList<string>> UnrefinedOil { get; init; }
+
+    /// <summary>The allergens whose oil is sold both ways, so one the list does not call either is asked about. Soybean oil is not among them: it is as a rule highly refined.</summary>
+    public required Cited<IReadOnlyList<string>> OilToAskOf { get; init; }
+
     /// <summary>The groups that must be named by type or species.</summary>
     public required Cited<IReadOnlyList<string>> TypeNamed { get; init; }
 

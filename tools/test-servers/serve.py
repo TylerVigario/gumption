@@ -7,7 +7,7 @@ Starts, each on 127.0.0.1 and a free port, with a user "test":
   off, as some servers are, so that no file's age can be read;
 - SFTP (asyncssh), signed in to with a password at /site and with a key file at /keyed;
 - WebDAV over HTTPS (WsgiDAV, on cheroot). Its ETag is a file's time in whole seconds and its
-  size, so two writes of one size in one second share one, and its entry says so;
+  size, so two writes of one size in one second share one, which a publish must allow for;
 - S3 over plain HTTP (moto), with a bucket made for it. moto does not refuse a request signed
   by a clock far off, as Amazon and Silo do, and its entry says so.
 
@@ -180,7 +180,7 @@ async def main(root):
         {'location': f'sftp://{HOST}:{sftp_port}/keyed', 'user': USER,
          'keyFile': client_key_path, 'trustedKey': host_key.get_fingerprint('sha256')},
         {'location': f'davs://{HOST}:{dav_port}/site', 'user': USER, 'password': password,
-         'trustedKey': cert_fingerprint, 'etagsBySecond': True},
+         'trustedKey': cert_fingerprint},
         {'location': f's3://{BUCKET}/site', 'user': USER, 'password': password, 'region': 'us-east-1',
          'endpoint': endpoint, 'allowUnencrypted': True, 'clockNotChecked': True},
     ]

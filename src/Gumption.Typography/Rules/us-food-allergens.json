@@ -1,7 +1,7 @@
 {
   "pack": "us-food-allergens",
-  "version": "1",
-  "read": "2026-12-26",
+  "version": "2",
+  "read": "2026-12-27",
   "scope": "How a label names the major food allergens of a food FDA regulates. Meat, poultry and some egg products are USDA's, and are not held to it. The words an ingredient may hide an allergen under are only those FDA's guidance gives as examples: an ingredient left out is one Gumption does not know, not one known to be free of allergens.",
 
   "typeSize": {
@@ -13,6 +13,21 @@
     "value": "all",
     "cite": "FDA's allergen guidance, edition 5, D.6",
     "text": "If a \"Contains\" statement is used on a food label, the statement is to include the names of the food sources of all major food allergens used as ingredients in the packaged food"
+  },
+  "refinedOil": {
+    "value": [ "highly refined", "fully refined", "refined, bleached, deodorized", "refined, bleached and deodorized" ],
+    "cite": "21 U.S.C. 321(qq)(2)(A); FDA's allergen guidance, edition 5, D.9",
+    "text": "Highly refined oils, which are intended to signify refined, bleached, deodorized oils, that are derived from major food allergens are exempt from section 403(w) of the FD&C Act."
+  },
+  "unrefinedOil": {
+    "value": [ "unrefined", "cold pressed", "virgin", "crude" ],
+    "cite": "FDA's allergen guidance, edition 5, D.9",
+    "text": "If an oil that is derived from a major food allergen is not highly refined, then the source of the oil must be declared on the label"
+  },
+  "oilToAskOf": {
+    "value": [ "peanuts", "sesame", "almonds", "Brazil nuts", "cashews", "hazelnuts", "macadamia nuts", "pecans", "pine nuts", "pistachios", "walnuts" ],
+    "cite": "FARE's pages on peanut, sesame and tree nut allergy, read 2026-12-27",
+    "text": "sesame oil is not highly refined; Tree nut oils, such as walnut and almond, which often are not highly refined; cold-pressed, expelled or extruded peanut oils [...] are not highly refined"
   },
   "typeNamed": {
     "value": [ "tree nuts", "fish", "Crustacean shellfish" ],
