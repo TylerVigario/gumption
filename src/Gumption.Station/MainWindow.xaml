@@ -47,12 +47,12 @@
           <TextBlock Text="NOT PRINTING" Foreground="White" FontWeight="Bold" FontSize="14" />
         </Border>
         <!-- Orders other programs left (D42), while any wait. -->
-        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding OrdersText}" Margin="12,3,0,3" Click="OnOrders"
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding OrdersText}" AutomationProperties.Name="{Binding OrdersText}" local:Announce.Changes="Polite" Margin="12,3,0,3" Click="OnOrders"
                 AutomationProperties.HelpText="Look at the orders waiting, and open one to print"
                 Visibility="{Binding HasOrders, Converter={StaticResource BoolToVisibility}}" />
-        <Image DockPanel.Dock="Left" Source="{Binding Logo}" MaxHeight="44" MaxWidth="160" Margin="0,0,12,0"
+        <Image DockPanel.Dock="Left" Source="{Binding Logo}" AutomationProperties.Name="{Binding LogoName}" MaxHeight="44" MaxWidth="160" Margin="0,0,12,0"
                VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-        <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" Foreground="White" FontSize="22"
+        <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" AutomationProperties.HeadingLevel="Level1" Foreground="White" FontSize="22"
                    FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         <TextBlock x:Name="SinkText" Text="{Binding SinkDescription}" Foreground="#C9D1DB" FontSize="13" Margin="16,0,0,0"
                    MaxHeight="38" HorizontalAlignment="Right" VerticalAlignment="Center" TextAlignment="Right"
@@ -307,7 +307,8 @@
           </ItemsControl>
         </ScrollViewer>
         <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly"
-                      Visibility="{Binding HasItems, ElementName=ProblemList, Converter={StaticResource BoolToVisibility}}">
+                      Visibility="{Binding HasItems, ElementName=ProblemList, Converter={StaticResource BoolToVisibility}}"
+                      AutomationProperties.Name="{Binding ProblemsText}" local:Announce.Changes="Polite">
           <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -319,7 +320,7 @@
         </ScrollViewer>
         <!-- What is worth a look in a label that prints (D53): in brief, so the label keeps its room, and in full at a tap. -->
         <Button x:Name="ChecksButton" DockPanel.Dock="Bottom" Margin="0,8,0,0" MinHeight="48" Command="{Binding ToggleChecksCommand}" local:ButtonKeys.TapLeavesFocus="True"
-                AutomationProperties.Name="{Binding ChecksText}" AutomationProperties.HelpText="Show all of it, or less">
+                AutomationProperties.Name="{Binding ChecksText}" local:Announce.Changes="Polite" AutomationProperties.HelpText="Show all of it, or less">
           <Button.Style>
             <Style TargetType="Button">
               <Setter Property="Template">
@@ -375,8 +376,8 @@
           <Grid>
             <Viewbox Stretch="Uniform" Margin="2">
               <Grid Width="{Binding PreviewWidth}" Height="{Binding PreviewHeight}" Background="White">
-                <Image Source="{Binding PreviewBackground}" Stretch="Fill" Opacity="0.35" />
-                <Image Source="{Binding Preview}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Image Source="{Binding PreviewBackground}" AutomationProperties.Name="Artwork already on the label" Stretch="Fill" Opacity="0.35" />
+                <Image Source="{Binding Preview}" AutomationProperties.Name="{Binding PreviewText}" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
               </Grid>
             </Viewbox>
             <TextBlock Text="Pick a product" Foreground="{StaticResource Muted}" HorizontalAlignment="Center"
@@ -408,7 +409,7 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <Button Style="{StaticResource PrintButton}" Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Padding="4,0"
-                  IsEnabled="{Binding IsLoaded}" Click="OnReview" AutomationProperties.Name="{Binding RunSummary, StringFormat='Review {0}'}"
+                  IsEnabled="{Binding IsLoaded}" Click="OnReview" AutomationProperties.Name="{Binding RunSummary, StringFormat='Review {0}'}" local:Announce.Changes="Polite"
                   AutomationProperties.HelpText="Look at what is ticked, and print it">
             <StackPanel>
               <TextBlock Text="Review" FontSize="24" HorizontalAlignment="Center" />
@@ -457,7 +458,7 @@
             <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" AutomationProperties.Name="One fewer" />
             <Border Grid.Column="1" Margin="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
                     CornerRadius="6">
-              <TextBlock Text="{Binding Quantity}" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
+              <TextBlock Text="{Binding Quantity}" AutomationProperties.Name="{Binding Quantity, StringFormat='Quantity {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
             </Border>
             <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" AutomationProperties.Name="One more" />
@@ -495,7 +496,7 @@
               BorderThickness="2" CornerRadius="6" Padding="20"
               Visibility="{Binding NeedsSetup, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="This station is not set up yet." FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock DockPanel.Dock="Top" Text="This station is not set up yet." AutomationProperties.HeadingLevel="Level2" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="Nothing prints until it is. The setup asks for what it still needs:"
                      Foreground="{StaticResource Muted}" Margin="0,6,0,12" TextWrapping="Wrap" />
           <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -518,8 +519,8 @@
               BorderThickness="1" CornerRadius="6" Padding="20"
               Visibility="{Binding ShowsLoading, Converter={StaticResource BoolToVisibility}}">
         <StackPanel VerticalAlignment="Center" MaxWidth="560">
-          <TextBlock Text="Reading the setup and the product list..." FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
-                     AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="Reading the setup and the product list..." AutomationProperties.HeadingLevel="Level2" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                     local:Announce.Changes="Polite" local:Announce.WhenShown="True" />
           <ProgressBar IsIndeterminate="True" Height="8" Margin="0,16" AutomationProperties.Name="Reading" />
           <TextBlock Foreground="{StaticResource Muted}" FontSize="15" TextWrapping="Wrap"
                      Text="The station waits for its database or shared folder to answer. If it does not, the station prints from its own copy, when it has one." />
@@ -531,7 +532,7 @@
               BorderThickness="2" CornerRadius="6" Padding="20"
               Visibility="{Binding HasLoadErrors, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="{Binding LoadErrorTitle}"
+          <TextBlock DockPanel.Dock="Top" Text="{Binding LoadErrorTitle}" local:Announce.Changes="Assertive" AutomationProperties.HeadingLevel="Level2"
                      FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Danger}" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Foreground="{StaticResource Muted}"
                      Margin="0,6,0,12" TextWrapping="Wrap" />
@@ -571,7 +572,7 @@
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SiteStatus}" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding SiteStatus}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
     </Border>
 
     <Border Grid.Row="3" MinHeight="34" Padding="12,5" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
@@ -587,7 +588,7 @@
         -->
         <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-5,-12,-5" MinHeight="48" Padding="14,0"
                 Click="OnUpdateNotice"
-                Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}"
+                Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" local:Announce.Changes="Polite"
                 Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />
         <!-- How many products have each mark, which also says what the marks in the list mean (D53). -->
         <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding StatusCounts}" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -596,13 +597,13 @@
             <DataTemplate DataType="{x:Type vm:StatusCount}">
               <StackPanel Orientation="Horizontal" Margin="14,0,0,0">
                 <ContentControl Style="{StaticResource StatusMark}" Content="{Binding Status}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                <TextBlock Text="{Binding Text}" Foreground="{StaticResource Muted}" FontSize="14" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Text}" Foreground="{StaticResource Muted}" FontSize="14" VerticalAlignment="Center" local:Announce.Changes="Polite" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <!-- Gone while there is no summary, as when nothing is loaded: an empty line on screen has no size, which UI Automation counts a fault. -->
-        <TextBlock DockPanel.Dock="Right" Text="{Binding PreflightSummary}" Foreground="{StaticResource Muted}"
+        <TextBlock DockPanel.Dock="Right" Text="{Binding PreflightSummary}" local:Announce.Changes="Polite" Foreground="{StaticResource Muted}"
                    VerticalAlignment="Center" FontSize="14" Margin="16,0,0,0">
           <TextBlock.Style>
             <Style TargetType="TextBlock">
@@ -614,7 +615,7 @@
             </Style>
           </TextBlock.Style>
         </TextBlock>
-        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding StatusMessage}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
 

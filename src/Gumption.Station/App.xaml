@@ -363,6 +363,12 @@
       <Setter Property="Margin" Value="0,14,0,2" />
     </Style>
 
+    <!-- What a part of a screen is about, which a screen reader can go to (D55). A label beside a field is not one. -->
+    <Style TargetType="TextBlock" x:Key="SettingHeading" BasedOn="{StaticResource SettingLabel}">
+      <Setter Property="FontSize" Value="19" />
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+
     <Style TargetType="PasswordBox" x:Key="Secret">
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="FontSize" Value="18" />

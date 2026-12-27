@@ -19,7 +19,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="{Binding Heading}" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Heading}" AutomationProperties.HeadingLevel="Level1" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Finish later" Click="OnLater"
                 ToolTip="Keep what is answered and leave; a station says what it still needs" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⌨" MinWidth="64" FontSize="22" Margin="0,0,8,0"
@@ -37,10 +37,10 @@
         <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="{Binding NextText}" MinWidth="160" MinHeight="60"
                 FontSize="22" Click="OnNext" IsEnabled="{Binding IsIdle}" />
         <Grid>
-          <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Danger}" FontSize="15" TextWrapping="Wrap"
+          <TextBlock Text="{Binding Problem}" local:Announce.Changes="Assertive" Foreground="{StaticResource Danger}" FontSize="15" TextWrapping="Wrap"
                      VerticalAlignment="Center" Margin="12,0" />
           <TextBlock Text="{Binding Waiting}" FontSize="15" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0"
-                     AutomationProperties.LiveSetting="Polite" />
+                     local:Announce.Changes="Polite" />
         </Grid>
       </DockPanel>
     </Border>
@@ -78,7 +78,7 @@
       <!-- 1. What this computer is for (D45): nothing is chosen until somebody chooses it. -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Use}">
         <StackPanel>
-          <TextBlock x:Name="UseLabel" Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock x:Name="UseLabel" Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Uses}" SelectedItem="{Binding SelectedUse}" Margin="0,8,0,0"
                    AutomationProperties.LabeledBy="{Binding ElementName=UseLabel}">
             <ListBox.ItemTemplate>
@@ -98,7 +98,7 @@
       <!-- 2. Where the setup comes from -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Source}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="A setup is the designs and label sizes, the stations, and where their products come from. This computer has one of its own, or follows one another computer publishes to a shared folder or server, so that every station prints the same." />
           <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,8,0,0">
@@ -115,7 +115,7 @@
       <!-- 3. Which station this is -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Station}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <TextBlock x:Name="StationListLabel" Style="{StaticResource SettingLabel}" Text="This computer is the label station at" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="The station decides the products printed here, and its own lines on its labels, such as who packed them." />
           <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Designer.Stations}" SelectedItem="{Binding Designer.SelectedStation}" FontSize="20"
@@ -155,7 +155,7 @@
       <!-- 4. Its products -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Products}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <!-- The same panel as Stations: one place that sets where a station's products come from. -->
           <local:ProductListPanel DataContext="{Binding Designer}" />
         </StackPanel>
@@ -164,7 +164,7 @@
       <!-- 5. What its labels say -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Values}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="What the designs print of the business, such as the packer line: who made, packed or distributed the food, and where. A food label must say it (in the US, 21 CFR 101.5), and only the business knows it, so nothing is filled in." />
           <ItemsControl ItemsSource="{Binding Designer.StationValues}">
@@ -186,7 +186,7 @@
       <!-- 6. Its printer, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Printer}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="{Binding PrinterHelp}" />
           <local:PrinterSettings DataContext="{Binding Settings}" />
@@ -196,7 +196,7 @@
       <!-- 7. A test label, and the alignment, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=TestLabel}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="Print the first product's label and look at it. If the print sits off the label, move it below and print again. This can be left for later: Next goes on, and Settings' Alignment does the same." />
           <WrapPanel Margin="0,6,0,0">
@@ -210,7 +210,7 @@
       <!-- 8. A settings PIN, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Pin}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="This can be left for later: Finish keeps it as it says, and it can be changed by opening this setup again." />
           <local:PinSettings DataContext="{Binding Settings}" />
           <TextBlock Text="{Binding Settings.Status}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,0" />

@@ -170,7 +170,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Stations" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="Stations" AutomationProperties.HeadingLevel="Level1" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Close" MinWidth="110" Click="OnClose" />
         <Button DockPanel.Dock="Right" MinWidth="130" MinHeight="48" FontSize="20" Margin="0,0,8,0" Click="OnSave" ToolTip="Ctrl+S">
           <Button.Style>
@@ -207,7 +207,7 @@
 
     <!-- What Save did: wrapped, not cut, because what a publish did has to be read in full. -->
     <Border DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,6">
-      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
+      <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
     </Border>
 
     <Grid KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
@@ -302,7 +302,7 @@
                 Visibility="{Binding ShowsBar, Converter={StaticResource BoolToVisibility}}">
           <WrapPanel>
             <TextBlock x:Name="BarHeadingText" Text="{Binding BarHeading}" Foreground="{StaticResource Danger}" FontSize="17" FontWeight="SemiBold"
-                       VerticalAlignment="Center" Margin="0,0,12,0" Focusable="True" AutomationProperties.LiveSetting="Assertive" />
+                       VerticalAlignment="Center" Margin="0,0,12,0" Focusable="True" local:Announce.Changes="Polite" />
             <ItemsControl ItemsSource="{Binding BarSections}" Focusable="False">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -328,7 +328,7 @@
               <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Station" />
             </ScrollViewer.Visibility>
             <StackPanel>
-              <TextBlock Text="{Binding StationError}" Foreground="{StaticResource Danger}" FontSize="15" TextWrapping="Wrap">
+              <TextBlock Text="{Binding StationError}" local:Announce.Changes="Polite" Foreground="{StaticResource Danger}" FontSize="15" TextWrapping="Wrap">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -345,7 +345,7 @@
                        AutomationProperties.LabeledBy="{Binding ElementName=StationNameLabel}" />
               <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding StationIdNote}" Margin="0,4,0,0" />
 
-              <TextBlock Style="{StaticResource SettingLabel}" Text="Sections" Margin="0,18,0,2" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHeading}" Text="Sections" Margin="0,18,0,2" />
               <ItemsControl ItemsSource="{Binding Parts}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:SectionEntry}">
@@ -371,7 +371,7 @@
                     </Style.Triggers>
                   </Style>
                 </StackPanel.Style>
-                <TextBlock x:Name="ProblemsHeading" Style="{StaticResource SettingLabel}" Text="What to put right, and what to check" Margin="0,18,0,2" FontSize="19"
+                <TextBlock x:Name="ProblemsHeading" Style="{StaticResource SettingHeading}" Text="What to put right, and what to check" Margin="0,18,0,2"
                            Focusable="True" />
                 <ItemsControl ItemsSource="{Binding Problems}" ItemTemplate="{StaticResource ProblemRow}" Focusable="False" />
               </StackPanel>
@@ -399,8 +399,8 @@
             <StackPanel>
               <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
               <local:ItemRulesPanel />
-              <TextBlock Style="{StaticResource SettingLabel}" Text="Products as the rules read them" Margin="0,18,0,0" FontSize="19" />
-              <TextBlock Style="{StaticResource Note}" Text="{Binding RulesSummary}" FontSize="15" Foreground="{StaticResource Ink}" />
+              <TextBlock Style="{StaticResource SettingHeading}" Text="Products as the rules read them" Margin="0,18,0,0" />
+              <TextBlock Style="{StaticResource Note}" Text="{Binding RulesSummary}" local:Announce.Changes="Polite" FontSize="15" Foreground="{StaticResource Ink}" />
               <Button Style="{StaticResource Wide}" Content="Review products" HorizontalAlignment="Left" Margin="0,8,0,0"
                       Command="{Binding OpenSectionCommand}" CommandParameter="Review" />
             </StackPanel>
@@ -425,7 +425,7 @@
             <StackPanel>
               <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
 
-              <TextBlock Style="{StaticResource SettingLabel}" Text="What the labels say" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHeading}" Text="What the labels say" Margin="0,18,0,0" />
               <TextBlock Style="{StaticResource SettingHelp}"
                          Text="What {station.x} prints on this station's labels, such as the packer line: who made, packed or distributed the food, and where." />
               <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">
@@ -443,7 +443,7 @@
               </ItemsControl>
 
               <!-- Which states' words beside a date its labels keep (D24): each the food is sold in, or none. -->
-              <TextBlock x:Name="DateLawLabel" Style="{StaticResource SettingLabel}" Text="Date-label laws" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock x:Name="DateLawLabel" Style="{StaticResource SettingHeading}" Text="Date-label laws" Margin="0,18,0,0" />
               <TextBlock Style="{StaticResource SettingHelp}"
                          Text="These states set the words beside a best-by or use-by date on food. Choose each one this station's food is sold in: a label with other words is refused, and says which to use. Gumption holds no other state's. California names &quot;packed on&quot; only for a grocery store's prepared food that also shows one of these dates." />
               <ItemsControl ItemsSource="{Binding DateLaws}" Focusable="False" AutomationProperties.LabeledBy="{Binding ElementName=DateLawLabel}">
@@ -460,7 +460,7 @@
               </ItemsControl>
 
               <!-- The days staff may date a label other than today (D25): none, unless set. -->
-              <TextBlock Style="{StaticResource SettingLabel}" Text="Pack dates staff may choose" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHeading}" Text="Pack dates staff may choose" Margin="0,18,0,0" />
               <TextBlock Style="{StaticResource SettingHelp}"
                          Text="A label says its food was packed the day it prints, and a best-by date counts from there. Allow days back for food packed earlier and labeled later, and days ahead for labels printed before the packing: staff then choose the day beside the design. The day has to be the one the food is packed on." />
               <WrapPanel>
@@ -475,10 +475,10 @@
                            AutomationProperties.LabeledBy="{Binding ElementName=PackDaysAheadLabel}" />
                 </StackPanel>
               </WrapPanel>
-              <TextBlock Text="{Binding PackDaysNote}" Foreground="{StaticResource Caution}" FontSize="14" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding PackDaysNote}" local:Announce.Changes="Polite" Foreground="{StaticResource Caution}" FontSize="14" TextWrapping="Wrap" />
 
               <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
-              <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingLabel}" Text="Design for a product that names none" Margin="0,18,0,2" FontSize="19" />
+              <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingHeading}" Text="Design for a product that names none" Margin="0,18,0,2" />
               <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}"
                        FontSize="18" AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}">
                 <ListBox.Template>
@@ -496,7 +496,7 @@
               </ListBox>
 
               <!-- Which design each product gets: the list's column that says which kind each is, and a design per value. -->
-              <TextBlock Style="{StaticResource SettingLabel}" Text="Which design each product gets" Margin="0,18,0,0" FontSize="19" />
+              <TextBlock Style="{StaticResource SettingHeading}" Text="Which design each product gets" Margin="0,18,0,0" />
               <TextBlock Style="{StaticResource SettingHelp}"
                          Text="A product prints with the station's design unless the list says otherwise: choose the column that says which kind each product is, such as a department, then a design for each kind. Staff can still choose another design at the counter." />
               <TextBlock x:Name="DesignColumnLabel" Style="{StaticResource SettingLabel}" Text="Column that says which kind" />

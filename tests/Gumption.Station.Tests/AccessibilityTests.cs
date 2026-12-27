@@ -116,6 +116,60 @@ public sealed class AccessibilityTests
     }
 
     /// <summary>
+    /// A screen reader says a change only when the program raises an event for it, which
+    /// AutomationProperties.LiveSetting does not: six texts had it on 2026-12-27, and none
+    /// was ever said (D55). Announce sets the one and raises the other.
+    /// </summary>
+    [Fact]
+    public void AMessageIsAnnouncedRatherThanOnlyMarkedLive() => Assert.All(Screens(), s =>
+        Assert.DoesNotContain(s.Xaml.Descendants().Attributes(), a => a.Name.LocalName == "AutomationProperties.LiveSetting"));
+
+    /// <summary>What an action did, or why it could not, is said as well as shown (D55).</summary>
+    [Fact]
+    public void EveryMessageOnAScreenIsAnnounced()
+    {
+        string[] messages = ["Status", "StatusMessage", "Problem", "Waiting", "Note", "RunNote", "PictureNote", "SiteStatus", "PreflightSummary", "RenderSummary", "LoadErrorTitle", "StationError", "ListTest", "PinStatus"];
+        string[] named = ["Note", "Message", "Prompt", "Dots"];
+        var said = Screens()
+            .SelectMany(s => s.Xaml.Descendants()
+                .Where(e => e.Name.LocalName == "TextBlock")
+                // In a list, it is read with its row; in the Design screen's form, its style announces it.
+                .Where(e => !e.Ancestors().Any(a => a.Name.LocalName == "DataTemplate" && (string?)a.Attribute(Xaml + "Key") != "RemoteEditor")
+                    && (string?)e.Attribute("Style") != "{StaticResource Refusal}")
+                .Where(e => messages.Contains(((string?)e.Attribute("Text") ?? string.Empty).Replace("{Binding ", string.Empty, StringComparison.Ordinal).TrimEnd('}'))
+                    || named.Contains((string?)e.Attribute(Xaml + "Name")))
+                .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Element: e)))
+            .ToList();
+
+        Assert.True(said.Count > 25, $"only {said.Count} found: is the search looking in the right place?");
+        Assert.All(said, m => Assert.True(m.Element.Attributes().Any(a => a.Name.LocalName == "Announce.Changes"), $"{m.File}:{m.Line}: a message nothing announces"));
+    }
+
+    /// <summary>Each screen has one title, which a screen reader can go to as a heading (D55).</summary>
+    [Fact]
+    public void EveryScreensTitleIsItsFirstHeading()
+    {
+        var titled = Screens()
+            .Where(s => s.Xaml.Root!.Name.LocalName == "Window" && s.Xaml.Descendants().Any(e => (string?)e.Attribute("Background") == "{StaticResource Header}"))
+            .ToList();
+
+        Assert.True(titled.Count > 10, $"only {titled.Count} found: is the search looking in the right place?");
+        Assert.All(titled, s =>
+        {
+            var levels = s.Xaml.Descendants().Attributes().Where(a => a.Name.LocalName == "AutomationProperties.HeadingLevel").Select(a => a.Value).ToList();
+            Assert.True(levels.Count(l => l == "Level1") == 1 && levels[0] == "Level1", $"{s.File}: {string.Join(", ", levels)}");
+        });
+    }
+
+    /// <summary>A picture says what it shows: the label's is the words on it.</summary>
+    [Fact]
+    public void EveryPictureIsDescribed() => Assert.All(
+        Screens().SelectMany(s => s.Xaml.Descendants().Where(e => e.Name.LocalName == "Image" && e.Name.Namespace == s.Xaml.Root!.Name.Namespace)
+            .Where(e => !e.Ancestors().Any(a => a.Name.LocalName == "ControlTemplate"))
+            .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Element: e))),
+        i => Assert.True(i.Element.Attribute("AutomationProperties.Name") is not null, $"{i.File}:{i.Line}: a picture with no AutomationProperties.Name"));
+
+    /// <summary>
     /// A button that shows a sign, such as − or ⌫, has a name in words: a screen reader says
     /// the sign's own name, or nothing, and Settings has a − and a + for each of three
     /// things. Axe.Windows found those on 2026-12-27, once the Tab key reached them (D54).

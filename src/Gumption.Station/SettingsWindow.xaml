@@ -20,7 +20,7 @@
 
     <Border Background="{StaticResource Header}">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Settings for this machine" Foreground="White" FontSize="22" FontWeight="SemiBold"
+        <TextBlock DockPanel.Dock="Left" Text="Settings for this machine" AutomationProperties.HeadingLevel="Level1" Foreground="White" FontSize="22" FontWeight="SemiBold"
                    VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="Save" Width="150" MinHeight="48"
                 FontSize="20" Margin="8,0,0,0" Click="OnSave" />
@@ -83,7 +83,7 @@
           <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Sharing" />
         </ScrollViewer.Visibility>
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingLabel}" Text="Where this computer's setup comes from" />
+          <TextBlock Style="{StaticResource SettingLabel}" Text="Where this computer's setup comes from" AutomationProperties.HeadingLevel="Level2" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="A setup is the designs and label sizes, the stations, and where their products come from. This computer has its own, or follows one every station shares: in a shared folder, on a web server, in a bucket, or on an SFTP or FTP server. Each station keeps a copy, so it prints when the network does not work." />
           <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,4,0,0">
@@ -110,7 +110,7 @@
       <DockPanel>
         <TextBlock DockPanel.Dock="Right" Text="{Binding Build}" FontSize="13" Foreground="{StaticResource Muted}"
                    VerticalAlignment="Center" Margin="16,0,0,0" />
-        <TextBlock Text="{Binding Status}" FontSize="15" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" FontSize="15" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
   </Grid>

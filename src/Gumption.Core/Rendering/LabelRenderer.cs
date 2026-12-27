@@ -28,6 +28,7 @@ public enum ZoneStatus
 }
 
 /// <summary>What happened to one zone.</summary>
+/// <param name="Words">All a Nutrition Facts panel says, where <paramref name="Text"/> sums it up.</param>
 public sealed record ZoneOutcome(
     string ZoneId,
     ZoneType Type,
@@ -36,7 +37,8 @@ public sealed record ZoneOutcome(
     string? Text = null,
     Points? Size = null,
     Points? Floor = null,
-    bool Regulated = false);
+    bool Regulated = false,
+    string? Words = null);
 
 /// <summary>A rendered label, or the reasons it cannot be printed.</summary>
 public sealed class LabelRender
@@ -90,6 +92,29 @@ public sealed class LabelRender
     public bool Printable => Product.Holds.Count == 0 && Zones.All(z => z.Status is ZoneStatus.Drawn or ZoneStatus.Hidden);
 
     public IEnumerable<ZoneOutcome> Problems => Zones.Where(z => z.Status is ZoneStatus.Refused or ZoneStatus.Missing);
+
+    /// <summary>
+    /// What the label says, from the top down and the left across, for whoever cannot see it
+    /// (D55): the words and figures as they print, a barcode's data, and which pictures.
+    /// </summary>
+    public string Words => string.Join(' ', Template.Zones
+        .Zip(Zones)
+        .Where(z => z.Second.Status == ZoneStatus.Drawn && z.First.Type != ZoneType.Box)
+        .OrderBy(z => z.First.Y.ToDiu().Value)
+        .ThenBy(z => z.First.X.ToDiu().Value)
+        .Select(z => Sentence(z.First.Type switch
+        {
+            ZoneType.Image => $"Picture: {z.First.Id}",
+            ZoneType.Barcode => $"Barcode {z.Second.Text}",
+            _ => z.Second.Words ?? z.Second.Text ?? string.Empty,
+        })));
+
+    /// <summary>On one line, and ended, or two elements would be read as one.</summary>
+    internal static string Sentence(string words)
+    {
+        string line = string.Join(' ', words.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length > 0 && line[^1] is not ('.' or '!' or '?' or ':' or ';' or ',') ? $"{line}." : line;
+    }
 
     /// <summary>
     /// What stops the label printing, said once: what holds the product, else the first
@@ -688,7 +713,7 @@ public sealed class LabelRenderer
 
         string columns = panel.Columns is { Count: > 0 } c ? $", in {c.Count} columns ({string.Join(", ", c.Select(column => column.Heading))})" : string.Empty;
         string summary = $"{panel.Heading}: {panel.Nutrients.Count} nutrients, {panel.VitaminsAndMinerals.Count} vitamins and minerals{columns}";
-        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true);
+        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true, Words: PanelDrawer.Words(layout));
     }
 
     private ZoneOutcome DrawImage(DrawingContext dc, ZoneSpec zone, Rect box)

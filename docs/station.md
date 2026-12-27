@@ -373,6 +373,16 @@ Every screen works from a keyboard alone, and what has the keyboard is outlined.
 
 A tap on a button leaves the keyboard where it was, so a field being typed in keeps it.
 
+## With a screen reader (D55)
+
+Gumption says what a person looking at the screen would see happen: that a label printed or
+why it did not, why a label will not print, what is being read or checked, a changed
+quantity. "NOT PRINTED" interrupts what is being said; the rest wait their turn.
+
+The label's preview is described by the words on the label, from the top down, with a
+barcode's data and each line of a Nutrition Facts panel. It is there to be read before
+printing, and is not said unasked. Each screen's title and parts are headings.
+
 ## Any display (D9)
 
 Every screen lays itself out for the window it has, from 800 x 552

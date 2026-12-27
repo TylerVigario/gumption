@@ -28,6 +28,7 @@
     </Style>
 
     <Style TargetType="TextBlock" x:Key="SectionHeader">
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
       <Setter Property="FontSize" Value="15" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="0,16,0,2" />
@@ -211,6 +212,7 @@
 
     <!-- Why something was refused: in red, and taking no room when there is nothing to say. -->
     <Style TargetType="TextBlock" x:Key="Refusal">
+      <Setter Property="local:Announce.Changes" Value="Polite" />
       <Setter Property="Foreground" Value="{StaticResource Danger}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,4,0,0" />
@@ -359,8 +361,8 @@
         <!-- A newer Gumption, as the station screen says it, where this screen is the program (D45). Its DataContext is set in the code-behind. -->
         <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-6,-10,-6" MinHeight="48" Padding="14,0"
                 Click="OnAboutClick" Visibility="Collapsed"
-                Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" />
-        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" />
+                Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" local:Announce.Changes="Polite" />
+        <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" />
       </DockPanel>
     </Border>
 
@@ -388,7 +390,7 @@
                 </Style.Triggers>
               </Style>
             </Border.Style>
-            <TextBlock Text="{Binding RenderSummary}" TextWrapping="Wrap" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center">
+            <TextBlock Text="{Binding RenderSummary}" local:Announce.Changes="Polite" TextWrapping="Wrap" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Setter Property="Foreground" Value="{StaticResource Danger}" />
@@ -415,8 +417,8 @@
                 <Grid.LayoutTransform>
                   <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
                 </Grid.LayoutTransform>
-                <Image Source="{Binding Artwork}" Stretch="Fill" Opacity="0.35" IsHitTestVisible="False" />
-                <Image x:Name="PreviewImage" Source="{Binding Preview}" Stretch="Fill" IsHitTestVisible="False" />
+                <Image Source="{Binding Artwork}" AutomationProperties.Name="Artwork already on the label" Stretch="Fill" Opacity="0.35" IsHitTestVisible="False" />
+                <Image x:Name="PreviewImage" Source="{Binding Preview}" AutomationProperties.Name="{Binding PreviewText}" Stretch="Fill" IsHitTestVisible="False" />
                 <ItemsControl ItemsSource="{Binding Zones}" Visibility="{Binding ShowOutlines, Converter={StaticResource BoolToVisibility}}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -585,7 +587,7 @@
               </ComboBox>
               <!-- Shown only while a made-up product stands in for the station's (D46). -->
               <TextBlock Text="{Binding ProductsNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                         MaxHeight="72" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite">
+                         MaxHeight="72" TextTrimming="CharacterEllipsis" local:Announce.Changes="Polite">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -1023,7 +1025,7 @@
               <DockPanel Margin="4">
                 <StackPanel DockPanel.Dock="Top">
                   <Button Content="Check every product against this design" Command="{Binding RunPreflightCommand}" HorizontalAlignment="Stretch" Margin="0,3" />
-                  <TextBlock Text="{Binding PreflightSummary}" TextWrapping="Wrap" Margin="0,6" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding PreflightSummary}" local:Announce.Changes="Polite" TextWrapping="Wrap" Margin="0,6" FontWeight="SemiBold" />
                 </StackPanel>
                 <Grid>
                   <Grid.RowDefinitions>

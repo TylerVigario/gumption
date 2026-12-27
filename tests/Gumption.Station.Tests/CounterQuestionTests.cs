@@ -59,6 +59,7 @@ public sealed class CounterQuestionTests
         Assert.Equal(("Lot code", true, 1), (lot.Label, lot.IsMissing, view.EntryCount));
         Assert.False(view.PrintCommand.CanExecute(null));
         Assert.EndsWith(": Lot code is not entered", Assert.Single(view.Problems), StringComparison.Ordinal);
+        Assert.Equal($"Will not print: {view.Problems[0]}", view.ProblemsText); // What a screen reader says (D55).
 
         lot.Text = "   ";
         await Settled(view);

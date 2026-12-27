@@ -50,6 +50,26 @@ internal static class PanelDrawer
         Points SmallestFloor,
         double Height);
 
+    /// <summary>What a panel says, line by line as it is laid out: "Total Fat 14g 18%."</summary>
+    internal static string Words(Layout layout)
+    {
+        var lines = new List<List<(FormattedText Text, Point Origin)>>();
+        double at = double.NaN;
+        foreach ((FormattedText Text, Point Origin) part in layout.Texts.OrderBy(t => t.Origin.Y + t.Text.Baseline))
+        {
+            double baseline = part.Origin.Y + part.Text.Baseline;
+            if (!(Math.Abs(baseline - at) < 1))
+            {
+                lines.Add([]);
+                at = baseline;
+            }
+
+            lines[^1].Add(part);
+        }
+
+        return string.Join(' ', lines.Select(line => LabelRender.Sentence(string.Join(' ', line.OrderBy(p => p.Origin.X).Select(p => p.Text.Text)))));
+    }
+
     public static (Layout? Layout, string? Refusal) Lay(
         NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics)
     {

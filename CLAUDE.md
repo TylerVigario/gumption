@@ -55,7 +55,9 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   it with `AutomationProperties.LabeledBy`, or a `Name` when it has none, as a test
   requires. Word a label, heading or button as what it is ("Station name", "Other
   rules"), never with "its": each is read alone, by a person scanning and by a screen
-  reader, and a test holds them to it. Scan a new screen with
+  reader, and a test holds them to it. A message that comes up is said with
+  `Announce.Changes`, a picture has a `Name`, and a screen's title and parts are headings
+  (D55). Scan a new screen with
   `tools/Gumption.Accessibility` (Axe.Windows).
 - **What a screen decides is tested without it.** The station's session and view models
   are tested headless in `tests/Gumption.Station.Tests`, with a clock the test sets; a

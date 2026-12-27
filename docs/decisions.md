@@ -4102,3 +4102,60 @@ Ruled out:
   choose for every screen. It can be added.
 - **Reopen when:** someone who works by keyboard finds the order wrong or the station too
   many Tabs from a product to Print, or a tap is seen to move the keyboard.
+
+## D55. A screen reader says what happened, and reads the label
+
+*Built 2026-12-27. Tyler Vigario asked for a review of the whole program against WCAG; this
+is its second part, after D54.*
+
+Six texts were marked as live, and none had ever been said: WPF's mark tells a screen
+reader how urgent a change is, and the program has to raise the event for each change.
+Someone who could not see the screen pressed Print and heard nothing, whether it printed or
+not. No screen had a heading, and the label itself, the one thing to check before printing,
+was a picture with no description.
+
+- **What an action did is said**, wherever the keyboard is: a print and why it failed, why
+  a label will not print, what is being read, saved or checked, a changed quantity.
+- **"NOT PRINTED" interrupts, as do a wrong PIN, a setup page's problem and a station that
+  cannot load.** The rest wait for what is being said to finish.
+- **It is said once the screen has settled**, and the keyboard is where it is going. Print
+  gets the keyboard back as its print ends (D54), and a screen reader drops what it is
+  saying when the keyboard moves. Several changes together are said once.
+- **It does not nag.** A station printing from its copy rewrites how long ago that was
+  confirmed, and is not heard again for the number alone. A value such as the darkness is
+  said when it changes, not when Settings opens.
+- **The preview's description is the label's own words**, from the top down: each text as it
+  prints, a barcode's data, and every line of a Nutrition Facts panel. It is not said
+  unasked, since it is long.
+- **Each screen's title and parts are headings.** A label beside a field is not one: it is
+  said with its field.
+- **A test fails** for a message nothing announces, a picture with no description, and a
+  screen whose title is not its first heading.
+
+Read directly on 2026-12-27:
+- WCAG's [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
+  (4.1.3): the result of an action, waiting, progress and errors are to reach assistive
+  technology "without receiving focus". [W3C's guidance](https://www.w3.org/TR/wcag2ict-22/)
+  applies it, and 1.3.1 for headings, to desktop software as written.
+- [Microsoft on live regions](https://learn.microsoft.com/en-us/archive/blogs/winuiautomation/let-your-customers-know-whats-going-on-by-leveraging-the-xaml-livesetting-property):
+  "You must always raise the event yourself", after the new text is set; a keyboard move
+  soon after can silence it; and "Be careful not to flood your customer with data".
+- [W3C on images](https://www.w3.org/WAI/tutorials/images/decision-tree/): where a picture's
+  text "is not present otherwise", its description is to "include the text of the image".
+- [WPF's source](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationCore/System/Windows/Automation/Peers/AutomationPeer.cs):
+  the event is raised only when Windows has said something listens for it, and a heading's
+  level is passed on.
+- [NVDA's source](https://github.com/nvaccess/nvda/tree/master/source/NVDAObjects): it says a
+  live text's name, an assertive one next, and drops the same words within half a second.
+  In the files read, it looks for headings in documents, not in a program's screens, so the
+  headings may serve Narrator alone.
+
+Our own judgement: which messages interrupt, and that a number alone is not news.
+
+Ruled out:
+- **the newer notification event**, which says words that need not be on the screen: these
+  all are, and an on-screen text can be found again;
+- **moving the keyboard to a message**: it takes whoever is typing away from their field;
+- **a message box for a failed print**: it has to be closed at every one.
+- **Reopen when:** someone who uses a screen reader finds the station too talkative or too
+  quiet, or the label's words out of order.

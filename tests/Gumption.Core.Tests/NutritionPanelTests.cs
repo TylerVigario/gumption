@@ -263,6 +263,20 @@ public sealed class NutritionPanelTests
         Assert.Equal(Math.Round(dots), dots, 6);
     }
 
+    /// <summary>A panel drawn is a picture of figures: read out, each line's own stay together (D55).</summary>
+    [Fact]
+    public void APanelIsReadLineByLine()
+    {
+        NutritionPanel panel = Sample();
+        string words = Render(Element(), panel.ToJson()).Words;
+
+        Assert.StartsWith($"{panel.Heading}. ", words, StringComparison.Ordinal);
+        Assert.Contains($"{panel.Calories!.Label} {panel.Calories.Amount}.", words, StringComparison.Ordinal);
+        Assert.All(panel.Nutrients.Where(n => n.Name is not null && n.Amount is not null && n.DailyValue is not null), n =>
+            Assert.Contains($"{n.Name} {n.Amount} {n.DailyValue}.", words, StringComparison.Ordinal));
+        Assert.All(panel.VitaminsAndMinerals, v => Assert.Contains($"{v.Name} {v.Amount}", words, StringComparison.Ordinal));
+    }
+
     private static (FaceMetrics Regular, FaceMetrics Bold) Arial2()
     {
         ResolvedFace regular = FaceResolver.Resolve(Face(), null, out _)!;
