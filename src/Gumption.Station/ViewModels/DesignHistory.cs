@@ -154,15 +154,19 @@ internal sealed class DesignHistory
         _mayJoin = false;
     }
 
-    /// <summary>The designs as they stand after a change; nothing happens if they are as they were.</summary>
-    public void Record(DesignState now, object? from, DateTimeOffset at)
+    /// <summary>
+    /// The designs as they stand after a change; nothing happens if they are as they were.
+    /// <paramref name="what"/> says what it was where the difference alone would not.
+    /// </summary>
+    public void Record(DesignState now, object? from, DateTimeOffset at, string? what = null)
     {
         if (now.Same(_now))
         {
             return;
         }
 
-        var step = new DesignStep(_now, now, DesignChange.Between(_now, now), from, at);
+        DesignChange change = DesignChange.Between(_now, now);
+        var step = new DesignStep(_now, now, what is null ? change : new DesignChange(what, change.Design), from, at);
         _now = now;
         _redo.Clear();
         if (_mayJoin && ToUndo is { Change.Placed: true } last && step.Change.Placed

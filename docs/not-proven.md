@@ -73,7 +73,10 @@ README's *Status* says it in short.
   found nothing at the first two; no panel from a product has been drawn there but in the
   tests. On 2026-12-26 it added an element there, moved it, and undid and redid that, and
   the screen was measured at the same four sizes; Ctrl+Z has not been pressed on a real
-  keyboard. Dragging an element with a finger is untested: it relies on the
+  keyboard. The same day it restored an earlier version of a design saved on the same
+  computer. Restoring one from a shared site ran only in the tests, from a folder: how long
+  ten publishes take to read from a server is not known. Dragging an element with a finger
+  is untested: it relies on the
   label's scroll view handing a touch on an element to the element instead of panning.
 - **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
   measured the station screen, with and without its keyboard, at eleven sizes from

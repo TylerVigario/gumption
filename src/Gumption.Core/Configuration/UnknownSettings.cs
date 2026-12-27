@@ -48,6 +48,19 @@ public static class UnknownSettings
         info.Properties.Add(kept);
     }
 
+    /// <summary>Gives <paramref name="to"/> what <paramref name="from"/> itself has that this Gumption does not know, and nothing else.</summary>
+    internal static void Copy(object from, object to)
+    {
+        if (Kept.TryGetValue(from, out Dictionary<string, JsonElement>? unknown))
+        {
+            Kept.AddOrUpdate(to, unknown);
+        }
+        else
+        {
+            Kept.Remove(to);
+        }
+    }
+
     /// <summary>
     /// Every setting in <paramref name="settings"/> and its parts that this Gumption does not
     /// know, each with where it is, as the check names places: a list's items by their id

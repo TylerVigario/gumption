@@ -155,6 +155,10 @@ public sealed class SiteFollower
     /// <summary>The copy's configuration file, or null when there is none.</summary>
     public string? InstalledConfig => InstalledFolder is { } f ? Path.Combine(f, SiteFolder.ConfigFileName) : null;
 
+    /// <summary>The designs as they were published before, back from the copy installed here (D44).</summary>
+    public SiteHistory History() =>
+        new(Path.Combine(SharedFolder, "history"), () => _open(_read), State.Installed?.Snapshot, Location);
+
     private string FolderOf(SitePointer pointer) => Path.Combine(SitesFolder, pointer.Name);
 
     /// <summary>

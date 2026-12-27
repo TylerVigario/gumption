@@ -68,13 +68,16 @@ public sealed partial record SitePointer(string Format, string Snapshot, string 
             throw new InvalidDataException($"{FileName} is missing one of snapshot, sha256, contentId and by");
         }
 
-        if (!SnapshotName().IsMatch(pointer.Snapshot) || !Sha256Hex().IsMatch(pointer.Sha256) || pointer.Size <= 0)
+        if (!IsSnapshot(pointer.Snapshot) || !Sha256Hex().IsMatch(pointer.Sha256) || pointer.Size <= 0)
         {
             throw new InvalidDataException($"{FileName} names a snapshot Gumption would not have written: \"{pointer.Snapshot}\"");
         }
 
         return pointer;
     }
+
+    /// <summary>Whether <paramref name="name"/> is one Gumption gives a snapshot, and so names nothing outside <c>snapshots/</c>.</summary>
+    internal static bool IsSnapshot(string name) => SnapshotName().IsMatch(name);
 
     [GeneratedRegex("^snapshots/[A-Za-z0-9][A-Za-z0-9._-]{0,100}\\.zip$")]
     private static partial Regex SnapshotName();
@@ -281,90 +284,111 @@ public static class SiteSnapshot
 
     private static SnapshotManifest UnpackInto(byte[] zip, string root)
     {
-        ZipArchive archive;
+        using ZipArchive archive = Open(zip);
+        SnapshotManifest manifest = CheckedManifest(archive);
+        Directory.CreateDirectory(root);
+        foreach (SnapshotFile file in manifest.Files)
+        {
+            byte[] bytes = CheckedFile(archive, file);
+            string path = Path.GetFullPath(Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar)));
+            if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException($"the snapshot lists \"{file.Path}\", outside the setup");
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, bytes);
+        }
+
+        return manifest;
+    }
+
+    /// <summary>
+    /// The files in a snapshot whose paths are <paramref name="wanted"/>, checked as
+    /// <see cref="Unpack"/> checks them, with nothing written to the disk.
+    /// </summary>
+    internal static (SnapshotManifest Manifest, IReadOnlyList<byte[]> Files) Read(byte[] zip, Func<string, bool> wanted)
+    {
+        using ZipArchive archive = Open(zip);
+        SnapshotManifest manifest = CheckedManifest(archive);
+        return (manifest, [.. manifest.Files.Where(f => wanted(f.Path)).Select(f => CheckedFile(archive, f))]);
+    }
+
+    private static ZipArchive Open(byte[] zip)
+    {
         try
         {
-            archive = new ZipArchive(new MemoryStream(zip, writable: false), ZipArchiveMode.Read);
+            return new ZipArchive(new MemoryStream(zip, writable: false), ZipArchiveMode.Read);
         }
         catch (InvalidDataException ex)
         {
             throw new InvalidDataException($"the snapshot is not a zip file: {ex.Message}", ex);
         }
+    }
 
-        using (archive)
+    /// <summary>The snapshot's manifest, once it is known to list exactly what the zip holds, all of it safe to unpack.</summary>
+    private static SnapshotManifest CheckedManifest(ZipArchive archive)
+    {
+        ZipArchiveEntry manifestEntry = archive.GetEntry(ManifestName) ?? throw new InvalidDataException($"the snapshot has no {ManifestName}");
+        SnapshotManifest manifest;
+        try
         {
-            ZipArchiveEntry manifestEntry = archive.GetEntry(ManifestName) ?? throw new InvalidDataException($"the snapshot has no {ManifestName}");
-            SnapshotManifest manifest;
-            try
-            {
-                manifest = JsonSerializer.Deserialize<SnapshotManifest>(ReadEntry(manifestEntry, 16 * 1024 * 1024), Json)
-                    ?? throw new InvalidDataException($"the snapshot's {ManifestName} is empty");
-            }
-            catch (JsonException ex)
-            {
-                throw new InvalidDataException($"the snapshot's {ManifestName} cannot be read: {ex.Message}", ex);
-            }
-
-            if (!string.Equals(manifest.Format, ManifestFormat, StringComparison.Ordinal))
-            {
-                throw new InvalidDataException($"the snapshot is in format \"{manifest.Format}\"; this version of Gumption reads \"{ManifestFormat}\"");
-            }
-
-            if (manifest.Files is null || manifest.Files.Any(f => f is null || f.Path is null || f.Sha256 is null))
-            {
-                throw new InvalidDataException($"the snapshot's {ManifestName} has a file list that is missing, or a file without its path or hash");
-            }
-
-            var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (SnapshotFile file in manifest.Files)
-            {
-                // Each no larger than the whole may be, so their sum cannot overflow.
-                if (!IsSafe(file.Path) || !listed.Add(file.Path) || file.Size < 0 || file.Size > MaxSize)
-                {
-                    throw new InvalidDataException($"the snapshot lists \"{file.Path}\", which cannot be unpacked safely");
-                }
-            }
-
-            if (manifest.Files.Sum(f => f.Size) > MaxSize)
-            {
-                throw new InvalidDataException($"the snapshot unpacks to more than {MaxSize / (1024 * 1024)} MB");
-            }
-
-            if (!string.Equals(ContentId(manifest.Files), manifest.ContentId, StringComparison.Ordinal))
-            {
-                throw new InvalidDataException("the snapshot's file list does not match its content id");
-            }
-
-            foreach (ZipArchiveEntry entry in archive.Entries)
-            {
-                if (!string.Equals(entry.FullName, ManifestName, StringComparison.Ordinal) && !listed.Contains(entry.FullName))
-                {
-                    throw new InvalidDataException($"the snapshot holds \"{entry.FullName}\", which its manifest does not list");
-                }
-            }
-
-            Directory.CreateDirectory(root);
-            foreach (SnapshotFile file in manifest.Files)
-            {
-                ZipArchiveEntry entry = archive.GetEntry(file.Path) ?? throw new InvalidDataException($"the snapshot lists {file.Path} but does not hold it");
-                byte[] bytes = ReadEntry(entry, file.Size);
-                if (bytes.LongLength != file.Size || !string.Equals(Hash(bytes), file.Sha256, StringComparison.Ordinal))
-                {
-                    throw new InvalidDataException($"{file.Path} in the snapshot does not match its manifest");
-                }
-
-                string path = Path.GetFullPath(Path.Combine(root, file.Path.Replace('/', Path.DirectorySeparatorChar)));
-                if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidDataException($"the snapshot lists \"{file.Path}\", outside the setup");
-                }
-
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllBytes(path, bytes);
-            }
-
-            return manifest;
+            manifest = JsonSerializer.Deserialize<SnapshotManifest>(ReadEntry(manifestEntry, 16 * 1024 * 1024), Json)
+                ?? throw new InvalidDataException($"the snapshot's {ManifestName} is empty");
         }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"the snapshot's {ManifestName} cannot be read: {ex.Message}", ex);
+        }
+
+        if (!string.Equals(manifest.Format, ManifestFormat, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException($"the snapshot is in format \"{manifest.Format}\"; this version of Gumption reads \"{ManifestFormat}\"");
+        }
+
+        if (manifest.Files is null || manifest.Files.Any(f => f is null || f.Path is null || f.Sha256 is null))
+        {
+            throw new InvalidDataException($"the snapshot's {ManifestName} has a file list that is missing, or a file without its path or hash");
+        }
+
+        var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (SnapshotFile file in manifest.Files)
+        {
+            // Each no larger than the whole may be, so their sum cannot overflow.
+            if (!IsSafe(file.Path) || !listed.Add(file.Path) || file.Size < 0 || file.Size > MaxSize)
+            {
+                throw new InvalidDataException($"the snapshot lists \"{file.Path}\", which cannot be unpacked safely");
+            }
+        }
+
+        if (manifest.Files.Sum(f => f.Size) > MaxSize)
+        {
+            throw new InvalidDataException($"the snapshot unpacks to more than {MaxSize / (1024 * 1024)} MB");
+        }
+
+        if (!string.Equals(ContentId(manifest.Files), manifest.ContentId, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException("the snapshot's file list does not match its content id");
+        }
+
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            if (!string.Equals(entry.FullName, ManifestName, StringComparison.Ordinal) && !listed.Contains(entry.FullName))
+            {
+                throw new InvalidDataException($"the snapshot holds \"{entry.FullName}\", which its manifest does not list");
+            }
+        }
+
+        return manifest;
+    }
+
+    private static byte[] CheckedFile(ZipArchive archive, SnapshotFile file)
+    {
+        ZipArchiveEntry entry = archive.GetEntry(file.Path) ?? throw new InvalidDataException($"the snapshot lists {file.Path} but does not hold it");
+        byte[] bytes = ReadEntry(entry, file.Size);
+        return bytes.LongLength == file.Size && string.Equals(Hash(bytes), file.Sha256, StringComparison.Ordinal)
+            ? bytes
+            : throw new InvalidDataException($"{file.Path} in the snapshot does not match its manifest");
     }
 
     /// <summary>A path relative to the site, with <c>/</c>, that stays inside it and names one file there.</summary>

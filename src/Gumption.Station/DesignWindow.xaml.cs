@@ -477,6 +477,20 @@ public partial class DesignWindow : Window
         new StationsWindow(_vm, ownsWorkingCopy: false) { Owner = this }.ShowDialog();
     }
 
+    /// <summary>The designs as they were before (D44), over what is typed so far.</summary>
+    private void OnEarlierVersions(object sender, RoutedEventArgs e)
+    {
+        if (TypingKeyboard.FocusedField(this) is TextBox box)
+        {
+            TypingKeyboard.Commit(box);
+        }
+
+        if (_vm.Earlier() is { } earlier)
+        {
+            new EarlierVersionsWindow(this, earlier).ShowDialog();
+        }
+    }
+
     private void OnClosing(object? sender, CancelEventArgs e) => e.Cancel = !_vm.ConfirmClose();
 
     private void OnZoomIn(object sender, RoutedEventArgs e) => _vm.Zoom = _zoom.In(_vm.Zoom);
