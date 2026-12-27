@@ -51,11 +51,11 @@ public static class ProductSources
 
     /// <summary>The keys file <paramref name="facts"/> names, read now; null when it names none.</summary>
     public static CsvTable? Keys(LabelConfig config, FactsSpec facts) =>
-        facts.Keys is { } keys ? FactsTableSource.Table(config.ResolvePath(keys), facts.KeysSheet, "keysSheet", Encoding(facts.Encoding, "products.facts.encoding")) : null;
+        facts.Keys is { } keys ? FactsTableSource.Table(config.ResolvePath(keys), facts.KeysSheet, "facts.keysSheet", Encoding(facts.Encoding, "products.facts.encoding")) : null;
 
     /// <summary>The station's item values, read now; null when it names none (D17).</summary>
     public static ItemValueTable? ItemValues(LabelConfig config, ProductSourceSpec spec) =>
-        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValues);
+        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValuesSheet, spec.ItemValues);
 
     // The configuration's checks refuse an unknown name; this is for a source made without them.
     private static System.Text.Encoding Encoding(string? name, string at) =>
@@ -102,7 +102,7 @@ public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? k
     /// </summary>
     internal static CsvTable Table(string path, string? sheet, string setting, System.Text.Encoding? encoding) =>
         ExcelWorkbook.IsNamed(path)
-            ? CsvTable.Of(ExcelWorkbook.List(path, Sheet(sheet), Named(path, sheet), $"set facts.{setting} to the one to read"))
+            ? CsvTable.Of(ExcelWorkbook.List(path, Sheet(sheet), Named(path, sheet), $"set {setting} to the one to read"))
             : CsvTable.Load(path, encoding);
 
     private static string? Sheet(string? sheet) => string.IsNullOrWhiteSpace(sheet) ? null : sheet.Trim();
@@ -126,7 +126,7 @@ public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? k
     {
         var faults = new List<string>();
         var problems = new List<string>();
-        CsvTable table = Table(tablePath, spec.Sheet, "sheet", encoding);
+        CsvTable table = Table(tablePath, spec.Sheet, "facts.sheet", encoding);
         Report(table);
         if (table.Header.Count > 0)
         {
@@ -145,7 +145,7 @@ public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? k
         var keys = new Dictionary<(string Site, string Code), string>(SiteCodeComparer.Instance);
         if (keysPath is not null)
         {
-            CsvTable keysTable = Table(keysPath, spec.KeysSheet, "keysSheet", encoding);
+            CsvTable keysTable = Table(keysPath, spec.KeysSheet, "facts.keysSheet", encoding);
             Report(keysTable);
             if (keysTable.Header.Count > 0)
             {

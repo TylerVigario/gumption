@@ -119,7 +119,7 @@ public static class ProductLoader
             problems.AddRange(load.Problems);
         }
 
-        IReadOnlyList<string> holds = [.. new[] { itemsLoad.Hold, load?.Hold }.OfType<string>()];
+        IReadOnlyList<string> holds = [.. new[] { itemsLoad.Hold, load?.Hold, values?.Hold }.OfType<string>()];
 
         string codeColumns = spec.Columns.TryGetValue("itemNumber", out string? c) ? c : "itemNumber";
 
@@ -138,6 +138,7 @@ public static class ProductLoader
             problems.AddRange(values.Problems);
         }
 
+        IReadOnlyDictionary<string, string> misnumbered = Misnumbered(items, codeColumns, values);
         var leftOut = new Dictionary<RowReading, int>();
         foreach (string[] row in items.Rows)
         {
@@ -207,6 +208,11 @@ public static class ProductLoader
             RuleOutcome outcome = rules.Apply(fields, sources);
             notes.AddRange(outcome.Notes);
             List<string> own = Given(code, values, fields, sources, outcome);
+            if (misnumbered.TryGetValue(code, out string? meant))
+            {
+                own.Add($"the item values have item {meant} and not {code}, the same number but for the zeros it begins with, so whether they are for this product is not known: write it there as the list does, in a cell formatted as Text if it is a workbook");
+            }
+
             if (factless && string.IsNullOrWhiteSpace(fields.GetValueOrDefault("ingredients")))
             {
                 own.Add(Factless(spec.Facts?.Site, keyColumn >= 0 ? facts!.ItemKeyColumn : null));
@@ -227,6 +233,41 @@ public static class ProductLoader
         }
 
         return new ProductLoadResult(products, problems, load, itemsLoad);
+    }
+
+    /// <summary>
+    /// The list's items the item values may have meant under another number: those they do
+    /// not have, where they have the number with more or fewer zeros before it, and the
+    /// list does not. A spreadsheet drops them as a number is typed (D50).
+    /// </summary>
+    private static Dictionary<string, string> Misnumbered(ItemList items, string codeColumns, ItemValueTable? values)
+    {
+        var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (values is null || values.Count == 0)
+        {
+            return found;
+        }
+
+        static string? Bare(string code) => code.All(char.IsAsciiDigit) ? code.TrimStart('0') : null;
+
+        string[] columns = codeColumns.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var listed = items.Rows
+            .Select(row => columns.Select(c => items.Get(row, c).Trim()).FirstOrDefault(v => v.Length > 0))
+            .OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> strays = values.Codes
+            .Where(c => !listed.Contains(c) && Bare(c) is { Length: > 0 })
+            .GroupBy(c => Bare(c)!)
+            .ToDictionary(g => g.Key, g => g.First());
+        foreach (string code in listed)
+        {
+            if (values.For(code) is null && Bare(code) is { } bare && strays.TryGetValue(bare, out string? meant))
+            {
+                found[code] = meant;
+            }
+        }
+
+        return found;
     }
 
     /// <summary>
@@ -255,6 +296,11 @@ public static class ProductLoader
         IReadOnlyDictionary<string, string>? given = values?.For(code);
         foreach ((string field, string value) in given ?? new Dictionary<string, string>())
         {
+            if (value.Contains(TextEncodings.Unreadable) && ItemRule.Regulated.Contains(field))
+            {
+                holds.Add($"the item values' {field} for it cannot be read: correct it in {values!.Source}");
+            }
+
             string current = fields.TryGetValue(field, out string? v) ? v : string.Empty;
             if (outcome.Written.TryGetValue(field, out string? rule) && ItemRule.Regulated.Contains(field) && !Same(current, value))
             {
