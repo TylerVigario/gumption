@@ -2610,7 +2610,7 @@ Ruled out:
   waiting is Windows' or the printer's to cancel;
 - **a blank label between products:** it costs stock on every run, and nobody has asked.
 
-Runs saved by name came next (D40). *Not yet:* a run filled from a spreadsheet.
+Runs saved by name came next (D40), and then a run filled from a file (D42).
 - **Reopen when:** labels from a run end up on the wrong
   product.
 
@@ -3317,3 +3317,73 @@ Ruled out:
 - **filling in the whole set to print again:** twelve labels for one lost.
 - **Reopen when:** a business needs serial numbers that never repeat, or a set of more than
   999.
+
+## D42. An order is a file that waits on the screen, and never prints by itself
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+What to print today is often in another program already: an order system, a production plan,
+a spreadsheet. It had to be read there and typed here.
+
+- **A file in a folder**, since every program can write one, and Gumption then depends on no
+  one's API. It is CSV or a workbook, with the readers product lists use (D32).
+- **It is opened into a run, and a person presses Print.** D28 has the reason: Gumption
+  cannot tell which roll is in the printer. An order printed as it landed would put a shelf
+  tag's text on a food's label, or run labels out with nobody there to put them on the right
+  food.
+- **What has printed is remembered row by row**, beside the station's settings. A run that
+  stops halfway, or a computer that is switched off, would otherwise print the first half
+  twice or lose the second.
+- **An order stays while anything of it has not printed.** Filed away with its run, it would
+  take with it a product left out because the list lacks it, and nobody would know that
+  those labels were never made.
+- **A file that is not whole is not opened,** even for the rows that can be read: part of an
+  order looks just like a whole one.
+- **The folder is listed every 15 seconds, and not watched.** Windows may lose the notice of
+  a new file, and a share may never send one.
+
+Building it showed that a computer that shared its own site would have published its saved
+runs (D40) and its offline copy of the items as well. Both are now left out, as this is.
+
+Read directly on 2026-12-26:
+- BarTender's [Integration
+  Builder](https://help.seagullscientific.com/11.5/en/Subsystems/IntegrationBuilder/Content/IntegrationBuilder_Main.html)
+  "monitors the location where the file is regularly saved", then acts by itself, printing
+  among other things. A
+  [quantity](https://help.seagullscientific.com/11.5/en/Content/file_idfs_serialset.htm) may
+  come from a column, where 0 prints none.
+- The [NiceWatch
+  guide](https://www.manualsdir.com/manuals/784251/quicklabel-nicewatch.html?page=33) has a
+  server detect a new file in a shared folder and start printing.
+- Neither, in the pages read, says what becomes of an order when the wrong labels are
+  loaded.
+- CulinarySuite's [label queue](https://help.culinarysuite.com/cds/recipe/labelQueue) is a
+  list with a count for each product, printed when somebody presses Print Queue.
+- Microsoft's
+  [FileSystemWatcher](https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-io-filesystemwatcher)
+  can "lose track of changes in the directory", and an [article of its
+  own](https://learn.microsoft.com/en-us/archive/blogs/winsdk/filesystemwatcher-follies)
+  says a file server that is not Windows may not support it properly.
+- Food Safety Magazine, on [allergen
+  recalls](https://www.food-safety.com/articles/7569-anatomy-of-food-allergen-recalls): "use
+  of the incorrect package or label" was among the prominent causes FDA found in 2014.
+
+Second-hand, from search results and not opened: NiceLabel's current [file
+trigger](https://help.nicelabel.com/hc/articles/360020970477), which may delete a file once
+read, and keeps a copy of its data.
+
+Ruled out:
+- **printing as a file lands, as a setting:** it would be right for a printer that only ever
+  holds one roll, with somebody beside it. Nobody has asked for that yet, and here a wrong
+  label can be an undeclared allergen;
+- **deleting a file once read:** what was asked for is worth keeping when labels come up
+  short;
+- **opening it by moving it, so two stations could share a folder:** an order opened and
+  then not printed would be gone from the list. Each station has its own folder instead;
+- **a day in the file:** labels are dated today, and staff choose another where they may
+  (D25);
+- **a screen for the setting:** it is made once, by whoever sets up the other program, as
+  the print log's is.
+- **Reopen when:** a business wants labels printed with nobody at the station, two stations
+  must share one folder, or Larder sends orders over its API.

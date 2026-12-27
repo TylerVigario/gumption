@@ -70,6 +70,7 @@ public sealed partial class MainViewModel : ObservableObject
         _siteCheck.Tick += async (_, _) => await CheckSiteAsync();
         _sourcesCheck.Tick += async (_, _) => await CheckSourcesAsync();
         _dayCheck.Tick += (_, _) => CheckDay();
+        _ordersCheck.Tick += async (_, _) => await CheckOrdersAsync();
     }
 
     /// <summary>Whether this station follows a shared site (D8).</summary>
@@ -325,6 +326,8 @@ public sealed partial class MainViewModel : ObservableObject
         _siteCheck.Stop();
         _sourcesCheck.Stop();
         _dayCheck.Stop();
+        _ordersCheck.Stop();
+        ShowOrders(null);
         if (_session.Following is not null)
         {
             // With no copy to print from, look again every minute rather than wait.
@@ -364,6 +367,12 @@ public sealed partial class MainViewModel : ObservableObject
         _dayCheck.Start();
 
         KeepRun();
+        if (_session.Orders is not null)
+        {
+            _ordersCheck.Start();
+            _ = CheckOrdersAsync();
+        }
+
         ApplyBranding(_session.Config!);
         StationTitle = $"{_session.Config!.Branding?.Name ?? "Gumption"}: {_session.Station!.Name}";
         SinkDescription = _session.Sink!.Description;

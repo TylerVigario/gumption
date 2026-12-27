@@ -222,6 +222,33 @@ public static class ConfigLoader
         Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
         (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp || (uri.IsFile && Path.IsPathFullyQualified(source)));
 
+    private static void ValidateOrders(LabelConfig config, StationProfile station, OrderSpec orders, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        ValidateEncoding(orders.Encoding, $"{at}.encoding", error);
+        if (ListDelimiters.Find(orders.Delimiter) is null)
+        {
+            error($"{at}.delimiter", $"\"{orders.Delimiter}\" is not a separator Gumption reads; use {ListDelimiters.Names}");
+        }
+
+        if (string.IsNullOrWhiteSpace(orders.Folder))
+        {
+            error($"{at}.folder", "names no folder; name the one orders are left in, or take \"orders\" out");
+            return;
+        }
+
+        string folder = Path.TrimEndingDirectorySeparator(config.ResolveRuntimePath(orders.Folder));
+        if (!Directory.Exists(folder))
+        {
+            warn($"{at}.folder", $"\"{folder}\" is not there, or cannot be reached from this computer; no order can be read until it is");
+        }
+
+        if (config.Stations.FirstOrDefault(s => s != station && s.Orders?.Folder is { Length: > 0 } other &&
+            Path.TrimEndingDirectorySeparator(config.ResolveRuntimePath(other)).Equals(folder, StringComparison.OrdinalIgnoreCase)) is { } shares)
+        {
+            warn($"{at}.folder", $"is {shares.Name}'s as well: both would show, and could print, the same orders. Give each station a folder of its own");
+        }
+    }
+
     private static void ValidateEncoding(string? name, string at, Action<string, string> error)
     {
         if (TextEncodings.Find(name) is null)
@@ -451,6 +478,11 @@ public static class ConfigLoader
         if (station.PrintLog is { } log && Path.GetDirectoryName(config.ResolveRuntimePath(log)) is { } logDir && !Directory.Exists(logDir))
         {
             warn($"{at}.printLog", $"\"{logDir}\" does not exist yet; it will be created on the first print");
+        }
+
+        if (station.Orders is { } orders)
+        {
+            ValidateOrders(config, station, orders, $"{at}.orders", error, warn);
         }
 
         // Said only of a list there is: one not chosen yet is the setup's question, and a

@@ -255,6 +255,7 @@ public sealed class StationSectionsTests
     [InlineData("name", StationSection.Station)]
     [InlineData("printer.dpi", StationSection.Station)]
     [InlineData("printLog", StationSection.Station)]
+    [InlineData("orders.folder", StationSection.Station)]
     [InlineData("products.path", StationSection.List)]
     [InlineData("products.columns", StationSection.List)]
     [InlineData("products.odbc.query", StationSection.List)]

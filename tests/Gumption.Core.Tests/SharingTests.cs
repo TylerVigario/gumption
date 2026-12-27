@@ -97,8 +97,19 @@ public sealed class SnapshotTests
         }
 
         LabelConfig config = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc")).Config!;
+        StationProfile station = config.Stations[0];
+        station.Orders = new OrderSpec { Folder = "orders" };
+        string[] stations = [$"items/{station.Id}/current.json", $"runs/{station.Id}.json", $"orders-printed/{station.Id}.json", "orders/monday.csv", "orders/done/sunday.csv"];
+        foreach (string written in stations.Append("items/products.csv")) // The last is a site's own.
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(site, written))!);
+            File.WriteAllText(Path.Combine(site, written), "x");
+        }
+
         string[] paths = [.. SiteSnapshot.Scan(site, config).Select(f => f.Path)];
 
+        Assert.Empty(paths.Intersect(stations));
+        Assert.Contains("items/products.csv", paths);
         Assert.Contains("gumption.jsonc", paths);
         Assert.Contains("sample/products.csv", paths);
         Assert.Contains(paths, p => p.StartsWith("designs/templates/", StringComparison.Ordinal));

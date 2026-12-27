@@ -156,6 +156,18 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Orders left by other programs (D42), and then the run one was opened into.</summary>
+    private void OnOrders(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        var orders = new OrdersWindow(this, _vm);
+        orders.ShowDialog();
+        if (orders.Opened)
+        {
+            new RunWindow(this, _vm).ShowDialog();
+        }
+    }
+
     /// <summary>Shelf tags with an old price (D29), and then the run they were put in.</summary>
     private void OnTags(object sender, RoutedEventArgs e)
     {

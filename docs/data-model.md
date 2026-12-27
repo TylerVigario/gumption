@@ -184,6 +184,11 @@ The station keeps its records and sends them to a facts source that takes them, 
 as Larder. Each record carries the station's own sequence number, so it can be sent
 again after a dropped link without being counted twice.
 
+**Asking a station for labels** goes the other way: a program leaves a file of items and
+quantities in the station's folder (D42). Larder needs nothing of its own to use it, and if
+it sends orders over its API instead, they would wait on the same screen and print no more
+by themselves than a file does.
+
 ## Which version prints
 
 When a recipe changes, stock made to the old recipe sells first, so "the current

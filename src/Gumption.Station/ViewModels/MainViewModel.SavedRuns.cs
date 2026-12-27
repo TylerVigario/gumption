@@ -105,13 +105,7 @@ public sealed partial class MainViewModel
             }
 
             ProductRow row = Find(line.Code)!;
-            TemplateSpec template = _session.Config!.FindTemplate(line.Design)!;
-            IReadOnlyList<CounterQuestion> asked = CounterQuestions.For(template, new FieldContext(row.Product, _session.Station!, template, today.ToDateTime(TimeOnly.MinValue)));
-            Insert(new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, today, PrintsDay(template), new Dictionary<string, string>(),
-                string.Join("; ", asked.Where(q => q != LabelNumbers.Question).Select(q => $"{q.Label} not entered{(q.Required ? string.Empty : " (optional)")}")))
-            {
-                Quantity = asked.Contains(WeighedPackage.Question) ? 1 : Math.Clamp(line.Quantity, 1, MaxQuantity),
-            });
+            Insert(LineOf(row, _session.Config!.FindTemplate(line.Design)!, today, WeighedPackage.Is(row.Product) ? 1 : line.Quantity, new Dictionary<string, string>()));
             added++;
         }
 
@@ -124,5 +118,26 @@ public sealed partial class MainViewModel
         }
 
         StatusMessage = $"Opened {saved.Name}: {Counted.Of(added, "product")} added to the run" + (gone.Count > 0 ? $", {gone.Count} left out" : string.Empty);
+    }
+
+    /// <summary>A label nobody has had on the screen, dated today: its answers are those <paramref name="given"/> holds, and it says what it is still asked for.</summary>
+    private RunLine LineOf(ProductRow row, TemplateSpec template, DateOnly today, int quantity, IReadOnlyDictionary<string, string> given, OrderRow? from = null)
+    {
+        CounterQuestion[] asked = [.. CounterQuestions.For(template, new FieldContext(row.Product, _session.Station!, template, today.ToDateTime(TimeOnly.MinValue))).Where(q => q != LabelNumbers.Question)];
+        Dictionary<string, string> answers = new(StringComparer.OrdinalIgnoreCase);
+        foreach (CounterQuestion question in asked)
+        {
+            if (given.GetValueOrDefault(question.Label) is { Length: > 0 } answer)
+            {
+                answers[question.Label] = answer;
+            }
+        }
+
+        return new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, today, PrintsDay(template), answers,
+            string.Join("; ", asked.Where(q => !answers.ContainsKey(q.Label)).Select(q => $"{q.Label} not entered{(q.Required ? string.Empty : " (optional)")}")))
+        {
+            Quantity = Math.Clamp(quantity, 1, MaxQuantity),
+            From = from,
+        };
     }
 }

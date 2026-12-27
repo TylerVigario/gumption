@@ -27,6 +27,9 @@ public sealed partial class RunLine(string code, string name, string design, str
 
     public string Entered { get; } = CounterQuestions.Written(answers);
 
+    /// <summary>The order's row it came from (D42), to mark once printed; null for one added here.</summary>
+    public OrderRow? From { get; init; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(What))]
     public partial int Quantity { get; set; }
@@ -44,7 +47,8 @@ public sealed partial class RunLine(string code, string name, string design, str
     {
         showDay ? $"Packed {Packed.ToString("ddd, MMM d, yyyy", CultureInfo.InvariantCulture)}" : string.Empty,
         Entered,
-        missing, // What a saved run's label is still asked for (D40).
+        missing, // What a saved run's or an order's label is still asked for (D40, D42).
+        From is null ? string.Empty : $"Order {From.Order.Name}",
     }.Where(d => d.Length > 0));
 
     /// <summary>What a screen reader, or UI automation, calls the row.</summary>
@@ -96,6 +100,7 @@ public sealed partial class MainViewModel
     {
         Run.Clear();
         RunName = string.Empty;
+        _changing = null;
         IsMakingRun = false;
         ShowRun();
     }
@@ -124,11 +129,15 @@ public sealed partial class MainViewModel
         }
 
         int quantity = ParsedQuantity;
-        var line = new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, DateOnly.FromDateTime(PackDate), PrintsDay(template), Answers()) { Quantity = quantity };
+        var line = new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, DateOnly.FromDateTime(PackDate), PrintsDay(template), Answers())
+        {
+            Quantity = quantity,
+            From = _changing is { } changing && changing.Code == row.Code ? changing.From : null,
+        };
 
         // Two packages may weigh the same, and each is still a label of its own. Two sets of 12
         // are not one of 24.
-        RunLine? same = MostAtOnce == 1 || LabelNumbers.Print(template) ? null : Run.FirstOrDefault(l => l.Code == line.Code && l.Design == line.Design && l.Packed == line.Packed && l.Entered == line.Entered);
+        RunLine? same = MostAtOnce == 1 || LabelNumbers.Print(template) || line.From is not null ? null : Run.FirstOrDefault(l => l.Code == line.Code && l.Design == line.Design && l.Packed == line.Packed && l.Entered == line.Entered);
         if (same is not null && same.Quantity + quantity > MaxQuantity)
         {
             StatusMessage = $"NOT ADDED: the run has {same.What} already, and {MaxQuantity} is the most of one label";
@@ -143,6 +152,10 @@ public sealed partial class MainViewModel
         else
         {
             Insert(line);
+            if (line.From is not null)
+            {
+                _changing = null;
+            }
         }
 
         // Ready for the next, and plain that this one was taken.
@@ -176,6 +189,7 @@ public sealed partial class MainViewModel
         }
 
         RemoveFromRun(line);
+        _changing = line.From is { } from ? (line.Code, from) : null;
         Fill(line.Code, line.Design, line.Packed, line.Entered, line.Quantity);
         StatusMessage = $"{line.Name} is out of the run: change it, then press Add to run";
         return true;
@@ -237,6 +251,7 @@ public sealed partial class MainViewModel
             }
 
             int labels = 0;
+            string marks = string.Empty;
             for (int i = 0; i < jobs.Count; i++)
             {
                 (RunLine line, ProductRow row, TemplateSpec template, DateTime packed) = jobs[i];
@@ -245,16 +260,17 @@ public sealed partial class MainViewModel
                 if (!outcome.Ok)
                 {
                     line.Problem = $"Not printed: {outcome.Message}";
-                    RunNote = $"STOPPED at {line.Name}. {i} of {Counted.Of(jobs.Count, "product")} went to the printer; the rest are still in the run, and Print carries on from here.";
+                    RunNote = $"STOPPED at {line.Name}. {i} of {Counted.Of(jobs.Count, "product")} went to the printer; the rest are still in the run, and Print carries on from here.{marks}";
                     StatusMessage = $"The run stopped at {line.Name}: {outcome.Message}";
                     return;
                 }
 
                 labels += line.Labels;
                 Run.Remove(line);
+                marks = await MarkPrintedAsync(line) is { } unmarked ? $" {unmarked}" : marks;
             }
 
-            string sent = $"{Counted.Of(labels, "label")} of {Counted.Of(jobs.Count, "product")} sent to the printer.";
+            string sent = $"{Counted.Of(labels, "label")} of {Counted.Of(jobs.Count, "product")} sent to the printer.{marks}";
             if (Run.Count == 0)
             {
                 EndRun();
@@ -271,6 +287,7 @@ public sealed partial class MainViewModel
         {
             IsBusy = false;
             SayRun();
+            _ = CheckOrdersAsync();
         }
     }
 

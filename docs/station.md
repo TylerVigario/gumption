@@ -185,6 +185,47 @@ save the run again under the same name. Printing does not use a saved run up.
 
 They are kept on this computer, for this station, in `runs` beside its settings.
 
+### Orders from another program (D42)
+
+Another program, such as an order system, can leave files in a folder for the station to
+print from, and so can a person with a spreadsheet. A station takes them once its `orders`
+setting names the folder ([Sites and stations](sites-and-stations.md)). **Orders**, at the
+top of the station screen while any wait and always in its menu, lists them, oldest first.
+
+**An order prints nothing by itself.** **Open in the run** puts its products in the run,
+dated today, and Print there prints them, one roll at a time and every label checked first,
+as any run. **Put away** takes one off the list without printing it.
+
+An order is a CSV file or an Excel workbook with one sheet, a row for each product:
+
+```csv
+item,quantity,design,Lot code
+100001,12,,A17
+100002,3,shelf-2x1,
+```
+
+- `item` is the item number in the station's product list, and `quantity` how many labels. A
+  row with no quantity, or 0, asks for none, so a list of everything made will do.
+- `design` may be left out. It is a design's id or name; without one, the product's own.
+- A column headed with something the design asks for answers it: here, `{ask:Lot code}`.
+  Other columns are passed over.
+- A row whose product, quantity or design Gumption cannot find or read is left out of the
+  run, which says so and why. So is a product weighed as it is packed.
+- A file that is not whole, such as one with a row cut short, is listed with what is wrong
+  and is not opened. Nor is one of more than 1,000 products, which is likely another list.
+
+**Once every row has printed, the file moves to `done`**, inside the folder. Until then it
+stays, and offers only what has not printed, even if Gumption closed in between. So an order
+with something left out waits until that is put right, or it is put away. Nothing is
+deleted. *Printed* means handed to the printer, as for any run.
+
+**For the program that writes them:**
+- write the file under another name, such as `monday.csv.tmp`, and rename it when it is
+  finished, so that it is never read half written;
+- give each order a name of its own. A file written again under the same name replaces the
+  one waiting, and is a new order, all of it still to print;
+- the folder is looked at every 15 seconds.
+
 ## Tags for changed prices (D29)
 
 **Changed prices**, in the station's menu, lists the shelf tags that show a price the
