@@ -124,7 +124,7 @@
       <TextBlock Text="{Binding Status}" FontSize="15" TextWrapping="Wrap" />
     </Border>
 
-    <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="20,8,20,20">
+    <ScrollViewer x:Name="Page" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="20,8,20,20">
       <StackPanel>
         <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,8,0,4">
           <TextBlock Text="{Binding Current}" FontSize="16" TextWrapping="Wrap" />

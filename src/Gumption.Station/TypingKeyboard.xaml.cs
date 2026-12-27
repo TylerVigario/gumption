@@ -94,6 +94,7 @@ public partial class TypingKeyboard : UserControl
             MinHeight = 48,
             Margin = new Thickness(2),
             FontSize = 18,
+            Focusable = false,
         };
         button.SetResourceReference(StyleProperty, "KeyButton");
         button.Click += OnKey;

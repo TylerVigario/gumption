@@ -118,9 +118,15 @@ README's *Status* says it in short.
   automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
   with no findings, after fixes to each: fields and lists with no name, which a screen
   reader would have called only "edit" or "list". Those rules check that each control
-  has a name and a place. They cannot check that the name makes sense read aloud, the
-  order the Tab key moves in, or what Narrator or NVDA make of a screen. Neither has
-  been tried, and neither has High Contrast: the screens' colours are fixed.
+  has a name and a place. They cannot check that the name makes sense read aloud, or what
+  Narrator or NVDA make of a screen. Neither has been tried, and neither has High
+  Contrast: the screens' colours are fixed.
+- **No one who works by keyboard has used Gumption.** On 2026-12-27 the Tab key was sent
+  through the station and its menu, the run and its windows, Settings, Stations, the
+  Design screen and the guided setup's first page, and reached what they show in order.
+  Orders, Earlier versions, Sharing and the setup's later pages were not gone through. That
+  a tap leaves the keyboard in its field is tested on the button, not with a finger or a
+  mouse since the change (D54).
 - **A second Windows account saving on the same computer has not been tried.** The
   permissions Gumption gives its machine folder (D7) are tested on folders this
   account made, as is what it logs when it may not give them. That Windows' default

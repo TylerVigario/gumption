@@ -4043,3 +4043,58 @@ Ruled out:
   finding, that is a question at nearly every print.
 - **Reopen when:** staff read the note as a refusal, or a site finds it always there and no
   longer reads it.
+
+## D54. Everything works from a keyboard, and a tap still leaves the field its keyboard
+
+*Built 2026-12-27. Tyler Vigario asked for a review of the whole program against WCAG, and
+said yes to starting with the keyboard.*
+
+The style most of Gumption's buttons take was not focusable, so that a tap on one did not
+take the keyboard from the field being typed in. That also put them out of the Tab key's
+reach: Print, Menu, Save and Close needed a finger or a mouse. The Design screen's toolbar
+did not have the fault.
+
+- **The Tab key reaches every button, and a tap does not move the keyboard.** A button
+  refuses the keyboard only while it is being pressed by a finger or a mouse.
+- **An Enter held down presses once.** WPF's button clicks at every repeat, which on Print
+  would be a print each.
+- **A button disabled while it works gets the keyboard back** once it is enabled, as Print
+  does, unless it has gone elsewhere.
+- **Each screen is gone through as it is read**: what it is about, what is done with it,
+  then the header's Save and Close. On the station, Print comes after the quantity.
+- **The number pad is one stop.** The arrow keys go from key to key, and a number typed
+  there is the quantity. Typed with the keyboard on Print, it is not: a scanner types
+  digits and an Enter, and would set a quantity and print it.
+- **The open menu holds the keyboard**, and gives it back when it closes. The Tab key used
+  to go through the screen behind it.
+- **A yes-or-no question starts on the answer that changes nothing**, which is also Esc.
+- **What has the keyboard is outlined**, dark within white, on every control alike. It
+  shows only when a key moved the keyboard there. The row the arrow keys are on in an open
+  drop-down has a line around it, where it had a tint of 1.09:1.
+- **Two sets of keys stay out of reach**: the on-screen keyboard's and the PIN pad's. A
+  keyboard types what they do.
+
+Read directly on 2026-12-27:
+- [WCAG 2.1.1](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html): "All
+  functionality of the content is operable through a keyboard interface".
+  [W3C's guidance](https://www.w3.org/TR/wcag2ict-22/) applies it to desktop software as
+  written, and says an on-screen keyboard does not satisfy it.
+- [Microsoft](https://learn.microsoft.com/en-us/windows/apps/design/input/keyboard-interactions):
+  "All interactive controls should have tab stops (unless they are in a group)", and "Don't
+  set initial focus on an element that exposes a potentially negative, or even disastrous,
+  outcome".
+- [W3C's dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), written
+  for web pages: Tab stays inside, focus returns to what opened it, and it may be best to
+  start on "the least destructive action".
+- [WPF's button](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Controls/Primitives/ButtonBase.cs):
+  it asks for the keyboard at every press, and clicks at every Enter it is sent.
+
+Ruled out:
+- **letting a tap take the keyboard**, as WPF does: the on-screen keyboard types into the
+  field that has it, and a tap on Save would leave nothing to type into;
+- **a focus scope around the buttons**, as a toolbar has: described second-hand as having
+  side effects, and it changes what the window says is being typed in;
+- **a letter for each button, such as Alt+P**: not needed to reach anything, and a set to
+  choose for every screen. It can be added.
+- **Reopen when:** someone who works by keyboard finds the order wrong or the station too
+  many Tabs from a product to Print, or a tap is seen to move the keyboard.

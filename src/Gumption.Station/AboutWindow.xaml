@@ -18,6 +18,6 @@
                 IsCancel="True" Click="OnClose" />
       </DockPanel>
     </Border>
-    <local:AboutPanel />
+    <local:AboutPanel KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1" />
   </DockPanel>
 </Window>

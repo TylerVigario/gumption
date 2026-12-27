@@ -16,9 +16,9 @@
     </Border>
     <!-- The designs as they were published or saved before (D44). -->
     <TextBlock DockPanel.Dock="Top" Text="{Binding Note}" Margin="16,10,16,4" TextWrapping="Wrap" />
-    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,12" MinHeight="56"
+    <Button DockPanel.Dock="Bottom" TabIndex="2" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,12" MinHeight="56"
             Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Content="Restore this version" Command="{Binding RestoreCommand}" />
-    <Grid Margin="16,0">
+    <Grid Margin="16,0" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="16" />

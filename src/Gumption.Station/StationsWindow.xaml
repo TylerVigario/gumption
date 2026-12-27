@@ -210,14 +210,14 @@
       <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
     </Border>
 
-    <Grid>
+    <Grid KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
       <!-- The stations, each with its problems and unsaved changes, and New, Copy and Delete, which act on the one shown. -->
-      <Border Style="{StaticResource StationListPane}">
+      <Border Style="{StaticResource StationListPane}" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
         <DockPanel Margin="10,8">
           <TextBlock x:Name="StationListLabel" DockPanel.Dock="Top" Style="{StaticResource SettingLabel}" Text="The setup's stations" Margin="0,4,0,6" />
           <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -225,7 +225,7 @@
             <Button Style="{StaticResource Wide}" Content="Copy" Command="{Binding CopyStationCommand}" HorizontalAlignment="Stretch" AutomationProperties.Name="Copy station" />
             <Button Style="{StaticResource Wide}" Content="Delete" Command="{Binding DeleteStationCommand}" HorizontalAlignment="Stretch" AutomationProperties.Name="Delete station" />
           </StackPanel>
-          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" FontSize="19"
+          <ListBox TabIndex="1" Style="{StaticResource Rows}" ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" FontSize="19"
                    AutomationProperties.LabeledBy="{Binding ElementName=StationListLabel}" PreviewMouseLeftButtonUp="OnStationTapped">
             <ListBox.ItemContainerStyle>
               <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
