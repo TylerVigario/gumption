@@ -336,7 +336,7 @@ public sealed class NetQuantityTests
 
         PreflightRow row = Preflight.Run(config, station, [Product.FromFields("900001", fields)], design).Single();
 
-        string? finding = row.Findings.SingleOrDefault(f => f.StartsWith("weight: no netQuantityMinHeight", StringComparison.Ordinal));
+        string? finding = row.Findings.SingleOrDefault(f => f.StartsWith("weight: no minimum letter height for this product (netQuantityMinHeight", StringComparison.Ordinal));
         Assert.Equal(listed, finding is not null);
         if (listed)
         {
@@ -372,7 +372,7 @@ public sealed class NetQuantityTests
         IReadOnlyList<PreflightRow> rows = Preflight.Run(config, station, products);
 
         Assert.All(rows.Where(r => NetQuantity.TryOunces(r.Product, out _)), r =>
-            Assert.Contains(r.Findings, f => f.StartsWith("weight: no netQuantityMinHeight", StringComparison.Ordinal)));
+            Assert.Contains(r.Findings, f => f.StartsWith("weight: no minimum letter height for this product (netQuantityMinHeight", StringComparison.Ordinal)));
     }
 
     [Theory]

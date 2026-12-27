@@ -3957,7 +3957,7 @@ turned into Add to run, and which products were in the run could be seen only by
   product yesterday. A day chosen for the batch still stays from product to product (D25).
 - **A second lot, day, weighed package or numbered set is Add another**, in Review: a box is
   ticked or not, and cannot say twice.
-- **A narrow list puts the price and the status dot under the name**, with the item number.
+- **A narrow list puts the price and the status mark under the name**, with the item number.
   At 800 x 552 a name has more room than it had before the box was there.
 - **The first digit typed replaces a quantity the screen put there.** It went after the 1
   that every product starts at, so 1, 2 was 112 labels.
@@ -3990,3 +3990,56 @@ Ruled out:
   or hidden by a search, would come out with the rest.
 - **Reopen when:** staff who print one product at a time tick boxes by mistake, or staff who
   print many find Review a step too far.
+
+## D53. Whether a product prints is a shape, and why it needs a look is said
+
+*Built 2026-12-27. Tyler Vigario asked why a product showed red in the list when nothing
+stopped its label, and said yes to this shape.*
+
+It was not red. Each product had a dot, green, orange or red, and the orange was so near the
+red that it read as one (a CIE76 color difference of 18, where green and red are 99 apart).
+Why it was orange was worked out for every product and shown nowhere.
+
+- **Each status has a shape of its own**: a green disc for one that prints, an amber
+  triangle for one that prints and needs a look, a red octagon with a cross for one that
+  cannot, and a gray ring until it is checked. A row has the same in words for a screen
+  reader.
+- **The amber is for marks only.** It is lighter than the orange that Gumption writes
+  cautions in, 46 from the red, and at least 3:1 on white and on a ticked row's tint.
+- **The status bar counts each mark beside the mark**, so the key to the list is always on
+  the screen.
+- **Why is said under the label**: "Prints, but: no ingredients; no allergens". In brief,
+  each finding is its first clause; a tap shows them in full, with the rule and what to do.
+- **It is about the label on the screen**: its design, its day and what has been answered,
+  which may not be the design the list was checked with. So the two can differ.
+- **A label that cannot print says only what stops it**, in red. That is what to act on
+  first, and the rest would bury it.
+- **It never asks to be dismissed.** Print works as it did.
+
+Read directly on 2026-12-27:
+- [Carbon](https://carbondesignsystem.com/patterns/status-indicator-pattern/) gives severity
+  "through distinct shapes and colors", and wants at least three of symbol, shape, color and
+  words. [PatternFly](https://www.patternfly.org/patterns/status-and-severity) pairs an icon
+  with text, "if you're not certain that all users will recognize an icon on its own".
+- WCAG 2.2: color is not to be [the only visual
+  means](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) of saying something,
+  and a graphic needed to understand it has [3:1
+  contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
+- [Microsoft](https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-warn): "if an
+  issue blocks the user from proceeding, you should present it as an error; if the user can
+  proceed, present it as a warning", and "Don't overwarn".
+- [Baysari and others, 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC7651895), on
+  prescribing software, propose that people shown too many alerts come to override them from
+  habit, without reading them. A note that needs no answer gives that habit nothing to do.
+
+Ours, and not from a source: the octagon, after a stop sign; the brief form; and leaving the
+checks out while something stops the label.
+
+Ruled out:
+- **a brighter orange dot alone**: it still says its meaning by color only;
+- **changing the orange everywhere**: words in it need 4.5:1, which the amber does not have;
+- **the reasons in the list's rows**: a name has little enough room at 800 x 552;
+- **asking before a product to review prints**: at a site where most products have a
+  finding, that is a question at nearly every print.
+- **Reopen when:** staff read the note as a refusal, or a site finds it always there and no
+  longer reads it.
