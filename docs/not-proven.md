@@ -142,7 +142,9 @@ README's *Status* says it in short.
 
     Against each, the test publishes, follows, and has a stale replace refused, and an
     untrusted key is refused. Over FTP and SFTP, a lock left ten minutes before is
-    broken, and one just taken is not. To run it against other servers, set
+    broken, and one just taken is not. Since 2026-12-27 a pointer put on
+    WsgiDAV in the same second as the one before, sharing its ETag, is also kept from a
+    stale replace (D51). To run it against other servers, set
     `GUMPTION_TEST_REMOTES` to a JSON file listing them, as `RealServerTests` describes.
   - Tried on 2026-12-24 against pyftpdlib 2.2.0, serving plain FTP, once as it comes and
     once with MDTM switched off, and asyncssh 2.25.0, on a computer at UTC-8, with a lock
@@ -171,7 +173,8 @@ README's *Status* says it in short.
     - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,
       to keys that may not list the bucket, has been answered only by a stand-in server
       in the tests, as Amazon documents it;
-    - an OpenSSH, IIS or Nextcloud server. A server that refuses to make the folders
+    - an OpenSSH, IIS, Apache or Nextcloud server. That Apache's weak ETag no longer refuses
+      a publish (D51) rests on its code and a stand-in. A server that refuses to make the folders
       above the site's has been tried only as a stand-in;
     - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
 - **Installing and updating have run on one computer, not at a station (D11).**

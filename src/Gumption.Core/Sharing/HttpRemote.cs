@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -20,8 +21,14 @@ namespace Gumption.Sharing;
 /// <para>
 /// Over WebDAV the pointer is replaced with <c>If-Match</c> on the ETag the server gave
 /// when it was read (<c>If-None-Match: *</c> for the first publish), so a server that keeps
-/// ETags refuses a second publisher. One that gives none is checked and then written, two
-/// steps rather than one.
+/// ETags refuses a second publisher. One that gives none, or a weak one, which no server may
+/// match, is checked and then written, two steps rather than one.
+/// </para>
+/// <para>
+/// Many servers make an ETag from the file's time in whole seconds and its size, so two
+/// pointers written in one second can share one. The pointer is therefore read again once
+/// <see cref="Settle"/> has passed since it was first read: found unchanged, nothing written
+/// from then on can have its ETag (D51).
 /// </para>
 /// </remarks>
 internal sealed class HttpRemote : SiteRemote
@@ -31,6 +38,7 @@ internal sealed class HttpRemote : SiteRemote
     private readonly bool _dav;
     private readonly string _display;
     private string? _presented;
+    private bool _twoSteps; // the last replace was checked and then written
 
     public HttpRemote(RemoteLocation where, RemoteSpec spec, string? secret, bool dav)
     {
@@ -54,7 +62,13 @@ internal sealed class HttpRemote : SiteRemote
 
     public override bool CanWrite => _dav;
 
-    public override bool AtomicReplace => _dav;
+    public override bool AtomicReplace => _dav && !_twoSteps;
+
+    /// <summary>
+    /// How long after the pointer was read its ETag is taken to be its alone. Two seconds: the
+    /// coarsest time a file system in use keeps, FAT's, and twice what most ETags are made from.
+    /// </summary>
+    internal TimeSpan Settle { get; set; } = TimeSpan.FromSeconds(2);
 
     /// <summary>How long a transfer may go without moving before it is given up; shorter in the tests.</summary>
     internal TimeSpan Idle { get; set; } = WebTransfer.DefaultIdle;
@@ -86,14 +100,24 @@ internal sealed class HttpRemote : SiteRemote
     public override async Task<bool> ReplaceAsync(string name, byte[] content, RemoteObject? expected, CancellationToken ct)
     {
         RequireDav();
-        if (expected is { Tag: null })
+        _twoSteps = false;
+        if (expected is not null)
         {
-            // No ETag to make the write conditional on: check, then write.
+            TimeSpan left = Settle - Stopwatch.GetElapsedTime(expected.ReadAt);
+            if (left > TimeSpan.Zero)
+            {
+                await Task.Delay(left, ct).ConfigureAwait(false);
+            }
+
+            // Its tag may have been weak while it was new, as Apache's is for a second.
             RemoteObject? current = await ReadAsync(name, ct).ConfigureAwait(false);
             if (!Same(current?.Content, expected))
             {
                 return false;
             }
+
+            expected = current;
+            _twoSteps = Strong(current!.Tag) is null;
         }
 
         WebAnswer answer = await PutAsync(name, content, expected, ct).ConfigureAwait(false);
@@ -141,13 +165,17 @@ internal sealed class HttpRemote : SiteRemote
         {
             request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         }
-        else if (expected.Tag is { } tag && EntityTagHeaderValue.TryParse(tag, out EntityTagHeaderValue? etag))
+        else if (Strong(expected.Tag) is { } etag)
         {
             request.Headers.IfMatch.Add(etag);
         }
 
         return request;
     }
+
+    /// <summary>The tag, if a write can be made conditional on it: a server may match no weak one to <c>If-Match</c> (RFC 9110, 13.1.1).</summary>
+    private static EntityTagHeaderValue? Strong(string? tag) =>
+        EntityTagHeaderValue.TryParse(tag, out EntityTagHeaderValue? etag) && !etag.IsWeak ? etag : null;
 
     /// <summary>
     /// MKCOL the folder, and those above it only when the server says one is missing (409),
