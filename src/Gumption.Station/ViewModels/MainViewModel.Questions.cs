@@ -143,6 +143,15 @@ public sealed partial class MainViewModel
         {
             _ = RefreshPreviewAsync();
         }
+        else
+        {
+            KeepShown();
+        }
+
+        if (_shown is { Quantity: > 0 } line)
+        {
+            StatusMessage = $"Ticked {line.What}";
+        }
     }
 
     /// <summary>Asks what the label on screen needs, keeping the answer to a question asked already: another design may ask the same.</summary>

@@ -154,7 +154,7 @@ public sealed class WeighedStationTests
         // Any other product's pad types its quantity.
         view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == "200002");
         view.DigitCommand.Execute("2");
-        Assert.Equal("12", view.Quantity);
+        Assert.Equal("2", view.Quantity);
     }
 
     [Fact]
@@ -201,13 +201,17 @@ public sealed class WeighedStationTests
     {
         using var temp = new TempFolder();
         (MainViewModel view, Printer printer, _) = Start(temp);
-        view.StartRun();
+        view.Tick(view.VisibleProducts.Single(p => p.Code == "200001"));
         foreach (string weight in new[] { "1.53", "1.53", "0.98" })
         {
-            view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == "200001");
+            if (view.Run[^1].Entered.Length > 0)
+            {
+                Assert.True(view.AddAnother(view.Run[^1]));
+                Assert.Empty(view.Entries.Single(e => e.IsWeight).Text);
+            }
+
             await Weigh(view, weight);
-            Assert.True(view.AddToRunCommand.CanExecute(null), string.Join(Environment.NewLine, view.Problems));
-            view.AddToRunCommand.Execute(null);
+            Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
         }
 
         Assert.Equal(3, view.Run.Count);

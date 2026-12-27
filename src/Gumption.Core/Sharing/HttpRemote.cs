@@ -103,10 +103,10 @@ internal sealed class HttpRemote : SiteRemote
         _twoSteps = false;
         if (expected is not null)
         {
-            TimeSpan left = Settle - Stopwatch.GetElapsedTime(expected.ReadAt);
-            if (left > TimeSpan.Zero)
+            // Again until it is over: a timer may end a wait a millisecond or two early.
+            for (TimeSpan left; (left = Settle - Stopwatch.GetElapsedTime(expected.ReadAt)) > TimeSpan.Zero;)
             {
-                await Task.Delay(left, ct).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(left.TotalMilliseconds)), ct).ConfigureAwait(false);
             }
 
             // Its tag may have been weak while it was new, as Apache's is for a second.

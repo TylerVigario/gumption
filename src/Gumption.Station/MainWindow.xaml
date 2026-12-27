@@ -46,10 +46,6 @@
                 Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
           <TextBlock Text="NOT PRINTING" Foreground="White" FontWeight="Bold" FontSize="14" />
         </Border>
-        <!-- The run being made (D28), and the way to print it. In the header, where it takes no height from the keys. -->
-        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding RunSummary}" Margin="12,3,0,3" Click="OnRun"
-                AutomationProperties.HelpText="Look at the run, and print it"
-                Visibility="{Binding IsMakingRun, Converter={StaticResource BoolToVisibility}}" />
         <!-- Orders other programs left (D42), while any wait. -->
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding OrdersText}" Margin="12,3,0,3" Click="OnOrders"
                 AutomationProperties.HelpText="Look at the orders waiting, and open one to print"
@@ -101,38 +97,92 @@
                  BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.PanningMode="VerticalOnly"
-                 VirtualizingPanel.IsVirtualizing="True">
-          <ListBox.ItemContainerStyle>
-            <Style TargetType="ListBoxItem">
+                 VirtualizingPanel.IsVirtualizing="True" PreviewKeyDown="OnProductsKey">
+          <ListBox.Resources>
+            <!-- The box is drawn smaller than what a finger hits, which is the whole of the row's height. -->
+            <Style TargetType="CheckBox" x:Key="Tick">
+              <Setter Property="Width" Value="48" />
               <Setter Property="MinHeight" Value="54" />
-              <Setter Property="Padding" Value="8,4" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent">
+                      <Border x:Name="Box" Width="28" Height="28" CornerRadius="5" BorderThickness="2" Background="White" BorderBrush="{StaticResource Muted}">
+                        <Path x:Name="Mark" Data="M 4.5,12 L 9.5,17 L 19.5,6.5" Stroke="White" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round" Visibility="Collapsed" />
+                      </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}" />
+                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                        <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.Resources>
+          <ListBox.ItemContainerStyle>
+            <!-- Ticked is a tint and the tick; the one whose label is on the screen, a bar and an outline (D52). -->
+            <Style TargetType="ListBoxItem">
+              <Setter Property="MinHeight" Value="55" />
               <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-              <Setter Property="BorderThickness" Value="0,0,0,1" />
-              <Setter Property="BorderBrush" Value="#ECEEF1" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                      <Border x:Name="Face" Background="White" BorderBrush="#ECEEF1" BorderThickness="0,0,0,1" Padding="5,0,8,0">
+                        <ContentPresenter VerticalAlignment="Center" />
+                      </Border>
+                      <Border x:Name="Shown" BorderBrush="{StaticResource Ink}" BorderThickness="5,2,2,2" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                      <DataTrigger Binding="{Binding IsTicked}" Value="True">
+                        <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                      </DataTrigger>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="Shown" Property="Visibility" Value="Visible" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
             </Style>
           </ListBox.ItemContainerStyle>
           <ListBox.ItemTemplate>
             <DataTemplate DataType="{x:Type vm:ProductRow}">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="22" />
-                  <ColumnDefinition x:Name="CodeColumn" Width="92" />
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="78" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Ellipse x:Name="Dot" Grid.RowSpan="2" Width="12" Height="12" Fill="#C2C8D0" VerticalAlignment="Center" />
-                <TextBlock x:Name="Code" Grid.Column="1" Grid.RowSpan="2" Text="{Binding Code}" Foreground="{StaticResource Muted}"
-                           FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="ProductName" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Name}" FontSize="19"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="3" Grid.RowSpan="2" Text="{Binding PriceText}" FontSize="17" HorizontalAlignment="Right"
-                           VerticalAlignment="Center" />
-              </Grid>
+              <DockPanel>
+                <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding IsTicked, Mode=OneWay}"
+                          Checked="OnTick" Unchecked="OnTick" AutomationProperties.Name="{Binding Name, StringFormat='Tick {0}'}" />
+                <Grid VerticalAlignment="Center">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition x:Name="CodeColumn" Width="92" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Ellipse x:Name="Dot" Grid.RowSpan="2" Width="12" Height="12" Fill="#C2C8D0" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <TextBlock x:Name="Code" Grid.Column="1" Grid.RowSpan="2" Text="{Binding Code}" Foreground="{StaticResource Muted}"
+                             FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="ProductName" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Name}" FontSize="19"
+                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="ToPrint" Grid.Column="3" Grid.RowSpan="2" Text="{Binding ToPrintText}" FontSize="19" FontWeight="SemiBold"
+                             VerticalAlignment="Center" Margin="8,0,0,0" />
+                  <TextBlock x:Name="Price" Grid.Column="4" Grid.RowSpan="2" Text="{Binding PriceText}" FontSize="17" MinWidth="78" TextAlignment="Right"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </DockPanel>
               <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsTicked}" Value="False">
+                  <Setter TargetName="ToPrint" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="{x:Static rendering:PreflightStatus.Ok}">
                   <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Go}" />
                 </DataTrigger>
@@ -142,14 +192,24 @@
                 <DataTrigger Binding="{Binding Status}" Value="{x:Static rendering:PreflightStatus.Blocked}">
                   <Setter TargetName="Dot" Property="Fill" Value="{StaticResource Danger}" />
                 </DataTrigger>
-                <!-- A narrow list: the item number goes under the name, so the name keeps its room. -->
+                <!-- A narrow list: all but the tick and how many go under the name, so the name keeps its room. -->
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="compact">
-                  <Setter TargetName="CodeColumn" Property="Width" Value="0" />
-                  <Setter TargetName="Code" Property="Grid.Column" Value="2" />
+                  <Setter TargetName="CodeColumn" Property="Width" Value="Auto" />
+                  <Setter TargetName="ProductName" Property="Grid.Column" Value="0" />
+                  <Setter TargetName="ProductName" Property="Grid.ColumnSpan" Value="3" />
+                  <Setter TargetName="ProductName" Property="Grid.RowSpan" Value="1" />
+                  <Setter TargetName="Dot" Property="Grid.Row" Value="1" />
+                  <Setter TargetName="Dot" Property="Grid.RowSpan" Value="1" />
                   <Setter TargetName="Code" Property="Grid.Row" Value="1" />
                   <Setter TargetName="Code" Property="Grid.RowSpan" Value="1" />
                   <Setter TargetName="Code" Property="FontSize" Value="14" />
-                  <Setter TargetName="ProductName" Property="Grid.RowSpan" Value="1" />
+                  <Setter TargetName="Price" Property="Grid.Column" Value="2" />
+                  <Setter TargetName="Price" Property="Grid.Row" Value="1" />
+                  <Setter TargetName="Price" Property="Grid.RowSpan" Value="1" />
+                  <Setter TargetName="Price" Property="FontSize" Value="14" />
+                  <Setter TargetName="Price" Property="MinWidth" Value="0" />
+                  <Setter TargetName="Price" Property="HorizontalAlignment" Value="Left" />
+                  <Setter TargetName="Price" Property="Margin" Value="12,0,0,0" />
                 </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
@@ -295,35 +355,29 @@
       <DockPanel x:Name="QuantityPane" Grid.Column="4" Grid.RowSpan="2">
         <!-- Print says the day and changes colour while the labels are not dated today (D25): the picker is marked too, but
              it is not what is looked at to print a batch. On the button, it takes no height from the keys. -->
-        <!-- While a run is made (D28) the same place adds to it, and nothing on this screen prints. -->
-        <Button DockPanel.Dock="Bottom" Command="{Binding AddToRunCommand}" Margin="3,8,3,3"
-                Visibility="{Binding IsMakingRun, Converter={StaticResource BoolToVisibility}}">
-          <Button.Style>
-            <Style TargetType="Button" BasedOn="{StaticResource PrintButton}">
-              <Setter Property="AutomationProperties.Name" Value="Add to run" />
-              <Setter Property="Background" Value="{StaticResource Accent}" />
-              <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
-              <Style.Triggers>
-                <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
-                  <Setter Property="AutomationProperties.Name" Value="{Binding PackDayNote, StringFormat='Add to run, {0}'}" />
-                  <Setter Property="Background" Value="{StaticResource Caution}" />
-                  <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Button.Style>
-          <StackPanel>
-            <TextBlock Text="Add to run" HorizontalAlignment="Center" />
-            <TextBlock Text="{Binding PackDayNote}" FontSize="15" HorizontalAlignment="Center" Margin="0,-4,0,2"
-                       Visibility="{Binding PackDayIsNotToday, Converter={StaticResource BoolToVisibility}}" />
-          </StackPanel>
-        </Button>
+        <!-- Once a product is ticked (D52) the same place opens what is ticked, and nothing on this screen prints. -->
+        <Grid DockPanel.Dock="Bottom" Margin="0,5,0,0" Visibility="{Binding HasRun, Converter={StaticResource BoolToVisibility}}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button Style="{StaticResource PrintButton}" Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Padding="4,0"
+                  IsEnabled="{Binding IsLoaded}" Click="OnReview" AutomationProperties.Name="{Binding RunSummary, StringFormat='Review {0}'}"
+                  AutomationProperties.HelpText="Look at what is ticked, and print it">
+            <StackPanel>
+              <TextBlock Text="Review" FontSize="24" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding RunSummary}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center" Margin="0,-2,0,2" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="Clear" FontSize="17" Padding="8,0" MinWidth="64"
+                  Click="OnClear" AutomationProperties.HelpText="Untick every product" />
+        </Grid>
         <Button DockPanel.Dock="Bottom" Command="{Binding PrintCommand}" Margin="3,8,3,3">
           <Button.Style>
             <Style TargetType="Button" BasedOn="{StaticResource PrintButton}">
               <Setter Property="AutomationProperties.Name" Value="Print" />
               <Style.Triggers>
-                <DataTrigger Binding="{Binding IsMakingRun}" Value="True">
+                <DataTrigger Binding="{Binding HasRun}" Value="True">
                   <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
@@ -524,8 +578,6 @@
           <StackPanel Margin="0,8">
             <Button Style="{StaticResource MenuEntry}" Content="⎙" Click="OnPrintedLabels" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Printed labels"
                     AutomationProperties.HelpText="What this station printed, to print one again" />
-            <Button Style="{StaticResource MenuEntry}" Content="≡" Click="OnRun" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Print several products"
-                    AutomationProperties.HelpText="Add each to a run, then print them together" />
             <Button Style="{StaticResource MenuEntry}" Content="★" Click="OnSavedRuns" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Saved runs"
                     AutomationProperties.HelpText="Several products kept by name, to print again" />
             <Button Style="{StaticResource MenuEntry}" Content="↓" Click="OnOrders" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Orders"

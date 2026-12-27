@@ -156,13 +156,13 @@ public sealed class NumberedLabelTests
     {
         using var temp = new TempFolder();
         (MainViewModel view, Printer printer, _) = Start(temp);
-        view.StartRun();
         await Show(view, 2);
-        view.AddToRunCommand.Execute(null);
-        await Show(view, 2);
-        view.AddToRunCommand.Execute(null);
-        await Show(view, 9, "4");
-        view.AddToRunCommand.Execute(null);
+        view.Tick(view.SelectedProduct!);
+        view.AddAnother(view.Run[0]);
+        view.Quantity = "2";
+        view.AddAnother(view.Run[1]);
+        view.Quantity = "9";
+        view.Entries.Single(e => e.IsNumbers).Text = "4";
         Assert.Equal(["2 x Roasted Salted Almonds", "2 x Roasted Salted Almonds", "1 x Roasted Salted Almonds"], view.Run.Select(l => l.What));
         Assert.StartsWith("Print 5 labels", view.RunPrintText, StringComparison.Ordinal);
         view.RemoveFromRun(view.Run[2]);
@@ -176,6 +176,30 @@ public sealed class NumberedLabelTests
         Assert.DoesNotContain("Label numbers", view.Run[0].ToString(), StringComparison.Ordinal);
         await view.PrintRunAsync(view.RunRoll);
         Assert.Equal(both, printer.Sent);
+    }
+
+    /// <summary>Which was lost only staff can say, so with others ticked it waits in the run and does not print the whole set.</summary>
+    [Fact]
+    public async Task ASetPrintedAgainWithOthersTickedWaitsForWhichOfIt()
+    {
+        using var temp = new TempFolder();
+        (MainViewModel view, Printer printer, _) = Start(temp);
+        await Show(view, 3);
+        await view.PrintCommand.ExecuteAsync(null);
+        printer.Sent.Clear();
+        view.Tick(view.VisibleProducts.Single(p => p.Code == "100002"));
+        Assert.True(view.PrintAgain((await view.PrintedLabelsAsync())[0]));
+        view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == "100002"); // Looked away from, it still waits.
+        await view.PrintRunAsync(view.RunRoll);
+        Assert.Empty(printer.Sent);
+        Assert.Equal("Which of the set to print again is not entered", view.Run[1].Problem);
+
+        Assert.True(view.ChangeInRun(view.Run[1]));
+        view.Entries.Single(e => e.IsNumbers).Text = "2";
+        await view.PrintRunAsync(view.RunRoll);
+        Assert.Contains("100001 Box 2 of 3", printer.Sent);
+        Assert.DoesNotContain("100001 Box 1 of 3", printer.Sent);
+        Assert.False(view.HasRun, view.RunNote);
     }
 
     /// <summary>10 of 40 is wider than 9 of 40. All are tried first, so none prints where one would not fit.</summary>

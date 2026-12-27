@@ -73,7 +73,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Puts a saved run's products in the run, beginning one if there is none. One already in
+    /// Ticks a saved run's products, beside any ticked already. One already in
     /// the run is left as it is, so opening the same twice prints nothing twice. One whose
     /// product or design is gone is left out, and the run says so.
     /// </summary>
@@ -86,7 +86,6 @@ public sealed partial class MainViewModel
 
         CheckDay();
         bool first = Run.Count == 0;
-        StartRun();
         DateOnly today = Today;
         int added = 0;
         RunLine[] before = [.. Run];
@@ -117,15 +116,14 @@ public sealed partial class MainViewModel
             RunNote = $"LEFT OUT of {saved.Name}: {string.Join(", ", gone)}. {RunNote}";
         }
 
-        StatusMessage = $"Opened {saved.Name}: {Counted.Of(added, "product")} added to the run" + (gone.Count > 0 ? $", {gone.Count} left out" : string.Empty);
+        StatusMessage = $"Opened {saved.Name}: {Counted.Of(added, "product")} ticked" + (gone.Count > 0 ? $", {gone.Count} left out" : string.Empty);
     }
 
     /// <summary>A label nobody has had on the screen, dated today: its answers are those <paramref name="given"/> holds, and it says what it is still asked for.</summary>
     private RunLine LineOf(ProductRow row, TemplateSpec template, DateOnly today, int quantity, IReadOnlyDictionary<string, string> given, OrderRow? from = null)
     {
-        CounterQuestion[] asked = [.. CounterQuestions.For(template, new FieldContext(row.Product, _session.Station!, template, today.ToDateTime(TimeOnly.MinValue))).Where(q => q != LabelNumbers.Question)];
         Dictionary<string, string> answers = new(StringComparer.OrdinalIgnoreCase);
-        foreach (CounterQuestion question in asked)
+        foreach (CounterQuestion question in Asked(row, template, today))
         {
             if (given.GetValueOrDefault(question.Label) is { Length: > 0 } answer)
             {
@@ -133,11 +131,7 @@ public sealed partial class MainViewModel
             }
         }
 
-        return new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, today, PrintsDay(template), answers,
-            string.Join("; ", asked.Where(q => !answers.ContainsKey(q.Label)).Select(q => $"{q.Label} not entered{(q.Required ? string.Empty : " (optional)")}")))
-        {
-            Quantity = Math.Clamp(quantity, 1, MaxQuantity),
-            From = from,
-        };
+        return new RunLine(row.Code, row.Name) { From = from }
+            .Become(template, today, PrintsDay(template), answers, Math.Clamp(quantity, 1, MaxQuantity), NotEntered(row, template, today, answers));
     }
 }

@@ -382,17 +382,21 @@ public sealed class SharedSiteTests
         using SiteRemote remote = SiteRemotes.Open(Sites.Folder(share), null);
 
         Task<bool> publish = remote.ReplaceAsync("current.json", Encoding.UTF8.GetBytes("published"), null, TestContext.Current.CancellationToken);
-        try
+
+        // Let go from a thread of its own: on a busy computer this test may be woken seconds
+        // late, by when the publish has given up.
+        bool waited = false;
+        var letGo = new Thread(() =>
         {
-            await Task.Delay(500, TestContext.Current.CancellationToken);
-            Assert.False(publish.IsCompleted, "the publish waits while the lock is being let go");
-        }
-        finally
-        {
+            Thread.Sleep(500);
+            waited = !publish.IsCompleted;
             scanner.Dispose();
-        }
+        });
+        letGo.Start();
 
         Assert.True(await publish);
+        letGo.Join();
+        Assert.True(waited, "the publish waits while the lock is being let go");
         Assert.Equal("published", File.ReadAllText(Path.Combine(share, "current.json")));
         Assert.False(File.Exists(path));
     }

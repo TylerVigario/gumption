@@ -2575,8 +2575,10 @@ A morning's packing is several products. Each was chosen, printed and waited for
 - **Labels are added from the station screen**, once previewed, so what is in a run has
   been looked at, and a day, a design or a lot is chosen as it always is. Shelf tags for
   changed prices are the one exception (D29).
-- **While a run is made, Print's place says Add to run**, and nothing there prints. One
-  button that sometimes printed would be pressed by habit.
+- **Nothing on the station screen prints while a run is made.** One button that sometimes
+  printed would be pressed by habit. How a product is put in the run was changed by D52: it
+  is ticked in the list, where before a run was begun from the menu and Print became Add to
+  run.
 - **One roll at a time.** A printer holds one size of label, and Gumption cannot tell which.
 - **All are checked first**, so what can be known does not stop a run in the middle.
 - **A refusal stops the run and keeps the rest.** Going on past it would leave a gap in the
@@ -2597,8 +2599,9 @@ Read directly on 2026-12-25:
 - None of the products' pages read says what becomes of a run that stops partway.
 
 Ruled out:
-- **a list with a quantity beside every product**: quicker, but nothing is looked at, and it
-  has no place for a lot or a day;
+- **a list with a quantity beside every product, to type into**: quicker, but nothing is
+  looked at, and it has no place for a lot or a day. D52's ticks show each label as it is
+  ticked, and its quantity is entered on the screen that shows it;
 - **refusing a second size**, as DateCodeGenie does: it is a second press of Print;
 - **a Stop button**: a run goes to the printer faster than it could be pressed. What is then
   waiting is Windows' or the printer's to cancel;
@@ -3928,3 +3931,62 @@ Ruled out:
 - **pointers of different sizes**, padded so that no two match: it helps only by chance.
 - **Reopen when:** a server in use refuses no stale write, as nginx seems to, and two people
   publish there.
+
+## D52. Products are ticked in the list, and what is ticked is the run
+
+*Built 2026-12-27. Tyler Vigario asked why several products needed a step of their own
+rather than a box in the list, and said yes to this shape once it had been researched.*
+
+A run (D28) was begun from the menu. The station screen was then in another mode, its Print
+turned into Add to run, and which products were in the run could be seen only by opening it.
+
+- **Every product has a box, always there.** Ticking it is all that begins a run, and
+  unticking the last ends it. Ticking also shows the label, so what is ticked has been
+  looked at, as D28 asks.
+- **What the screen shows of a ticked product is what will print.** Its quantity, day,
+  design and answers are written to the run as they are changed, so nothing is added, taken
+  out and added again. Looking at a product that is not ticked changes nothing.
+- **Review takes Print's place while anything is ticked.** The label on the screen may not
+  be one that is ticked, so a Print there could mean either. What is ticked is listed once
+  before it prints, which also shows any the search is hiding.
+- **Ticked and on the screen are marked differently**: a tint, a tick and how many for the
+  one, a dark outline for the other. Color alone says neither.
+- **Clear asks first, and so does unticking a product with several labels or one from an
+  order**, since a tap would not put those back.
+- **A day belongs to its label.** Looking at one dated yesterday does not date the next
+  product yesterday. A day chosen for the batch still stays from product to product (D25).
+- **A second lot, day, weighed package or numbered set is Add another**, in Review: a box is
+  ticked or not, and cannot say twice.
+- **A narrow list puts the price and the status dot under the name**, with the item number.
+  At 800 x 552 a name has more room than it had before the box was there.
+- **The first digit typed replaces a quantity the screen put there.** It went after the 1
+  that every product starts at, so 1, 2 was 112 labels.
+
+Read directly on 2026-12-27:
+- [Nielsen Norman Group on modes](https://www.nngroup.com/articles/modes/) advises "Avoiding
+  modes entirely when mode slips can have unsafe outcomes", and [on list
+  boxes](https://www.nngroup.com/articles/listbox-dropdown/), that check boxes "make
+  multiple selection more obvious".
+- [GNOME](https://developer.gnome.org/hig/patterns/containers/selection-mode.html) and
+  [Microsoft](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/selection-modes)
+  show check boxes while a selection is being made; GNOME says how many are selected beside
+  a way to cancel. [Material's first
+  edition](https://m1.material.io/patterns/selection.html) recommends check boxes on a
+  desktop and a long press on a touchscreen.
+- [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html): color is not to
+  be "the only visual means" of saying something.
+
+Second-hand, from search summaries: Material 2 keeps check boxes off a desktop list unless
+selecting is its main task, which here it is. Two studies of web forms (Bargas-Avila, 2011;
+Leithe and Sandnes, 2021) found check boxes did better than lists that are selected in.
+Square's sellers, who add items to a print one at a time, ask to select several.
+
+Ruled out:
+- **a tint alone, with no box**: a tap on a row already means "show me this label", so
+  looking at one would ask for it;
+- **press and hold to begin ticking**: nothing on the screen says it can be done, and it is
+  another mode;
+- **Print printing what is ticked at once**: a product ticked earlier and since forgotten,
+  or hidden by a search, would come out with the rest.
+- **Reopen when:** staff who print one product at a time tick boxes by mistake, or staff who
+  print many find Review a step too far.

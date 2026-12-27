@@ -90,13 +90,13 @@ public sealed class OrderTests
         Assert.Null(await view.OpenOrderAsync("a.csv"));
         printer.Refuses = "100002";
         await view.PrintRunAsync(view.RunRoll);
-        view.EndRun();
+        view.ClearRun();
 
         Assert.Null(await view.OpenOrderAsync("a.csv"));
         Assert.Equal("100002", Assert.Single(view.Run).Code);
     }
 
-    /// <summary>Changing a label is how a lot is entered, so it is still the order's when it is added again.</summary>
+    /// <summary>Changing a label is how a lot is entered, so it is still the order's after.</summary>
     [Fact]
     public async Task ALabelChangedIsStillTheOrders()
     {
@@ -113,7 +113,6 @@ public sealed class OrderTests
             await Task.Delay(25, TestContext.Current.CancellationToken);
         }
 
-        view.AddToRunCommand.Execute(null);
         Assert.Contains("Lot code: B2", Assert.Single(view.Run).Details, StringComparison.Ordinal);
         await view.PrintRunAsync(view.RunRoll);
         Assert.Equal(["100001 x4 product-4x6"], printer.Sent);

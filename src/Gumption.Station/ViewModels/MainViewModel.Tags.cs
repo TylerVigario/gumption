@@ -124,7 +124,7 @@ public sealed partial class MainViewModel
             [.. priced.Where(r => !tags.ContainsKey(r.Code)).Select(r => r.Product)]);
     }
 
-    /// <summary>Puts tags in the run, beginning one if there is none; as many of each as printed last. One already in the run is left as it is.</summary>
+    /// <summary>Ticks products for their tags, beside any ticked already; as many of each as printed last. One already in the run is left as it is.</summary>
     public void AddTagsToRun(TemplateSpec design, IEnumerable<TagRow> tags)
     {
         if (!_session.Ready || IsBusy)
@@ -132,14 +132,10 @@ public sealed partial class MainViewModel
             return;
         }
 
-        StartRun();
         int added = 0;
         foreach (TagRow tag in tags.Where(t => !Run.Any(l => l.Code == t.Product.Code && l.Design == design.Id)))
         {
-            Insert(new RunLine(tag.Product.Code, tag.Name, design.Id, design.Stock.Name ?? design.Stock.Id, Today, showDay: false, new Dictionary<string, string>())
-            {
-                Quantity = Math.Clamp(tag.Tag.Quantity, 1, MaxQuantity),
-            });
+            Insert(new RunLine(tag.Product.Code, tag.Name).Become(design, Today, showDay: false, new Dictionary<string, string>(), Math.Clamp(tag.Tag.Quantity, 1, MaxQuantity)));
             added++;
         }
 

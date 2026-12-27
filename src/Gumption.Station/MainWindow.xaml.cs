@@ -139,17 +139,62 @@ public partial class MainWindow : Window
         new PrintedLabelsWindow(this, _vm).ShowDialog();
     }
 
-    /// <summary>Several products in one run (D28): begun from the menu, then looked at from the menu or the header.</summary>
-    private void OnRun(object sender, RoutedEventArgs e)
+    /// <summary>What is ticked (D52), to look at and print.</summary>
+    private void OnReview(object sender, RoutedEventArgs e) => new RunWindow(this, _vm).ShowDialog();
+
+    private void OnClear(object sender, RoutedEventArgs e)
     {
-        _vm.IsMenuOpen = false;
-        if (_vm.IsMakingRun)
+        if (ConfirmWindow.Ask(this, _vm.ClearQuestion, "Untick everything", "Keep them"))
         {
-            new RunWindow(this, _vm).ShowDialog();
+            _vm.ClearRun();
+        }
+    }
+
+    /// <summary>
+    /// A product's box was ticked or unticked, by a finger, the keyboard or a screen reader.
+    /// It shows what the run has, so it goes back if the run did not follow.
+    /// </summary>
+    private void OnTick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: ProductRow row } box || box.IsChecked == row.IsTicked)
+        {
+            return; // The box caught up with the run, not the other way about.
+        }
+
+        Toggle(row);
+        box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget();
+    }
+
+    private void Toggle(ProductRow row)
+    {
+        if (!row.IsTicked)
+        {
+            _vm.Tick(row);
+        }
+        else if (_vm.UntickQuestion(row) is not { } question)
+        {
+            _vm.Untick(row);
         }
         else
         {
-            _vm.StartRun();
+            // Asked once the tap is over: a screen reader's waits for the tap to end, and could not answer.
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (ConfirmWindow.Ask(this, question, "Untick it", "Keep it"))
+                {
+                    _vm.Untick(row);
+                }
+            });
+        }
+    }
+
+    /// <summary>The space bar ticks the product the arrow keys are on.</summary>
+    private void OnProductsKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Space && e.OriginalSource is ListBoxItem { DataContext: ProductRow row })
+        {
+            Toggle(row);
+            e.Handled = true;
         }
     }
 

@@ -36,7 +36,8 @@ set up by hand never sees the setup; D15 lists what it takes.
 The **☰ Menu** button at the left of the station screen's header
 opens a panel down the left of the screen, its entries a finger's size, each with a
 line on what it does: **Printed labels** ([below](#printing-a-label-again-d27)),
-**Print several products** ([below](#printing-several-products-d28)),
+**Saved runs** ([below](#saved-runs-d40)), **Orders** where the station takes them
+([below](#orders-from-another-program-d42)),
 **Changed prices** ([below](#tags-for-changed-prices-d29)),
 **Set up this station...**, behind the settings PIN,
 **Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
@@ -145,36 +146,46 @@ A station with no `printLog` has nothing to list.
 
 ## Printing several products (D28)
 
-**Print several products**, in the station's menu, begins a run. Each label is chosen and
-looked at as always, and **Add to run** stands where Print does, so nothing on that screen
-prints. **Run**, at the top, shows how many products are in it and opens it. There:
+**Tick the box beside each product.** Ticking one shows its label, and the number pad sets
+how many: the row then says so, such as **x 12**. The day, the design and anything the label
+asks for, such as a lot, are set on the screen as always. Tapping a row away from its box
+shows that product without ticking it. Tapping one that is ticked shows its label as it was
+left, and what is changed there is changed in what will print (D52).
+
+While anything is ticked, **Review** stands where Print does, with how many products and
+labels, so nothing on that screen prints. **Clear** beside it unticks everything, once it
+has asked. A search hides ticked products and does not untick them. What is ticked is called
+a run, and Review lists it:
 
 - **Print** sends them all, in the order listed;
 - **Print only this** sends the one chosen, for putting each product's labels on before the
   next come out;
-- **Change** puts one back on the station screen, and **Remove** takes one out.
+- **Change** shows one on the station screen, and **Remove** takes one out;
+- **Add another** puts in a second label of the same product, for another lot or day,
+  another weighed package or another numbered set. The product's row then says how many in
+  all.
 
 **One roll at a time.** Labels of one size are kept together. With more than one size, Print
 sends those on the first, then says which roll to put in.
 
 **Every label is checked before the first prints.** If one cannot print, none does, and the
 run says which and why. If the printer refuses one partway, the run stops there: what was
-sent has left the run, and Print carries on with the rest. *Sent* means handed to the
+sent is no longer ticked, and Print carries on with the rest. *Sent* means handed to the
 printer, or to Windows for it: labels lost to a jam after that are printed again from
 [Printed labels](#printing-a-label-again-d27).
 
 A run is this station's, and goes when Gumption closes or changes station, unless it is
 [saved](#saved-runs-d40).
-Each label keeps the day it was added with, so a run left overnight prints that day, or,
+Each label keeps the day it was dated, so a run left overnight prints that day, or,
 where the station does not allow it, does not print.
 
 ### Saved runs (D40)
 
-**Save the run**, in the run, keeps its products by a name such as "Morning": the design and
+**Save the run**, in Review, keeps its products by a name such as "Morning": the design and
 how many labels of each. **Saved runs**, in the station's menu, lists them, to open or delete.
 
-**Opening one prints nothing.** Its products go into the run, dated today, and are changed,
-removed or printed there as any others. That changes this printing only: to keep a change,
+**Opening one prints nothing.** Its products are ticked, dated today, and are changed,
+removed or printed as any others. That changes this printing only: to keep a change,
 save the run again under the same name. Printing does not use a saved run up.
 
 - **The day, a lot, a weight and anything else entered are not saved**, since each belongs to
@@ -184,7 +195,7 @@ save the run again under the same name. Printing does not use a saved run up.
 - **Labels are made anew**, from the product list and the design as they are when it prints.
 - **A product no longer in the list, or whose design is gone, is left out**, and the run names
   it. The saved run still has it, until it is saved again.
-- A run opened into one already begun adds to it. A product already there on the same design
+- A run opened while others are ticked adds to them. A product already there on the same design
   is left as it is.
 
 They are kept on this computer, for this station, in `runs` beside its settings.

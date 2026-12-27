@@ -109,7 +109,16 @@ public sealed partial class MainViewModel
             return false;
         }
 
-        Fill(printed.Code, printed.Template, printed.Packed, printed.Entered, 1);
+        // With products ticked nothing prints from this screen, so it joins them, as a label of its own.
+        RunLine? line = null;
+        if (HasRun)
+        {
+            TemplateSpec template = _session.Config!.FindTemplate(printed.Template)!;
+            line = new RunLine(printed.Code, Find(printed.Code)!.Name).Become(template, printed.Packed, PrintsDay(template), new Dictionary<string, string>(), 1);
+            Insert(line);
+        }
+
+        Fill(printed.Code, printed.Template, printed.Packed, printed.Entered, 1, line);
         if (Entries.FirstOrDefault(e => e.IsNumbers) is { } numbers && LabelNumbers.Read(numbers.Text) is { } set)
         {
             // Which of a set was lost only staff can say, and 1 of 1 would be wrong.
@@ -117,28 +126,52 @@ public sealed partial class MainViewModel
             numbers.MustChoose = true;
             numbers.Text = set.First == set.Last ? set.First.ToString(CultureInfo.InvariantCulture) : string.Empty;
             StatusMessage = set.First == set.Last
-                ? $"{printed.Name}, {set.First} of {set.Count}, as printed {row.When}: check the label, then press {(IsMakingRun ? "Add to run" : "Print")}"
+                ? $"{printed.Name}, {set.First} of {set.Count}, as printed {row.When}: check the label{(HasRun ? "; it is ticked with the others" : ", then press Print")}"
                 : $"{printed.Name}, a set of {set.Count} printed {row.When}: enter which to print again in {numbers.Label}, such as 7 or 7-12";
             return true;
         }
 
-        StatusMessage = $"{printed.Name}, as printed {row.When}: check the label and the quantity, then press {(IsMakingRun ? "Add to run" : "Print")}";
+        StatusMessage = $"{printed.Name}, as printed {row.When}: check the label and the quantity{(HasRun ? "; it is ticked with the others" : ", then press Print")}";
         return true;
     }
 
+    private bool _filling;
+
     /// <summary>Puts a label on the screen, to be looked at as any other is.</summary>
-    private void Fill(string code, string design, DateOnly packed, string entered, int quantity)
+    /// <param name="line">The run's label it is, which what is changed on the screen is then written to; null for one not in the run.</param>
+    private void Fill(string code, string design, DateOnly packed, string entered, int quantity, RunLine? line = null)
     {
-        SearchText = string.Empty; // A row the search leaves out cannot be the one chosen.
-        SelectedProduct = Find(code);
-        SelectedTemplate = _session.Config!.FindTemplate(design);
-        SelectedPackDay = PackDays.FirstOrDefault(d => d.Date == packed) ?? PackDays.Single(d => d.IsToday);
-        Quantity = quantity.ToString(CultureInfo.InvariantCulture);
-        IReadOnlyDictionary<string, string> answers = CounterQuestions.Read(entered, Entries.Select(e => e.Question));
-        ClearEntries();
-        foreach (CounterEntry entry in Entries)
+        _shown = null;
+        _filling = true;
+        try
         {
-            entry.Text = answers.GetValueOrDefault(entry.Question.Label, string.Empty);
+            ProductRow row = Find(code)!;
+            if (!VisibleProducts.Contains(row))
+            {
+                SearchText = string.Empty; // A row the search leaves out cannot be the one chosen.
+            }
+
+            DateOnly? batch = _batchDay;
+            SelectedProduct = row;
+            SelectedTemplate = _session.Config!.FindTemplate(design);
+            SelectedPackDay = PackDays.FirstOrDefault(d => d.Date == packed) ?? PackDays.Single(d => d.IsToday);
+            _batchDay = line is null ? _batchDay : batch; // The day of one label in the run is not the next product's.
+            Quantity = quantity.ToString(CultureInfo.InvariantCulture);
+            _untyped = true;
+            IReadOnlyDictionary<string, string> answers = CounterQuestions.Read(entered, Entries.Select(e => e.Question));
+            ClearEntries();
+            foreach (CounterEntry entry in Entries)
+            {
+                entry.Text = answers.GetValueOrDefault(entry.Question.Label, string.Empty);
+                entry.MustChoose = entry.IsNumbers && line is { MustChoose: true };
+            }
         }
+        finally
+        {
+            _filling = false;
+        }
+
+        _shown = line;
+        _ = RefreshPreviewAsync();
     }
 }
