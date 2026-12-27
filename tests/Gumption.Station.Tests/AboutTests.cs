@@ -87,7 +87,7 @@ public sealed class AboutTests
         Assert.Contains(mainWindow.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("AutomationProperties.Name") == "About" && (string?)e.Attribute("Click") == "OnAbout");
         Assert.Contains(designWindow.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Content") == "About" && (string?)e.Attribute("Click") == "OnAboutClick");
         Assert.Contains(aboutWindow.Descendants(), e => e.Name.LocalName == "AboutPanel");
-        Assert.Contains("new AboutWindow(this).ShowDialog()", File.ReadAllText(Screen("DesignWindow.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("new AboutWindow(this, _updates).ShowDialog()", File.ReadAllText(Screen("DesignWindow.xaml.cs")), StringComparison.Ordinal);
     }
 
     [Theory]

@@ -78,6 +78,12 @@ README's *Status* says it in short.
   ten publishes take to read from a server is not known. Dragging an element with a finger
   is untested: it relies on the
   label's scroll view handing a touch on an element to the element instead of panning.
+- **A computer for designing has been tried only from a build (D45).** On 2026-12-26, on
+  this development machine, a new site's setup was answered **Design labels**, Gumption
+  closed and opened again on the Design screen, and **Set up** there turned it back into a
+  station. Not yet tried: the same from Setup or the MSI, a `settings.json` put there
+  beforehand by an administrator, an update installed from the Design screen, and a shared
+  site on a server.
 - **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
   measured the station screen, with and without its keyboard, at eleven sizes from
   800 x 552 to 2560 x 1392 DIPs, two of them portrait. It measured the Design, Settings,

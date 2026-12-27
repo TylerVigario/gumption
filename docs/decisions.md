@@ -147,8 +147,8 @@ is the version it builds with.
 
 Gumption is one program, `Gumption.exe`. At the counter it prints; its Design screen
 edits designs and label sizes, behind the same PIN as Settings. At a desk, `--design`
-opens the Design screen alone. The screen lays itself out for the space it has: panels
-beside the label on a desk monitor, sliding over it on a 1024x768 touchscreen. A test
+opens the Design screen alone, as does a computer set up for designing (D45). The screen lays
+itself out for the space it has: panels beside the label on a desk monitor, sliding over it on a 1024x768 touchscreen. A test
 print sends the label as edited, saved or not, to this machine's printer, so a design is
 judged on the real stock before it is saved.
 
@@ -1149,7 +1149,8 @@ product list: "why we combined the setup and the designer station product lists 
 this one out"; the panel holds that too, and Settings none of it.*
 
 Until a station is ready to print its own labels, Gumption shows a guided setup in place
-of the station screen, one step a page:
+of the station screen, one step a page. Since D45 a page before these asks what the computer
+is for, and one for designing is asked fewer:
 
 1. **Where this computer's setup comes from**: its own, or a shared setup another
    computer publishes (D8), which is what the Sharing screen asks.
@@ -1335,8 +1336,8 @@ Settings' Sharing section, or the screen shown when the setup cannot load (amend
     match.
   - The setup's pages fit any display from 800 x 552, either way up (D9), and type with
     Gumption's own keyboards (touch first).
-  - Gumption opened with `--design`, at a desk, has no setup: the Design screen opens as
-    now.
+  - Gumption opened with `--design` starts with no setup: the Design screen opens as now.
+    Its **Set up** button opens the setup there (D45).
   - Settings → Station's note points at Stations, in the menu.
   - A station is changed later on Stations, which took the Design screen's tab's place
     (D14, amended 2026-12-15).
@@ -3507,3 +3508,69 @@ Ruled out:
   station holds what is true of a place now.
 - **Reopen when:** restoring a stock or a station is asked for, a design must be followed
   across a change of its id, or a site's publishes grow too many or too large to keep.
+
+## D45. A computer is set up to print labels or to design them
+
+*Built 2026-12-26. Tyler Vigario asked for an install for a setup made for designing, and
+that every change be researched at length first; merging it is his yes.*
+
+One program serves the counter and the desk (D6), but its install served only the counter.
+Its shortcut opened the station screen, whose setup asks for a product list, a packer line
+and a printer before anything else. The Design screen alone needed `--design` typed on a
+command line. Started that way it could not reach Sharing, was never told of a newer
+Gumption, and, on a shared site, opened whatever copy of the designs the computer already
+had: only a running station fetched newer ones.
+
+- **The guided setup's first page asks what the computer is for,** to print labels or to
+  design them, and neither is chosen beforehand. The answer is kept with the computer's own
+  settings (`use`), and decides which screen Gumption opens on.
+- **A computer for designing is asked four things, not eight:** that, where its designs come
+  from, a printer for test prints, and a PIN. The last two can be passed. It is no station,
+  so it takes none of the site's as its own.
+- **The first answer is enough.** Leaving the setup there opens the Design screen.
+- **The Design screen does there what a station did for it:** it fetches the designs
+  published last when it opens and on Reload, says so when it could not, offers a newer
+  Gumption, and has a **Set up** button that opens the setup again.
+- **It installs no update over unsaved changes,** which was why D11 offered none there.
+- **Changing the answer closes Gumption and opens it again.** The station screen holds a
+  printer, a scale and its timers for as long as the program runs, and a new start lets go
+  of them all.
+- **A computer set up before this was asked is a station,** as every one was. `--design`
+  still opens the Design screen on any computer, whatever it is for.
+
+Read directly on 2026-12-26:
+- Velopack's [installer guide](https://docs.velopack.io/packaging/installer): its Setup is
+  "one-click" and "will not show any questions / wizards to the user". Its MSI adds pages to
+  read and a choice of who it is installed for; the only property it gives an administrator
+  is the folder.
+- Microsoft's [first experience](https://learn.microsoft.com/en-us/windows/win32/uxguide/exper-first-exper)
+  guidance: ask at first use when "there is no safe default" and when "users are likely to
+  make better choices within the context of the program than within setup". Otherwise it says
+  to ask as little as possible.
+- NiceLabel 10's [installation
+  guide](https://www.dcp.nl/media/wysiwyg/pdf-files/NiceLabel_10_Installation_Guide-en.pdf):
+  its installer has a step, "Select the modules you wish to install", and Designer and Print
+  are separate modules.
+- BarTender's [Choosing What to
+  Install](https://help.seagullscientific.com/2016/en/Content/GS_Install_WhatToInstall.htm)
+  (2016): a typical installation puts both its Designer and its Print Station, separate
+  programs, on the computer.
+- Square's [device codes](https://squareup.com/help/us/en/article/8339-set-up-device-codes):
+  one is made for a "type of device", such as a point of sale, a kitchen display or a kiosk.
+
+Ruled out:
+- **an installer of its own for designing:** the same program under two names, with two
+  downloads to sign for and check, two updates to publish, and a reinstall to change one's
+  mind;
+- **a page in the installer:** Velopack's has no place for one, and the MSI's would leave out
+  everybody who used Setup or the portable zip;
+- **a second shortcut, "Gumption Design":** both would be on every computer, a counter's
+  too, and one opened there by mistake is the screen that changes labels. Velopack also calls
+  its means of adding shortcuts legacy, and does not promise it is stable;
+- **guessing, from there being no label printer:** a new station has none until its printer
+  is plugged in;
+- **designing alone, with no way to print:** a design is proved by a test print.
+- **Reopen when:** a computer needs a third use, such as only looking at what was printed; a
+  designer's test prints need aligning, which only a station's setup and Settings offer; or
+  a Design screen left open for days misses publishes often enough that it should check as a
+  station does.

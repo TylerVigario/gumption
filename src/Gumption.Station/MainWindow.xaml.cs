@@ -91,6 +91,9 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    /// <summary>Raised when the setup made this a computer for designing (D45): Gumption opens again, on the Design screen.</summary>
+    public event EventHandler? UseChanged;
+
     private void OnSetUp(object sender, RoutedEventArgs e) => OpenSetup();
 
     /// <summary>
@@ -114,6 +117,12 @@ public partial class MainWindow : Window
         }
 
         new SetupWindow(_setup(), _session) { Owner = this }.ShowDialog();
+        if (_session.Local.Use == ComputerUse.Design)
+        {
+            UseChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         _vm.ReloadCommand.Execute(null);
     }
 

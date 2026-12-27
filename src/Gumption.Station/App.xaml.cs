@@ -25,6 +25,9 @@ public partial class App : Application
     /// <summary>Why every account cannot change the machine folder, if it cannot (D7).</summary>
     private readonly string? _machineFolderProblem;
 
+    /// <summary>Set to open Gumption again once this one has let go of its log, printer and scale (D45).</summary>
+    private bool _openAgain;
+
     public App()
     {
         // --design is a switch, but the command-line configuration takes a value for every
@@ -32,9 +35,7 @@ public partial class App : Application
         string[] args =
         [
             .. Environment.GetCommandLineArgs()[1..].Select(a =>
-                a.Equals("--design", StringComparison.OrdinalIgnoreCase) || a.Equals("/design", StringComparison.OrdinalIgnoreCase)
-                    ? "--design=true"
-                    : a),
+                LabelAppOptions.IsDesignSwitch(a) ? "--design=true" : a),
         ];
         HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
@@ -95,9 +96,10 @@ public partial class App : Application
             new EventHandler<ManipulationBoundaryFeedbackEventArgs>((_, args) => args.Handled = true));
 
         LabelAppOptions options = _host.Services.GetRequiredService<IOptions<LabelAppOptions>>().Value;
+        bool design = LocalSettings.Load(options.SettingsPath, out _).OpensDesign(options.Design);
         _logger.LogInformation(
             "{Build} starting on Windows {Windows}{Design}; settings {Settings}",
-            BuildInfo.Description, Environment.OSVersion.Version, options.Design ? ", the Design screen alone" : string.Empty, options.SettingsPath);
+            BuildInfo.Description, Environment.OSVersion.Version, design ? ", the Design screen alone" : string.Empty, options.SettingsPath);
         if (_machineFolderProblem is not null)
         {
             _logger.LogWarning("The machine folder: {Problem}", _machineFolderProblem);
@@ -105,38 +107,62 @@ public partial class App : Application
 
         await _host.StartAsync();
 
-        if (options.Design)
+        // The updater installs a new version once Gumption has closed, so installing one closes it.
+        UpdatesViewModel updates = _host.Services.GetRequiredService<UpdatesViewModel>();
+        updates.RestartRequested += (_, _) => Dispatcher.BeginInvoke(() => Shutdown());
+
+        if (design)
         {
-            StartDesigning(options);
+            if (StartDesigning(options, updates))
+            {
+                await updates.StartAsync();
+            }
+
             return;
         }
 
         MainWindow window = _host.Services.GetRequiredService<MainWindow>();
+        window.UseChanged += (_, _) => OpenAgain();
         _host.Services.GetRequiredService<MainViewModel>().Initialize();
         window.Show();
 
         // Once the station has loaded its site, which says whether, where and how often to
-        // look. The updater installs a new version once Gumption has closed, so installing
-        // one closes it.
-        UpdatesViewModel updates = _host.Services.GetRequiredService<UpdatesViewModel>();
-        updates.RestartRequested += (_, _) => Dispatcher.BeginInvoke(() => Shutdown());
+        // look.
         await updates.StartAsync();
     }
 
-    /// <summary>The Design screen alone, as at a desk: <c>Gumption.exe --design</c>.</summary>
-    private void StartDesigning(LabelAppOptions options)
+    /// <summary>
+    /// Closes, and opens on the screen for what this computer is now for (D45). A new start
+    /// rather than one window for another: the station screen holds a printer, a scale and
+    /// timers for as long as the program runs.
+    /// </summary>
+    private void OpenAgain()
+    {
+        _openAgain = true;
+        Dispatcher.BeginInvoke(() => Shutdown());
+    }
+
+    /// <summary>
+    /// The Design screen alone: on a computer for designing (D45), or <c>Gumption.exe
+    /// --design</c> on any. False when the PIN was not given.
+    /// </summary>
+    private bool StartDesigning(LabelAppOptions options, UpdatesViewModel updates)
     {
         // Made first, so it is the application's main window and closing it ends the
         // program -- not the PIN pad, which is asked for before it is shown.
         DesignWindow window = _host.Services.GetRequiredService<DesignWindow>();
-        window.ViewModel.Start(null);
+        window.StartAlone(
+            _host.Services.GetRequiredService<LabelSession>(),
+            _host.Services.GetRequiredService<Func<SetupViewModel>>(),
+            updates);
+        window.UseChanged += (_, _) => OpenAgain();
 
         // The same PIN as at the counter, so a station cannot be edited around it.
         if (window.ViewModel.Config is { } config &&
             !PinWindow.Allows(null, LocalSettings.Load(options.SettingsPath, out _), config, "Enter the settings PIN to change designs"))
         {
             Shutdown();
-            return;
+            return false;
         }
 
         if (SystemParameters.WorkArea.Width < window.Width || SystemParameters.WorkArea.Height < window.Height)
@@ -145,6 +171,7 @@ public partial class App : Application
         }
 
         window.Show();
+        return true;
     }
 
     protected override async void OnExit(ExitEventArgs e)
@@ -153,6 +180,10 @@ public partial class App : Application
         await _host.StopAsync(TimeSpan.FromSeconds(2));
         _host.Dispose();
         base.OnExit(e);
+        if (_openAgain && Environment.ProcessPath is { } program)
+        {
+            using var again = System.Diagnostics.Process.Start(program, LabelAppOptions.WithoutDesign(Environment.GetCommandLineArgs()[1..]));
+        }
     }
 
     /// <summary>An error on another thread that nothing caught: the process ends after this, so it is logged first.</summary>

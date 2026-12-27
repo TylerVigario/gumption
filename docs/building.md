@@ -7,7 +7,7 @@ dotnet build                                              # whole solution
 dotnet test --solution Gumption.slnx                      # Microsoft.Testing.Platform
 dotnet run --project src/Gumption.Station                 # Gumption at the counter, on a copy of the starter in out\site\
 dotnet run --project src/Gumption.Station -- --config <path> --station <id>
-dotnet run --project src/Gumption.Station -- --design     # the Design screen alone, as at a desk
+dotnet run --project src/Gumption.Station -- --design     # the Design screen alone, as on a computer for designing
 dotnet run --project src/Gumption.Station -- --design --config config\gumption.jsonc   # change the starter itself
 dotnet run --project tools/Gumption.Preflight -- --render --products config/sample/products.csv   # the starter's station design with the made-up sample: CSV report + PNGs in out/
 dotnet run --project tools/Gumption.Preflight -- --config <path> --template <id>

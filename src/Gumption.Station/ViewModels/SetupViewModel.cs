@@ -24,6 +24,13 @@ public sealed partial class SetupStepRow(SetupStep step, int number, string titl
     public override string ToString() => $"{Number}. {Title}";
 }
 
+/// <summary>One of what a computer can be for (D45), as the setup's first step offers it.</summary>
+public sealed record UseChoice(ComputerUse Use, string Title, string Help)
+{
+    /// <summary>What the list shows, and so what UI Automation, and a screen reader, names the choice.</summary>
+    public override string ToString() => $"{Title}. {Help}";
+}
+
 /// <summary>
 /// The guided setup (D15): a station's questions, one step a page, before it prints its own
 /// labels. It opens at its first step with every answer already given filled in, and Next
@@ -36,6 +43,7 @@ public sealed partial class SetupViewModel : ObservableObject
 {
     private static readonly (SetupStep Step, string Title)[] AllSteps =
     [
+        (SetupStep.Use, "What this computer is for"),
         (SetupStep.Source, "Where the setup comes from"),
         (SetupStep.Station, "Which station this is"),
         (SetupStep.Products, "The station's products"),
@@ -47,6 +55,9 @@ public sealed partial class SetupViewModel : ObservableObject
 
     private readonly LabelSession _session;
 
+    /// <summary>What this computer is for, or null while nobody has said: asked, with nothing chosen for them.</summary>
+    private ComputerUse? _use;
+
     public SetupViewModel(LabelSession session, DesignerViewModel designer)
     {
         _session = session;
@@ -55,7 +66,8 @@ public sealed partial class SetupViewModel : ObservableObject
         // Opened on this computer's station, when it has one, and naming it as who published.
         Designer.Start(session.Station is { } station ? new DesignContext(station.Id, [], null, null) : null);
         Designer.CanChangeList = !IsFollowing;
-        Step = SetupStep.Source;
+        _use = _session.Local.Use ?? (_session.Ready || _session.Local.Station is not null ? ComputerUse.Print : null);
+        Step = SetupStep.Use;
         ListSteps();
         Problem = LoadProblem();
     }
@@ -70,7 +82,8 @@ public sealed partial class SetupViewModel : ObservableObject
     /// <summary>
     /// The steps this computer answers. One following a shared setup skips the values, which
     /// are the shared setup's, and the products too, unless its station reads a database whose
-    /// user this computer keeps the password of.
+    /// user this computer keeps the password of. One for designing (D45) is no station, so it is
+    /// asked only where the designs come from, its printer for test prints, and a PIN.
     /// </summary>
     public ObservableCollection<SetupStepRow> Steps { get; } = [];
 
@@ -119,7 +132,44 @@ public sealed partial class SetupViewModel : ObservableObject
     /// <summary>Whether this computer has a setup of its own, so it can add a station here.</summary>
     public bool CanAddStation => !IsFollowing;
 
-    // ---- step 1: where the setup comes from ----
+    // ---- step 1: what this computer is for (D45) ----
+
+    public IReadOnlyList<UseChoice> Uses { get; } =
+    [
+        new(ComputerUse.Print, "Print labels", "Gumption opens on the station screen: pick a product, say how many, and print."),
+        new(ComputerUse.Design, "Design labels", "Gumption opens on the Design screen: make and change the labels that stations print. It prints test labels only."),
+    ];
+
+    public UseChoice? SelectedUse
+    {
+        get => Uses.FirstOrDefault(u => u.Use == _use);
+        set
+        {
+            if (value is null || value.Use == _use)
+            {
+                return;
+            }
+
+            _use = value.Use;
+            Problem = null;
+            ListSteps();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsForDesigning));
+            OnPropertyChanged(nameof(Heading));
+            OnPropertyChanged(nameof(PrinterHelp));
+        }
+    }
+
+    public bool IsForDesigning => _use == ComputerUse.Design;
+
+    /// <summary>What the setup calls what it sets up.</summary>
+    public string Heading => IsForDesigning ? "Set up this computer" : "Set up this station";
+
+    public string PrinterHelp => IsForDesigning
+        ? "The printer the Design screen's Test print uses. It can be left as it is: with no printer chosen, a test print is written as a picture instead."
+        : "The label printer this computer prints on. With none yet, choose Pictures under How to print: Gumption then writes a picture of each label instead, and the station says it is not printing.";
+
+    // ---- step 2: where the setup comes from ----
 
     public string SourceText => SharedSiteViewModel.Describe(_session);
 
@@ -135,7 +185,7 @@ public sealed partial class SetupViewModel : ObservableObject
         Problem = LoadProblem();
     }
 
-    // ---- step 2: which station ----
+    // ---- step 3: which station ----
 
     /// <summary>The name for a new station, typed before it is added, since its id is made from it.</summary>
     [ObservableProperty]
@@ -161,7 +211,7 @@ public sealed partial class SetupViewModel : ObservableObject
     /// </summary>
     public ObservableCollection<string> SharedGaps { get; } = [];
 
-    // ---- step 3: products ----
+    // ---- step 4: products ----
 
     // The products step is the Design screen's product list panel (ProductListPanel), on
     // Designer: the same panel as Stations, so the two never ask differently.
@@ -266,16 +316,19 @@ public sealed partial class SetupViewModel : ObservableObject
         }
     }
 
+    private bool Asks(SetupStep step) => step switch
+    {
+        SetupStep.Station or SetupStep.TestLabel => !IsForDesigning,
+        SetupStep.Values => !IsForDesigning && !IsFollowing,
+        SetupStep.Products => !IsForDesigning && (!IsFollowing || FollowedListNeedsPassword),
+        _ => true,
+    };
+
     private void ListSteps()
     {
         Steps.Clear();
         int number = 1;
-        foreach ((SetupStep step, string title) in AllSteps.Where(s => !IsFollowing || s.Step switch
-                 {
-                     SetupStep.Values => false,
-                     SetupStep.Products => FollowedListNeedsPassword,
-                     _ => true,
-                 }))
+        foreach ((SetupStep step, string title) in AllSteps.Where(s => Asks(s.Step)))
         {
             Steps.Add(new SetupStepRow(step, number++, title) { IsCurrent = step == Step });
         }
@@ -309,6 +362,16 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         switch (Step)
         {
+            case SetupStep.Use:
+                LocalSettings computer = LocalSettings.Load(_session.LocalSettingsPath, out _);
+                if (_use is null || computer.Use == _use)
+                {
+                    return true;
+                }
+
+                computer.Use = _use;
+                return Saved(() => _session.SaveLocal(computer));
+
             case SetupStep.Station:
                 if (!await SaveDesignerAsync())
                 {
@@ -395,6 +458,13 @@ public sealed partial class SetupViewModel : ObservableObject
     /// <summary>What still stops this step being answered, read from the files just saved; null when nothing does.</summary>
     private string? StepProblem()
     {
+        // Before anything of the site is needed: one that cannot be loaded is the next step's,
+        // where Sharing can put it right.
+        if (Step == SetupStep.Use)
+        {
+            return _use is null ? "Choose what this computer is for." : null;
+        }
+
         if (LoadProblem() is { } load)
         {
             return load;
@@ -408,6 +478,12 @@ public sealed partial class SetupViewModel : ObservableObject
         if (Step == SetupStep.Products && Designer.ListUnread)
         {
             return $"No products could be read from the list. {Designer.ListSummary}";
+        }
+
+        // What a station cannot print without does not stop a computer that is not one (D45).
+        if (IsForDesigning)
+        {
+            return null;
         }
 
         string[] gaps = [.. _session.SetupGaps.Where(g => g.Step == Step).Select(g => g.Message)];
