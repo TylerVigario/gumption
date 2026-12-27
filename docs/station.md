@@ -80,6 +80,24 @@ capitals.
 
 The print log's `entered` column keeps what each label was given, as `Lot code: A17`.
 
+## Numbered labels (D41)
+
+Where a design prints which label of the print each is, such as "Box 3 of 12"
+([Designs](designs.md)), the quantity is how many are in the whole set, and the preview shows
+the first. **Label numbers (optional)**, over the preview, prints only some of the set: `7`,
+or `7-12`. Empty, it prints them all. It is cleared once they print.
+
+**A lost or spoiled label** is printed again from **Printed labels**. A set there comes back
+with its quantity, and Print stays off until the numbers to print are entered, so that box 7
+comes out as "7 of 12" again and not as "1 of 1".
+
+Every label of the set is checked before the first is sent, and the set goes to the printer
+as one job. If the printer stops part of the way, the message says how many had been sent:
+look at which came out, and print the rest by their numbers. The print log's `entered`
+column keeps which printed, as `Label numbers: 7 of 12`.
+
+In a run, each set is a line of its own, so two sets of 12 are never one of 24.
+
 ## Packages weighed as they are packed (D30)
 
 For a product whose `weighed` is `yes`

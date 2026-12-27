@@ -35,7 +35,10 @@ public sealed partial class RunLine(string code, string name, string design, str
     [ObservableProperty]
     public partial string? Problem { get; set; }
 
-    public string What => $"{Quantity} x {Name}";
+    /// <summary>How many labels it prints: its quantity, or those chosen of a numbered set of that many (D41).</summary>
+    public int Labels => LabelNumbers.Chosen(Answers, Quantity, out string? problem) is { } chosen && problem is null ? chosen.Count : Quantity;
+
+    public string What => $"{Labels} x {Name}";
 
     public string Details => string.Join("; ", new[]
     {
@@ -123,8 +126,9 @@ public sealed partial class MainViewModel
         int quantity = ParsedQuantity;
         var line = new RunLine(row.Code, row.Name, template.Id, template.Stock.Name ?? template.Stock.Id, DateOnly.FromDateTime(PackDate), PrintsDay(template), Answers()) { Quantity = quantity };
 
-        // Two packages may weigh the same, and each is still a label of its own.
-        RunLine? same = MostAtOnce == 1 ? null : Run.FirstOrDefault(l => l.Code == line.Code && l.Design == line.Design && l.Packed == line.Packed && l.Entered == line.Entered);
+        // Two packages may weigh the same, and each is still a label of its own. Two sets of 12
+        // are not one of 24.
+        RunLine? same = MostAtOnce == 1 || LabelNumbers.Print(template) ? null : Run.FirstOrDefault(l => l.Code == line.Code && l.Design == line.Design && l.Packed == line.Packed && l.Entered == line.Entered);
         if (same is not null && same.Quantity + quantity > MaxQuantity)
         {
             StatusMessage = $"NOT ADDED: the run has {same.What} already, and {MaxQuantity} is the most of one label";
@@ -221,8 +225,7 @@ public sealed partial class MainViewModel
                 ProductRow row = Find(line.Code)!;
                 TemplateSpec template = _session.Config!.FindTemplate(line.Design)!;
                 DateTime packed = (PrintsDay(template) ? line.Packed : today).ToDateTime(TimeOnly.MinValue);
-                line.Problem = await Task.Run(() => renderer.Render(station, template, row.Product, packed, rasterize: false, answers: line.Answers).WhyNotPrintable
-                    ?? BestByDate.Passed(station, template, row.Product, packed, today, line.Answers));
+                line.Problem = await Task.Run(() => WhyNotPrint(renderer, station, template, row.Product, packed, today, line.Answers, line.Quantity));
                 jobs.Add((line, row, template, packed));
             }
 
@@ -238,7 +241,7 @@ public sealed partial class MainViewModel
             {
                 (RunLine line, ProductRow row, TemplateSpec template, DateTime packed) = jobs[i];
                 RunNote = $"Printing {i + 1} of {jobs.Count}: {line.What}...";
-                PrintOutcome outcome = await SendAsync(row.Product, template, packed, today, line.Answers, line.Quantity);
+                PrintOutcome outcome = await SendAsync(row.Product, template, packed, today, line.Answers, line.Quantity, tried: true);
                 if (!outcome.Ok)
                 {
                     line.Problem = $"Not printed: {outcome.Message}";
@@ -247,7 +250,7 @@ public sealed partial class MainViewModel
                     return;
                 }
 
-                labels += line.Quantity;
+                labels += line.Labels;
                 Run.Remove(line);
             }
 
@@ -283,6 +286,6 @@ public sealed partial class MainViewModel
     private void SayRun()
     {
         RunSummary = $"Run: {Counted.Of(Run.Count, "product")}";
-        RunPrintText = Run.Count == 0 ? "Print" : $"Print {Counted.Of(RunRoll.Sum(l => l.Quantity), "label")} on {Run[0].Roll}";
+        RunPrintText = Run.Count == 0 ? "Print" : $"Print {Counted.Of(RunRoll.Sum(l => l.Labels), "label")} on {Run[0].Roll}";
     }
 }

@@ -110,6 +110,18 @@ public sealed partial class MainViewModel
         }
 
         Fill(printed.Code, printed.Template, printed.Packed, printed.Entered, 1);
+        if (Entries.FirstOrDefault(e => e.IsNumbers) is { } numbers && LabelNumbers.Read(numbers.Text) is { } set)
+        {
+            // Which of a set was lost only staff can say, and 1 of 1 would be wrong.
+            Quantity = set.Count.ToString(CultureInfo.InvariantCulture);
+            numbers.MustChoose = true;
+            numbers.Text = set.First == set.Last ? set.First.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            StatusMessage = set.First == set.Last
+                ? $"{printed.Name}, {set.First} of {set.Count}, as printed {row.When}: check the label, then press {(IsMakingRun ? "Add to run" : "Print")}"
+                : $"{printed.Name}, a set of {set.Count} printed {row.When}: enter which to print again in {numbers.Label}, such as 7 or 7-12";
+            return true;
+        }
+
         StatusMessage = $"{printed.Name}, as printed {row.When}: check the label and the quantity, then press {(IsMakingRun ? "Add to run" : "Print")}";
         return true;
     }

@@ -57,6 +57,11 @@ README's *Status* says it in short.
     memory of the others is not known. The **Windows-driver route has printed for
   real**: the test pattern and a label on an office laser printer, 2026-11-09,
   confirmed by the Windows print log.
+- **A numbered set has not printed on a printer (D41).** On 2026-12-26 a set of 14, and
+  label 7 of it again, were printed to files and looked at, and the tests sent sets over a
+  network connection and into an XPS file. Whether a printer pauses between labels that each
+  come as a picture of their own is not known, nor whether a long set fills the memory of
+  a DPL printer, which stores each.
 - **The Design screen has not been used by a designer, or by a finger.** UI automation
   drove it at 1024x768 and at a desk's size: the panels, the on-screen keyboard, a test
   print of an unsaved change, the PIN, saving, and the station reloading and printing

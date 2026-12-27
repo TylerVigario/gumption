@@ -651,6 +651,11 @@ public static class ConfigLoader
                     error(where, unsaid);
                 }
 
+                if (name.Equals(Fields.LabelNumbers.NumberField, StringComparison.OrdinalIgnoreCase) && text!.Contains($"(21){{{name}", StringComparison.Ordinal))
+                {
+                    warn(where, $"(21) is a serial number, which GS1 says is never on two of the same item; {{{name}}} starts again at 1 with every print");
+                }
+
                 if (name.Equals(Fields.Gs1Barcode.Field, StringComparison.OrdinalIgnoreCase) && Fields.Gs1Barcode.FormatProblem(format) is { } noField)
                 {
                     error(where, noField);

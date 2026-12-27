@@ -73,6 +73,9 @@ public sealed class LabelRender
     /// <summary>What staff entered for the questions the design asks (D26), by question; null where no one was asked.</summary>
     public IReadOnlyDictionary<string, string>? Answers { get; }
 
+    /// <summary>Which label of its print this is, for a design that numbers them (D41); null otherwise.</summary>
+    public LabelNumber? Number { get; internal init; }
+
     public int Dpi => Station.Printer.Dpi;
 
     /// <summary>The label in reading orientation, before any rotation for the printer. Null when only fitting was asked for.</summary>
@@ -158,7 +161,8 @@ public sealed class LabelRenderer
     /// the fitting runs -- every refusal is still found, no bitmap is made. That is
     /// what the preflight report uses. Without <paramref name="answers"/> no one has been
     /// asked what the design asks (<see cref="CounterQuestions"/>), and it is left empty; with
-    /// them, a required one missing refuses its element.
+    /// them, a required one missing refuses its element. Without <paramref name="number"/> a
+    /// design that numbers its labels shows the longest number there is (<see cref="LabelNumbers.Longest"/>).
     /// </summary>
     public LabelRender Render(
         StationProfile station,
@@ -166,18 +170,19 @@ public sealed class LabelRenderer
         Product product,
         DateTime packDate,
         bool rasterize = true,
-        IReadOnlyDictionary<string, string>? answers = null)
+        IReadOnlyDictionary<string, string>? answers = null,
+        LabelNumber? number = null)
     {
         lock (_gate)
         {
-            return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize, answers));
+            return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize, answers, number));
         }
     }
 
-    private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize, IReadOnlyDictionary<string, string>? answers)
+    private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize, IReadOnlyDictionary<string, string>? answers, LabelNumber? number)
     {
         int dpi = station.Printer.Dpi;
-        var context = new FieldContext(product, station, template, packDate) { Answers = answers };
+        var context = new FieldContext(product, station, template, packDate) { Answers = answers, Number = number };
         var outcomes = new List<ZoneOutcome>(template.Zones.Count);
         var warnings = new List<string>();
         var barcodes = new List<(ZoneSpec Zone, string Data, string Message)>();
@@ -288,7 +293,7 @@ public sealed class LabelRenderer
                 : Barcodes.Draw(bitmap, zone, data, message, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
         }
 
-        return new LabelRender(station, template, product, packDate, answers, bitmap, outcomes, warnings);
+        return new LabelRender(station, template, product, packDate, answers, bitmap, outcomes, warnings) { Number = number };
     }
 
     private static Rect BoxOf(ZoneSpec zone, double offsetX, double offsetY) => new(

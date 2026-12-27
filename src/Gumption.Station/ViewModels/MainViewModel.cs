@@ -466,9 +466,10 @@ public sealed partial class MainViewModel : ObservableObject
         DateTime packed = PackDate;
         DateOnly today = Today;
         Dictionary<string, string> answers = Answers();
+        LabelNumber? number = Numbers() is { } numbers ? numbers.Count > 0 ? numbers[0] : new LabelNumber(1, Math.Max(1, ParsedQuantity)) : null;
 
         (LabelRender render, string? passed) = await Task.Run(() =>
-            (renderer.Render(station, template, row.Product, packed, answers: answers), BestByDate.Passed(station, template, row.Product, packed, today, answers)));
+            (renderer.Render(station, template, row.Product, packed, answers: answers, number: number), BestByDate.Passed(station, template, row.Product, packed, today, answers)));
         if (version != _previewVersion)
         {
             return;
@@ -490,7 +491,13 @@ public sealed partial class MainViewModel : ObservableObject
             Problems.Add(passed);
         }
 
-        LabelPrintable = render.Printable && passed is null;
+        bool choose = Entries.Any(e => e.MustChoose && e.IsMissing);
+        if (choose)
+        {
+            Problems.Add($"{LabelNumbers.Question.Label}: enter which of the {Quantity} to print again, such as 7 or 7-12");
+        }
+
+        LabelPrintable = render.Printable && passed is null && !choose;
     }
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineCopies.Age(_session.Clock.GetUtcNow() - confirmed);
@@ -666,11 +673,16 @@ public sealed partial class MainViewModel : ObservableObject
         DateOnly today = Today;
         Dictionary<string, string> answers = Answers();
         IsBusy = true;
-        StatusMessage = $"Printing {quantity} x {row.Name}...";
+        StatusMessage = $"Printing {Numbers()?.Count ?? quantity} x {row.Name}...";
         try
         {
             PrintOutcome outcome = await SendAsync(row.Product, template, packed, today, answers, quantity);
             string dated = day is { IsToday: false } ? $", packed {day.Day}" : string.Empty;
+            if (outcome.Ok)
+            {
+                ClearNumbers();
+            }
+
             string next = outcome.Ok && ClearWeight() ? ". Weigh the next package" : string.Empty;
             StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}{next}" : $"NOT PRINTED: {outcome.Message}";
         }
@@ -681,14 +693,19 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>One product's labels, drawn, checked, sent to the printer and logged: what Print does, and a run (D28) does for each of its products.</summary>
-    private async Task<PrintOutcome> SendAsync(Product product, TemplateSpec template, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity)
+    /// <param name="tried">Whether each label was tried just before, as a run's are, so that a large numbered set is not tried twice.</param>
+    private async Task<PrintOutcome> SendAsync(Product product, TemplateSpec template, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity, bool tried = false)
     {
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
         ILabelSink sink = _session.Sink!;
-        PrintLog? log = _session.Log;
         try
         {
+            if (LabelNumbers.Print(template))
+            {
+                return await SendNumberedAsync(product, template, packed, today, answers, quantity, tried);
+            }
+
             (LabelRender render, PrintOutcome outcome) = await Task.Run(() =>
             {
                 LabelRender r = renderer.Render(station, template, product, packed, answers: answers);
@@ -701,24 +718,77 @@ public sealed partial class MainViewModel : ObservableObject
                 return (r, sink.Print(r, quantity));
             });
 
-            _logger.LogInformation("Print {Code} x{Quantity}, packed {Packed:yyyy-MM-dd}: {Ok} {Message}", product.Code, quantity, packed, outcome.Ok, outcome.Message);
-            try
-            {
-                log?.Append(station, render, quantity, outcome);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // What was printed was printed: saying otherwise would have it printed twice.
-                _logger.LogError(ex, "Print log not written for {Code}", product.Code);
-                return outcome with { Message = $"{outcome.Message} (not written to the print log: {ex.Message})" };
-            }
-
-            return outcome;
+            return Logged(render, quantity, outcome, answers);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Print failed for {Code}", product.Code);
             return new PrintOutcome(false, ex.Message);
+        }
+    }
+
+    /// <summary>Labels that say which of the set they are (D41): every one is checked before the first is sent, and the log keeps which printed.</summary>
+    private async Task<PrintOutcome> SendNumberedAsync(Product product, TemplateSpec template, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity, bool tried)
+    {
+        StationProfile station = _session.Station!;
+        LabelRenderer renderer = _session.Renderer!;
+        ILabelSink sink = _session.Sink!;
+        IReadOnlyList<LabelNumber> numbers = LabelNumbers.Chosen(answers, quantity, out string? problem);
+        if (problem is not null)
+        {
+            return new PrintOutcome(false, problem);
+        }
+
+        (LabelRender first, PrintOutcome outcome) = await Task.Run(() =>
+        {
+            LabelRender Draw(LabelNumber n)
+            {
+                LabelRender label = renderer.Render(station, template, product, packed, answers: answers, number: n);
+                return label.WhyNotPrintable is { } not ? throw new InvalidOperationException($"label {n.Number} of {n.Count} can no longer be printed ({not}); see which came out") : label;
+            }
+
+            LabelRender one = renderer.Render(station, template, product, packed, rasterize: false, answers: answers, number: numbers[0]);
+            return (tried ? null : WhyNotPrint(renderer, station, template, product, packed, today, answers, quantity)) is { } why
+                ? (one, new PrintOutcome(false, $"this label can no longer be printed ({why}); nothing was printed"))
+                : (one, sink.Print(numbers.Select(Draw), numbers.Count));
+        });
+        return Logged(first, numbers.Count, outcome, new Dictionary<string, string>(answers, StringComparer.OrdinalIgnoreCase)
+        {
+            [LabelNumbers.Question.Label] = LabelNumbers.Written(numbers),
+        });
+    }
+
+    /// <summary>Why a product's labels cannot print, or null. Each of a numbered set is tried: 10 may not fit where 9 does.</summary>
+    private static string? WhyNotPrint(LabelRenderer renderer, StationProfile station, TemplateSpec template, Product product, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity)
+    {
+        IEnumerable<LabelNumber?> labels = [null];
+        if (LabelNumbers.Print(template))
+        {
+            labels = LabelNumbers.Chosen(answers, quantity, out string? problem).Select(n => (LabelNumber?)n);
+            if (problem is not null)
+            {
+                return problem;
+            }
+        }
+
+        return labels.Select(n => renderer.Render(station, template, product, packed, rasterize: false, answers: answers, number: n).WhyNotPrintable).FirstOrDefault(why => why is not null)
+            ?? BestByDate.Passed(station, template, product, packed, today, answers);
+    }
+
+    /// <summary>Puts what was sent in Gumption's log and the print log.</summary>
+    private PrintOutcome Logged(LabelRender label, int quantity, PrintOutcome outcome, IReadOnlyDictionary<string, string> entered)
+    {
+        _logger.LogInformation("Print {Code} x{Quantity}, packed {Packed:yyyy-MM-dd}: {Ok} {Message}", label.Product.Code, quantity, label.PackDate, outcome.Ok, outcome.Message);
+        try
+        {
+            _session.Log?.Append(label.Station, label, quantity, outcome, entered);
+            return outcome;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // What was printed was printed: saying otherwise would have it printed twice.
+            _logger.LogError(ex, "Print log not written for {Code}", label.Product.Code);
+            return outcome with { Message = $"{outcome.Message} (not written to the print log: {ex.Message})" };
         }
     }
 }

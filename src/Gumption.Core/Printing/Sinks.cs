@@ -25,6 +25,29 @@ public interface ILabelSink
     bool IsLive { get; }
 
     PrintOutcome Print(LabelRender label, int quantity);
+
+    /// <summary>
+    /// Prints <paramref name="count"/> labels that differ, one of each (D41). They are drawn as
+    /// they are sent, since a station has not the memory for hundreds at once.
+    /// </summary>
+    PrintOutcome Print(IEnumerable<LabelRender> labels, int count)
+    {
+        int sent = 0;
+        PrintOutcome last = new(false, "there is nothing to print");
+        foreach (LabelRender label in labels)
+        {
+            PrintOutcome outcome = Print(label, 1);
+            if (!outcome.Ok)
+            {
+                return outcome with { Message = LabelSinks.After(sent, count, outcome.Message) };
+            }
+
+            last = outcome;
+            sent++;
+        }
+
+        return sent > 1 ? last with { Message = $"{sent} labels, each with its own number" } : last;
+    }
 }
 
 /// <summary>A station's resolved route to its printer, and anything worth knowing about it.</summary>
@@ -141,7 +164,11 @@ public static class LabelSinks
             label.Template.Stock.Height.ToDots(label.Dpi));
 
     internal static string FileStem(LabelRender label, int quantity) =>
-        string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Safe(label.Product.Code)}-x{quantity}");
+        string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Safe(label.Product.Code)}-{(label.Number is { } n ? $"{n.Number}of{n.Count}" : $"x{quantity}")}");
+
+    /// <summary>Why a print of labels that differ stopped, and what may have come out: the printer may hold some it was sent.</summary>
+    internal static string After(int sent, int count, string why) =>
+        sent == 0 ? why : $"{why}. {sent} of {count} had been sent: see which came out, and print the rest by {Fields.LabelNumbers.Question.Label}";
 
     private static string Safe(string s) =>
         string.Concat(s.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
@@ -192,17 +219,24 @@ public sealed class SpoolerSink(string queue, ILabelEncoder encoder) : ILabelSin
 
     public bool IsLive => true;
 
-    public PrintOutcome Print(LabelRender label, int quantity)
+    public PrintOutcome Print(LabelRender label, int quantity) =>
+        Send([LabelSinks.Job(label, quantity, encoder)], $"Label {label.Product.Code} x{quantity}", quantity, each: quantity);
+
+    /// <summary>One job in the queue, so that no other print comes between them.</summary>
+    public PrintOutcome Print(IEnumerable<LabelRender> labels, int count) =>
+        Send(labels.Select(l => LabelSinks.Job(l, 1, encoder)), $"Labels x{count}", count, each: 1);
+
+    private PrintOutcome Send(IEnumerable<byte[]> jobs, string name, int count, int each)
     {
-        byte[] job = LabelSinks.Job(label, quantity, encoder);
+        int sent = 0;
         try
         {
-            RawPrinter.Send(queue, $"Label {label.Product.Code} x{quantity}", job);
-            return new PrintOutcome(true, $"sent {quantity} to {queue}");
+            RawPrinter.Send(queue, name, jobs, () => sent += each);
+            return new PrintOutcome(true, $"sent {count} to {queue}");
         }
         catch (Win32Exception ex)
         {
-            return new PrintOutcome(false, $"could not print to \"{queue}\": {ex.Message} (Win32 {ex.NativeErrorCode})");
+            return new PrintOutcome(false, LabelSinks.After(sent, count, $"could not print to \"{queue}\": {ex.Message} (Win32 {ex.NativeErrorCode})"));
         }
     }
 }
@@ -216,9 +250,14 @@ public sealed class TcpSink(string host, int port, ILabelEncoder encoder) : ILab
 
     public bool IsLive => true;
 
-    public PrintOutcome Print(LabelRender label, int quantity)
+    public PrintOutcome Print(LabelRender label, int quantity) => Send([LabelSinks.Job(label, quantity, encoder)], quantity, each: quantity);
+
+    /// <summary>Over one connection, so that no other computer's print comes between them.</summary>
+    public PrintOutcome Print(IEnumerable<LabelRender> labels, int count) => Send(labels.Select(l => LabelSinks.Job(l, 1, encoder)), count, each: 1);
+
+    private PrintOutcome Send(IEnumerable<byte[]> jobs, int count, int each)
     {
-        byte[] job = LabelSinks.Job(label, quantity, encoder);
+        int sent = 0;
         try
         {
             using var client = new TcpClient { SendTimeout = (int)Timeout.TotalMilliseconds };
@@ -228,14 +267,19 @@ public sealed class TcpSink(string host, int port, ILabelEncoder encoder) : ILab
             }
 
             using NetworkStream stream = client.GetStream();
-            stream.Write(job);
+            foreach (byte[] job in jobs)
+            {
+                stream.Write(job);
+                sent += each;
+            }
+
             stream.Flush();
             client.Client.Shutdown(SocketShutdown.Send);
-            return new PrintOutcome(true, $"sent {quantity} to {host}:{port}");
+            return new PrintOutcome(true, $"sent {count} to {host}:{port}");
         }
         catch (Exception ex) when (ex is SocketException or IOException or AggregateException)
         {
-            return new PrintOutcome(false, $"could not print to {host}:{port}: {ex.GetBaseException().Message}");
+            return new PrintOutcome(false, LabelSinks.After(sent, count, $"could not print to {host}:{port}: {ex.GetBaseException().Message}"));
         }
     }
 }
@@ -270,6 +314,43 @@ public sealed class DriverSink(string queue) : ILabelSink
         catch (Exception ex) when (ex is PrintSystemException or PrintQueueException or InvalidOperationException or ArgumentException)
         {
             return new PrintOutcome(false, $"could not print to \"{queue}\": {ex.Message}");
+        }
+    }
+
+    /// <summary>One document of a page each, so that no other print comes between them.</summary>
+    public PrintOutcome Print(IEnumerable<LabelRender> labels, int count)
+    {
+        try
+        {
+            using IEnumerator<LabelRender> each = labels.GetEnumerator();
+            if (!each.MoveNext())
+            {
+                return new PrintOutcome(false, "there is nothing to print");
+            }
+
+            LabelRender first = each.Current;
+            return Sta.Run(() =>
+            {
+                using var server = new LocalPrintServer();
+                using PrintQueue printQueue = server.GetPrintQueue(queue);
+                PrintTicket ticket = Ticket(printQueue, first, 1, out _);
+                printQueue.CurrentJobSettings.Description = $"Labels x{count}";
+                Write(PrintQueue.CreateXpsDocumentWriter(printQueue), Pages(), ticket);
+                return new PrintOutcome(true, $"sent {count} to {queue}; {Accepted(ticket, first, copiesHonoured: true)}");
+            });
+
+            IEnumerable<Visual> Pages()
+            {
+                do
+                {
+                    yield return Page(each.Current);
+                }
+                while (each.MoveNext());
+            }
+        }
+        catch (Exception ex) when (ex is PrintSystemException or PrintQueueException or InvalidOperationException or ArgumentException)
+        {
+            return new PrintOutcome(false, $"could not print to \"{queue}\": {ex.Message}. See whether any came out before printing again");
         }
     }
 
@@ -338,9 +419,15 @@ public sealed class DriverSink(string queue) : ILabelSink
             return;
         }
 
+        Write(writer, Enumerable.Repeat(page, pages), ticket);
+    }
+
+    /// <summary>Each page in turn, as one document.</summary>
+    public static void Write(XpsDocumentWriter writer, IEnumerable<Visual> pages, PrintTicket ticket)
+    {
         SerializerWriterCollator collator = writer.CreateVisualsCollator(ticket, ticket);
         collator.BeginBatchWrite();
-        for (int i = 0; i < pages; i++)
+        foreach (Visual page in pages)
         {
             collator.Write(page, ticket);
         }
@@ -361,7 +448,8 @@ public sealed class UnavailableSink(string reason) : ILabelSink
 
 internal static partial class RawPrinter
 {
-    public static void Send(string queue, string documentName, byte[] data)
+    /// <summary>Sends <paramref name="parts"/> as one document, calling <paramref name="sent"/> as each has gone.</summary>
+    public static void Send(string queue, string documentName, IEnumerable<byte[]> parts, Action sent)
     {
         if (!OpenPrinter(queue, out nint printer, 0))
         {
@@ -383,9 +471,14 @@ internal static partial class RawPrinter
                     throw new Win32Exception(Marshal.GetLastPInvokeError());
                 }
 
-                if (!WritePrinter(printer, data, data.Length, out int written) || written != data.Length)
+                foreach (byte[] data in parts)
                 {
-                    throw new Win32Exception(Marshal.GetLastPInvokeError());
+                    if (!WritePrinter(printer, data, data.Length, out int written) || written != data.Length)
+                    {
+                        throw new Win32Exception(Marshal.GetLastPInvokeError());
+                    }
+
+                    sent();
                 }
 
                 EndPagePrinter(printer);
@@ -475,8 +568,9 @@ public sealed class PrintLog(string path, string? site = null)
         "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby",
     ];
 
-    public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome) =>
-        Write([Row(station, label.Product, label.Template, quantity, outcome, label.PackDate, label.Answers)]);
+    /// <param name="entered">What to keep as entered, where it is not what the label was drawn with; null where it is.</param>
+    public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome, IReadOnlyDictionary<string, string>? entered = null) =>
+        Write([Row(station, label.Product, label.Template, quantity, outcome, label.PackDate, entered ?? label.Answers)]);
 
     /// <summary>
     /// Keeps today's price as the one on each product's tag, for tags put up before the log kept

@@ -26,6 +26,9 @@ public sealed record FieldContext(Product Product, StationProfile Station, Templ
     /// by its label, case ignored; null where no one is asked, as in the preflight.
     /// </summary>
     public IReadOnlyDictionary<string, string>? Answers { get; init; }
+
+    /// <summary>Which label of the print this is (<see cref="LabelNumbers"/>); null where nothing says how many print.</summary>
+    public LabelNumber? Number { get; init; }
 }
 
 /// <summary>
@@ -48,6 +51,8 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// <item><c>bestBy</c> -- pack date plus the product's <c>shelfLifeDays</c>; empty without it, or at 0.</item>
 /// <item><c>ask:&lt;question&gt;</c> -- what staff enter at the counter for the question,
 /// e.g. <c>{ask:Lot code}</c> (<see cref="CounterQuestions"/>, D26).</item>
+/// <item><c>labelNumber</c> and <c>labelCount</c> -- which label of the print this is, and
+/// of how many: "Box 3 of 12" (<see cref="LabelNumbers"/>, D41).</item>
 /// <item><c>netQuantity:&lt;form&gt;</c> -- the net quantity statement, composed from the
 /// product's <c>fixedWeight</c> (ounces) in the form the token names, e.g.
 /// <c>{netQuantity:upper lb-oz grams}</c>, and held to the rule pack (<see cref="NetQuantity"/>).</item>
@@ -212,6 +217,11 @@ public static class FieldFormatter
         if (CounterQuestions.IsAsk(name))
         {
             return CounterQuestions.Answer(format, context);
+        }
+
+        if (LabelNumbers.Is(name))
+        {
+            return FormatNumber(LabelNumbers.Value(name, context), format ?? "0", name);
         }
 
         if (name.Equals(NetQuantity.Field, StringComparison.OrdinalIgnoreCase))
