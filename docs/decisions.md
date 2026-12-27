@@ -76,8 +76,8 @@ Larder's published API. Larder's own design and decisions are not recorded here.
   ingredients. Gumption owns how a label prints: type sizes, the net quantity's
   heights, placement and wording, and drawing each panel format. The one contract is
   the API's description of a finished panel. Gumption draws it and refuses one it
-  cannot draw or whose content is incomplete; it does not compute it again. A site
-  without Larder supplies the panel's figures as they print
+  cannot draw or whose content is incomplete; it does not compute it again. Which program
+  checks what is D48's. A site without Larder supplies the panel's figures as they print
   ([`data-model.md`](data-model.md#rule-packs)).
 - **The Larder adapter is Gumption's:** "The Larder adapter in Gumption would be owner
   by Gumption". It is built here, against Larder's published API.
@@ -3710,3 +3710,86 @@ Ruled out:
 - **refusing the label:** D36's reasons.
 - **Reopen when:** FDA says more of what "highly refined" covers, Larder sends an ingredient's
   allergens from the supplier's sheet, or soybean oil turns out to need the question.
+
+## D48. The facts source knows the food, and Gumption checks the label against it
+
+*Decided 2026-12-27, after Tyler Vigario asked how what Larder validates and what Gumption
+validates fit together, and said yes to settling it before another check is added; merging
+it is his yes.*
+
+D3 split who decides: Larder what a label says, Gumption how it prints. It did not say who
+checks. D36, D37 and D47 then each had Gumption read what a label says, for want of anyone
+else who had, and each only noted that Larder might change it. An oil that Larder knew to be
+refined would still have been asked about.
+
+There are three questions, and each has one owner:
+
+| The question | Who answers |
+|---|---|
+| **Is the fact right?** What is in the food, whether an oil is refined, whether a warning is needed | The facts source. Gumption reads the words for a hint only where it has no answer |
+| **Does the label say what the facts say?** The wording that prints, beside the facts | Gumption, always, whoever wrote the wording |
+| **Did it print, whole, legibly and in the form the law sets?** | Gumption, always |
+
+- **An answer settles a question; saying nothing does not.** A list of allergens that leaves
+  out peanuts, beside ingredients with peanut oil, may be right or may have missed it. The
+  words may still raise the question, and only an answer to it ends it. So more data never
+  makes Gumption quieter by accident.
+- **It turns on the data, never on the program that sent it.** No setting says "Larder checks
+  this". A site with a spreadsheet may give the same answers in a column and gets the same.
+- **"Already checked" is not an answer.** A flag says that someone looked, not at what, and
+  stays true when the wording changes under it. The facts themselves can be compared again
+  every time a label is checked.
+- **The second question is not repeated work.** Larder cannot see the label: a design may
+  leave a field out, or put its own words before it, and a station may take its wording from
+  an item list.
+- **Nothing is taken from a site without Larder.** Where there is no answer the words are read
+  as they are now.
+- **A new check says which question it asks.** One of the first kind names the answer that
+  would end it, and where the facts would carry it.
+
+What that makes of today's checks:
+
+| Check | Question | With an answer from the facts |
+|---|---|---|
+| Allergens the words give away (D36), oils (D47) | first | the food's list is compared with the label instead (proposed, [`data-model.md`](data-model.md#product-what-the-food-is)) |
+| "Contains" as the law words it, each nut named (D36) | second | no change |
+| A Proposition 65 warning's words (D37) | second | no change: it never says whether one is needed |
+| Bioengineered food, origin (D38) | first | not checked, and still not: the words come with the facts |
+| Statements the design leaves off | second | no change |
+| A Nutrition Facts panel is whole and can be drawn (D22) | second and third | no change: its figures are never worked out again |
+| Type sizes, the net quantity, date wording (D24), barcodes | third | no change |
+
+Read directly on 2026-12-27:
+- [FDA's draft guidance on preventive controls, chapter 11, the food allergen
+  program](https://www.fda.gov/media/172318/download), not final and not binding. A maker
+  writes a "food allergen label specification" from the recipe and its suppliers'
+  information, and checks each label against it: "Reconcile allergen-related label
+  information on the product label [...] with the food allergen label specification", for
+  labels it prints itself "soon after you print the labels". Its example bakery has on record
+  that its suppliers' shortening is made from highly refined soybean oil. That is the first
+  question and the second, kept apart, and an answer kept as a fact.
+- [21 CFR 117.135(c)(2)(ii)](https://www.law.cornell.edu/cfr/text/21/117.135): allergen
+  controls include "ensuring that the finished food is not misbranded under section 403(w)".
+  Whether a store that packs its own food is held to this part was not looked into; the
+  method is borrowed, not the duty.
+- [GS1's web vocabulary](https://ref.gs1.org/voc/), version 1.19: an allergen and its level,
+  "Contains", "May Contain" or "Free From", with the statement apart.
+- [meez's help](https://intercom.help/getmeez/en/articles/5852804-generating-nutrition-labels-for-recipes):
+  a recipe program that keeps allergens on each ingredient, its own or one a user adds.
+
+Second-hand, from a search's summary: CostGuard sends a label program its recipes' wording and
+allergens as a CSV file. No program was found that says it compares a label with the
+recipe's allergens; the search was short.
+
+Not known: what Larder's own design says. It was not read for this, and may ask for changes.
+
+Ruled out:
+- **Gumption leaving content to Larder altogether:** a site without it would lose the checks,
+  and one with it would lose the second question, which only Gumption can ask;
+- **a list of allergens that silences the words outright:** simpler, and a list someone half
+  filled in would then hide what the ingredients plainly say;
+- **both programs sharing one list of allergen words:** D3 ruled out shared rules. The words
+  decide nothing where there is an answer, so the two need not agree;
+- **building the list now:** nothing sends one yet, and Larder should be able to change the
+  proposal while that is free.
+- **Reopen when:** Larder's design disagrees, or a check is wanted that fits none of the three.
