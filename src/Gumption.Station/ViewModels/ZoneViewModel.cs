@@ -25,6 +25,9 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     /// <summary>Whether a drag or a nudge has moved it since it was last snapped.</summary>
     private bool _moved;
 
+    /// <summary>Whether it is being dragged or nudged: moved, and not yet put down.</summary>
+    public bool IsMoving => _moved;
+
     private FaceViewModel? _face;
 
     private FaceViewModel? _boldFace;
@@ -86,11 +89,16 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         if (_moved)
         {
             _moved = false;
-            SetGeometry(X, Y, W, H, snap: true);
+            if (!SetGeometry(X, Y, W, H, snap: true))
+            {
+                // Already on whole DIU: put down where it is.
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
         }
     }
 
-    private void SetGeometry(double x, double y, double w, double h, bool snap)
+    /// <summary>False if it is there already.</summary>
+    private bool SetGeometry(double x, double y, double w, double h, bool snap)
     {
         if (snap)
         {
@@ -107,7 +115,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         Zone.Height = Moved(Zone.Height, h, ref moved);
         if (!moved)
         {
-            return;
+            return false;
         }
 
         _moved = !snap;
@@ -120,6 +128,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         OnPropertyChanged(nameof(WidthText));
         OnPropertyChanged(nameof(HeightText));
         Changed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     /// <summary>The length at <paramref name="diu"/>, to a hundredth of a DIU; one that has not moved keeps the unit it was written in.</summary>

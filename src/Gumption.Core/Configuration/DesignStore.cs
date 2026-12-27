@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -71,6 +72,23 @@ public static class DesignStore
     /// </summary>
     public static T Clone<T>(T value) =>
         JsonSerializer.SerializeToElement(value, ConfigLoader.JsonOptions).Deserialize<T>(ConfigLoader.JsonOptions)!;
+
+    /// <summary>
+    /// Makes <paramref name="design"/>, a stock or a design, what <paramref name="written"/>,
+    /// from <see cref="Serialize{T}"/>, says, keeping the object: what refers to it still
+    /// does. Its file, and the stock it is resolved to, are not in the text and stay.
+    /// </summary>
+    public static void Restore(object design, string written)
+    {
+        object read = JsonSerializer.Deserialize(written, design.GetType(), ConfigLoader.JsonOptions)!;
+        foreach (PropertyInfo property in design.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (property.SetMethod is { IsPublic: true } && property.GetCustomAttribute<JsonIgnoreAttribute>() is null)
+            {
+                property.SetValue(design, property.GetValue(read));
+            }
+        }
+    }
 
     /// <summary>Read every design file under the configuration's design folder into it.</summary>
     internal static void LoadInto(LabelConfig config, List<ConfigIssue> issues)

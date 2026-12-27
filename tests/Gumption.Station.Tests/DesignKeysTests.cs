@@ -9,6 +9,20 @@ namespace Gumption.Station.Tests;
 /// <summary>What the Design screen's arrow keys and Delete do, by where the keyboard is.</summary>
 public sealed class DesignKeysTests
 {
+    /// <summary>Ctrl+Z undoes, Ctrl+Y and Ctrl+Shift+Z redo, and a field's own typing comes first.</summary>
+    [Fact]
+    public void UndoIsTheFieldsWhileItHasTyping()
+    {
+        const ModifierKeys CtrlShift = ModifierKeys.Control | ModifierKeys.Shift;
+        Assert.True(DesignKeys.Undoes(Key.Z, ModifierKeys.Control, false, false));
+        Assert.False(DesignKeys.Undoes(Key.Y, ModifierKeys.Control, false, false));
+        Assert.False(DesignKeys.Undoes(Key.Z, CtrlShift, false, false));
+        Assert.Null(DesignKeys.Undoes(Key.Z, ModifierKeys.Control, fieldCanUndo: true, fieldCanRedo: false));
+        Assert.Null(DesignKeys.Undoes(Key.Y, ModifierKeys.Control, fieldCanUndo: false, fieldCanRedo: true));
+        Assert.Null(DesignKeys.Undoes(Key.Z, ModifierKeys.None, false, false));
+        Assert.Null(DesignKeys.Undoes(Key.Z, ModifierKeys.Control | ModifierKeys.Alt, false, false));
+    }
+
     [Theory]
     [InlineData(Key.Left, -1, 0)]
     [InlineData(Key.Right, 1, 0)]

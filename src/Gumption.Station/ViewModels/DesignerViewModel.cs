@@ -47,6 +47,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private readonly ILogger<DesignerViewModel> _logger;
     private readonly LabelAppOptions _options;
+    private readonly TimeProvider _clock;
     private readonly DispatcherTimer _refresh;
     private readonly HashSet<object> _dirty = new(ReferenceEqualityComparer.Instance);
 
@@ -70,9 +71,10 @@ public sealed partial class DesignerViewModel : ObservableObject
     private DesignContext? _context;
     private bool _loading;
 
-    public DesignerViewModel(IOptions<LabelAppOptions> options, ILogger<DesignerViewModel> logger)
+    public DesignerViewModel(IOptions<LabelAppOptions> options, ILogger<DesignerViewModel> logger, TimeProvider clock)
     {
         _logger = logger;
+        _clock = clock;
         _options = options.Value;
         _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _refresh.Tick += (_, _) =>
@@ -438,6 +440,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         finally
         {
             _loading = false;
+            StartHistory();
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(SaveScope));
             SaveCommand.NotifyCanExecuteChanged();
@@ -560,7 +563,20 @@ public sealed partial class DesignerViewModel : ObservableObject
     private ZoneViewModel Wrap(ZoneSpec zone)
     {
         var vm = new ZoneViewModel(zone);
-        vm.Changed += (_, _) => MarkDirty(SelectedTemplate!);
+        vm.Changed += (_, _) =>
+        {
+            if (vm.IsMoving)
+            {
+                // Not a step to undo until it is put down.
+                _changing++;
+                MarkDirty(SelectedTemplate!);
+                _changing--;
+            }
+            else
+            {
+                MarkDirty(SelectedTemplate!);
+            }
+        };
         return vm;
     }
 
@@ -677,10 +693,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        edit(s);
-        StockError = null;
-        Config!.ResolveStocks();
-        MarkDirty(s);
+        // A stock renamed changes the designs on it too: one step to undo.
+        AsOneChange(() =>
+        {
+            edit(s);
+            StockError = null;
+            Config!.ResolveStocks();
+            MarkDirty(s);
+        });
         CollectionViewSource.GetDefaultView(Stocks).Refresh();
         OnStockPropertiesChanged();
         OnTemplatePropertiesChanged();
@@ -716,16 +736,18 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        StockSpec stock = SelectedStock ?? Stocks.FirstOrDefault() ?? AddStock();
-        var template = new TemplateSpec
+        AsOneChange(() =>
         {
-            Id = UniqueId("design", Templates.Select(t => t.Id)),
-            Name = "New design",
-            StockId = stock.Id,
-            // No form is assumed: the token asks the designer for one until it is written.
-            WeightFormats = new(StringComparer.OrdinalIgnoreCase) { ["FW"] = "{netQuantity}" },
-        };
-        AddTemplate(template);
+            StockSpec stock = SelectedStock ?? Stocks.FirstOrDefault() ?? AddStock();
+            AddTemplate(new TemplateSpec
+            {
+                Id = UniqueId("design", Templates.Select(t => t.Id)),
+                Name = "New design",
+                StockId = stock.Id,
+                // No form is assumed: the token asks the designer for one until it is written.
+                WeightFormats = new(StringComparer.OrdinalIgnoreCase) { ["FW"] = "{netQuantity}" },
+            });
+        });
     }
 
     [RelayCommand]
@@ -775,12 +797,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         Config.Templates.Remove(t);
         Templates.Remove(t);
         _dirty.Remove(t);
-        if (t.SourceFile is not null)
-        {
-            _pendingDeletes.Add(t.SourceFile);
-        }
-
+        UpdateDeleted();
         UpdateDirty();
+        Record();
         SelectedTemplate = Templates.FirstOrDefault();
     }
 
@@ -820,12 +839,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         Config.Stocks.Remove(s);
         Stocks.Remove(s);
         _dirty.Remove(s);
-        if (s.SourceFile is not null)
-        {
-            _pendingDeletes.Add(s.SourceFile);
-        }
-
+        UpdateDeleted();
         UpdateDirty();
+        Record();
         SelectedStock = Stocks.FirstOrDefault();
     }
 
@@ -1050,6 +1066,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             OnStationPropertiesChanged();
             _dirty.Clear();
             _pendingDeletes.Clear();
+            ForgetDeleted();
             IsDirty = false;
             SavedAny = true;
         }
@@ -1268,6 +1285,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        CheckSaved(design);
+        UpdateDirty();
+        Record();
+        ScheduleRefresh();
+    }
+
+    private void CheckSaved(object design)
+    {
         if (_saved.TryGetValue(design, out string? saved) && saved == Written(design))
         {
             _dirty.Remove(design);
@@ -1276,9 +1301,6 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             _dirty.Add(design);
         }
-
-        UpdateDirty();
-        ScheduleRefresh();
     }
 
     private void UpdateDirty() => IsDirty = _dirty.Count > 0 || _pendingDeletes.Count > 0 || _deletedStations.Count > 0;

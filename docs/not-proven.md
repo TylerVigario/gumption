@@ -71,7 +71,9 @@ README's *Status* says it in short.
   the saved design. On 2026-12-24 it added a Nutrition Facts element and chose its
   graphics, measured at 800 x 552, 1024 x 720, 768 x 976 and 1920 x 1032, and Axe.Windows
   found nothing at the first two; no panel from a product has been drawn there but in the
-  tests. Dragging an element with a finger is untested: it relies on the
+  tests. On 2026-12-26 it added an element there, moved it, and undid and redid that, and
+  the screen was measured at the same four sizes; Ctrl+Z has not been pressed on a real
+  keyboard. Dragging an element with a finger is untested: it relies on the
   label's scroll view handing a touch on an element to the element instead of panning.
 - **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
   measured the station screen, with and without its keyboard, at eleven sizes from
