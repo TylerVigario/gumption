@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.6.0](https://github.com/TylerVigario/gumption/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+### Features
+
+- An oil that may be an allergen is asked about ([#148](https://github.com/TylerVigario/gumption/pull/148))
+- A setup can carry its own fonts to every computer ([#150](https://github.com/TylerVigario/gumption/pull/150))
+- Item values can be in a workbook, and a doubt in them holds products ([#151](https://github.com/TylerVigario/gumption/pull/151))
+- Tick products in the list to print several ([#153](https://github.com/TylerVigario/gumption/pull/153))
+
+### Bug Fixes
+
+- A list that does not answer no longer freezes the window ([#147](https://github.com/TylerVigario/gumption/pull/147))
+- Two publishes over WebDAV in one second no longer overwrite each other ([#152](https://github.com/TylerVigario/gumption/pull/152))
+
+### Build & Packaging
+
+- Bump Microsoft.Extensions.Hosting and System.Data.Odbc ([#117](https://github.com/TylerVigario/gumption/pull/117))
+
 ## [0.5.0](https://github.com/TylerVigario/gumption/compare/v0.4.2...v0.5.0) (2026-12-27)
 
 ### Features
