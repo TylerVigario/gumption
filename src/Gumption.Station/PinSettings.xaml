@@ -9,9 +9,9 @@
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}">
   <!-- The settings PIN, as Settings shows it and the guided setup's last step (D15). -->
   <StackPanel>
-    <TextBlock Style="{StaticResource SettingLabel}" Text="Settings PIN" />
+    <TextBlock Style="{StaticResource SettingLabel}" Text="Settings PIN" AutomationProperties.HeadingLevel="Level2" />
     <TextBlock Style="{StaticResource SettingHelp}" Text="A PIN keeps printer settings from being changed by accident at the counter. It is optional." />
-    <TextBlock Text="{Binding PinStatus}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,8" />
+    <TextBlock Text="{Binding PinStatus}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,8" />
     <WrapPanel>
       <Button Style="{StaticResource Wide}" Content="Set or change PIN" Click="OnSetPin" />
       <Button Style="{StaticResource Wide}" Content="No PIN" Command="{Binding RemovePinCommand}" Margin="12,3,3,3" />

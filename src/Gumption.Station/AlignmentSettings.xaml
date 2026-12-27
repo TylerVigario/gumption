@@ -18,9 +18,9 @@
       <TextBlock Style="{StaticResource SettingHelp}" Text="Each kind of label can sit a little differently in the printer, so each has its own alignment." />
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Stocks}" SelectedItem="{Binding SelectedStock}" DisplayMemberPath="Display" AutomationProperties.LabeledBy="{Binding ElementName=AlignStockLabel}" />
 
-      <TextBlock Style="{StaticResource SettingLabel}" Text="Move the print" />
+      <TextBlock Style="{StaticResource SettingLabel}" Text="Move the print" AutomationProperties.HeadingLevel="Level2" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="Print the test pattern. Its ruler along the top belongs on the label's top edge, over any pre-printed art, and the numbers down the side count inches from there. If the printing sits to the right of where it should be, press ◀; if it is too low, press ▲. Then print again to check. If it lands on another part of the label altogether, the printer has lost its place on the roll, and the arrows cannot fix that: print the pattern again, and print no labels until it lands right." />
-      <TextBlock Text="{Binding OffsetText}" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding OffsetText}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap" />
       <TextBlock x:Name="StepLabel" Style="{StaticResource SettingLabel}" Text="Each press moves" />
       <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Steps}" AutomationProperties.LabeledBy="{Binding ElementName=StepLabel}"
                DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Step}" />

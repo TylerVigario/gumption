@@ -184,6 +184,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Why the selected label cannot print, zone by zone.</summary>
     public ObservableCollection<string> Problems { get; } = [];
 
+    /// <summary>The same in one line, which is what a screen reader says when a label will not print (D55).</summary>
+    [ObservableProperty]
+    public partial string ProblemsText { get; set; } = string.Empty;
+
     /// <summary>What is worth a look in a label that prints, in full: what puts its product to review, for the design on the screen.</summary>
     public ObservableCollection<string> Checks { get; } = [];
 
@@ -207,6 +211,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial ImageSource? Logo { get; set; }
 
+    /// <summary>Whose logo it is, for a screen reader.</summary>
+    [ObservableProperty]
+    public partial string LogoName { get; set; } = string.Empty;
+
     [ObservableProperty]
     public partial bool IsTestSink { get; set; }
 
@@ -225,6 +233,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial ImageSource? Preview { get; set; }
+
+    /// <summary>The words on that label, for a screen reader (D55).</summary>
+    [ObservableProperty]
+    public partial string PreviewText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial ImageSource? PreviewBackground { get; set; }
@@ -539,6 +551,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedProductChanged(ProductRow? value)
     {
         _shown = null;
+        ProblemsText = string.Empty; // Said again for the next product, though its problem is the same.
         ShowsAllChecks = false;
         if (!_filling)
         {
@@ -584,6 +597,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
         {
             Preview = null;
+            PreviewText = string.Empty;
             PreviewBackground = null;
             ShowChecks([]); // Otherwise left until the new ones are known, or the label would jump at every key.
             return;
@@ -613,6 +627,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
+        PreviewText = $"Label preview: {render.Words}";
         foreach (string hold in row.Product.Holds)
         {
             Problems.Add(hold);
@@ -635,6 +650,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         LabelPrintable = render.Printable && passed is null && !choose;
+        ProblemsText = Problems.Count == 0 ? string.Empty : $"Will not print: {string.Join("; ", Problems)}";
         ShowChecks(LabelPrintable ? checks : []); // What stops a label is what to act on first, and is said in red.
         if (_shown is { } line)
         {
@@ -670,6 +686,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private void ApplyBranding(LabelConfig config)
     {
+        LogoName = config.Branding?.Name is { Length: > 0 } business ? $"{business} logo" : "Logo";
         Logo = config.Branding?.Logo is { } logo
             ? ImageFile.TryLoad(config.ResolvePath(logo), out _)
             : null;

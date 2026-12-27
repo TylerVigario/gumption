@@ -197,6 +197,10 @@ public sealed partial class DesignerViewModel : ObservableObject
     [ObservableProperty]
     public partial ImageSource? Preview { get; set; }
 
+    /// <summary>The words on that label, for a screen reader (D55).</summary>
+    [ObservableProperty]
+    public partial string PreviewText { get; set; } = string.Empty;
+
     [ObservableProperty]
     public partial ImageSource? Artwork { get; set; }
 
@@ -1461,6 +1465,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         if (Config is null || SelectedTemplate is not { } t)
         {
             Preview = null;
+            PreviewText = string.Empty;
             Artwork = null;
             RenderSummary = string.Empty;
             return;
@@ -1482,6 +1487,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         if (t.Stock.IsMissing)
         {
             Preview = null;
+            PreviewText = string.Empty;
             RenderSummary = $"No stock \"{t.StockId}\" -- choose one on the Design tab.";
             return;
         }
@@ -1492,6 +1498,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             // coordinates; calibration belongs to a station, not to the design.
             (StationProfile station, Product product, LabelRender render) = Render(t);
             Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
+            PreviewText = $"Label preview: {render.Words}";
 
             foreach (ZoneViewModel z in Zones)
             {
@@ -1511,6 +1518,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
         {
             Preview = null;
+            PreviewText = string.Empty;
             RenderSummary = $"Preview failed: {ex.Message}";
             _logger.LogWarning(ex, "Preview failed");
         }

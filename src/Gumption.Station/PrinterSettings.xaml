@@ -60,7 +60,7 @@
       <TextBlock Style="{StaticResource SettingLabel}" Text="Port" />
       <StackPanel Orientation="Horizontal">
         <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding PortCommand}" CommandParameter="-" AutomationProperties.Name="Port down" />
-        <TextBlock Text="{Binding PortText}" FontSize="22" Width="100" TextAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding PortText}" AutomationProperties.Name="{Binding PortText, StringFormat='Port: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="22" Width="100" TextAlignment="Center" VerticalAlignment="Center" />
         <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding PortCommand}" CommandParameter="+" AutomationProperties.Name="Port up" />
         <Button Style="{StaticResource Wide}" Content="9100" MinHeight="56" Command="{Binding PortCommand}" CommandParameter="reset" AutomationProperties.Name="Port 9100" Margin="12,3,3,3" />
       </StackPanel>
@@ -97,7 +97,7 @@
         <TextBlock Style="{StaticResource SettingLabel}" Text="Darkness" />
         <StackPanel Orientation="Horizontal">
           <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding DarknessCommand}" CommandParameter="-" AutomationProperties.Name="Darkness down" />
-          <TextBlock Text="{Binding DarknessText}" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding DarknessText}" AutomationProperties.Name="{Binding DarknessText, StringFormat='Darkness: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
           <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding DarknessCommand}" CommandParameter="+" AutomationProperties.Name="Darkness up" />
           <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding DarknessCommand}" CommandParameter="clear" AutomationProperties.Name="Leave darkness to the printer" ToolTip="Leave it to the printer" />
         </StackPanel>
@@ -106,7 +106,7 @@
         <TextBlock Style="{StaticResource SettingLabel}" Text="Speed" />
         <StackPanel Orientation="Horizontal">
           <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding SpeedCommand}" CommandParameter="-" AutomationProperties.Name="Speed down" />
-          <TextBlock Text="{Binding SpeedText}" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding SpeedText}" AutomationProperties.Name="{Binding SpeedText, StringFormat='Speed: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
           <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding SpeedCommand}" CommandParameter="+" AutomationProperties.Name="Speed up" />
           <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding SpeedCommand}" CommandParameter="clear" AutomationProperties.Name="Leave speed to the printer" ToolTip="Leave it to the printer" />
         </StackPanel>

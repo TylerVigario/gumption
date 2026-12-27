@@ -74,6 +74,7 @@ public partial class PinWindow : Window
 
     private void ShowEntered()
     {
+        System.Windows.Automation.AutomationProperties.SetName(Dots, $"{Counted.Of(_entry.Entered.Length, "digit")} entered");
         Dots.Text = _entry.Dots;
         Message.Text = string.Empty;
     }

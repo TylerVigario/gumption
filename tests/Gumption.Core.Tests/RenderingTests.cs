@@ -78,6 +78,35 @@ public sealed class RendererTests
         Assert.True(r.Bitmap.BlackDots() > 1000);
     }
 
+    /// <summary>What a screen reader is told a label says (D55): every word that prints, from the top down.</summary>
+    [Fact]
+    public void ALabelsWordsAreReadFromTheTopDown()
+    {
+        var (config, station, products) = North();
+        LabelRender r = new LabelRenderer(config).Render(station, config.FindTemplate(station.Template)!, products[0], DateTime.Today, rasterize: false);
+
+        int at = -1;
+        foreach ((ZoneSpec zone, ZoneOutcome outcome) in r.Template.Zones.Zip(r.Zones).OrderBy(z => z.First.Y.ToDiu().Value).ThenBy(z => z.First.X.ToDiu().Value))
+        {
+            Assert.Equal(zone.Id, outcome.ZoneId);
+            if (outcome is { Status: ZoneStatus.Drawn, Type: ZoneType.Text })
+            {
+                int next = r.Words.IndexOf(string.Join(' ', outcome.Text!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), Math.Max(at, 0), StringComparison.Ordinal);
+                Assert.True(next >= at && next >= 0, $"{zone.Id} is missing from, or out of place in: {r.Words}");
+                at = next;
+            }
+        }
+
+        Assert.True(at > 0);
+        Assert.DoesNotContain('\n', r.Words);
+    }
+
+    [Theory]
+    [InlineData("Net Wt 16 oz", "Net Wt 16 oz.")]
+    [InlineData("Keep\r\n  refrigerated.", "Keep refrigerated.")]
+    [InlineData("  ", "")]
+    public void EachElementIsASentence(string words, string read) => Assert.Equal(read, LabelRender.Sentence(words));
+
     [Fact]
     public void ALongStatementIsRefusedNotShrunk()
     {

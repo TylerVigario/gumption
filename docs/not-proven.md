@@ -120,7 +120,9 @@ README's *Status* says it in short.
   reader would have called only "edit" or "list". Those rules check that each control
   has a name and a place. They cannot check that the name makes sense read aloud, or what
   Narrator or NVDA make of a screen. Neither has been tried, and neither has High
-  Contrast: the screens' colours are fixed.
+  Contrast: the screens' colours are fixed. On 2026-12-27 another program, listening as a
+  screen reader does, received the station's messages, its headings and the label's words
+  (D55), on a desktop of its own; what Narrator or NVDA say on receiving them is not known.
 - **No one who works by keyboard has used Gumption.** On 2026-12-27 the Tab key was sent
   through the station and its menu, the run and its windows, Settings, Stations, the
   Design screen and the guided setup's first page, and reached what they show in order.
