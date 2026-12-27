@@ -242,6 +242,12 @@ public sealed partial class SetupViewModel : ObservableObject
                 return;
             }
 
+            if (Step == SetupStep.Products)
+            {
+                // Whether it can be read is what this step asks, so not before that is known.
+                await WaitAsync(Designer.ListBeingRead, "Reading the product list...");
+            }
+
             Problem = StepProblem();
             if (Problem is not null)
             {
@@ -464,18 +470,20 @@ public sealed partial class SetupViewModel : ObservableObject
     public partial string? Waiting { get; set; }
 
     /// <summary>Load the station with what was just saved, away from the screen.</summary>
-    private async Task LoadAsync(bool refresh = false)
+    private Task LoadAsync(bool refresh = false) => WaitAsync(_session.LoadAsync(refresh), "Reading the setup and the product list...");
+
+    /// <summary>Wait for <paramref name="read"/>, saying what for once it takes a moment.</summary>
+    private async Task WaitAsync(Task read, string what)
     {
-        Task load = _session.LoadAsync(refresh);
-        if (await Task.WhenAny(load, Task.Delay(MainViewModel.LoadingShownAfter)) != load)
+        if (await Task.WhenAny(read, Task.Delay(MainViewModel.LoadingShownAfter)) != read)
         {
             Problem = null;
-            Waiting = "Reading the setup and the product list...";
+            Waiting = what;
         }
 
         try
         {
-            await load;
+            await read;
         }
         finally
         {

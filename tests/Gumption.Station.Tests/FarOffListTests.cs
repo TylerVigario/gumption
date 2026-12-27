@@ -153,6 +153,30 @@ public sealed class FarOffListTests
     });
 
     [Fact]
+    public void TheSetupsNextWaitsForTheListBeingRead() => OneThread.Run(async () =>
+    {
+        using var temp = new TempFolder();
+        RunningStation running = NorthReads(temp, Nowhere);
+        running.Start(loads: false);
+        var setup = new SetupViewModel(running.Session, running.Station.Design());
+        setup.SelectedUse = setup.Uses.Single(u => u.Use == ComputerUse.Print);
+        while (setup.Step != SetupStep.Products)
+        {
+            SetupStep was = setup.Step;
+            await setup.NextCommand.ExecuteAsync(null);
+            Assert.True(setup.Step != was, $"stayed on {was}: {setup.Problem}");
+        }
+
+        setup.Designer.Reload();
+        Assert.Equal("Reading the list...", setup.Designer.ListSummary);
+        await setup.NextCommand.ExecuteAsync(null);
+
+        Assert.Equal(SetupStep.Products, setup.Step);
+        Assert.StartsWith("No products could be read from the list. It cannot be read: ", setup.Problem, StringComparison.Ordinal);
+        Assert.Null(setup.Waiting);
+    });
+
+    [Fact]
     public void TheLastLoadAskedForIsTheOneShown() => OneThread.Run(async () =>
     {
         using var temp = new TempFolder();

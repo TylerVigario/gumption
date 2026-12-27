@@ -47,6 +47,10 @@ public sealed partial class DesignerViewModel
 
     private bool IsReading(ProductSourceSpec spec) => _reads.ContainsKey(ReadKey(spec));
 
+    /// <summary>The read under way of the list the product list panel shows, over once the panel shows what came of it; a finished one when there is none.</summary>
+    public Task ListBeingRead =>
+        SelectedStation is { } s && _reads.TryGetValue(ReadKey(s.Products), out Task? under) ? under : Task.CompletedTask;
+
     private string ReadKey(ProductSourceSpec spec) => $"{ListKey(spec)}\n{FactsKey(spec)}";
 
     private static string FactsKey(ProductSourceSpec spec) => System.Text.Json.JsonSerializer.Serialize(spec.Facts);
