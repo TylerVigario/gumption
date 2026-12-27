@@ -380,13 +380,26 @@ to review when:
 - it names a nut FDA stopped counting in 2025, such as coconut;
 - it names allergens and does not begin with "Contains", which the design may print instead;
 - there is no statement, and an ingredient such as whey never says milk;
+- the ingredients have an oil of peanuts, sesame or a tree nut, and the "Contains" statement
+  does not name it (D47, below);
 - the design prints the ingredients and not `{allergens}`.
 
 These are for a person to look at: the label still prints, since meat and poultry are held to
 USDA's rules and not these. **Nothing found does not mean nothing is wrong.** Gumption reads
 words, and does not know what every ingredient is made of: it says nothing of butter, tahini
-or an anchovy, or of an oil, which is exempt when highly refined. Whoever writes the
-statement works from the recipe and the suppliers' sheets.
+or an anchovy. Whoever writes the statement works from the recipe and the suppliers' sheets.
+
+**Oils.** A highly refined oil is no allergen, and any other oil of an allergen is one. Most
+ingredient lists do not say which theirs is, so "peanut oil" beside a "Contains" statement
+without peanuts is a question for the supplier:
+
+- it is highly refined, which is to say refined, bleached and deodorized: write "highly
+  refined peanut oil" in the ingredients, and Gumption asks no more;
+- it is not, or nobody can say: name peanuts in the statement.
+
+An oil the list calls unrefined, cold-pressed, virgin or crude is taken for the allergen
+without asking. Soybean oil is not asked about unless the list calls it one of those. With no
+"Contains" statement, naming the oil in the ingredients is enough.
 
 `warnings` is for any other statement, such as one about honey and infants. A design that
 prints the ingredients and not a product's `{warnings}` is said too.

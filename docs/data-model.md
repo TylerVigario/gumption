@@ -622,7 +622,8 @@ several takes words every one of them has. A station names those that apply.
 
 **`us-food-allergens`, built 2026-12-26 (D36).** How a "Contains" statement names the major
 food allergens and its type size beside the ingredients', from the statute and FDA's guidance
-[read]. Which allergens a food has is Larder's, or the facts table's.
+[read]; since D47, what an ingredient list calls an oil that is an allergen and one that is
+not. Which allergens a food has is Larder's, or the facts table's.
 
 **`us-ca-prop65`, built 2026-12-26 (D37).** The words and form California accepts for a
 warning on a food's label (27 CCR 25602 and 25607.1 to 25607.2) [read]: its three opening

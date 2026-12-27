@@ -3045,8 +3045,8 @@ to its own box, could print one without a word.
   a few more. A longer list made here would look complete, and a wrong one is trusted. The
   guide says what is not known.
 - **Doubt is silence for what is often exempt or not the food**: oils, which are exempt when
-  highly refined, almond flavor, and "oat milk". A finding that is always wrong for a
-  product teaches people to skip them all.
+  highly refined (some are asked about since D47), almond flavor, and "oat milk". A finding
+  that is always wrong for a product teaches people to skip them all.
 - **A fish is not checked against a list.** There are too many; any word beside "fish" that
   is no other allergen is taken for its name.
 
@@ -3651,3 +3651,62 @@ Ruled out:
 - **Reopen when:** a station's load is waited for often enough that it should start from its
   copy and read the source after; or something else that waits on another computer, such as a
   picture on a share or a printer on a print server, is found holding a window.
+
+## D47. An oil that may be an allergen is asked about
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+D36 said nothing of any oil, since the law exempts a highly refined one. The law does not
+exempt the rest, so "peanut oil" beside "Contains: Almonds" is either right or an undeclared
+allergen, and the label does not show which. Silence hid the second.
+
+- **It is a question, and says how to settle it.** The supplier knows; the finding names the
+  oil and both answers. Like D36's others it puts the product to review and prints.
+- **The answer is kept in the ingredients**, as "highly refined peanut oil". It is true, a
+  shopper with the allergy gains by it, and there is no second list of answers to go stale.
+- **"Refined" alone is still asked about.** FDA means refined, bleached and deodorized.
+- **An oil the list calls unrefined, cold-pressed, virgin or crude is the allergen**, and is
+  said as D36 says a missing one. "Expeller-pressed" is only asked about: it says how the oil
+  was got out, and it may have been refined after. This is judgement.
+- **Peanut, sesame and tree nut oils are asked about, and soybean oil is not.** Soybean oil is
+  in a great many foods and is as a rule highly refined, so asking would teach people to skip
+  the question. That is judgement; no figure was found for how much of any oil is refined.
+- **Not with no "Contains" statement.** The list then declares the oil by naming its source,
+  which FDA says is enough.
+
+Read directly on 2026-12-27:
+- [21 U.S.C. 321(qq)(2)(A)](https://www.law.cornell.edu/uscode/text/21/321): "Any highly
+  refined oil derived from a food specified in paragraph (1)" is no major food allergen.
+- [FDA's guidance on food allergens, edition 5](https://www.fda.gov/media/117410/download),
+  D.9, which is not binding: highly refined oils "are intended to signify refined, bleached,
+  deodorized oils"; "If an oil that is derived from a major food allergen is not highly
+  refined, then the source of the oil must be declared", in the ingredient list, a "Contains"
+  statement or both. Its D.6 has a statement name every allergen, so one that is there and
+  leaves the oil's out is not enough.
+- [21 CFR 101.4(b)(14)](https://www.law.cornell.edu/cfr/text/21/101.4): each oil by its own
+  name, or a blend with its oils in parentheses, which may list some "not present". Hence
+  "vegetable oil (contains one or more of: peanut, canola)" is asked about too.
+- FARE, an allergy charity, on
+  [peanut](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/peanut),
+  [sesame](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/sesame),
+  [soy](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/soy)
+  and [tree nuts](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/tree-nut):
+  "sesame oil is not highly refined"; walnut and almond oils "often are not"; cold-pressed,
+  expelled or extruded peanut and soy oils are not.
+- [Hourihane and others, BMJ 1997](https://pubmed.ncbi.nlm.nih.gov/9133891/), its abstract: of
+  60 people allergic to peanuts none reacted to refined peanut oil, and six to crude.
+
+Second-hand, from a search's summary: Canada wants the source of every peanut oil declared,
+refined or not.
+
+Ruled out:
+- **counting every such oil as the allergen:** wrong for a refined one, and always wrong for
+  the product that has it;
+- **a setting or a column that says an oil is refined:** the ingredients can say it, where the
+  shopper reads it too;
+- **taking sesame oil for sesame without asking:** likely right, but a charity's word is not
+  the law's, and the question reaches the same answer;
+- **refusing the label:** D36's reasons.
+- **Reopen when:** FDA says more of what "highly refined" covers, Larder sends an ingredient's
+  allergens from the supplier's sheet, or soybean oil turns out to need the question.
