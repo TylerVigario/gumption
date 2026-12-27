@@ -13,7 +13,8 @@ What Gumption is told is kept at three levels, each changed in one place:
   **Stations** and the guided setup (D15). Every computer that is
   that station reads the same list in the same way, so two stores can share designs and
   print their own products and prices.
-- **Each computer** keeps its own: which station it is, its printer and how labels sit
+- **Each computer** keeps its own: whether it prints labels or designs them (D45), which
+  station it is, its printer and how labels sit
   in it, its PIN, the shared site it follows, and the password of its station's database
   user, encrypted so that only it can read it. They are in its `settings.json`, which no
   other computer has: written by **Settings**, and the password by the product list

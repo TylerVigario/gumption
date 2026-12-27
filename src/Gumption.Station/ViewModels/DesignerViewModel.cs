@@ -307,6 +307,55 @@ public sealed partial class DesignerViewModel : ObservableObject
         Reload();
     }
 
+    /// <summary>
+    /// Whether the Design screen is the program here, with no station screen under it
+    /// (<c>--design</c>, or a computer for designing, D45). A station checks its shared site
+    /// as it runs; here this screen does, each time it reads the designs.
+    /// </summary>
+    public bool IsAlone { get; private set; }
+
+    /// <summary>Open as the program's only screen, on the designs published last.</summary>
+    public void StartAlone()
+    {
+        IsAlone = true;
+        Start(null);
+    }
+
+    /// <summary>Read everything again after the guided setup, whatever was unsaved having been given up before it opened.</summary>
+    public void Reopen()
+    {
+        IsDirty = false;
+        Reload();
+    }
+
+    /// <summary>Why Gumption cannot close to install an update now, in a sentence; null when it can.</summary>
+    public string? KeepsOpen =>
+        IsDirty ? "There are changes not yet saved. Save or undo them, then install: installing closes Gumption."
+        : IsPrinting ? "Gumption is printing. Install once the print has finished."
+        : IsPublishing ? "Gumption is publishing. Install once it has finished."
+        : null;
+
+    /// <summary>
+    /// Fetch what was published last, waiting no longer than a station does as it loads.
+    /// What stopped it, or null: the copy already here is opened then, and the screen says so.
+    /// </summary>
+    private string? FetchPublished(string machineFolder)
+    {
+        if (!IsAlone || !string.IsNullOrWhiteSpace(_options.Config) || _local.Shared is not { } shared)
+        {
+            return null;
+        }
+
+        FollowResult? result = LabelSession.Refresh(new SiteFollower(machineFolder, shared.Read, clock: _clock), TimeSpan.FromSeconds(15));
+        _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", shared.Read.Location, result?.Outcome.ToString() ?? "still checking", result?.Problem);
+        return result switch
+        {
+            null => "it has not answered yet",
+            { Outcome: FollowOutcome.Installed or FollowOutcome.Current } => null,
+            _ => result.Problem ?? "it has nothing newer to give",
+        };
+    }
+
     [RelayCommand]
     public void Reload()
     {
@@ -332,6 +381,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
 
             string machineFolder = Path.GetDirectoryName(_options.SettingsPath)!;
+            string? notFetched = FetchPublished(machineFolder);
             ConfigLocation where = LabelSession.Locate(_options.Config, _local, machineFolder);
             ConfigPath = where.Path;
             _shared = null;
@@ -349,6 +399,10 @@ public sealed partial class DesignerViewModel : ObservableObject
                     { HasChanges: true } => $"This computer has changes not yet published to {follower.Location}. Save publishes them.",
                     _ => $"Editing the shared setup at {follower.Location}. Save publishes to every station that follows it.",
                 };
+                if (notFetched is not null)
+                {
+                    SiteNote += $" Whether anything newer is published could not be checked: {notFetched.TrimEnd('.')}. Reload tries again.";
+                }
             }
 
             IsShared = _shared is not null;

@@ -7,7 +7,7 @@
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SetupViewModel}"
-        Title="Set up this station" Width="1024" Height="768" MinWidth="720" MinHeight="480" WindowState="Maximized"
+        Title="{Binding Heading}" Width="1024" Height="768" MinWidth="720" MinHeight="480" WindowState="Maximized"
         ShowInTaskbar="False" Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
 
   <!--
@@ -19,9 +19,9 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Set up this station" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Heading}" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Finish later" Click="OnLater"
-                ToolTip="Keep what is answered and show the station, which says what it still needs" />
+                ToolTip="Keep what is answered and leave; a station says what it still needs" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⌨" MinWidth="64" FontSize="22" Margin="0,0,8,0"
                 Click="OnToggleKeyboard" AutomationProperties.Name="On-screen keyboard" />
       </DockPanel>
@@ -71,7 +71,27 @@
         </ItemsControl>
       </Border>
 
-      <!-- 1. Where the setup comes from -->
+      <!-- 1. What this computer is for (D45): nothing is chosen until somebody chooses it. -->
+      <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Use}">
+        <StackPanel>
+          <TextBlock x:Name="UseLabel" Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
+          <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Uses}" SelectedItem="{Binding SelectedUse}" Margin="0,8,0,0"
+                   AutomationProperties.LabeledBy="{Binding ElementName=UseLabel}">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:UseChoice}">
+                <StackPanel Margin="0,8">
+                  <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Help}" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0"
+                     Text="A computer that prints can design too, from its menu. This can be changed later by opening this setup again." />
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- 2. Where the setup comes from -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Source}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
@@ -84,11 +104,11 @@
             <Button Style="{StaticResource Wide}" Content="Sharing..." Click="OnSharedSite" />
           </WrapPanel>
           <TextBlock Style="{StaticResource SettingHelp}" Margin="0,12,0,0"
-                     Text="A first station, or one on its own, keeps its own setup: Next goes on with it. To follow a shared setup, choose it on Sharing first." />
+                     Text="A first computer, or one on its own, keeps its own setup: Next goes on with it. To follow a shared setup, choose it on Sharing first." />
         </StackPanel>
       </ScrollViewer>
 
-      <!-- 2. Which station this is -->
+      <!-- 3. Which station this is -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Station}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
@@ -128,7 +148,7 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- 3. Its products -->
+      <!-- 4. Its products -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Products}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
@@ -137,7 +157,7 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- 4. What its labels say -->
+      <!-- 5. What its labels say -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Values}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
@@ -159,17 +179,17 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- 5. Its printer, as Settings sets it -->
+      <!-- 6. Its printer, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Printer}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
           <TextBlock Style="{StaticResource SettingHelp}"
-                     Text="The label printer this computer prints on. With none yet, choose Pictures under How to print: Gumption then writes a picture of each label instead, and the station says it is not printing." />
+                     Text="{Binding PrinterHelp}" />
           <local:PrinterSettings DataContext="{Binding Settings}" />
         </StackPanel>
       </ScrollViewer>
 
-      <!-- 6. A test label, and the alignment, as Settings sets it -->
+      <!-- 7. A test label, and the alignment, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=TestLabel}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
@@ -183,11 +203,11 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- 7. A settings PIN, as Settings sets it -->
+      <!-- 8. A settings PIN, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Pin}">
         <StackPanel>
           <TextBlock Style="{StaticResource SettingLabel}" Text="{Binding StepHeading}" FontSize="19" />
-          <TextBlock Style="{StaticResource SettingHelp}" Text="This can be left for later: Finish keeps it as it says, and Settings' PIN does the same." />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="This can be left for later: Finish keeps it as it says, and it can be changed by opening this setup again." />
           <local:PinSettings DataContext="{Binding Settings}" />
           <TextBlock Text="{Binding Settings.Status}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,0" />
         </StackPanel>

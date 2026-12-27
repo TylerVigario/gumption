@@ -41,7 +41,7 @@ line on what it does: **Printed labels** ([below](#printing-a-label-again-d27)),
 **Set up this station...**, behind the settings PIN,
 **Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
 a label being printed. Where this computer's setup comes from is changed on **Sharing**,
-from the setup's first step, Settings' Sharing section, or the screen shown when the
+from the setup's second step, Settings' Sharing section, or the screen shown when the
 setup cannot load, where Settings cannot open. Tapping beside
 it, its own Menu button, or Esc closes it. A panel, as point-of-sale programs keep
 these, rather than a menu bar, whose items are sized for a mouse pointer.
@@ -278,9 +278,9 @@ outside the program folder, so an update or a new design never loses them.
 ## About
 
 **About** in the station's menu, and the Design screen's **About** button,
-which serves it alone at a desk, show which build this is, with, on the station's, its
-updates (D11): what was last found, **Look now**, and **Install ... and restart** while
-a newer version waits. They show its copyright (`Copyright` in `Directory.Build.props`), that Gumption is free
+show which build this is, with, on the station's, or where the Design screen is the
+program (D45), its updates (D11): what was last found, **Look now**, and
+**Install ... and restart** while a newer version waits. They show its copyright (`Copyright` in `Directory.Build.props`), that Gumption is free
 software under the AGPL with no warranty, where its source code is (`RepositoryUrl`
 there, shown as text: a link at a station would open a browser over its screen), and the
 licence and the third-party notices to read, from the files beside `Gumption.exe`: what

@@ -24,6 +24,17 @@ public sealed class LabelAppOptions
     /// <summary>Open the Design screen on its own, as at a desk, rather than the station screen.</summary>
     public bool Design { get; set; }
 
+    /// <summary>
+    /// What Gumption is started with again once its guided setup changed what this computer
+    /// is for (D45): as it was started, without <c>--design</c>, which would overrule the answer.
+    /// </summary>
+    public static IReadOnlyList<string> WithoutDesign(IEnumerable<string> arguments) =>
+        [.. arguments.Where(a => !IsDesignSwitch(a) && !a.StartsWith("--design=", StringComparison.OrdinalIgnoreCase))];
+
+    /// <summary>Whether <paramref name="argument"/> is the <c>--design</c> switch, given no value.</summary>
+    public static bool IsDesignSwitch(string argument) =>
+        argument.Equals("--design", StringComparison.OrdinalIgnoreCase) || argument.Equals("/design", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>This machine's settings file, as <see cref="Settings"/> asks or the default.</summary>
     public string SettingsPath => Settings is { Length: > 0 } p ? Path.GetFullPath(p) : LocalSettings.DefaultPath;
 

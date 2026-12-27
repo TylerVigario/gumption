@@ -481,13 +481,17 @@ public sealed partial class SettingsViewModel : ObservableObject
             return false;
         }
 
-        // Set elsewhere, not here: kept as they are on disk. Where this computer's setup comes
+        // Set elsewhere, not here: kept as they are on disk. What this computer is for is the
+        // guided setup's. Where this computer's setup comes
         // from is the Sharing screen's; its database password, and a file of its own an earlier
         // Settings named, the product list panel's.
         LocalSettings onDisk = LocalSettings.Load(SettingsPath, out _);
         var settings = new LocalSettings
         {
-            Station = SelectedStation?.Id,
+            Use = onDisk.Use,
+
+            // A computer for designing is no station (D45), so the first of the site's is not taken for its own.
+            Station = onDisk.Use == ComputerUse.Design ? onDisk.Station : SelectedStation?.Id,
             Printer = DesignStore.Clone(_printer),
             ItemsPath = onDisk.ItemsPath,
             DatabasePassword = onDisk.DatabasePassword,

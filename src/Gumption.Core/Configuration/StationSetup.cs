@@ -3,11 +3,14 @@ using Gumption.Fields;
 
 namespace Gumption.Configuration;
 
-/// <summary>The steps of a station's guided setup (D15), in order.</summary>
+/// <summary>The steps of a computer's guided setup (D15), in order.</summary>
 public enum SetupStep
 {
+    /// <summary>What this computer is for (D45): printing labels, or designing them, which decides the steps after.</summary>
+    Use,
+
     /// <summary>Where this computer's setup comes from: its own, or a shared one another computer publishes (D8).</summary>
-    Source = 1,
+    Source,
 
     /// <summary>Which of the site's stations this computer is, or a new one, named.</summary>
     Station,

@@ -319,6 +319,10 @@
               </Style>
             </Button.Style>
           </Button>
+          <!-- Only where this screen is the program (D45): a station has its menu for this. -->
+          <Button Content="Set up" AutomationProperties.Name="Set up this computer" Click="OnSetUp"
+                  Visibility="{Binding IsAlone, Converter={StaticResource BoolToVisibility}}"
+                  ToolTip="What this computer is for, where its designs come from, its printer for test prints, and its PIN" />
           <!-- Gumption's copyright, licence and notices, as the AGPL asks: here for the Design screen alone at a desk, which has no Settings. -->
           <Button Content="About" Click="OnAboutClick" ToolTip="Gumption's version, copyright, licence and notices" />
           <Button Content="Close" Click="OnCloseClick" />
@@ -347,7 +351,13 @@
 
     <!-- Status: wrapped, not cut, because what a publish did has to be read in full. -->
     <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
-      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
+      <DockPanel>
+        <!-- A newer Gumption, as the station screen says it, where this screen is the program (D45). Its DataContext is set in the code-behind. -->
+        <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-6,-10,-6" MinHeight="48" Padding="14,0"
+                Focusable="False" Click="OnAboutClick" Visibility="Collapsed"
+                Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" />
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" />
+      </DockPanel>
     </Border>
 
     <Grid x:Name="Body">

@@ -37,6 +37,8 @@ public sealed partial class UpdatesViewModel : ObservableObject
         _install = install;
         _session = session;
         _logger = logger;
+        Site = () => _session.Config;
+        Busy = () => _session.Printing ? "Gumption is printing. Install once the print has finished." : null;
         Status = Describe();
         _again.Tick += async (_, _) => await LookIfDueAsync();
     }
@@ -87,7 +89,19 @@ public sealed partial class UpdatesViewModel : ObservableObject
     private static string Hours(double hours) =>
         hours == 1 ? "hour" : string.Format(CultureInfo.CurrentCulture, "{0:0.##} hours", hours);
 
-    private UpdatesSpec Spec => _session.Config?.Updates ?? new UpdatesSpec();
+    /// <summary>
+    /// The site whose <c>updates</c> say whether and where to look: the station's, or on a
+    /// computer that opens on the Design screen (D45), which loads no station, the one open there.
+    /// </summary>
+    public Func<LabelConfig?> Site { get; set; }
+
+    /// <summary>
+    /// Why Gumption cannot close to install now, in a sentence, or null when it can: a print
+    /// under way, or on the Design screen, designs not yet saved.
+    /// </summary>
+    public Func<string?> Busy { get; set; }
+
+    private UpdatesSpec Spec => Site()?.Updates ?? new UpdatesSpec();
 
     /// <summary>The site's source, or Gumption's own releases at its repository.</summary>
     public static string SourceOf(UpdatesSpec spec) => spec.Source ?? BuildInfo.SourceUrl;
@@ -191,9 +205,9 @@ public sealed partial class UpdatesViewModel : ObservableObject
             return;
         }
 
-        if (_session.Printing)
+        if (Busy() is { } busy)
         {
-            Status = "Gumption is printing. Install once the print has finished.";
+            Status = busy;
             return;
         }
 
@@ -217,9 +231,9 @@ public sealed partial class UpdatesViewModel : ObservableObject
             await _install.DownloadAsync(release, progress);
             _downloading = false;
 
-            if (_session.Printing)
+            if (Busy() is { } since)
             {
-                Status = $"Gumption {release.Version} is downloaded. Gumption is printing; install once the print has finished.";
+                Status = $"Gumption {release.Version} is downloaded. {since}";
                 return;
             }
 

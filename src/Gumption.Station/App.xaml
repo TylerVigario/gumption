@@ -383,6 +383,26 @@
       <Setter Property="BorderBrush" Value="#4A5562" />
     </Style>
 
+    <!-- News in a status bar that is tapped to act on it, such as a newer Gumption (D11): on the station screen and the Design screen. -->
+    <Style TargetType="Button" x:Key="Notice">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Accent}"
+                    BorderThickness="1,0,0,0" Padding="{TemplateBinding Padding}">
+              <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center"
+                         FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Face" Property="Background" Value="{StaticResource Selected}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Pages of settings, shared by Settings and the guided setup (D15): a page that scrolls by finger, and its buttons. -->
     <Style TargetType="ScrollViewer" x:Key="Page">
       <Setter Property="VerticalScrollBarVisibility" Value="Auto" />

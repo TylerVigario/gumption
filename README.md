@@ -84,8 +84,9 @@ that a release's files are the ones its source builds.
 [`config/`](config) is the starter: one station, a 4 x 6 product label, a 4 x 6 back
 label with a Nutrition Facts panel, a 2 x 1 shelf tag, and four made-up products to try
 them with, three of them with made-up panels. Gumption opens on it into its
-**guided setup** (D15), which asks what only a business can answer: its product list,
-who packed the food, and its printer. To try Gumption first, choose the made-up sample
+**guided setup** (D15), which asks whether the computer prints labels or designs them, and
+then what only a business can answer: its product list, who packed the food, and its
+printer. To try Gumption first, choose the made-up sample
 products, type any packer line, and choose **Pictures** for the printer to save labels as
 pictures.
 
@@ -103,7 +104,8 @@ yours:
    until the station is ready, and again from **Set up this station...** in the
    station's **☰ Menu**; **Stations**, in the same menu, changes any station after.
 2. **Make your designs and label sizes** on the **Design** screen: **Design** in the
-   station's menu, or `Gumption.exe --design` at a desk.
+   station's menu, or a computer of its own: answer **Design labels** when its setup asks
+   what it is for.
 3. **Set `branding`** to put your business's name and logo on the station. A logo
    Gumption cannot read, or an accent that is not a colour, is warned of and left out.
 4. **Run the preflight** and read what it says about every product before printing.
