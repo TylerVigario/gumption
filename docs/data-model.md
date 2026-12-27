@@ -14,7 +14,8 @@ entities below are what Gumption needs from those sources, whichever program hol
 them.
 
 **The FDA rules are split the same way (D3).** Larder decides what a Nutrition Facts
-panel *says*; Gumption decides how a label *prints*. See *Rule packs*.
+panel *says*; Gumption decides how a label *prints*. See *Rule packs*. Which program checks
+what follows from it, and is D48's.
 
 Legal references are marked: **[read]** means checked against the regulation's text in
 the eCFR (Title 21 current to 2026-11-05) while writing this; **[not re-read]** means
@@ -67,7 +68,8 @@ or at two stores at two prices, is one food and several items.
 | `version`, `status`, `effective` | one row per version of the food | a new recipe or a corrected spec sheet is a new version under the same `id` |
 | `name` | statement of identity | 21 CFR 101.3 |
 | `ingredients` | the ingredient statement, as it prints | 101.4 |
-| `allergens` | a list of `{ allergen, containment, detail }` and the statement as it prints | see below |
+| `allergens` | the statement as it prints | see below |
+| `allergenList` | which allergens the food has, as data | proposed; see below |
 | `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |
 | `panel` | the finished Nutrition Facts panel | see below |
 
@@ -76,17 +78,70 @@ and some sites build ids from names. So code never parses an id, and an id is ne
 renamed or reused.
 
 **Allergens.**
-- `allergen` is one of the US major food allergens: milk, eggs, fish, crustacean
-  shellfish, tree nuts, wheat, peanuts, soybeans, sesame (FALCPA, with sesame added by
-  the FASTER Act from 2023) [not re-read].
-- `detail` holds the species, which the law asks for with tree nuts, fish and
-  crustacean shellfish [not re-read].
-- `containment` is `contains` or `may contain`. The second is voluntary, advisory
-  wording, not a declaration the law defines [not re-read].
-- GS1 equivalents are `allergenTypeCode` (BMS 375) and `levelOfContainmentCode`
-  (BMS 376).
-- The statement as printed stays the site's wording. The structured list lets the
-  preflight check that the statement names every allergen it should.
+The statement as printed stays the site's wording. The preflight reads it against the
+ingredients' words (D36, D47), and cannot see an allergen no word gives away, nor know what a
+supplier has answered. A list of what the food has would let it (D48).
+
+*Proposed 2026-12-27, not built: `gumption.allergens/1`,* JSON in one field, as a panel is, so
+a facts table can carry it in a column, `allergenList`, and Larder in its API:
+
+```json
+{
+  "format": "gumption.allergens/1",
+  "contains": [
+    { "allergen": "milk" },
+    { "allergen": "tree nuts", "detail": "almonds" },
+    { "allergen": "fish", "detail": "anchovy" }
+  ],
+  "mayContain": [ { "allergen": "sesame" } ],
+  "cleared": [
+    { "allergen": "peanuts", "ingredient": "peanut oil", "because": "highly refined" }
+  ]
+}
+```
+
+- **`allergen`** is one of the nine US major food allergens: milk, eggs, fish, crustacean
+  shellfish, tree nuts, wheat, peanuts, soybeans, sesame [read: 21 U.S.C. 321(qq)].
+- **`detail`** is the kind of nut or species, which the law asks for with tree nuts, fish
+  and crustacean shellfish [read: 21 U.S.C. 343(w)(2)]. An entry for one of those without it
+  is refused. Any species may be named, since there are too many to list.
+- **`contains` is every major allergen in the food.** Empty says that it has none; no list
+  at all says that nobody has said. The two must never look alike, so `contains` is
+  required.
+- **`mayContain`** is what the advisory wording names. The law defines none [read: FDA's
+  allergen guidance, D.12], so it is optional, and left out says nothing.
+- **`cleared`** answers a question the ingredients' words raise. `ingredient` is the words as
+  the ingredients print them, and `because` is one of three:
+  - `highly refined`: an oil, or something made from one [read: 21 U.S.C. 321(qq)(2)(A)];
+  - `exempted`: by petition or notice to FDA [read: 321(qq)(2)(B)];
+  - `not the allergen`: the words only sound like it.
+
+  It clears those words and no others: when the ingredients change, the question comes back.
+- **A list that cannot be read is said and not used**, and the words are read as they are
+  without one.
+
+What the preflight would do with it, on the label as it prints:
+
+| The list | The label | Said |
+|---|---|---|
+| contains it | the "Contains" statement does not name it, or there is none and the ingredients do not | the label leaves out an allergen the food has |
+| does not contain it | the "Contains" statement names it | the label names an allergen the list does not |
+| neither contains nor clears it | the ingredients' words name it | the ingredients and the list disagree |
+| clears it | the ingredients have those words | nothing |
+| none | | D36's and D47's findings, as now |
+
+Against GS1's vocabulary, version 1.19 [read 2026-12-27]: `contains` and `mayContain` are its
+`CONTAINS`, "Intentionally included in the product", and `MAY_CONTAIN`. Its `FREE_FROM` has no
+equal here: an allergen not in `contains` is no ingredient, which promises less. Its allergen codes come in two
+sets, such as `AM` and `MILK`, the second read with the regulation it names. The words here
+are the ones a label prints; a code beside them is Larder's to keep. Nothing in it was found
+that says why an ingredient is not an allergen, which `cleared` does.
+
+Open, for when it is built:
+- whether a label that leaves out an allergen the list has is refused rather than put to
+  review. D36 does not refuse, for want of a source that knows; this would be one. Meat
+  and poultry are still USDA's, and the list does not say which a food is;
+- whether `mayContain` is compared with the advisory wording at all.
 
 **The panel.**
 - **With Larder,** Gumption receives the panel finished: the figures rounded, the
@@ -101,13 +156,14 @@ renamed or reused.
   (D3). Gumption's proposal, as built, is `gumption.nutrition-panel/1`
   ([Product data](product-data.md#nutrition-facts)): every part as text in the order it
   prints, a nutrient's indent, and the display by GS1's code. Larder, at its start, may
-  change it; the `format` says which version a panel is in. Version 1 grew five times
+  change it; the `format` says which version a panel is in. Version 1 grew six times
   before any release read it (the last, 0.4.2, came before it): the calories' `basis` and
   the "Not a significant source" statement, which the tabular and simplified displays
   print; the linear display, in which there is no Daily Value heading and each daily value
   says "DV"; the dual columns, a panel's `columns` and each line's `values`; a column's
-  own calories `basis`, which the tabular dual columns print under its figure; and a
-  column's own `servings` and `servingSize`, each food's in the aggregate display.
+  own calories `basis`, which the tabular dual columns print under its figure; a
+  column's own `servings` and `servingSize`, each food's in the aggregate display; and
+  `caloriesPerGramLines`, the calories per gram in columns.
   From the first release that reads it, a change is a new version.
 - **Larder lines a dual-column panel's columns up.** A data pool sends each column as a
   whole set of nutrients, keyed by a code (GS1's `nutrientHeader`, one for each
@@ -132,7 +188,7 @@ renamed or reused.
 | `product`, `effective` | the product's `id`, and from when; an item can be re-pointed at another product, so the mapping is dated |
 | `version` | optional: pin the product version that prints, overriding the date (see *Which version prints*) |
 | `name` | the name as sold, where it differs from the product's, e.g. a register's short name |
-| `price`, `pricing` | `each`, `by weight` (price per unit of weight) or `by count` |
+| `price`, `pricePer` | what the price is for: `lb` or `each` (built, D30) |
 | `netQuantity` | see *Net quantity* |
 | `package` | the package's `id` |
 | `design` | the label design for this item |
@@ -182,6 +238,11 @@ The station keeps its records and sends them to a facts source that takes them, 
 as Larder. Each record carries the station's own sequence number, so it can be sent
 again after a dropped link without being counted twice.
 
+**Asking a station for labels** goes the other way: a program leaves a file of items and
+quantities in the station's folder (D42). Larder needs nothing of its own to use it, and if
+it sends orders over its API instead, they would wait on the same screen and print no more
+by themselves than a file does.
+
 ## Which version prints
 
 When a recipe changes, stock made to the old recipe sells first, so "the current
@@ -216,7 +277,8 @@ product's `fixedWeight` and `count` and holds it to 101.7 for the package in han
 Nothing has a default: a token that does not say what a package needs is refused, naming
 the options. A `weightFormats` line that prints ounces only is refused for a package of
 1 lb or more. A product with no weight or count, or a design that prints no statement
-for a product with one, is reported, citing 101.7(a). Random weights are not built yet.
+for a product with one, is reported, citing 101.7(a). Packages weighed as they are packed
+are stated from the weight staff type, since 2026-12-25 (D30).
 
 - **Weight, under 4 lb:** in ounces. From 1 lb, the pounds follow in parentheses
   (101.7(j)(1)) [read]. The remainder may be ounces, a common fraction or a decimal;
@@ -254,8 +316,8 @@ for a product with one, is reported, citing 101.7(a). Random weights are not bui
 - **Open:** goods priced by count whose weight varies by piece.
   - **The form 101.7 plainly allows** is the actual weight of each package as a
     random package, with the count, e.g. "2 PIECES, NET WT 0.53 LB" (101.7(j)(2) and
-    (o)) [read]. That needs the package weighed when it is labelled, so it needs a
-    scale's reading at the station.
+    (o)) [read]. The package is weighed when it is labelled, and staff type its weight:
+    built, 2026-12-25 (D30).
   - **A stated minimum weight is not acceptable.** 101.7 bars qualifying terms that
     exaggerate (101.7(f)) and requires an accurate statement (101.7(q)); the packaging
     law bars "any qualifying words or phrases" with the statement (15 U.S.C. 1453(b));
@@ -295,7 +357,8 @@ whole list, rather than a connector for each grocery register:
   make one: a spreadsheet, the manual item export of each cloud register whose export
   was documented, and scale-management software's export. No register was found that
   exports on a schedule, so a file is as current as the last export; the station shows
-  how old its copy is. Excel and a watched folder are next.
+  how old its copy is. An Excel workbook is read as it is, since 2026-12-25 (D32). A watched
+  folder is next.
   - The separator is the site's to set, as the encoding is, never guessed from the
     file. A guess from the first lines, as a sniffer makes, takes a header that holds
     more semicolons than commas for a semicolon list without a word, and reads the
@@ -399,7 +462,8 @@ Sheets and QuickBooks Online); NiceLabel reads text, Excel, Access, SQL Server a
 MySQL, and anything else over OLE DB or ODBC. The research found the same floor at
 TEKLYNX and in ZebraDesigner's paid edition: files, and ODBC for any database.
 
-**Facts sources:** a CSV facts table (built), and Larder (D3), reached through its
+**Facts sources:** a facts table in CSV (built) or on a sheet of an
+Excel workbook (built, D39), and Larder (D3), reached through its
 published API.
 
 **Typical sources:** a register's own database (read-only) for item numbers, names,
@@ -518,7 +582,7 @@ have tied every label to a back-office computer being on.
   quoted field, a record of the wrong length, a doubled column, bytes that are not text
   in its encoding), and a list lacking a column the station is set up to read: the item
   number's, a mapped field's (any one of them, for a field mapped to several), or one
-  the `include` filter names. Before, a mapped column the list lacked read as a blank on
+  a filter names. Before, a mapped column the list lacked read as a blank on
   every label and said nothing; it is now a line in the preflight report too. A field
   that may come from the facts is left to them. Exports rename columns: Shopify's help,
   of its product export, says a file with "the old singular Barcode column" is "updated
@@ -540,9 +604,9 @@ have tied every label to a back-office computer being on.
     does not name them.
 
 *Not yet:*
-- **Comparing a new copy with the previous one** and listing what changed: for the
-  items, the shelf tags to print. No register was found that hands other programs a
-  batch of its price changes.
+- **Comparing a new copy with the previous one** and listing what changed. Shelf tags do
+  not need it: what a tag says is its last print, not the copy before (D29). No register
+  was found that hands other programs a batch of its price changes.
 - **A facts service is to be addressed by a name the site controls**, never by a
   machine's own name or address, so moving the service to another host changes no
   station.
@@ -567,7 +631,9 @@ tests pin each value to its citation. State law counts as "US" under D1.
   allergen line and the order of ingredients.
 - **Gumption's: how a label prints.** Type sizes, the 101.2(c) floor and the 3:1 cap;
   the net quantity's heights, placement and wording; and drawing each panel format.
-- **The one contract** is the API's description of a finished panel.
+- **The contracts** are the API's description of a finished panel, and the proposed list of a
+  food's allergens (*Product*). The rules are still each program's own: Gumption's words for
+  allergens are for reading a label, and decide nothing about a food (D48).
 
 **Gumption's pack is `us-fda`,** shipped with the program as data
 (`Gumption.Typography/Rules/us-fda.json`), each value with its citation. Its format
@@ -605,17 +671,21 @@ citation:
   punctuation from its sample. Rounding, serving sizes, claims, assortments (101.9(h)) and
   recipe-computed figures (101.9(g)(8)) are Larder's.
 
-**`us-ca-prop65`, later.** California's Proposition 65 warning is a per-product
-decision, not a free warning string. Its wording depends on the form (full or short),
-the chemicals named and what they cause. Since 1 January 2025, a food label's warning
-[read in [OEHHA's approved text](https://oehha.ca.gov/media/downloads/crnr/finalregtext112624approval.pdf)
-of the amendments filed 26 November 2024, and Title 27 as current]:
-- is set off from the other information and enclosed in a box (27 CCR 25607.1(b));
-- opens with "WARNING:", "CA WARNING:" or "CALIFORNIA WARNING:" in bold capitals; only
-  the signal word must be bold, and a food's warning carries no symbol (25607.2);
-- in the short form, which food may use since that date, names at least one chemical,
-  points to www.P65Warnings.ca.gov/food, and is in type of at least 6 points, as
-  conspicuous as 25601(c) requires (25602(a)(4)). The long form has no number.
+**`us-state-date-labels`, built 2026-12-24 (D24).** The words California and New York set
+beside a food's quality or safety date, what each exempts, and the day each starts, from
+the statute and the bill [read]. It is one pack for all states, since a label sold in
+several takes words every one of them has. A station names those that apply.
+
+**`us-food-allergens`, built 2026-12-26 (D36).** How a "Contains" statement names the major
+food allergens and its type size beside the ingredients', from the statute and FDA's guidance
+[read]; since D47, what an ingredient list calls an oil that is an allergen and one that is
+not. Which allergens a food has is Larder's, or the facts table's.
+
+**`us-ca-prop65`, built 2026-12-26 (D37).** The words and form California accepts for a
+warning on a food's label (27 CCR 25602 and 25607.1 to 25607.2) [read]: its three opening
+words, its full, short and acrylamide texts, the box, and the short form's 6 points. A food's
+warning carries no symbol. The old short form that names no chemical, allowed on products
+made before 2028-01-01, is in 25603(c), for products other than food.
 
 The rule that a short-form warning be no smaller than the largest type of the label's
 other consumer information was struck on the same date, so nothing ties a warning's size
@@ -629,13 +699,11 @@ capitals stand over three quarters of its em would fall under it.
 Split by job: whether a product needs it and its wording are Larder's, or a facts
 table's, kept as plain text. The bold signal word, the box, the type size and the
 placement are the design's and Gumption's (D21). A field inside a bold run prints bold,
-so the signal word can be the design's text or a value from the facts source. What the
-pack would check: the box, one of the three signal words, the /food address, and the
-6-point floor.
+so the signal word can be the design's text or a value from the facts source.
 
-**Not yet assessed:** USDA's country-of-origin labeling (7 CFR 65), which covers
-peanuts, pecans and macadamia nuts sold by retailers subject to PACA. Whether it
-applies is a per-site question [not re-read].
+**No pack for bioengineered food (7 CFR 66) or country of origin (7 CFR 65)** [read
+2026-12-26] (D38). Both turn on an ingredient's source, which Larder could record from a
+supplier's papers; the words are then a statement of the product's like any other.
 
 Every label records the packs and versions it was checked against. A new pack version
 re-runs the preflight over every product in the current snapshot and reports what
@@ -664,11 +732,14 @@ the pack version, so a label can say which choices it was drawn under:
 
 ## Barcodes and item codes
 
-A separate design, after this one. It covers:
-- GTIN check-digit validation;
-- price-embedded random-weight codes;
-- GS1-128 and GS1 DataBar;
-- GS1 DataMatrix and GS1 Digital Link QR codes.
+Built, since 2026-12-25: a price in a UPC-A or an EAN-13 (D31), and GS1-128 and GS1
+DataMatrix, with the check digit of a GTIN in one (D35).
+
+Not built:
+- the check digit of a GTIN as the list is read, before a label needs it;
+- GS1 DataBar, which loose produce carries;
+- GS1 Digital Link in a QR code: a design can write the address itself, such as
+  `https://id.gs1.org/01/{gtin}`, but nothing checks it.
 
 GS1 US's "Sunrise 2027" targets retail scanners being able to read 2D codes by the
 end of 2027. GS1 calls it a readiness milestone, not a mandate, and linear barcodes
@@ -679,10 +750,13 @@ stay.
 1. **Package areas** are often unknown at first: nobody has measured the bags. The
    model reports what it cannot check until they are recorded.
 2. **Count-priced goods whose weight varies:** see *Net quantity*.
-3. **Random weight:** what NIST Handbook 130's Uniform Packaging and Labeling
-   Regulation, as states adopt it, requires on a random-weight label. Not yet read. Its
-   metric requirement exempts foods packaged at the retail store level (§11.32(a)), as
-   the statute does (see *Net quantity*).
+3. **Random weight:** NIST Handbook 130's packaging regulation (2027 edition), as states
+   adopt it, requires the net weight, the unit price and the total price on such a package
+   offered at retail (IV-A6.16) [read]. With all three it is exempt from that regulation's
+   metric, type size, location and free area rules (IV-A11.1), and from 101.7's type size,
+   dual declaration and placement rules (21 CFR 1.24(a)(2)) [read]. Gumption takes neither
+   type size exemption: its floor is not a setting. Open: the price per pound of a package
+   priced each whose weight varies.
 4. **Nutrients:** the vocabulary, and its mapping to GS1's nutrient type codes. Not yet
    checked.
 5. **Field names** beyond allergens, against GS1's Global Data Model. Not yet checked.

@@ -93,7 +93,7 @@ public static class ProductLoader
 
     /// <summary>
     /// The products from these sources, with <paramref name="spec"/>'s column map and
-    /// include filter. The spec's own paths and facts settings are not read here; they
+    /// filters. The spec's own paths and facts settings are not read here; they
     /// are the sources' business.
     /// </summary>
     public static ProductLoadResult Load(ProductSourceSpec spec, IItemSource itemSource, IFactsSource? factsSource, ItemValueTable? values = null) =>
@@ -119,7 +119,7 @@ public static class ProductLoader
             problems.AddRange(load.Problems);
         }
 
-        IReadOnlyList<string> holds = [.. new[] { itemsLoad.Hold, load?.Hold }.OfType<string>()];
+        IReadOnlyList<string> holds = [.. new[] { itemsLoad.Hold, load?.Hold, values?.Hold }.OfType<string>()];
 
         string codeColumns = spec.Columns.TryGetValue("itemNumber", out string? c) ? c : "itemNumber";
 
@@ -131,30 +131,21 @@ public static class ProductLoader
         var products = new List<Product>(items.Rows.Count);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        var include = spec.Include
-            .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
-            .ToList();
-        var exclude = spec.Exclude
-            .Select(kv => (Column: kv.Key, Pattern: SitePattern.Create(kv.Value)))
-            .ToList();
+        var selection = new RowSelection(spec);
         ItemRuleSet rules = ItemRuleSet.Compile(spec.Rules);
         if (values is not null)
         {
             problems.AddRange(values.Problems);
         }
 
-        int excluded = 0, leftOut = 0;
+        IReadOnlyDictionary<string, string> misnumbered = Misnumbered(items, codeColumns, values);
+        var leftOut = new Dictionary<RowReading, int>();
         foreach (string[] row in items.Rows)
         {
-            if (!include.All(f => SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"the include filter on {f.Column}")))
+            RowReading reading = selection.Of(items, row);
+            if (reading != RowReading.Read)
             {
-                excluded++;
-                continue;
-            }
-
-            if (exclude.Any(f => SitePattern.IsMatch(f.Pattern, items.Get(row, f.Column), $"the exclude filter on {f.Column}")))
-            {
-                leftOut++;
+                leftOut[reading] = leftOut.GetValueOrDefault(reading) + 1;
                 continue;
             }
 
@@ -168,6 +159,12 @@ public static class ProductLoader
             if (code.Length == 0)
             {
                 problems.Add($"{items.Source}: a row has no item number and was skipped ({Describe(raw)})");
+                continue;
+            }
+
+            if (code.Contains(TextEncodings.Unreadable))
+            {
+                problems.Add($"{items.Source}: a row's item number cannot be read, and the row was skipped ({Describe(raw)})");
                 continue;
             }
 
@@ -211,6 +208,11 @@ public static class ProductLoader
             RuleOutcome outcome = rules.Apply(fields, sources);
             notes.AddRange(outcome.Notes);
             List<string> own = Given(code, values, fields, sources, outcome);
+            if (misnumbered.TryGetValue(code, out string? meant))
+            {
+                own.Add($"the item values have item {meant} and not {code}, the same number but for the zeros it begins with, so whether they are for this product is not known: write it there as the list does, in a cell formatted as Text if it is a workbook");
+            }
+
             if (factless && string.IsNullOrWhiteSpace(fields.GetValueOrDefault("ingredients")))
             {
                 own.Add(Factless(spec.Facts?.Site, keyColumn >= 0 ? facts!.ItemKeyColumn : null));
@@ -222,17 +224,50 @@ public static class ProductLoader
             products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes));
         }
 
-        if (excluded > 0)
+        foreach ((RowReading reading, string filter) in new[] { (RowReading.NotIncluded, "include"), (RowReading.MatchesNoneOfAny, "includeAny"), (RowReading.Excluded, "exclude") })
         {
-            problems.Add($"{items.Source}: {Counted.Of(excluded, "row")} left out by the include filter");
-        }
-
-        if (leftOut > 0)
-        {
-            problems.Add($"{items.Source}: {Counted.Of(leftOut, "row")} left out by the exclude filter");
+            if (leftOut.TryGetValue(reading, out int rows))
+            {
+                problems.Add($"{items.Source}: {Counted.Of(rows, "row")} left out by the {filter} filter");
+            }
         }
 
         return new ProductLoadResult(products, problems, load, itemsLoad);
+    }
+
+    /// <summary>
+    /// The list's items the item values may have meant under another number: those they do
+    /// not have, where they have the number with more or fewer zeros before it, and the
+    /// list does not. A spreadsheet drops them as a number is typed (D50).
+    /// </summary>
+    private static Dictionary<string, string> Misnumbered(ItemList items, string codeColumns, ItemValueTable? values)
+    {
+        var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (values is null || values.Count == 0)
+        {
+            return found;
+        }
+
+        static string? Bare(string code) => code.All(char.IsAsciiDigit) ? code.TrimStart('0') : null;
+
+        string[] columns = codeColumns.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var listed = items.Rows
+            .Select(row => columns.Select(c => items.Get(row, c).Trim()).FirstOrDefault(v => v.Length > 0))
+            .OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> strays = values.Codes
+            .Where(c => !listed.Contains(c) && Bare(c) is { Length: > 0 })
+            .GroupBy(c => Bare(c)!)
+            .ToDictionary(g => g.Key, g => g.First());
+        foreach (string code in listed)
+        {
+            if (values.For(code) is null && Bare(code) is { } bare && strays.TryGetValue(bare, out string? meant))
+            {
+                found[code] = meant;
+            }
+        }
+
+        return found;
     }
 
     /// <summary>
@@ -261,6 +296,11 @@ public static class ProductLoader
         IReadOnlyDictionary<string, string>? given = values?.For(code);
         foreach ((string field, string value) in given ?? new Dictionary<string, string>())
         {
+            if (value.Contains(TextEncodings.Unreadable) && ItemRule.Regulated.Contains(field))
+            {
+                holds.Add($"the item values' {field} for it cannot be read: correct it in {values!.Source}");
+            }
+
             string current = fields.TryGetValue(field, out string? v) ? v : string.Empty;
             if (outcome.Written.TryGetValue(field, out string? rule) && ItemRule.Regulated.Contains(field) && !Same(current, value))
             {
@@ -296,8 +336,9 @@ public static class ProductLoader
             : string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The columns this station is set up to read that <paramref name="items"/> lacks: the
-    /// item number's, each mapped field's, each the include and exclude filters name, and
+    /// The columns this station is set up to read that <paramref name="items"/> lacks, or
+    /// has with no value that can be read: the
+    /// item number's, each mapped field's, each a filter names, and
     /// each a rule reads that neither the map nor an earlier rule gives (D17). Each is
     /// reported rather than read as blanks, and makes the list not a whole one, so a station
     /// that has one prints from its copy (<see cref="OfflineItemSource"/>). A field mapped
@@ -315,10 +356,42 @@ public static class ProductLoader
         void Need(string chain, string why)
         {
             string[] columns = chain.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (columns.Length > 0 && !columns.Any(items.HasColumn) && !columns.Any(c => c.StartsWith("facts.", StringComparison.OrdinalIgnoreCase)))
+            if (columns.Length == 0 || columns.Any(c => c.StartsWith("facts.", StringComparison.OrdinalIgnoreCase)))
             {
-                faults.Add($"{items.Source}: there is no column {string.Join(" or ", columns.Select(c => $"\"{c}\""))}, {why}");
+                return;
             }
+
+            string named = string.Join(" or ", columns.Select(c => $"\"{c}\""));
+            string[] there = [.. columns.Where(items.HasColumn)];
+            if (there.Length == 0)
+            {
+                faults.Add($"{items.Source}: there is no column {named}, {why}");
+            }
+            else if (there.All(NothingReads))
+            {
+                faults.Add($"{items.Source}: nothing in column {named} can be read, {why}");
+            }
+        }
+
+        // One cell that cannot be read is its product's concern; a column of them, as a
+        // formula to a workbook that moved leaves, is a list without that column.
+        bool NothingReads(string column)
+        {
+            bool unread = false;
+            foreach (string[] row in items.Rows)
+            {
+                string value = items.Get(row, column);
+                if (value.Length == 1 && value[0] == TextEncodings.Unreadable)
+                {
+                    unread = true;
+                }
+                else if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return false;
+                }
+            }
+
+            return unread;
         }
 
         Need(spec.Columns.TryGetValue("itemNumber", out string? code) ? code : "itemNumber", "which holds each row's item number");
@@ -330,6 +403,11 @@ public static class ProductLoader
         foreach (string column in spec.Include.Keys)
         {
             Need(column, "which the include filter names; no rows match it");
+        }
+
+        foreach (string column in spec.IncludeAny.Keys)
+        {
+            Need(column, "which the includeAny filter names");
         }
 
         foreach (string column in spec.Exclude.Keys)

@@ -144,10 +144,12 @@ public sealed class ConfigurationTests
         LabelConfig config = Fixture.Load();
         StationProfile north = config.FindStation("north")!;
         north.Products.Include["status"] = "^(1 ";
+        north.Products.IncludeAny["dept"] = "^(1 ";
         north.Products.Facts!.Expect["label"] = "[house";
 
         IReadOnlyList<ConfigIssue> issues = ConfigLoader.Validate(config);
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.include[status]");
+        Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.includeAny[dept]");
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Where == "stations[north].products.facts.expect[label]");
     }
 
@@ -366,5 +368,16 @@ public sealed class ConfigurationTests
     {
         var issues = ValidateZone($$"""{ "id": "i", "x": "2.5in", "y": "0in", "width": "1in", "height": "1in", "text": "x", "size": "8pt", "face": {{Arial}} }""");
         Assert.Contains(issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("past the", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(366)]
+    public void ANumberOfDaysNoListCouldShowIsAnError(int days)
+    {
+        LabelConfig config = Fixture.Load();
+        config.FindStation("north")!.PackDaysBack = days;
+        ConfigIssue issue = Assert.Single(ConfigLoader.Validate(config), i => i.Where == "stations[north].packDaysBack");
+        Assert.Equal((IssueSeverity.Error, $"{days} is not a number of days from 0 to 365"), (issue.Severity, issue.Message));
     }
 }

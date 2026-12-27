@@ -78,7 +78,8 @@ internal sealed class TestClock(DateTimeOffset now) : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = now;
 
-    public override DateTimeOffset GetUtcNow() => Now;
+    /// <summary>In UTC, whatever zone <see cref="Now"/> was set in: GetLocalNow adds this computer's offset to it as it is.</summary>
+    public override DateTimeOffset GetUtcNow() => Now.ToUniversalTime();
 }
 
 /// <summary>A site to share: a copy of the starter, which any machine can load.</summary>

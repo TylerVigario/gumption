@@ -6,14 +6,15 @@ What Gumption is told is kept at three levels, each changed in one place:
 
 - **The site** is what the whole business shares: `gumption.jsonc`, written by hand once
   (the branding, the shared PIN, the default station, updates, and how a shared site is
-  kept), the designs and label sizes, and the stations.
+  kept), the designs and label sizes, the fonts they bring (D49), and the stations.
 - **A station** is a place where labels are printed, such as one store's counter: its
   name, its default design, where its products come from and which column holds what,
   which design each kind of product gets, and values such as the packer line. It is a file in the site (D14), written by
   **Stations** and the guided setup (D15). Every computer that is
   that station reads the same list in the same way, so two stores can share designs and
   print their own products and prices.
-- **Each computer** keeps its own: which station it is, its printer and how labels sit
+- **Each computer** keeps its own: whether it prints labels or designs them (D45), which
+  station it is, its printer and how labels sit
   in it, its PIN, the shared site it follows, and the password of its station's database
   user, encrypted so that only it can read it. They are in its `settings.json`, which no
   other computer has: written by **Settings**, and the password by the product list
@@ -62,6 +63,10 @@ and says so, until its station is chosen in **Settings → Station**. From then 
 - **The Design screen edits a working copy, and Save publishes it** to every computer
   that follows the site. Each one checks between prints every
   `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
+- **Every publish is kept at the location**, so the Design screen can put one design back
+  as it was in any of them ([Earlier versions](designs.md#the-design-screen)). Deleting old
+  files from `snapshots/` ends how far back it can go, and nothing else; the one that
+  `current.json` names must stay.
 - **If someone published after this copy was made**, Save asks whether to publish
   over theirs or keep theirs and discard the changes made here.
 - **If the location cannot be reached**, the change stays saved on this computer,
@@ -72,6 +77,8 @@ and says so, until its station is chosen in **Settings → Station**. From then 
   printing after `siteCopy.refuseAfterDays` (7); either can be turned off. Both count
   from the last check that found its copy the latest, whether the checks since failed or
   are still under way, as after a computer has been switched off.
+- **A setup a computer refused**, for a font it lacks say, is tried again when Gumption
+  there is started again.
 - **The print log's `site` column** names the snapshot each label came from.
 
 **Security.**
@@ -106,8 +113,8 @@ Stations sets:
 
 - the station's **name**;
 - the **design** a product prints with when it names none;
-- its **product list**: a file, the encoding it is saved in and what separates its
-  values, or a database; **which
+- its **product list**: a text file, the encoding it is saved in and what separates its
+  values; an Excel workbook and its sheet; or a database; **which
   column holds what**, one row for each field the site's designs read, offering the
   list's columns; **Test**, which reads it; and the first products as it reads. A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
@@ -144,8 +151,8 @@ in the file by hand. Paths in it are relative to the site, not to the `stations`
 It holds:
 
 - `id`: fixed once the station is made. Each computer's settings name the station by
-  it, its offline copies of the items and the facts are kept under it, and the print log
-  records it.
+  it, its offline copies of the items and the facts and its saved runs are kept under it,
+  and the print log records it.
 - `name`: the station screen's title, after the business's name, and what Settings →
   Station and the Design screen call it.
 - `template`: the design a product uses when it does not name one. `templateCodes` maps
@@ -157,17 +164,54 @@ It holds:
   ([Printers](station.md#printers)). Until a printer, or pictures of the
   labels, is chosen, the station is not ready and its setup asks (D15); pictures are saved
   in `outputFolder`.
-- `products`: the product list's `path`, its `encoding` (`"utf-8"` unless set, or
-  e.g. `"windows-1252"`), its `delimiter` (`"comma"` unless set, or `"tab"`,
-  `"semicolon"` or `"pipe"`), its `columns`, `include` and `exclude` filters, `rules`,
-  their `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
-  `facts` join and `offline` copy ([Product data](product-data.md)).
+- `products`: the product list's `kind` (`"csv"` unless set, `"excel"` or `"odbc"`) and
+  `path`; for text its `encoding` (`"utf-8"` unless set, or e.g. `"windows-1252"`) and
+  `delimiter` (`"comma"` unless set, or `"tab"`, `"semicolon"` or `"pipe"`), and for a
+  workbook its `sheet`; its `columns`, its `include`, `includeAny` and `exclude`
+  filters ([Product data](product-data.md)), its `rules`, their
+  `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
+  `facts` join, a workbook's sheets named by `sheet` and `keysSheet`, and `offline` copy
+  ([Product data](product-data.md)).
 - `values`: fixed text a design names as `{station.<key>}`, such as `packedBy`, the
   packer line food labels carry (21 CFR 101.5): who packed it, and where. A line whose
   values are all empty hides itself, so a station that leaves empty a value a design
   prints in a regulated line is warned of it in the checks, the preflight reports each
   of its labels for review, and the station is not ready until its setup has it (D15).
-- `printLog`: the CSV every print is added to; leave it out for none.
+- `dateLabelLaws`: the states whose law on the words beside a best-by or use-by date
+  applies where this station's food is sold: `["US-CA"]`, `["US-NY"]`, both, or `[]` for
+  neither (D24). It has no default, and the checks warn while it is unset and a design the
+  station prints has such a date. New York's law applies to food made from 2028-07-01:
+  until then the preflight says which labels it will refuse, and they print. Stations sets
+  it on Labels, as *Date-label laws*. It is newer than 0.4.2, which passes over it and
+  takes it out of the file on a save.
+- `packDaysBack` and `packDaysAhead`: how many days before and after today staff may date
+  a label at the station ([At the station](station.md#the-day-a-label-is-dated-d25)), from
+  0 to 365 each. Neither is allowed unless set. Stations sets them on Labels, as *Pack
+  dates staff may choose*. They are newer than 0.4.2, which passes over them and takes them
+  out of the file on a save.
+- `printLog`: the CSV every print is added to; leave it out for none. Its `packed` column
+  is the day the label was dated, `entered` what staff entered for it, `bestby` the
+  best-by date it carried, and `price` the price. A log begun before a column was added is
+  given it.
+- `orders`: the folder another program leaves orders of labels in, for this station to print
+  ([At the station](station.md#orders-from-another-program-d42)); leave it out for none. It
+  has the `folder`; where the files head their columns otherwise, `columns` with their
+  `item`, `quantity` and `design`; and for CSV files the `delimiter` and `encoding`, as
+  `products` has. Give each station a folder of its own: two that shared one would both
+  print what is in it. No screen sets it. It is newer than 0.4.2, which passes over it and
+  takes it out of the file on a save.
+
+  ```jsonc
+  "orders": { "folder": "C:\\Orders", "columns": { "item": "SKU", "quantity": "Qty" } }
+  ```
+
+**A setting Gumption does not know** does nothing, and is warned of wherever the
+configuration's problems are listed, naming the file, the place in it and, for a slip such
+as `inclde`, the setting it is nearest to. It is left in the file when Gumption saves the
+station or the design it is in, since it may be a newer Gumption's: the stations of a
+shared site are rarely all updated at once, and any of them may save (D23). To be rid of
+one, take it out of the file by hand. Gumption 0.4.2 and earlier say nothing of such a
+setting, and a save there takes it out.
 
 `gumption.jsonc` keeps what the whole site shares, set once: its branding, the
 Settings PIN, the default station, how a station treats its copy of a shared site,

@@ -49,12 +49,23 @@ public class CopyStore<T>(string folder, string prefix)
         WriteIndented = true,
     };
 
+    /// <summary>One read or write of the copies at a time: a load and a check may each finish reading the source while the other does.</summary>
+    private static readonly Lock Gate = new();
+
     public string Folder => folder;
 
     private string StatePath => Path.Combine(folder, "current.json");
 
     /// <summary>Keep <paramref name="copy"/>, read from its source at <paramref name="now"/>, as the current copy.</summary>
     public void Save(T copy, DateTimeOffset now)
+    {
+        lock (Gate)
+        {
+            Keep(copy, now);
+        }
+    }
+
+    private void Keep(T copy, DateTimeOffset now)
     {
         Directory.CreateDirectory(folder);
         byte[] json = copy.ToJson();
@@ -77,6 +88,14 @@ public class CopyStore<T>(string folder, string prefix)
 
     /// <summary>The current copy, checked against its hash. Throws, saying why, when there is none to use.</summary>
     public (T Copy, CopyState State) LoadCurrent()
+    {
+        lock (Gate)
+        {
+            return Current();
+        }
+    }
+
+    private (T Copy, CopyState State) Current()
     {
         CopyState state = TryReadState() ?? throw new InvalidDataException($"there is no offline copy in {folder}");
         string path = Path.Combine(folder, state.Copy);

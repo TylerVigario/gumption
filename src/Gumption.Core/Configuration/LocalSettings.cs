@@ -5,6 +5,16 @@ using System.Text.Json;
 
 namespace Gumption.Configuration;
 
+/// <summary>What a computer is for (D45), and so which screen Gumption opens on.</summary>
+public enum ComputerUse
+{
+    /// <summary>Printing labels, as a station: the station screen.</summary>
+    Print,
+
+    /// <summary>Making and changing designs, as at a desk: the Design screen.</summary>
+    Design,
+}
+
 /// <summary>
 /// What belongs to one machine rather than to the business: which station this PC is,
 /// the printer attached to it, how labels sit in that printer, and the password of its
@@ -25,6 +35,15 @@ namespace Gumption.Configuration;
 /// </remarks>
 public sealed class LocalSettings
 {
+    /// <summary>
+    /// What this computer is for (D45): the screen Gumption opens on. Null until its guided
+    /// setup asks, and then it is a station, as every computer was before it was asked.
+    /// </summary>
+    public ComputerUse? Use { get; set; }
+
+    /// <summary>Whether Gumption opens on the Design screen here: because this computer is for that, or was <paramref name="asked"/> to by <c>--design</c>.</summary>
+    public bool OpensDesign(bool asked) => asked || Use == ComputerUse.Design;
+
     /// <summary>The station this machine is. Overridden by <c>--station</c> on the command line.</summary>
     public string? Station { get; set; }
 
@@ -197,8 +216,7 @@ public sealed class LocalSettings
 
         if (!string.IsNullOrWhiteSpace(ItemsPath))
         {
-            station.Products.Kind = ProductSourceKind.Csv;
-            station.Products.Path = ItemsPath;
+            station.Products.ReadFile(ItemsPath);
         }
 
         if (station.Products.Odbc is { } odbc && !string.IsNullOrEmpty(DatabasePassword))

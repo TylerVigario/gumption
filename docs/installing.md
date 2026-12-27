@@ -11,6 +11,19 @@ A release comes three ways (D11):
   Gumption's (D11).
 - **`Gumption-win-Portable.zip`** runs from wherever it is unpacked.
 
+**What the computer is for is asked by Gumption, not by the installer** (D45). The first
+page of its setup asks, whichever way it was installed:
+
+- **Print labels** makes it a station, and goes on to its station, products and printer;
+- **Design labels** makes it a computer for designing. It is asked only where its designs
+  come from, a printer for test prints and a PIN, and the ordinary shortcut opens the
+  Design screen from then on.
+
+Either can be changed later: **Set up this station...** in the station's menu, or **Set
+up** on the Design screen, asks again. An administrator who installs the MSI on many
+computers can answer beforehand, by putting a `settings.json` holding `{ "use": "design" }`
+in `C:\ProgramData\Gumption` before Gumption first runs.
+
 Releases are not code-signed yet, so Windows' SmartScreen warns about a downloaded
 installer until someone chooses to run it anyway.
 
@@ -20,8 +33,10 @@ labels print as usual. Tapping that opens **About**, which anyone may open, unde
 build it would replace; there **Install ... and restart** asks for the settings PIN,
 downloads it, closes Gumption, and opens the new version on the same site and settings.
 Nothing installs until someone asks, and never in the middle of a print. **Look now**
-looks again. The Design screen alone, at a desk, does not look, and the Design screen's
-About offers no update, since installing closes it over designs not yet saved.
+looks again. Where the Design screen is the program, on a computer for designing or with
+`--design`, it looks and says so in the same way. It installs nothing while there are
+changes not yet saved, and asks for no PIN then, since opening it asked. Opened from a
+station's menu, the Design screen's About offers no update: the station's does.
 
 The site's `gumption.jsonc` says whether and where, under `updates`:
 

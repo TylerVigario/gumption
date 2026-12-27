@@ -96,6 +96,52 @@ public sealed class StationSectionsTests
     }
 
     /// <summary>
+    /// Which states' date-label laws apply is asked with no answer given (D24): said on
+    /// Labels while a design prints a date, chosen in a tap, and "none" is an answer where
+    /// nothing chosen is not.
+    /// </summary>
+    [Fact]
+    public async Task DateLabelLawsAreChosenOnLabelsAndNoneIsNotTheSameAsUnsaid()
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = North(temp, out string configFile);
+        Assert.Equal(["California", "New York, from 2028-07-01", "None of these states"], design.DateLaws.Select(l => l.ToString()));
+        DateLawChoice california = design.DateLaws[0], newYork = design.DateLaws[1], none = design.DateLaws[2];
+        List<string>? Named() => design.SelectedStation!.DateLabelLaws;
+        bool[] Shown() => [.. design.DateLaws.Select(l => l.Chosen)];
+
+        Assert.Null(Named());
+        Assert.Equal([false, false, false], Shown());
+        Assert.DoesNotContain(design.Problems, p => p.Text.Contains("dateLabelLaws", StringComparison.Ordinal));
+        design.Config!.FindTemplate(design.SelectedStation!.Template)!.Zones.First(z => z.Type == ZoneType.Text).Text = "Best by {bestBy:MM/dd/yy}";
+
+        california.Chosen = true;
+        newYork.Chosen = true;
+        Assert.Equal(["US-CA", "US-NY"], Named()!);
+        Assert.Equal("Labels, changed", Entry(design, StationSection.Labels).ToString());
+
+        // None puts the states out, a state puts none out, and the choices stay the same objects.
+        none.Chosen = true;
+        Assert.Empty(Named()!);
+        Assert.Equal([false, false, true], Shown());
+        california.Chosen = true;
+        Assert.Equal(["US-CA"], Named()!);
+        Assert.Equal([true, false, false], Shown());
+        Assert.Same(california, design.DateLaws[0]);
+
+        // The last put out is a question not answered again, and said on Labels.
+        california.Chosen = false;
+        Assert.Null(Named());
+        Assert.Contains(design.Problems, p => p.Section == StationSection.Labels && !p.Blocks && p.Text.StartsWith("dateLabelLaws: design ", StringComparison.Ordinal));
+
+        none.Chosen = true;
+        Assert.DoesNotContain(design.Problems, p => p.Text.Contains("dateLabelLaws", StringComparison.Ordinal));
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        Assert.Empty(ConfigLoader.Load(configFile).Config!.FindStation("north")!.DateLabelLaws!);
+    }
+
+    /// <summary>
     /// An error the configuration would refuse is not saved, nor published: the station could
     /// not load with it. A value the station lacks, as its setup asks, is saved, and said.
     /// </summary>
@@ -173,16 +219,50 @@ public sealed class StationSectionsTests
         Assert.False(design.IsNarrow);
     }
 
+    /// <summary>
+    /// A setting this Gumption does not know, as a newer one following the same shared site
+    /// may have written, is said on Stations, stops nothing, and is still in the station's file
+    /// after a change made there is saved (D23).
+    /// </summary>
+    [Fact]
+    public async Task ASettingANewerGumptionWroteIsSaidAndSurvivesASave()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        string config = Path.Combine(site, "gumption.jsonc");
+        StationProfile north = ConfigLoader.Load(config).Config!.FindStation("north")!;
+        string written = StationStore.Serialize(north);
+        string products = "\"products\": {";
+        Assert.Contains(products, written, StringComparison.Ordinal);
+        LabelConfig own = ConfigLoader.Load(config).Config!;
+        string file = StationStore.MoveOut(own, own.FindStation("north")!);
+        File.WriteAllText(file, written.Replace(products, products + " \"includeNewer\": { \"dept\": \"^A$\" },", StringComparison.Ordinal));
+
+        DesignerViewModel design = TestStation.Own(temp.File("station"), config, new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        StationProblem said = Assert.Single(design.Problems, p => p.Text.Contains("includeNewer", StringComparison.Ordinal));
+        Assert.Equal((StationSection.List, false), (said.Section, said.Blocks));
+
+        design.StationName = "Renamed";
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        string saved = File.ReadAllText(file);
+        Assert.Contains("Renamed", saved, StringComparison.Ordinal);
+        Assert.Contains("includeNewer", saved, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("name", StationSection.Station)]
     [InlineData("printer.dpi", StationSection.Station)]
     [InlineData("printLog", StationSection.Station)]
+    [InlineData("orders.folder", StationSection.Station)]
     [InlineData("products.path", StationSection.List)]
     [InlineData("products.columns", StationSection.List)]
     [InlineData("products.odbc.query", StationSection.List)]
     [InlineData("products.facts.encoding", StationSection.List)]
     [InlineData("products.offline.checkMinutes", StationSection.List)]
     [InlineData("products.include", StationSection.Rules)]
+    [InlineData("products.includeAny[dept]", StationSection.Rules)]
     [InlineData("products.exclude[dept]", StationSection.Rules)]
     [InlineData("products.rules[0].units", StationSection.Rules)]
     [InlineData("products.cases[1]", StationSection.Rules)]

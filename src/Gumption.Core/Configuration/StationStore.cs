@@ -32,7 +32,7 @@ public static class StationStore
     /// </summary>
     public static JsonSerializerOptions WriteOptions { get; } = new(DesignStore.WriteOptions)
     {
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitDefaults } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitDefaults, UnknownSettings.Keep } },
     };
 
     /// <summary>A station's parts as they are when nothing is set, to compare against.</summary>

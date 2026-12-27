@@ -1,0 +1,87 @@
+{
+  "pack": "us-food-allergens",
+  "version": "2",
+  "read": "2026-12-27",
+  "scope": "How a label names the major food allergens of a food FDA regulates. Meat, poultry and some egg products are USDA's, and are not held to it. The words an ingredient may hide an allergen under are only those FDA's guidance gives as examples: an ingredient left out is one Gumption does not know, not one known to be free of allergens.",
+
+  "typeSize": {
+    "value": "no-smaller-than-ingredients",
+    "cite": "21 U.S.C. 343(w)(1)(A)",
+    "text": "in a type size no smaller than the type size used in the list of ingredients"
+  },
+  "allNamed": {
+    "value": "all",
+    "cite": "FDA's allergen guidance, edition 5, D.6",
+    "text": "If a \"Contains\" statement is used on a food label, the statement is to include the names of the food sources of all major food allergens used as ingredients in the packaged food"
+  },
+  "refinedOil": {
+    "value": [ "highly refined", "fully refined", "refined, bleached, deodorized", "refined, bleached and deodorized" ],
+    "cite": "21 U.S.C. 321(qq)(2)(A); FDA's allergen guidance, edition 5, D.9",
+    "text": "Highly refined oils, which are intended to signify refined, bleached, deodorized oils, that are derived from major food allergens are exempt from section 403(w) of the FD&C Act."
+  },
+  "unrefinedOil": {
+    "value": [ "unrefined", "cold pressed", "virgin", "crude" ],
+    "cite": "FDA's allergen guidance, edition 5, D.9",
+    "text": "If an oil that is derived from a major food allergen is not highly refined, then the source of the oil must be declared on the label"
+  },
+  "oilToAskOf": {
+    "value": [ "peanuts", "sesame", "almonds", "Brazil nuts", "cashews", "hazelnuts", "macadamia nuts", "pecans", "pine nuts", "pistachios", "walnuts" ],
+    "cite": "FARE's pages on peanut, sesame and tree nut allergy, read 2026-12-27",
+    "text": "sesame oil is not highly refined; Tree nut oils, such as walnut and almond, which often are not highly refined; cold-pressed, expelled or extruded peanut oils [...] are not highly refined"
+  },
+  "typeNamed": {
+    "value": [ "tree nuts", "fish", "Crustacean shellfish" ],
+    "cite": "21 U.S.C. 343(w)(2)",
+    "text": "the name of the specific type of nut or species of fish or Crustacean shellfish"
+  },
+  "firstWord": {
+    "value": "Contains",
+    "cite": "FDA's allergen guidance, edition 5, D.7",
+    "text": "The word \"Contains\" with a capital \"C\" is the first word used to begin a \"Contains\" statement."
+  },
+  "allergens": {
+    "value": [
+      { "name": "milk", "words": [ "milk", "buttermilk", "milkfat" ], "from": [ "whey", "casein", "caseinate" ] },
+      { "name": "egg", "words": [ "egg" ], "from": [ "ovalbumin" ] },
+      { "name": "wheat", "words": [ "wheat" ], "from": [ "durum", "spelt", "semolina", "einkorn", "emmer", "khorasan", "triticale" ] },
+      { "name": "peanuts", "words": [ "peanut" ], "from": [] },
+      { "name": "soy", "words": [ "soy", "soya", "soybean" ], "from": [] },
+      { "name": "sesame", "words": [ "sesame" ], "from": [] }
+    ],
+    "cite": "21 U.S.C. 321(qq); FDA's allergen guidance, edition 5, C.9, C.11, D.5 and D.6"
+  },
+  "treeNuts": {
+    "value": [
+      { "name": "almonds", "words": [ "almond" ], "from": [] },
+      { "name": "Brazil nuts", "words": [ "brazil nut" ], "from": [] },
+      { "name": "cashews", "words": [ "cashew" ], "from": [] },
+      { "name": "hazelnuts", "words": [ "hazelnut", "filbert" ], "from": [] },
+      { "name": "macadamia nuts", "words": [ "macadamia", "bush nut" ], "from": [] },
+      { "name": "pecans", "words": [ "pecan" ], "from": [] },
+      { "name": "pine nuts", "words": [ "pine nut", "pinon", "pinon nut" ], "from": [] },
+      { "name": "pistachios", "words": [ "pistachio" ], "from": [] },
+      { "name": "walnuts", "words": [ "walnut", "heartnut" ], "from": [] }
+    ],
+    "cite": "FDA's allergen guidance, edition 5, Table 1"
+  },
+  "seafood": {
+    "value": [
+      { "name": "bass", "words": [ "bass" ], "from": [] },
+      { "name": "cod", "words": [ "cod" ], "from": [] },
+      { "name": "flounder", "words": [ "flounder" ], "from": [] },
+      { "name": "haddock", "words": [ "haddock" ], "from": [] },
+      { "name": "pollock", "words": [ "pollock" ], "from": [] },
+      { "name": "salmon", "words": [ "salmon" ], "from": [] },
+      { "name": "tilapia", "words": [ "tilapia" ], "from": [] },
+      { "name": "crab", "words": [ "crab" ], "from": [] },
+      { "name": "lobster", "words": [ "lobster" ], "from": [] },
+      { "name": "shrimp", "words": [ "shrimp" ], "from": [] }
+    ],
+    "cite": "FDA's allergen guidance, edition 5, part C and D.4: its examples, not every species"
+  },
+  "notMajor": {
+    "value": [ "coconut", "beech nut", "butternut", "chestnut", "chinquapin", "cola nut", "kola nut", "ginkgo nut", "hickory nut", "palm nut", "pili nut", "shea nut", "lichee nut", "lychee nut" ],
+    "cite": "FDA's allergen guidance, edition 5, C.8",
+    "text": "they should not be included in the \"Contains\" statement even if they are used as ingredients"
+  }
+}

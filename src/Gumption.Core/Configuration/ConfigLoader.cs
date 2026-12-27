@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Gumption.Data;
 using Gumption.Rendering;
 using Gumption.Typography;
+using Gumption.Typography.Rules;
 
 namespace Gumption.Configuration;
 
@@ -37,6 +39,7 @@ public static class ConfigLoader
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { UnknownSettings.Keep } },
     };
 
     /// <param name="path">The configuration file.</param>
@@ -115,6 +118,8 @@ public static class ConfigLoader
             Error("stations", "no stations are defined");
         }
 
+        WarnOfUnknown(config, string.Empty, Warn, "stations", "templates", "stocks");
+
         // A site's look: never a reason not to print, so a wrong value costs only itself.
         if (config.Branding?.Logo is { } logo && ImageFile.Problem(config.ResolvePath(logo)) is { } logoProblem)
         {
@@ -138,6 +143,7 @@ public static class ConfigLoader
 
         foreach (StockSpec stock in config.Stocks)
         {
+            WarnOfUnknown(stock, $"stocks[{stock.Id}]", Warn);
             if (stock.Width <= Length.Zero || stock.Height <= Length.Zero)
             {
                 Error($"stocks[{stock.Id}]", "width and height must both be positive");
@@ -176,6 +182,21 @@ public static class ConfigLoader
         return issues;
     }
 
+    /// <summary>
+    /// A setting this Gumption does not know does nothing here, so it is said (D23): a warning,
+    /// since a slip in a colour's name is no reason not to print, and a newer Gumption's
+    /// setting on a shared site none to refuse the rest of it.
+    /// </summary>
+    private static void WarnOfUnknown(object settings, string at, Action<string, string> warn, params string[] except)
+    {
+        foreach (UnknownSettings.Unknown unknown in UnknownSettings.In(settings, except))
+        {
+            warn($"{at}{unknown.Where}".TrimStart('.'), unknown.Meant.Length > 0
+                ? $"this Gumption knows no such setting, so it does nothing here; \"{unknown.Meant}\" is the nearest it knows"
+                : "this Gumption knows no such setting, so it does nothing here; if a newer Gumption wrote it, update this one");
+        }
+    }
+
     private static void ValidateUpdates(UpdatesSpec updates, Action<string, string> error)
     {
         // A relative folder would mean a different place depending on where Gumption was
@@ -200,6 +221,33 @@ public static class ConfigLoader
     public static bool IsUpdateSource(string source) =>
         Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
         (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp || (uri.IsFile && Path.IsPathFullyQualified(source)));
+
+    private static void ValidateOrders(LabelConfig config, StationProfile station, OrderSpec orders, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        ValidateEncoding(orders.Encoding, $"{at}.encoding", error);
+        if (ListDelimiters.Find(orders.Delimiter) is null)
+        {
+            error($"{at}.delimiter", $"\"{orders.Delimiter}\" is not a separator Gumption reads; use {ListDelimiters.Names}");
+        }
+
+        if (string.IsNullOrWhiteSpace(orders.Folder))
+        {
+            error($"{at}.folder", "names no folder; name the one orders are left in, or take \"orders\" out");
+            return;
+        }
+
+        string folder = Path.TrimEndingDirectorySeparator(config.ResolveRuntimePath(orders.Folder));
+        if (!Directory.Exists(folder))
+        {
+            warn($"{at}.folder", $"\"{folder}\" is not there, or cannot be reached from this computer; no order can be read until it is");
+        }
+
+        if (config.Stations.FirstOrDefault(s => s != station && s.Orders?.Folder is { Length: > 0 } other &&
+            Path.TrimEndingDirectorySeparator(config.ResolveRuntimePath(other)).Equals(folder, StringComparison.OrdinalIgnoreCase)) is { } shares)
+        {
+            warn($"{at}.folder", $"is {shares.Name}'s as well: both would show, and could print, the same orders. Give each station a folder of its own");
+        }
+    }
 
     private static void ValidateEncoding(string? name, string at, Action<string, string> error)
     {
@@ -234,6 +282,7 @@ public static class ConfigLoader
         Action<string, string> warn)
     {
         string at = StationStore.Where(config, station);
+        WarnOfUnknown(station, at, warn);
 
         if (config.FindTemplate(station.Template) is null)
         {
@@ -253,6 +302,34 @@ public static class ConfigLoader
         foreach ((TemplateSpec template, ZoneSpec zone, string key) in StationSetup.EmptyRegulatedValues(config, station))
         {
             warn($"{at}.values", $"no {key}, which design \"{template.Id}\" prints in its regulated line \"{zone.Id}\", so its labels print without that line");
+        }
+
+        string known = string.Join(" and ", DateLabelRules.UsStates.States.Select(s => $"\"{s.Id}\" ({s.Name})"));
+        foreach (string id in (station.DateLabelLaws ?? []).Where(id => id is null || DateLabelRules.UsStates.Find(id) is null))
+        {
+            error($"{at}.dateLabelLaws", $"\"{id}\" is not a state whose date-label law Gumption holds: {known}");
+        }
+
+        foreach ((string name, int days) in new[] { ("packDaysBack", station.PackDaysBack), ("packDaysAhead", station.PackDaysAhead) })
+        {
+            if (days is < 0 or > StationProfile.MaxPackDays)
+            {
+                error($"{at}.{name}", $"{days} is not a number of days from 0 to {StationProfile.MaxPackDays}");
+            }
+        }
+
+        // Which law applies follows where the food is sold, so it is asked, not taken from the station's address.
+        if (station.DateLabelLaws is null)
+        {
+            foreach (TemplateSpec template in StationSetup.PrintedDesigns(config, station))
+            {
+                if (template.Zones.FirstOrDefault(z => z.Type == ZoneType.Text && Fields.DateLabelWords.IsDateLabel(z.Text)) is { } dated)
+                {
+                    warn($"{at}.dateLabelLaws",
+                        $"design \"{template.Id}\" prints a date label in \"{dated.Id}\", and the station does not say which date-label laws its food is sold under, " +
+                        $"so the words are not checked: {known}, whichever apply, or [] for neither");
+                }
+            }
         }
 
         PrinterProfile p = station.Printer;
@@ -310,20 +387,33 @@ public static class ConfigLoader
         {
             warn($"{at}.products.path", "no product list yet; the station's guided setup asks for one before it prints");
         }
+        else if (station.Products.Kind == ProductSourceKind.Csv && ExcelWorkbook.IsNamed(station.Products.Path))
+        {
+            error($"{at}.products.kind", $"\"{station.Products.Path}\" is an Excel workbook: set \"kind\" to \"excel\"");
+        }
+        else if (station.Products.Kind == ProductSourceKind.Excel && !ExcelWorkbook.IsNamed(station.Products.Path))
+        {
+            error($"{at}.products.kind", $"\"{station.Products.Path}\" is not an Excel workbook (.xlsx or .xlsm): for a file of text, set \"kind\" to \"csv\"");
+        }
         else if (config.ResolvePath(station.Products.Path) is var products && !File.Exists(products))
         {
             warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station prints from its offline copy of the list if it has one, and nothing until it can read the list if not");
         }
 
         ValidatePatterns(station.Products.Include, $"{at}.products.include", error);
+        ValidatePatterns(station.Products.IncludeAny, $"{at}.products.includeAny", error);
         ValidatePatterns(station.Products.Exclude, $"{at}.products.exclude", error);
         ItemRuleCheck.Validate(station.Products, $"{at}.products", error);
 
-        // A warning, not an error: a product that needed one of its values is held by the
-        // rule that could not find it until the file can be read.
+        // A warning, not an error: the station holds its products until the file can be read.
         if (!string.IsNullOrWhiteSpace(station.Products.ItemValues) && !File.Exists(config.ResolvePath(station.Products.ItemValues)))
         {
-            warn($"{at}.products.itemValues", $"\"{config.ResolvePath(station.Products.ItemValues)}\" cannot be found; a product that needs one of its values is held until it can be read");
+            warn($"{at}.products.itemValues", $"\"{config.ResolvePath(station.Products.ItemValues)}\" cannot be found; every product is held until it can be read, since what it corrects is not known");
+        }
+
+        if (!string.IsNullOrWhiteSpace(station.Products.ItemValuesSheet) && !ExcelWorkbook.IsNamed(station.Products.ItemValues))
+        {
+            warn($"{at}.products.itemValuesSheet", $"names the sheet \"{station.Products.ItemValuesSheet}\", and \"itemValues\" is not an Excel workbook (.xlsx or .xlsm), so it is not used");
         }
 
         ValidateEncoding(station.Products.Encoding, $"{at}.products.encoding", error);
@@ -338,8 +428,13 @@ public static class ConfigLoader
             ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
             ValidatePatterns(facts.Expect, $"{at}.products.facts.expect", error);
 
-            foreach ((string name, string? path) in new[] { ("table", facts.Table), ("keys", facts.Keys) })
+            foreach ((string name, string? path, string? sheet, string setting) in new[] { ("table", facts.Table, facts.Sheet, "sheet"), ("keys", facts.Keys, facts.KeysSheet, "keysSheet") })
             {
+                if (!string.IsNullOrWhiteSpace(sheet) && !ExcelWorkbook.IsNamed(path))
+                {
+                    warn($"{at}.products.facts.{setting}", $"names the sheet \"{sheet}\", and \"{name}\" is not an Excel workbook (.xlsx or .xlsm), so it is not used");
+                }
+
                 // A warning, not an error: a facts table on a share that cannot be reached
                 // now is what the station's offline copy is for.
                 if (path is not null && !File.Exists(config.ResolvePath(path)))
@@ -387,6 +482,11 @@ public static class ConfigLoader
         if (station.PrintLog is { } log && Path.GetDirectoryName(config.ResolveRuntimePath(log)) is { } logDir && !Directory.Exists(logDir))
         {
             warn($"{at}.printLog", $"\"{logDir}\" does not exist yet; it will be created on the first print");
+        }
+
+        if (station.Orders is { } orders)
+        {
+            ValidateOrders(config, station, orders, $"{at}.orders", error, warn);
         }
 
         // Said only of a list there is: one not chosen yet is the setup's question, and a
@@ -520,6 +620,7 @@ public static class ConfigLoader
         Action<string, string> warn)
     {
         string at = $"templates[{template.Id}]";
+        WarnOfUnknown(template, at, warn);
 
         if (template.Stock.IsMissing)
         {
@@ -565,12 +666,37 @@ public static class ConfigLoader
             {
                 error($"{at}.weightFormats[{uom}]", "a weight format cannot hold {weight}: it would write itself without end");
             }
+
+            if (Fields.FieldFormatter.Placeholders(format).Any(p => Fields.CounterQuestions.IsAsk(p.Name)))
+            {
+                error($"{at}.weightFormats[{uom}]", "a weight format cannot hold {ask:...}: ask in an element's own text");
+            }
         }
 
         foreach ((string where, string? text) in texts.Concat(template.Zones.Select(z => ($"{at}.zones[{z.Id}].when", z.When))))
         {
             foreach ((string name, string? format) in Fields.FieldFormatter.Placeholders(text ?? string.Empty))
             {
+                if (Fields.CounterQuestions.IsAsk(name) && Fields.CounterQuestions.Parse(format) is null)
+                {
+                    error(where, "{ask} does not say what to ask staff for; write it after a colon, such as {ask:Lot code}, or {ask:Lot code (optional)} for one that may be left empty");
+                }
+
+                if (name.Equals(Fields.BarcodePrice.Field, StringComparison.OrdinalIgnoreCase) && Fields.BarcodePrice.FormatProblem(format) is { } unsaid)
+                {
+                    error(where, unsaid);
+                }
+
+                if (name.Equals(Fields.LabelNumbers.NumberField, StringComparison.OrdinalIgnoreCase) && text!.Contains($"(21){{{name}", StringComparison.Ordinal))
+                {
+                    warn(where, $"(21) is a serial number, which GS1 says is never on two of the same item; {{{name}}} starts again at 1 with every print");
+                }
+
+                if (name.Equals(Fields.Gs1Barcode.Field, StringComparison.OrdinalIgnoreCase) && Fields.Gs1Barcode.FormatProblem(format) is { } noField)
+                {
+                    error(where, noField);
+                }
+
                 if (format is not null && IsNumberPlaceholder(name) && Fields.FieldFormatter.FormatProblem(format) is { } problem)
                 {
                     warn(where, $"{{{name}:{format}}}: {problem}; a label whose {name} is a number is refused");
@@ -584,12 +710,16 @@ public static class ConfigLoader
         }
     }
 
-    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a station value or the weight.</summary>
+    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a barcode's price, digits or text, a station value or the weight.</summary>
     private static bool IsNumberPlaceholder(string name) =>
         !name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("packDate", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("bestBy", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("weight", StringComparison.OrdinalIgnoreCase) &&
+        !Fields.CounterQuestions.IsAsk(name) &&
+        !name.Equals(Fields.BarcodePrice.Field, StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals(Fields.BarcodePrice.DigitsField, StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals(Fields.Gs1Barcode.Field, StringComparison.OrdinalIgnoreCase) &&
         !name.Equals(Fields.NetQuantity.Field, StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateZone(
@@ -618,7 +748,7 @@ public static class ConfigLoader
         switch (zone.Type)
         {
             case ZoneType.Text:
-                ValidateTextZone(zone, at, error, warn);
+                ValidateTextZone(zone, config.SiteFonts, at, error, warn);
                 break;
 
             case ZoneType.Image:
@@ -645,10 +775,14 @@ public static class ConfigLoader
                 {
                     error($"{at}.text", "a barcode zone needs the data to encode, e.g. \"{upc}\"");
                 }
+                else if (Fields.Gs1Barcode.Is(zone) && Fields.Gs1Barcode.Problem(zone.Text) is { } notGs1)
+                {
+                    error($"{at}.text", notGs1);
+                }
 
                 if (zone.NarrowBar is null || zone.NarrowBar <= Length.Zero)
                 {
-                    error($"{at}.narrowBar", "a barcode zone needs a narrow bar (or module) width, e.g. \"0.0066in\"");
+                    error($"{at}.narrowBar", "a barcode zone needs a narrow bar (or module) width, e.g. \"0.01in\"");
                 }
 
                 if (zone.Symbology == BarcodeSymbology.Code39 && zone.WideRatio is < 2.0 or > 3.0)
@@ -672,7 +806,7 @@ public static class ConfigLoader
                 break;
 
             case ZoneType.NutritionFacts:
-                ValidatePanelZone(zone, at, error, warn);
+                ValidatePanelZone(zone, config.SiteFonts, at, error, warn);
                 break;
         }
     }
@@ -681,7 +815,7 @@ public static class ConfigLoader
     /// A Nutrition Facts element (D22): the field its panel comes from, the graphics it is drawn
     /// with, and a face and its bold, each held to what a regulated zone's face is held to.
     /// </summary>
-    private static void ValidatePanelZone(ZoneSpec zone, string at, Action<string, string> error, Action<string, string> warn)
+    private static void ValidatePanelZone(ZoneSpec zone, SiteFonts fonts, string at, Action<string, string> error, Action<string, string> warn)
     {
         if (string.IsNullOrWhiteSpace(zone.Panel))
         {
@@ -707,7 +841,7 @@ public static class ConfigLoader
                 continue;
             }
 
-            ResolvedFace? face = FaceResolver.Resolve(config, out string? problem);
+            ResolvedFace? face = FaceResolver.Resolve(config, fonts, out string? problem);
             if (face is null)
             {
                 error(path, problem ?? "face could not be built");
@@ -729,6 +863,7 @@ public static class ConfigLoader
 
     private static void ValidateTextZone(
         ZoneSpec zone,
+        SiteFonts fonts,
         string at,
         Action<string, string> error,
         Action<string, string> warn)
@@ -748,7 +883,7 @@ public static class ConfigLoader
             return;
         }
 
-        ValidateBoldFace(zone, at, error, warn);
+        ValidateBoldFace(zone, fonts, at, error, warn);
 
         if (zone.Size is not null && (zone.MinSize is not null || zone.MaxSize is not null))
         {
@@ -769,7 +904,7 @@ public static class ConfigLoader
             error(at, $"minSize {min.ToPoints()} is larger than maxSize {max.ToPoints()}");
         }
 
-        ResolvedFace? face = FaceResolver.Resolve(zone.Face, out string? faceError);
+        ResolvedFace? face = FaceResolver.Resolve(zone.Face, fonts, out string? faceError);
         if (face is null)
         {
             error($"{at}.face", faceError ?? "face could not be built");
@@ -800,7 +935,7 @@ public static class ConfigLoader
     /// face is held to (D21). While a run has none, the configuration warns and a label that
     /// prints the run is refused, as with any choice that is the design's.
     /// </summary>
-    private static void ValidateBoldFace(ZoneSpec zone, string at, Action<string, string> error, Action<string, string> warn)
+    private static void ValidateBoldFace(ZoneSpec zone, SiteFonts fonts, string at, Action<string, string> error, Action<string, string> warn)
     {
         string path = $"{at}.boldFace";
         bool runs = Fields.BoldRuns.Uses(zone.Text);
@@ -821,7 +956,7 @@ public static class ConfigLoader
             return;
         }
 
-        ResolvedFace? bold = FaceResolver.Resolve(zone.BoldFace, out string? problem);
+        ResolvedFace? bold = FaceResolver.Resolve(zone.BoldFace, fonts, out string? problem);
         if (bold is null)
         {
             error(path, problem ?? "face could not be built");

@@ -46,6 +46,14 @@
                 Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
           <TextBlock Text="NOT PRINTING" Foreground="White" FontWeight="Bold" FontSize="14" />
         </Border>
+        <!-- The run being made (D28), and the way to print it. In the header, where it takes no height from the keys. -->
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding RunSummary}" Margin="12,3,0,3" Click="OnRun"
+                AutomationProperties.HelpText="Look at the run, and print it"
+                Visibility="{Binding IsMakingRun, Converter={StaticResource BoolToVisibility}}" />
+        <!-- Orders other programs left (D42), while any wait. -->
+        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding OrdersText}" Margin="12,3,0,3" Click="OnOrders"
+                AutomationProperties.HelpText="Look at the orders waiting, and open one to print"
+                Visibility="{Binding HasOrders, Converter={StaticResource BoolToVisibility}}" />
         <Image DockPanel.Dock="Left" Source="{Binding Logo}" MaxHeight="44" MaxWidth="160" Margin="0,0,12,0"
                VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
         <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" Foreground="White" FontSize="22"
@@ -82,7 +90,7 @@
           </Grid.ColumnDefinitions>
           <TextBox x:Name="Search" Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search products"
                    FontSize="22" Height="52" VerticalContentAlignment="Center" Padding="8,0"
-                   ToolTip="Search by item number or name" />
+                   GotKeyboardFocus="OnSearchFocused" ToolTip="Search by item number or name" />
           <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌨" Width="56"
                   Command="{Binding ToggleKeyboardCommand}" ToolTip="On-screen keyboard" />
           <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="✕" Width="56"
@@ -149,7 +157,7 @@
         </ListBox>
       </DockPanel>
 
-      <!-- On-screen keyboard, for a station with no physical one: under the products and the preview. -->
+      <!-- On-screen keyboard, for a station with no physical one, typing into the search or what a design asks: under the products and the preview. -->
       <Border x:Name="KeyboardPane" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0" Padding="2" Background="#E9ECF0"
               CornerRadius="6" MaxWidth="1100"
               Visibility="{Binding ShowKeyboard, Converter={StaticResource BoolToVisibility}}">
@@ -165,9 +173,9 @@
           </ItemsControl>
           <Grid>
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="7*" />
-              <ColumnDefinition Width="1.75*" />
-              <ColumnDefinition Width="1.25*" />
+              <ColumnDefinition Width="8.4*" />
+              <ColumnDefinition Width="1.1*" />
+              <ColumnDefinition Width="1.1*" />
             </Grid.ColumnDefinitions>
             <ItemsControl Grid.Column="0" ItemsSource="{x:Static local:KeyboardRows.Bottom}" ItemTemplate="{DynamicResource KeyTemplate}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -182,7 +190,7 @@
 
       <!-- Preview: the stock artwork (never printed) under exactly what will print, framed at the label's own shape. -->
       <DockPanel x:Name="PreviewPane" Grid.Column="2">
-        <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+        <ComboBox x:Name="TemplatePicker" DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
                   DisplayMemberPath="Name" Height="52" FontSize="16" VerticalContentAlignment="Center"
                   Margin="0,0,0,8" AutomationProperties.Name="Template" ToolTip="Template: the product's own by default">
           <ComboBox.ItemContainerStyle>
@@ -192,6 +200,59 @@
             </Style>
           </ComboBox.ItemContainerStyle>
         </ComboBox>
+        <!-- The day the label says its food was packed (D25), where the station lets staff choose one: marked while it is not today. -->
+        <ComboBox x:Name="PackDayPicker" DockPanel.Dock="Top" ItemsSource="{Binding PackDays}" SelectedItem="{Binding SelectedPackDay}"
+                  Height="52" FontSize="15" VerticalContentAlignment="Center" Margin="0,0,0,8" AutomationProperties.Name="Pack date"
+                  ToolTip="Pack date: the day the label says its food was packed">
+          <ComboBox.Style>
+            <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
+                  <Setter Property="Background" Value="{StaticResource CautionSoft}" />
+                  <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </ComboBox.Style>
+          <ComboBox.ItemContainerStyle>
+            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+              <Setter Property="MinHeight" Value="56" />
+              <Setter Property="FontSize" Value="17" />
+            </Style>
+          </ComboBox.ItemContainerStyle>
+          <ComboBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:PackDay}">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <!-- What the design asks staff for (D26), marked while the label waits for it. Two show; more scroll. -->
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="152" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False"
+                      Visibility="{Binding HasItems, ElementName=Questions, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl x:Name="Questions" ItemsSource="{Binding Entries}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:CounterEntry}">
+                <StackPanel Margin="0,0,0,8">
+                  <TextBlock Text="{Binding Label}" Foreground="{StaticResource Muted}" FontSize="13" Margin="2,0,0,2" TextTrimming="CharacterEllipsis" />
+                  <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" MaxLength="200"
+                           Height="48" FontSize="20" VerticalContentAlignment="Center" Padding="8,0"
+                           GotKeyboardFocus="OnQuestionFocused" PreviewTouchUp="OnQuestionTouched">
+                    <TextBox.Style>
+                      <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                            <Setter Property="Background" Value="{StaticResource CautionSoft}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBox.Style>
+                  </TextBox>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
         <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly"
                       Visibility="{Binding HasItems, ElementName=ProblemList, Converter={StaticResource BoolToVisibility}}">
           <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}">
@@ -204,7 +265,7 @@
           </ItemsControl>
         </ScrollViewer>
         <!-- The frame hugs the label at any size: the view box gives it the label's shape, scaled to fit. -->
-        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
+        <Border x:Name="PreviewFrame" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
                 HorizontalAlignment="Center" VerticalAlignment="Top">
           <Grid>
             <Viewbox Stretch="Uniform" Margin="2">
@@ -232,8 +293,53 @@
 
       <!-- Quantity and print. Print keeps its place; the keys give up height first, down to a finger's. -->
       <DockPanel x:Name="QuantityPane" Grid.Column="4" Grid.RowSpan="2">
-        <Button DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" Content="Print"
-                Command="{Binding PrintCommand}" Margin="3,8,3,3" />
+        <!-- Print says the day and changes colour while the labels are not dated today (D25): the picker is marked too, but
+             it is not what is looked at to print a batch. On the button, it takes no height from the keys. -->
+        <!-- While a run is made (D28) the same place adds to it, and nothing on this screen prints. -->
+        <Button DockPanel.Dock="Bottom" Command="{Binding AddToRunCommand}" Margin="3,8,3,3"
+                Visibility="{Binding IsMakingRun, Converter={StaticResource BoolToVisibility}}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource PrintButton}">
+              <Setter Property="AutomationProperties.Name" Value="Add to run" />
+              <Setter Property="Background" Value="{StaticResource Accent}" />
+              <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
+                  <Setter Property="AutomationProperties.Name" Value="{Binding PackDayNote, StringFormat='Add to run, {0}'}" />
+                  <Setter Property="Background" Value="{StaticResource Caution}" />
+                  <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+          <StackPanel>
+            <TextBlock Text="Add to run" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding PackDayNote}" FontSize="15" HorizontalAlignment="Center" Margin="0,-4,0,2"
+                       Visibility="{Binding PackDayIsNotToday, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </Button>
+        <Button DockPanel.Dock="Bottom" Command="{Binding PrintCommand}" Margin="3,8,3,3">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource PrintButton}">
+              <Setter Property="AutomationProperties.Name" Value="Print" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMakingRun}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding PackDayIsNotToday}" Value="True">
+                  <Setter Property="AutomationProperties.Name" Value="{Binding PackDayNote, StringFormat='Print, {0}'}" />
+                  <Setter Property="Background" Value="{StaticResource Caution}" />
+                  <Setter Property="BorderBrush" Value="{StaticResource Caution}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+          <StackPanel>
+            <TextBlock Text="Print" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding PackDayNote}" FontSize="15" HorizontalAlignment="Center" Margin="0,-4,0,2"
+                       Visibility="{Binding PackDayIsNotToday, Converter={StaticResource BoolToVisibility}}" />
+          </StackPanel>
+        </Button>
         <Grid ClipToBounds="True">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -305,6 +411,19 @@
         </DockPanel>
       </Border>
 
+      <!-- Reading the station, said once it takes a moment: a database or a share that does not answer is waited for here (D46). -->
+      <Border Grid.ColumnSpan="5" Grid.RowSpan="4" Panel.ZIndex="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}"
+              BorderThickness="1" CornerRadius="6" Padding="20"
+              Visibility="{Binding ShowsLoading, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel VerticalAlignment="Center" MaxWidth="560">
+          <TextBlock Text="Reading the setup and the product list..." FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Polite" />
+          <ProgressBar IsIndeterminate="True" Height="8" Margin="0,16" AutomationProperties.Name="Reading" />
+          <TextBlock Foreground="{StaticResource Muted}" FontSize="15" TextWrapping="Wrap"
+                     Text="The station waits for its database or shared folder to answer. If it does not, the station prints from its own copy, when it has one." />
+        </StackPanel>
+      </Border>
+
       <!-- Configuration errors, or labels held, replace the whole working area: nothing prints until they are cleared. -->
       <Border Grid.ColumnSpan="5" Grid.RowSpan="4" Background="{StaticResource Panel}" BorderBrush="{StaticResource Danger}"
               BorderThickness="2" CornerRadius="6" Padding="20"
@@ -364,25 +483,10 @@
           finger's 48 px, so while it shows the bar is that tall; its margins take it to the
           bar's edges. Its DataContext is the UpdatesViewModel, set in the code-behind.
         -->
-        <Button x:Name="UpdateNotice" DockPanel.Dock="Right" Margin="16,-5,-12,-5" MinHeight="48" Padding="14,0"
+        <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-5,-12,-5" MinHeight="48" Padding="14,0"
                 Focusable="False" Click="OnUpdateNotice"
                 Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}"
-                Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}">
-          <Button.Template>
-            <ControlTemplate TargetType="Button">
-              <Border x:Name="Face" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Accent}"
-                      BorderThickness="1,0,0,0" Padding="{TemplateBinding Padding}">
-                <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center"
-                           FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
-              </Border>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsPressed" Value="True">
-                  <Setter TargetName="Face" Property="Background" Value="{StaticResource Selected}" />
-                </Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Button.Template>
-        </Button>
+                Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />
         <!-- Gone while there is no summary, as when nothing is loaded: an empty line on screen has no size, which UI Automation counts a fault. -->
         <TextBlock DockPanel.Dock="Right" Text="{Binding PreflightSummary}" Foreground="{StaticResource Muted}"
                    VerticalAlignment="Center" FontSize="14" Margin="16,0,0,0">
@@ -418,15 +522,26 @@
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
           <StackPanel Margin="0,8">
-            <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" AutomationProperties.Name="Set up this station..."
+            <Button Style="{StaticResource MenuEntry}" Content="⎙" Click="OnPrintedLabels" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Printed labels"
+                    AutomationProperties.HelpText="What this station printed, to print one again" />
+            <Button Style="{StaticResource MenuEntry}" Content="≡" Click="OnRun" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Print several products"
+                    AutomationProperties.HelpText="Add each to a run, then print them together" />
+            <Button Style="{StaticResource MenuEntry}" Content="★" Click="OnSavedRuns" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Saved runs"
+                    AutomationProperties.HelpText="Several products kept by name, to print again" />
+            <Button Style="{StaticResource MenuEntry}" Content="↓" Click="OnOrders" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Orders"
+                    AutomationProperties.HelpText="Labels another program asks for" Visibility="{Binding TakesOrders, Converter={StaticResource BoolToVisibility}}" />
+            <Button Style="{StaticResource MenuEntry}" Content="$" Click="OnTags" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Changed prices"
+                    AutomationProperties.HelpText="Shelf tags that show an old price" />
+            <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />
+            <Button Style="{StaticResource MenuEntry}" Content="✓" Click="OnSetUp" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Set up this station..."
                     AutomationProperties.HelpText="Step by step: products, printer and PIN" />
-            <Button Style="{StaticResource MenuEntry}" Content="⚙" Click="OnSettings" AutomationProperties.Name="Settings"
+            <Button Style="{StaticResource MenuEntry}" Content="⚙" Click="OnSettings" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Settings"
                     AutomationProperties.HelpText="This computer: its printer, alignment, station, sharing and PIN" />
-            <Button Style="{StaticResource MenuEntry}" Content="▤" Click="OnStations" AutomationProperties.Name="Stations"
+            <Button Style="{StaticResource MenuEntry}" Content="▤" Click="OnStations" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Stations"
                     AutomationProperties.HelpText="Each station's name, products and what its labels say" />
-            <Button Style="{StaticResource MenuEntry}" Content="✎" Click="OnDesign" AutomationProperties.Name="Design"
+            <Button Style="{StaticResource MenuEntry}" Content="✎" Click="OnDesign" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Design"
                     AutomationProperties.HelpText="Designs and label sizes" />
-            <Button Style="{StaticResource MenuEntry}" Content="↻" Click="OnReload" AutomationProperties.Name="Reload"
+            <Button Style="{StaticResource MenuEntry}" Content="↻" Click="OnReload" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Reload"
                     AutomationProperties.HelpText="Read the setup and the products again" />
             <Border Height="1" Margin="16,8" Background="{StaticResource Line}" />
             <Button Style="{StaticResource MenuEntry}" Content="ⓘ" Click="OnAbout" AutomationProperties.Name="About"

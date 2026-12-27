@@ -37,7 +37,7 @@ public static class KeysProposal
             string site = keys.Get(row, "site").Trim();
             string code = keys.Get(row, "code").Trim();
             string product = keys.Get(row, "product").Trim();
-            if (code.Length == 0)
+            if (code.Length == 0 || code.Contains(TextEncodings.Unreadable))
             {
                 continue;
             }
@@ -46,7 +46,7 @@ public static class KeysProposal
             {
                 listed.Add(code);
             }
-            else if (string.Equals(site, there, StringComparison.OrdinalIgnoreCase) && product.Length > 0)
+            else if (string.Equals(site, there, StringComparison.OrdinalIgnoreCase) && product.Length > 0 && !product.Contains(TextEncodings.Unreadable))
             {
                 theirs.TryAdd(code, product);
             }

@@ -5,6 +5,7 @@ using System.Windows.Media.Imaging;
 using Gumption.Station.Services;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Printing;
 using Gumption.Rendering;
 using Gumption.Sharing;
@@ -23,8 +24,10 @@ public sealed partial class ProductRow(Product product) : ObservableObject
 
     public string Name => Product.Name;
 
-    public string PriceText =>
-        decimal.TryParse(Product.Price, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal p)
+    public string PriceText => Money(Product.Price);
+
+    internal static string Money(string price) =>
+        decimal.TryParse(price, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal p)
             ? p.ToString("$0.00", CultureInfo.InvariantCulture)
             : string.Empty;
 
@@ -58,7 +61,7 @@ public sealed partial class MainViewModel : ObservableObject
     private List<ProductRow> _all = [];
     private int _previewVersion;
     private bool _checkingSite;
-    private bool _checkingSources;
+    private Task _sourcesChecked = Task.CompletedTask;
 
     public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
     {
@@ -66,6 +69,8 @@ public sealed partial class MainViewModel : ObservableObject
         _logger = logger;
         _siteCheck.Tick += async (_, _) => await CheckSiteAsync();
         _sourcesCheck.Tick += async (_, _) => await CheckSourcesAsync();
+        _dayCheck.Tick += (_, _) => CheckDay();
+        _ordersCheck.Tick += async (_, _) => await CheckOrdersAsync();
     }
 
     /// <summary>Whether this station follows a shared site (D8).</summary>
@@ -88,7 +93,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     internal async Task CheckSiteAsync()
     {
-        if (_session.Following is not { } follower || _checkingSite || IsBusy)
+        if (_session.Following is not { } follower || _checkingSite || IsBusy || _session.IsLoading)
         {
             return;
         }
@@ -108,7 +113,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, result.Outcome, result.Problem);
-            if (IsBusy)
+            if (IsBusy || _session.IsLoading)
             {
                 return;
             }
@@ -120,14 +125,14 @@ public sealed partial class MainViewModel : ObservableObject
             // how the station notices the hold has lifted.
             if (otherCopy || (!_session.Ready && installed is not null))
             {
-                Load(refresh: false);
+                await LoadBetweenPrintsAsync();
             }
             else if (_session.Config is { } config)
             {
                 (string status, bool attention, string? hold) = LabelSession.DescribeSite(follower, config.SiteCopy, _session.Clock.GetUtcNow());
                 if (hold is not null)
                 {
-                    Load(refresh: false);
+                    await LoadBetweenPrintsAsync();
                     return;
                 }
 
@@ -154,7 +159,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string StationTitle { get; set; } = "Gumption";
 
     [ObservableProperty]
-    public partial string SinkDescription { get; set; } = string.Empty;
+    public partial string SinkDescription { get; set; } = "Not read yet";
 
     /// <summary>The site's logo, from its branding; null shows none.</summary>
     [ObservableProperty]
@@ -174,6 +179,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     public partial string Quantity { get; set; } = "1";
 
     [ObservableProperty]
@@ -191,10 +197,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     public partial bool LabelPrintable { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloseGumptionCommand))]
     public partial bool IsBusy { get; set; }
 
@@ -238,58 +246,99 @@ public sealed partial class MainViewModel : ObservableObject
     /// gone unconfirmed past the site's limit, which holds every label. Like the site check,
     /// it never interrupts a print: one that finds a print begun leaves the reload to the next.
     /// </summary>
-    internal async Task CheckSourcesAsync()
+    internal Task CheckSourcesAsync() =>
+        !_session.Ready || !_sourcesChecked.IsCompleted || IsBusy || _session.IsLoading ? Task.CompletedTask : _sourcesChecked = ReadSourcesAsync();
+
+    private async Task ReadSourcesAsync()
     {
-        if (!_session.Ready || _checkingSources || IsBusy)
+        // A load reads both, so a change in the items needs no check of the facts.
+        bool reload = Reloads(await _session.CheckItemsAsync());
+        if (IsBusy)
         {
             return;
         }
 
-        _checkingSources = true;
-        try
+        if (!reload)
         {
-            // A load reads both, so a change in the items needs no check of the facts.
-            bool reload = Reloads(await _session.CheckItemsAsync());
+            reload = Reloads(await _session.CheckFactsAsync());
             if (IsBusy)
             {
                 return;
             }
-
-            if (!reload)
-            {
-                reload = Reloads(await _session.CheckFactsAsync());
-                if (IsBusy)
-                {
-                    return;
-                }
-            }
-
-            if (reload || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
-            {
-                Load(refresh: false);
-            }
         }
-        finally
+
+        if (reload || _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
         {
-            _checkingSources = false;
+            await LoadBetweenPrintsAsync();
         }
     }
 
     private static bool Reloads(SourceCheck check) => check is SourceCheck.Changed or SourceCheck.Unreachable or SourceCheck.NotTaken;
 
-    public void Initialize() => Reload();
-
-    // No parameter: one would make ReloadCommand a RelayCommand<bool>, which the buttons,
-    // binding no parameter, could never run.
+    // No parameter: one would make ReloadCommand an AsyncRelayCommand<bool>, which the
+    // buttons, binding no parameter, could never run.
     [RelayCommand]
-    private void Reload() => Load(refresh: true);
+    private Task ReloadAsync() => LoadAsync();
 
-    /// <summary>Load again; <paramref name="refresh"/> false when the shared site was just checked.</summary>
-    private void Load(bool refresh)
+    /// <summary>How long a load may take before the screen says what it waits for: most are over sooner, and would only flash it.</summary>
+    internal static readonly TimeSpan LoadingShownAfter = TimeSpan.FromMilliseconds(500);
+
+    private int _loadsWaited;
+
+    /// <summary>
+    /// Load everything again because someone asked for it, or opened Gumption (D46). The
+    /// window answers meanwhile, but nothing prints: what is on screen is about to be
+    /// replaced, perhaps because this computer's printer or station was just changed.
+    /// </summary>
+    /// <param name="refresh">False when the shared site was just checked.</param>
+    public async Task LoadAsync(bool refresh = true)
     {
-        _session.Load(refresh);
+        _loadsWaited++;
+        IsLoading = true;
+        try
+        {
+            Task load = _session.LoadAsync(refresh);
+            if (await Task.WhenAny(load, Task.Delay(LoadingShownAfter)) != load)
+            {
+                ShowsLoading = true;
+            }
+
+            await load;
+        }
+        finally
+        {
+            if (--_loadsWaited == 0)
+            {
+                IsLoading = false;
+                ShowsLoading = false;
+            }
+        }
+
         ShowSession();
     }
+
+    /// <summary>Load again because a check found a change: the station prints from what it has until that is read, and keeps it if a print began meanwhile.</summary>
+    private async Task LoadBetweenPrintsAsync()
+    {
+        if (await _session.LoadUnlessAsync(() => IsBusy))
+        {
+            ShowSession();
+        }
+    }
+
+    /// <summary>Whether a load someone waits for is being read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLoaded))]
+    [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
+    public partial bool IsLoading { get; set; }
+
+    /// <summary>What the menu opens is of the station as loaded, so it waits while that is read.</summary>
+    public bool IsLoaded => !IsLoading;
+
+    /// <summary>Whether the screen says it is reading, in place of the products and the preview.</summary>
+    [ObservableProperty]
+    public partial bool ShowsLoading { get; set; }
 
     /// <summary>Show whatever the session holds now -- after a reload, or after settings were saved.</summary>
     public void ShowSession()
@@ -327,6 +376,9 @@ public sealed partial class MainViewModel : ObservableObject
         SiteNeedsAttention = _session.SiteNeedsAttention;
         _siteCheck.Stop();
         _sourcesCheck.Stop();
+        _dayCheck.Stop();
+        _ordersCheck.Stop();
+        ShowOrders(null);
         if (_session.Following is not null)
         {
             // With no copy to print from, look again every minute rather than wait.
@@ -359,6 +411,17 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _sourcesCheck.Interval = TimeSpan.FromMinutes(_session.Station!.Products.Offline.CheckMinutes);
             _sourcesCheck.Start();
+        }
+
+        // A list read again in the middle of a batch does not change the day the batch is dated.
+        ShowPackDays(SelectedPackDay is { IsToday: false } chosen && Today == _today ? chosen.Date : null);
+        _dayCheck.Start();
+
+        KeepRun();
+        if (_session.Orders is not null)
+        {
+            _ordersCheck.Start();
+            _ = CheckOrdersAsync();
         }
 
         ApplyBranding(_session.Config!);
@@ -424,6 +487,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedProductChanged(ProductRow? value)
     {
         Quantity = "1";
+        ClearEntries(); // One product's lot is not another's.
         if (value is not null && _session.Ready)
         {
             TemplateSpec template = TemplateSelection.For(_session.Config!, _session.Station!, value.Product);
@@ -444,6 +508,7 @@ public sealed partial class MainViewModel : ObservableObject
         int version = ++_previewVersion;
         Problems.Clear();
         LabelPrintable = false;
+        ShowQuestions();
 
         if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
         {
@@ -458,7 +523,13 @@ public sealed partial class MainViewModel : ObservableObject
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
 
-        LabelRender render = await Task.Run(() => renderer.Render(station, template, row.Product, DateTime.Today));
+        DateTime packed = PackDate;
+        DateOnly today = Today;
+        Dictionary<string, string> answers = Answers();
+        LabelNumber? number = Numbers() is { } numbers ? numbers.Count > 0 ? numbers[0] : new LabelNumber(1, Math.Max(1, ParsedQuantity)) : null;
+
+        (LabelRender render, string? passed) = await Task.Run(() =>
+            (renderer.Render(station, template, row.Product, packed, answers: answers, number: number), BestByDate.Passed(station, template, row.Product, packed, today, answers)));
         if (version != _previewVersion)
         {
             return;
@@ -475,7 +546,18 @@ public sealed partial class MainViewModel : ObservableObject
             Problems.Add($"{problem.ZoneId}: {problem.Detail}");
         }
 
-        LabelPrintable = render.Printable;
+        if (passed is not null)
+        {
+            Problems.Add(passed);
+        }
+
+        bool choose = Entries.Any(e => e.MustChoose && e.IsMissing);
+        if (choose)
+        {
+            Problems.Add($"{LabelNumbers.Question.Label}: enter which of the {Quantity} to print again, such as 7 or 7-12");
+        }
+
+        LabelPrintable = render.Printable && passed is null && !choose;
     }
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineCopies.Age(_session.Clock.GetUtcNow() - confirmed);
@@ -526,21 +608,38 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Digit(string digit)
     {
+        if (KeyWeight(w => (w * 10) + int.Parse(digit, CultureInfo.InvariantCulture)))
+        {
+            return;
+        }
+
         string next = Quantity == "0" ? digit : Quantity + digit;
-        if (int.TryParse(next, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= MaxQuantity)
+        if (int.TryParse(next, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= MostAtOnce)
         {
             Quantity = n.ToString(CultureInfo.InvariantCulture);
         }
     }
 
     [RelayCommand]
-    private void Backspace() => Quantity = Quantity.Length > 1 ? Quantity[..^1] : "0";
+    private void Backspace()
+    {
+        if (!KeyWeight(w => w / 10))
+        {
+            Quantity = Quantity.Length > 1 ? Quantity[..^1] : "0";
+        }
+    }
 
     [RelayCommand]
-    private void ClearQuantity() => Quantity = "0";
+    private void ClearQuantity()
+    {
+        if (!KeyWeight(_ => 0))
+        {
+            Quantity = "0";
+        }
+    }
 
     [RelayCommand]
-    private void Increment() => Quantity = Math.Min(MaxQuantity, ParsedQuantity + 1).ToString(CultureInfo.InvariantCulture);
+    private void Increment() => Quantity = Math.Min(MostAtOnce, ParsedQuantity + 1).ToString(CultureInfo.InvariantCulture);
 
     [RelayCommand]
     private void Decrement() => Quantity = Math.Max(1, ParsedQuantity - 1).ToString(CultureInfo.InvariantCulture);
@@ -566,23 +665,43 @@ public sealed partial class MainViewModel : ObservableObject
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    // ---- on-screen keyboard for search ----
+    // ---- on-screen keyboard, for the search and what a design asks ----
 
     [RelayCommand]
     private void ToggleKeyboard() => ShowKeyboard = !ShowKeyboard;
 
     [RelayCommand]
-    private void Key(string key) => SearchText += key;
+    private void Key(string key)
+    {
+        if (_typingInto is { } entry)
+        {
+            entry.Text += key;
+        }
+        else
+        {
+            SearchText += key;
+        }
+    }
 
     [RelayCommand]
-    private void KeyBackspace() => SearchText = SearchText.Length > 0 ? SearchText[..^1] : string.Empty;
+    private void KeyBackspace()
+    {
+        if (_typingInto is { } entry)
+        {
+            entry.Text = entry.Text.Length > 0 ? entry.Text[..^1] : string.Empty;
+        }
+        else
+        {
+            SearchText = SearchText.Length > 0 ? SearchText[..^1] : string.Empty;
+        }
+    }
 
     [RelayCommand]
     private void ClearSearch() => SearchText = string.Empty;
 
     // ---- print ----
 
-    private bool CanPrint() => !IsBusy && LabelPrintable && ParsedQuantity is >= 1 and <= MaxQuantity;
+    private bool CanPrint() => !IsBusy && !IsLoading && LabelPrintable && ParsedQuantity is >= 1 and <= MaxQuantity;
 
     [RelayCommand(CanExecute = nameof(CanPrint))]
     private async Task PrintAsync()
@@ -596,53 +715,140 @@ public sealed partial class MainViewModel : ObservableObject
         // would at a start: loading again shows why, and lifts the hold once reconnected.
         if (_session.HoldNow(_session.Clock.GetUtcNow()) is not null)
         {
-            Load(refresh: false);
+            await LoadAsync(refresh: false);
+            return;
+        }
+
+        // The day turned since the label was shown, and took the day chosen for it: what would
+        // print is not what is on the screen, so it is shown before it can be printed.
+        if (!CheckDay())
+        {
+            StatusMessage = $"NOT PRINTED: {char.ToLowerInvariant(StatusMessage[0])}{StatusMessage[1..]}. Check the label, and press Print again";
             return;
         }
 
         int quantity = ParsedQuantity;
+        PackDay? day = SelectedPackDay;
+        DateTime packed = PackDate;
+        DateOnly today = Today;
+        Dictionary<string, string> answers = Answers();
+        IsBusy = true;
+        StatusMessage = $"Printing {Numbers()?.Count ?? quantity} x {row.Name}...";
+        try
+        {
+            PrintOutcome outcome = await SendAsync(row.Product, template, packed, today, answers, quantity);
+            string dated = day is { IsToday: false } ? $", packed {day.Day}" : string.Empty;
+            if (outcome.Ok)
+            {
+                ClearNumbers();
+            }
+
+            string next = outcome.Ok && ClearWeight() ? ". Weigh the next package" : string.Empty;
+            StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}{next}" : $"NOT PRINTED: {outcome.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>One product's labels, drawn, checked, sent to the printer and logged: what Print does, and a run (D28) does for each of its products.</summary>
+    /// <param name="tried">Whether each label was tried just before, as a run's are, so that a large numbered set is not tried twice.</param>
+    private async Task<PrintOutcome> SendAsync(Product product, TemplateSpec template, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity, bool tried = false)
+    {
         StationProfile station = _session.Station!;
         LabelRenderer renderer = _session.Renderer!;
         ILabelSink sink = _session.Sink!;
-        PrintLog? log = _session.Log;
-        IsBusy = true;
-        StatusMessage = $"Printing {quantity} x {row.Name}...";
-
         try
         {
+            if (LabelNumbers.Print(template))
+            {
+                return await SendNumberedAsync(product, template, packed, today, answers, quantity, tried);
+            }
+
             (LabelRender render, PrintOutcome outcome) = await Task.Run(() =>
             {
-                LabelRender r = renderer.Render(station, template, row.Product, DateTime.Today);
-                if (!r.Printable)
+                LabelRender r = renderer.Render(station, template, product, packed, answers: answers);
+                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, product, packed, today, answers)) is { } why)
                 {
                     // The preview said printable; data or configuration changed since. Never print it.
-                    return (r, new PrintOutcome(false, $"this label can no longer be printed ({r.WhyNotPrintable}); nothing was printed"));
+                    return (r, new PrintOutcome(false, $"this label can no longer be printed ({why}); nothing was printed"));
                 }
 
                 return (r, sink.Print(r, quantity));
             });
 
-            StatusMessage = outcome.Ok ? $"{row.Name}: {outcome.Message}" : $"NOT PRINTED: {outcome.Message}";
-            _logger.LogInformation("Print {Code} x{Quantity}: {Ok} {Message}", row.Code, quantity, outcome.Ok, outcome.Message);
-            try
-            {
-                log?.Append(station, render, quantity, outcome);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // What was printed was printed: saying otherwise would have it printed twice.
-                StatusMessage += $" (not written to the print log: {ex.Message})";
-                _logger.LogError(ex, "Print log not written for {Code}", row.Code);
-            }
+            return Logged(render, quantity, outcome, answers);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"NOT PRINTED: {ex.Message}";
-            _logger.LogError(ex, "Print failed for {Code}", row.Code);
+            _logger.LogError(ex, "Print failed for {Code}", product.Code);
+            return new PrintOutcome(false, ex.Message);
         }
-        finally
+    }
+
+    /// <summary>Labels that say which of the set they are (D41): every one is checked before the first is sent, and the log keeps which printed.</summary>
+    private async Task<PrintOutcome> SendNumberedAsync(Product product, TemplateSpec template, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity, bool tried)
+    {
+        StationProfile station = _session.Station!;
+        LabelRenderer renderer = _session.Renderer!;
+        ILabelSink sink = _session.Sink!;
+        IReadOnlyList<LabelNumber> numbers = LabelNumbers.Chosen(answers, quantity, out string? problem);
+        if (problem is not null)
         {
-            IsBusy = false;
+            return new PrintOutcome(false, problem);
+        }
+
+        (LabelRender first, PrintOutcome outcome) = await Task.Run(() =>
+        {
+            LabelRender Draw(LabelNumber n)
+            {
+                LabelRender label = renderer.Render(station, template, product, packed, answers: answers, number: n);
+                return label.WhyNotPrintable is { } not ? throw new InvalidOperationException($"label {n.Number} of {n.Count} can no longer be printed ({not}); see which came out") : label;
+            }
+
+            LabelRender one = renderer.Render(station, template, product, packed, rasterize: false, answers: answers, number: numbers[0]);
+            return (tried ? null : WhyNotPrint(renderer, station, template, product, packed, today, answers, quantity)) is { } why
+                ? (one, new PrintOutcome(false, $"this label can no longer be printed ({why}); nothing was printed"))
+                : (one, sink.Print(numbers.Select(Draw), numbers.Count));
+        });
+        return Logged(first, numbers.Count, outcome, new Dictionary<string, string>(answers, StringComparer.OrdinalIgnoreCase)
+        {
+            [LabelNumbers.Question.Label] = LabelNumbers.Written(numbers),
+        });
+    }
+
+    /// <summary>Why a product's labels cannot print, or null. Each of a numbered set is tried: 10 may not fit where 9 does.</summary>
+    private static string? WhyNotPrint(LabelRenderer renderer, StationProfile station, TemplateSpec template, Product product, DateTime packed, DateOnly today, IReadOnlyDictionary<string, string> answers, int quantity)
+    {
+        IEnumerable<LabelNumber?> labels = [null];
+        if (LabelNumbers.Print(template))
+        {
+            labels = LabelNumbers.Chosen(answers, quantity, out string? problem).Select(n => (LabelNumber?)n);
+            if (problem is not null)
+            {
+                return problem;
+            }
+        }
+
+        return labels.Select(n => renderer.Render(station, template, product, packed, rasterize: false, answers: answers, number: n).WhyNotPrintable).FirstOrDefault(why => why is not null)
+            ?? BestByDate.Passed(station, template, product, packed, today, answers);
+    }
+
+    /// <summary>Puts what was sent in Gumption's log and the print log.</summary>
+    private PrintOutcome Logged(LabelRender label, int quantity, PrintOutcome outcome, IReadOnlyDictionary<string, string> entered)
+    {
+        _logger.LogInformation("Print {Code} x{Quantity}, packed {Packed:yyyy-MM-dd}: {Ok} {Message}", label.Product.Code, quantity, label.PackDate, outcome.Ok, outcome.Message);
+        try
+        {
+            _session.Log?.Append(label.Station, label, quantity, outcome, entered);
+            return outcome;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // What was printed was printed: saying otherwise would have it printed twice.
+            _logger.LogError(ex, "Print log not written for {Code}", label.Product.Code);
+            return outcome with { Message = $"{outcome.Message} (not written to the print log: {ex.Message})" };
         }
     }
 }

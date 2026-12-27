@@ -448,7 +448,7 @@ public sealed class ItemRuleLoadTests
     }
 
     [Fact]
-    public void ItemValuesThatCannotBeReadGiveNothingAndSaySo()
+    public void ItemValuesThatCannotBeReadHoldEveryProductAndSaySo()
     {
         using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"), "code,name\r\n1,Rock Candy\r\n");
@@ -471,7 +471,49 @@ public sealed class ItemRuleLoadTests
         ProductLoadResult result = ProductLoader.Load(config, station);
 
         Assert.Contains(result.Problems, p => p.StartsWith("missing.csv: the item values could not be read", StringComparison.Ordinal));
-        Assert.Equal(["rules[0]: name \"Rock Candy\" has no weight in oz at the end: give its fixedWeight in the item values"], Assert.Single(result.Products).Holds);
+        IReadOnlyList<string> holds = Assert.Single(result.Products).Holds;
+        Assert.StartsWith("the item values could not be read, so what they correct is not known: ", holds[0], StringComparison.Ordinal);
+        Assert.Equal("rules[0]: name \"Rock Candy\" has no weight in oz at the end: give its fixedWeight in the item values", holds[1]);
+    }
+
+    /// <summary>
+    /// A row is read when it matches every <c>include</c>, at least one <c>includeAny</c>, and
+    /// no <c>exclude</c>; how many each left out is said, each row counted once.
+    /// </summary>
+    [Theory]
+    [InlineData("", "", "", "1 2 3 4 5 6", "")]
+    [InlineData("", "dept=^Bagged$ kind=^Gift$", "", "1 2 3 5", "2 rows left out by the includeAny filter")]
+    [InlineData("state=^On$", "dept=^Bagged$ kind=^Gift$", "", "1 2 5", "1 row left out by the include filter|2 rows left out by the includeAny filter")]
+    [InlineData("state=^On$", "dept=^Bagged$ kind=^Gift$", "name=^Old", "1 2", "1 row left out by the include filter|2 rows left out by the includeAny filter|1 row left out by the exclude filter")]
+    [InlineData("", "", "dept=^Gone$ kind=^Gift$", "1 4", "4 rows left out by the exclude filter")]
+    [InlineData("", "dept=^Bagged$", "", "1 2", "4 rows left out by the includeAny filter")]
+    [InlineData("", "DEPT=^None$ kind=^None$", "", "", "6 rows left out by the includeAny filter")]
+    public void ARowIsReadWhenItMatchesEveryIncludeOneOfIncludeAnyAndNoExclude(string include, string any, string exclude, string read, string said)
+    {
+        var items = new ItemList("items.csv", ["code", "name", "dept", "kind", "state"],
+        [
+            ["1", "Raw Almonds", "Bagged", "", "On"],
+            ["2", "Smoked Almonds", "Bagged", "Gift", "On"],
+            ["3", "Fudge Box", "Fudge", "Gift", "Off"],
+            ["4", "Fudge Vanilla", "Fudge", "Treat", "On"],
+            ["5", "Old Gift Tin", "Gone", "Gift", "On"],
+            ["6", "Old Stock", "Gone", "Treat", "On"],
+        ], []);
+        var spec = new ProductSourceSpec
+        {
+            Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code" },
+            Include = Filters(include),
+            IncludeAny = Filters(any),
+            Exclude = Filters(exclude),
+        };
+
+        ProductLoadResult result = ProductLoader.Load(spec, ItemsLoad.Read(items), null);
+
+        Assert.Equal(read, string.Join(' ', result.Products.Select(p => p.Code)));
+        Assert.Equal(said, string.Join('|', result.Problems.Select(p => p.Replace("items.csv: ", string.Empty, StringComparison.Ordinal))));
+
+        static Dictionary<string, string> Filters(string text) =>
+            text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(f => f.Split('=')).ToDictionary(f => f[0], f => f[1], StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -482,11 +524,13 @@ public sealed class ItemRuleLoadTests
         {
             Columns = new(StringComparer.OrdinalIgnoreCase) { ["itemNumber"] = "code" },
             Rules = [new ItemRule { Step = RuleStep.Lookup, From = "dept", Into = "template", Table = new() { ["1"] = "a" } }],
+            IncludeAny = new(StringComparer.OrdinalIgnoreCase) { ["category"] = "^gifts$" },
             Exclude = new(StringComparer.OrdinalIgnoreCase) { ["status"] = "^gone$" },
         };
 
         IReadOnlyList<string> faults = ProductLoader.ColumnFaults(items, spec);
 
+        Assert.Contains(faults, f => f.Contains("\"category\", which the includeAny filter names", StringComparison.Ordinal));
         Assert.Contains(faults, f => f.Contains("\"status\", which the exclude filter names", StringComparison.Ordinal));
         Assert.Contains(faults, f => f.Contains("\"dept\", which rule rules[0] reads", StringComparison.Ordinal));
     }
@@ -632,6 +676,7 @@ public sealed class ItemRuleCheckTests
         Assert.DoesNotContain("onFailure", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"where\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"cases\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"includeAny\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"exclude\"", json, StringComparison.Ordinal);
     }
 }

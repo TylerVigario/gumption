@@ -53,7 +53,7 @@ internal sealed class TestStation
         Own(machine, Path.Combine(Sites.CopyStarter(site), "gumption.jsonc"), new LocalSettings { Printer = new PrinterProfile { Output = PrinterOutput.Png } });
 
     /// <summary>The Design screen's view model on this computer, as the station opens it.</summary>
-    public DesignerViewModel Design() => new(Options, NullLogger<DesignerViewModel>.Instance);
+    public DesignerViewModel Design() => new(Options, NullLogger<DesignerViewModel>.Instance, Clock);
 }
 
 /// <summary>A shared site to follow: the starter, published by a desk to a folder.</summary>

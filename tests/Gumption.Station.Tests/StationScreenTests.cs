@@ -20,7 +20,7 @@ public sealed class StationScreenTests
 
         // As its buttons call it: with no parameter.
         Assert.True(view.ReloadCommand.CanExecute(null));
-        view.ReloadCommand.Execute(null);
+        view.ReloadCommand.ExecuteAndWait();
         Assert.False(view.HasLoadErrors);
     }
 
@@ -116,12 +116,12 @@ public sealed class StationScreenTests
 
         Directory.Move(site.Share, site.Share + "-away");
         station.Clock.Now += TimeSpan.FromDays(8);
-        view.ReloadCommand.Execute(null);
+        view.ReloadCommand.ExecuteAndWait();
         Assert.True(view.HasLoadErrors);
         Assert.StartsWith("Labels are held", view.LoadErrorTitle, StringComparison.Ordinal);
 
         Directory.Move(site.Share + "-away", site.Share);
-        view.ReloadCommand.Execute(null);
+        view.ReloadCommand.ExecuteAndWait();
         Assert.False(view.HasLoadErrors, string.Join(Environment.NewLine, view.LoadErrors));
     }
 
@@ -185,7 +185,7 @@ public sealed class StationScreenTests
     /// setup cannot load, where Settings cannot open (D15).
     /// </summary>
     [Fact]
-    public void TheMenuHoldsSetUpSettingsStationsDesignReloadAboutAndClose()
+    public void TheMenuHoldsPrintedLabelsRunsSetUpSettingsStationsDesignReloadAboutAndClose()
     {
         string screens = Path.Combine(Repo.Root, "src", "Gumption.Station");
         XDocument main = XDocument.Load(Path.Combine(screens, "MainWindow.xaml"));
@@ -194,7 +194,7 @@ public sealed class StationScreenTests
             .Select(e => (string?)e.Attribute("AutomationProperties.Name"))
             .ToList();
 
-        Assert.Equal(["Set up this station...", "Settings", "Stations", "Design", "Reload", "About", "Close Gumption"], entries);
+        Assert.Equal(["Printed labels", "Print several products", "Saved runs", "Orders", "Changed prices", "Set up this station...", "Settings", "Stations", "Design", "Reload", "About", "Close Gumption"], entries);
         XElement errors = Assert.Single(main.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Click") == "OnSharedSite");
         Assert.Equal("Sharing...", (string?)errors.Attribute("Content"));
         Assert.Contains(

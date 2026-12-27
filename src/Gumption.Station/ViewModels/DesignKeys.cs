@@ -50,6 +50,19 @@ public static class DesignKeys
         };
     }
 
+    /// <summary>
+    /// Whether <paramref name="key"/> undoes, true, or redoes, false, a change to the
+    /// designs; null if it does neither. A field first takes back what is being typed in it,
+    /// <paramref name="fieldCanUndo"/> and <paramref name="fieldCanRedo"/>, as every Windows
+    /// field does.
+    /// </summary>
+    public static bool? Undoes(Key key, ModifierKeys held, bool fieldCanUndo, bool fieldCanRedo) => (key, held) switch
+    {
+        (Key.Z, ModifierKeys.Control) => fieldCanUndo ? null : true,
+        (Key.Y, ModifierKeys.Control) or (Key.Z, ModifierKeys.Control | ModifierKeys.Shift) => fieldCanRedo ? null : false,
+        _ => null,
+    };
+
     /// <summary>True if <paramref name="key"/> deletes the selected element with the keyboard <paramref name="at"/> there.</summary>
     public static bool Deletes(KeysAt at, Key key) => key == Key.Delete && at is KeysAt.Label or KeysAt.Elements;
 }

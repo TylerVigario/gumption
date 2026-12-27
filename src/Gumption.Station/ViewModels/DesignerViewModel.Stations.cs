@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows.Data;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Typography.Rules;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -45,6 +47,42 @@ public sealed partial class StationValue(string key, string value, Action<Statio
 
     /// <summary>What the list shows, and so what UI Automation, and a screen reader, names the row.</summary>
     public override string ToString() => $"{Key}: {Value}";
+}
+
+/// <summary>A state whose date-label law a station's labels keep, to choose; or, with no law, none of them.</summary>
+public sealed partial class DateLawChoice(StateDateLabels? law, Action<DateLawChoice> changed) : ObservableObject
+{
+    private bool _showing;
+
+    /// <summary>The state's code, as the station's file names it; null for none of them.</summary>
+    public string? Id { get; } = law?.Id;
+
+    /// <summary>The state, and the day its law starts while that is still to come.</summary>
+    public string Name { get; } =
+        law is null ? "None of these states"
+        : law.From.Value > DateOnly.FromDateTime(DateTime.Today) ? $"{law.Name}, from {law.From.Value:yyyy-MM-dd}"
+        : law.Name;
+
+    [ObservableProperty]
+    public partial bool Chosen { get; set; }
+
+    /// <summary>Sets it as the station has it, which is not a person choosing.</summary>
+    internal void Show(bool chosen)
+    {
+        _showing = true;
+        Chosen = chosen;
+        _showing = false;
+    }
+
+    partial void OnChosenChanged(bool value)
+    {
+        if (!_showing)
+        {
+            changed(this);
+        }
+    }
+
+    public override string ToString() => Name;
 }
 
 /// <summary>
@@ -220,6 +258,9 @@ public sealed partial class DesignerViewModel
     /// <summary>Each value the designs name as <c>{station.…}</c>.</summary>
     public ObservableCollection<StationValue> StationValues { get; } = [];
 
+    /// <summary>Each state whose date-label law Gumption holds, and none of them (D24).</summary>
+    public ObservableCollection<DateLawChoice> DateLaws { get; } = [];
+
     /// <summary>The columns of the station's product list, to choose from.</summary>
     public ObservableCollection<string> ListColumns { get; } = [];
 
@@ -290,16 +331,49 @@ public sealed partial class DesignerViewModel
         get => SelectedStation?.Products.Path ?? string.Empty;
         set => EditProducts(p =>
         {
-            p.Path = value.Trim();
-            if (p.Path.Length > 0)
+            string path = value.Trim();
+            if (path.Length > 0 || p.Kind != ProductSourceKind.Odbc)
             {
-                p.Kind = ProductSourceKind.Csv;
+                p.ReadFile(path);
             }
         });
     }
 
     /// <summary>Whether the station reads its list from a file, whose encoding is asked; a database's driver knows its own.</summary>
     public bool ProductsIsFile => SelectedStation?.Products.Kind != ProductSourceKind.Odbc;
+
+    /// <summary>Whether the station's file is an Excel workbook, whose sheet is asked; it says itself how its text is saved.</summary>
+    public bool ProductsIsWorkbook => SelectedStation?.Products.Kind == ProductSourceKind.Excel;
+
+    /// <summary>Whether the station's file is one of text, whose encoding and separator are asked.</summary>
+    public bool ProductsIsText => ProductsIsFile && !ProductsIsWorkbook;
+
+    /// <summary>The sheets of the station's workbook with anything on them, and the one it names even when that is not among them.</summary>
+    public ObservableCollection<string> ListSheets { get; } = [];
+
+    /// <summary>
+    /// The sheet the products are on: the one named, or the only one there is, which is read
+    /// without being named. Null while there are several and none is chosen.
+    /// </summary>
+    public string? ProductsSheet
+    {
+        get => SelectedStation?.Products.Sheet is { Length: > 0 } named
+            ? ListSheets.FirstOrDefault(s => SameSheet(s, named)) ?? named
+            : ListSheets.Count == 1 ? ListSheets[0] : null;
+        set
+        {
+            if (!string.IsNullOrEmpty(value) && value != ProductsSheet)
+            {
+                EditProducts(p => p.Sheet = value);
+            }
+        }
+    }
+
+    /// <summary>Whether two names are one sheet's: Excel does not let a workbook have two that differ only in case.</summary>
+    private static bool SameSheet(string a, string b) => a.Trim().Equals(b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Each workbook's sheets as read, by its path, until Test reads the list again.</summary>
+    private readonly Dictionary<string, string[]> _sheets = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the station reads its list from a database, whose connection and query the panel shows.</summary>
     public bool ProductsIsDatabase => !ProductsIsFile;
@@ -329,7 +403,7 @@ public sealed partial class DesignerViewModel
             }
             else if (value == FromFile && !ProductsIsFile)
             {
-                EditProducts(p => p.Kind = ProductSourceKind.Csv);
+                EditProducts(p => p.ReadFile(p.Path));
             }
         }
     }
@@ -444,13 +518,21 @@ public sealed partial class DesignerViewModel
         if (spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(key))
         {
             ListUnread = true;
-            ListSummary = "Not read with these settings yet: press Test.";
+            ListSummary = IsReading(spec) ? ReadingList : "Not read with these settings yet: press Test.";
+            return;
+        }
+
+        if (IsUnread(spec))
+        {
+            ListUnread = true;
+            ListSummary = ReadingList;
+            _ = ReadElsewhereAsync(spec);
             return;
         }
 
         try
         {
-            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), ProductSources.Facts(config, spec), ProductSources.ItemValues(config, spec));
+            ProductLoadResult read = ProductLoader.Load(spec, ItemsLoad.Read(ReadList(spec)), FactsOf(spec), ProductSources.ItemValues(config, spec));
             _listRead = read.Products;
             foreach (Product p in read.Products.Take(5))
             {
@@ -497,7 +579,7 @@ public sealed partial class DesignerViewModel
             odbc.ProtectedPassword = NewDatabasePassword.Length > 0 ? SecretStore.Protect(NewDatabasePassword, SecretUse.Database) : _local.DatabasePassword;
         }
 
-        ListTest = "Reading the list...";
+        ListTest = ReadingList;
         ItemListTestResult result = await ItemListTest.RunAsync(Config, spec);
         string said = result.Said;
         if (result.Failed is not null && spec.Odbc is { ProtectedPassword: null } database && OdbcChecks.NamesUser(database.Connection))
@@ -513,13 +595,22 @@ public sealed partial class DesignerViewModel
             return;
         }
 
+        _sheets.Clear();
         _lists[ListKey(spec)] = (result.List, result.Failed);
+        if (IsUnread(spec) || ProductSources.ItemsAreElsewhere(Config, spec) && spec.Kind == ProductSourceKind.Excel)
+        {
+            LabelConfig config = Config;
+            await ReadElsewhereAsync(spec, sheets: true);
+            if (!ReferenceEquals(config, Config))
+            {
+                return;
+            }
+        }
+
         if (ReferenceEquals(SelectedStation, s))
         {
             _products.Remove(s.Id);
-            string? keep = SelectedProduct?.Code;
-            ShowProducts(s);
-            SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
+            ShowProductsKept(s);
             ShowStation();
         }
     }
@@ -548,7 +639,7 @@ public sealed partial class DesignerViewModel
     /// <summary>Where a list is read from, and how: what makes two reads the same read.</summary>
     private string ListKey(ProductSourceSpec spec) => spec.Kind == ProductSourceKind.Odbc
         ? $"odbc\n{spec.Odbc?.Connection}\n{spec.Odbc?.Query}\n{spec.Odbc?.TimeoutSeconds}"
-        : $"csv\n{Config!.ResolvePath(spec.Path)}\n{spec.Encoding}\n{spec.Delimiter}";
+        : $"{spec.Kind}\n{Config!.ResolvePath(spec.Path)}\n{spec.Sheet}\n{spec.Encoding}\n{spec.Delimiter}";
 
     /// <summary>What separates the values in the station's list file, as its file names it.</summary>
     public ListDelimiter? ProductsDelimiter
@@ -769,6 +860,7 @@ public sealed partial class DesignerViewModel
     private void ShowStation()
     {
         StationError = null;
+        PackDaysNote = string.Empty;
         StationColumns.Clear();
         StationValues.Clear();
 
@@ -786,8 +878,9 @@ public sealed partial class DesignerViewModel
             {
                 StationValues.Add(new StationValue(key, s.Values.GetValueOrDefault(key) ?? string.Empty, OnValueEdited, regulated.Contains(key)));
             }
-
         }
+
+        ShowDateLaws();
 
         // Made again only when it differs: a list made again under the encoding chosen in it
         // loses that choice on screen, as choosing another product list did.
@@ -803,11 +896,48 @@ public sealed partial class DesignerViewModel
             }
         }
 
+        ShowSheets();
         ShowListRead();
         ShowDesignCodes();
         ShowRuleEditors();
         ShowRulePreview();
         OnStationPropertiesChanged();
+    }
+
+    /// <summary>The sheets to choose from, read from the workbook now; made again only when they differ, as the encodings are.</summary>
+    private void ShowSheets()
+    {
+        string[] sheets = [];
+        if (Config is not null && ProductsIsWorkbook && SelectedStation is { } s)
+        {
+            string path = Config.ResolvePath(s.Products.Path);
+            if (!_sheets.TryGetValue(path, out string[]? read))
+            {
+                if (ProductSources.ItemsAreElsewhere(Config, s.Products))
+                {
+                    read = []; // read with the list, which shows them when it is
+                }
+                else
+                {
+                    _sheets[path] = read = SheetsOf(path);
+                }
+            }
+
+            sheets = read;
+            if (s.Products.Sheet is { Length: > 0 } named && !sheets.Any(name => SameSheet(name, named)))
+            {
+                sheets = [.. sheets, named];
+            }
+        }
+
+        if (!ListSheets.SequenceEqual(sheets))
+        {
+            ListSheets.Clear();
+            foreach (string sheet in sheets)
+            {
+                ListSheets.Add(sheet);
+            }
+        }
     }
 
     /// <summary>
@@ -826,7 +956,7 @@ public sealed partial class DesignerViewModel
         ProductSourceSpec spec = AsPrinted(s).Products;
         try
         {
-            if (spec.Kind != ProductSourceKind.Odbc || _lists.ContainsKey(ListKey(spec)))
+            if (!IsUnread(spec))
             {
                 header = ReadList(spec).Header;
             }
@@ -871,6 +1001,71 @@ public sealed partial class DesignerViewModel
         }
     });
 
+    /// <summary>How many days before today staff may date a label, as typed (D25).</summary>
+    public string PackDaysBack
+    {
+        get => (SelectedStation?.PackDaysBack ?? 0).ToString(CultureInfo.InvariantCulture);
+        set => SetPackDays(value, (s, days) => s.PackDaysBack = days);
+    }
+
+    /// <summary>How many days after today staff may date a label, as typed (D25).</summary>
+    public string PackDaysAhead
+    {
+        get => (SelectedStation?.PackDaysAhead ?? 0).ToString(CultureInfo.InvariantCulture);
+        set => SetPackDays(value, (s, days) => s.PackDaysAhead = days);
+    }
+
+    /// <summary>What was typed for a number of days and is not one; empty otherwise.</summary>
+    [ObservableProperty]
+    public partial string PackDaysNote { get; set; } = string.Empty;
+
+    private void SetPackDays(string value, Action<StationProfile, int> set)
+    {
+        string typed = value.Trim();
+        int days = 0;
+        if (typed.Length > 0 && (!int.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out days) || days > StationProfile.MaxPackDays))
+        {
+            PackDaysNote = $"\"{typed}\" is not a number of days from 0 to {StationProfile.MaxPackDays}.";
+            OnStationPropertiesChanged();
+            return;
+        }
+
+        PackDaysNote = string.Empty;
+        EditStation(s => set(s, days));
+    }
+
+    /// <summary>
+    /// The choices as the station has them. Made once, and set after: a chip made again
+    /// under the finger that tapped it would lose the keyboard and a screen reader's place.
+    /// </summary>
+    private void ShowDateLaws()
+    {
+        if (DateLaws.Count == 0)
+        {
+            foreach (StateDateLabels law in DateLabelRules.UsStates.States)
+            {
+                DateLaws.Add(new DateLawChoice(law, OnDateLawEdited));
+            }
+
+            DateLaws.Add(new DateLawChoice(null, OnDateLawEdited));
+        }
+
+        List<string>? named = SelectedStation?.DateLabelLaws;
+        foreach (DateLawChoice choice in DateLaws)
+        {
+            choice.Show(choice.Id is { } id ? named?.Contains(id, StringComparer.OrdinalIgnoreCase) == true : named is { Count: 0 });
+        }
+    }
+
+    private void OnDateLawEdited(DateLawChoice edited)
+    {
+        // Every one put out again is a question not answered, which is not the answer "none".
+        List<string> named = [.. DateLaws.Where(c => c.Chosen).Select(c => c.Id).OfType<string>()];
+        bool none = edited.Id is null && edited.Chosen;
+        EditStation(s => s.DateLabelLaws = none ? [] : named.Count > 0 ? named : null);
+        ShowDateLaws();
+    }
+
     private void EditStation(Action<StationProfile> edit)
     {
         if (SelectedStation is not { } s)
@@ -886,7 +1081,7 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// A change to where or how the products are read: they are read again for the preview,
-    /// and a new list or encoding refills the panel, since its columns may differ. A database
+    /// away from the screen when they are on another computer, and a new list or encoding refills the panel, since its columns may differ. A database
     /// is not read on an edit, unless it was read with these settings before: it is read on
     /// Test, away from the screen, and the preview shows a stand-in product meanwhile.
     /// </summary>
@@ -911,9 +1106,7 @@ public sealed partial class DesignerViewModel
             _products[s.Id] = [Placeholder()];
         }
 
-        string? keep = SelectedProduct?.Code;
-        ShowProducts(s);
-        SelectedProduct = Products.FirstOrDefault(p => p.Code.Equals(keep, StringComparison.OrdinalIgnoreCase)) ?? Products.FirstOrDefault();
+        ShowProductsKept(s);
         if (refill)
         {
             ShowStation();
@@ -927,7 +1120,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(PackDaysBack), nameof(PackDaysAhead), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsWorkbook), nameof(ProductsIsText), nameof(ProductsSheet), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
         {
             OnPropertyChanged(p);
         }

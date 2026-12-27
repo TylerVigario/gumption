@@ -296,7 +296,7 @@ public sealed class UpdatesTests
         Assert.Equal(["0.2.0"], install.Downloaded);
         Assert.Empty(install.InstalledOnExit);
         Assert.Equal(0, restarts);
-        Assert.Equal("Gumption 0.2.0 is downloaded. Gumption is printing; install once the print has finished.", updates.Status);
+        Assert.Equal("Gumption 0.2.0 is downloaded. Gumption is printing. Install once the print has finished.", updates.Status);
         Assert.True(updates.InstallCommand.CanExecute(null));
 
         station.View.IsBusy = false;

@@ -15,18 +15,47 @@ public static class ProductSources
         : spec.Kind switch
     {
         ProductSourceKind.Csv => new CsvItemSource(config.ResolvePath(spec.Path), Encoding(spec.Encoding, "products.encoding"), Delimiter(spec.Delimiter)),
+        ProductSourceKind.Excel => new ExcelItemSource(config.ResolvePath(spec.Path), spec.Sheet),
         ProductSourceKind.Odbc => new OdbcItemSource(spec.Odbc ?? throw new InvalidDataException("products.odbc: a database list needs its connection and query")),
         _ => throw new NotSupportedException($"item source {spec.Kind}"),
     };
 
     public static IFactsSource? Facts(LabelConfig config, ProductSourceSpec spec) =>
         spec.Facts is { } facts
-            ? new CsvFactsSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"))
+            ? new FactsTableSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"))
             : null;
+
+    /// <summary>
+    /// Whether reading this station's item list waits on something besides this computer: a
+    /// database, or a file on another computer's share. One that does not answer holds
+    /// whoever reads it, for 20 seconds and more, so a screen reads it away from its window.
+    /// </summary>
+    public static bool ItemsAreElsewhere(LabelConfig config, ProductSourceSpec spec) =>
+        spec.HasList && (spec.Kind == ProductSourceKind.Odbc || IsElsewhere(config.ResolvePath(spec.Path)));
+
+    /// <summary>Whether the station's facts table, or its keys file, is on another computer's share, as <see cref="ItemsAreElsewhere"/> asks of the list.</summary>
+    public static bool FactsAreElsewhere(LabelConfig config, ProductSourceSpec spec) =>
+        spec.Facts is { } facts && (IsElsewhere(config.ResolvePath(facts.Table)) || facts.Keys is { } keys && IsElsewhere(config.ResolvePath(keys)));
+
+    /// <summary>Whether a full path leads to another computer: a share by its own name, or by a drive letter mapped to one. Asks Windows about the drive, never the share.</summary>
+    public static bool IsElsewhere(string path)
+    {
+        if (path.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            bool device = path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal);
+            return !device || path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return Path.GetPathRoot(path) is { Length: >= 2 } root && root[1] == ':' && new DriveInfo(root[..1]).DriveType == DriveType.Network;
+    }
+
+    /// <summary>The keys file <paramref name="facts"/> names, read now; null when it names none.</summary>
+    public static CsvTable? Keys(LabelConfig config, FactsSpec facts) =>
+        facts.Keys is { } keys ? FactsTableSource.Table(config.ResolvePath(keys), facts.KeysSheet, "facts.keysSheet", Encoding(facts.Encoding, "products.facts.encoding")) : null;
 
     /// <summary>The station's item values, read now; null when it names none (D17).</summary>
     public static ItemValueTable? ItemValues(LabelConfig config, ProductSourceSpec spec) =>
-        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValues);
+        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValuesSheet, spec.ItemValues);
 
     // The configuration's checks refuse an unknown name; this is for a source made without them.
     private static System.Text.Encoding Encoding(string? name, string at) =>
@@ -57,13 +86,30 @@ public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = 
 }
 
 /// <summary>
-/// Facts in a CSV table, one row per product or per version of one, reached from a
+/// Facts in a table, one row per product or per version of one, reached from a
 /// site's item codes through a keys file (<c>site,code,product</c>) or a product column
-/// in the item list. See <see cref="FactsSpec"/>.
+/// in the item list. Each is a CSV file, or a sheet of an Excel workbook (D39). See
+/// <see cref="FactsSpec"/>.
 /// </summary>
-public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? keysPath, System.Text.Encoding? encoding = null) : IFactsSource
+public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? keysPath, System.Text.Encoding? encoding = null) : IFactsSource
 {
-    public string Source => tablePath;
+    public string Source => Named(tablePath, spec.Sheet);
+
+    /// <summary>
+    /// The table at <paramref name="path"/>: a workbook's sheet where the file is one by its
+    /// name, else CSV. <paramref name="setting"/> is what names the sheet, for a workbook
+    /// with several.
+    /// </summary>
+    internal static CsvTable Table(string path, string? sheet, string setting, System.Text.Encoding? encoding) =>
+        ExcelWorkbook.IsNamed(path)
+            ? CsvTable.Of(ExcelWorkbook.List(path, Sheet(sheet), Named(path, sheet), $"set {setting} to the one to read"))
+            : CsvTable.Load(path, encoding);
+
+    private static string? Sheet(string? sheet) => string.IsNullOrWhiteSpace(sheet) ? null : sheet.Trim();
+
+    // Another sheet is another table, whose offline copy is not this one's.
+    private static string Named(string path, string? sheet) =>
+        ExcelWorkbook.IsNamed(path) && Sheet(sheet) is { } name ? $"{path} [{name}]" : path;
 
     public FactsLoad Load() => FactsLoad.Read(Read());
 
@@ -72,14 +118,16 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
     /// What makes a file not a whole table -- empty, cut short inside a quoted field, a
     /// record of the wrong length, a doubled or missing column the read needs, text not in
     /// its encoding -- is a fault (<see cref="FactsCopy.Faults"/>): such a read does not
-    /// replace a whole offline copy. What concerns single products is not.
+    /// replace a whole offline copy. What concerns single products is not. A row whose
+    /// status cannot be read might be the current one, so its product is given no facts
+    /// rather than an older row's.
     /// </remarks>
     public FactsCopy Read()
     {
         var faults = new List<string>();
         var problems = new List<string>();
-        CsvTable table = CsvTable.Load(tablePath, encoding);
-        faults.AddRange(table.Problems);
+        CsvTable table = Table(tablePath, spec.Sheet, "facts.sheet", encoding);
+        Report(table);
         if (table.Header.Count > 0)
         {
             Need(table, spec.KeyColumn, "which names each row's product");
@@ -97,8 +145,8 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
         var keys = new Dictionary<(string Site, string Code), string>(SiteCodeComparer.Instance);
         if (keysPath is not null)
         {
-            CsvTable keysTable = CsvTable.Load(keysPath, encoding);
-            faults.AddRange(keysTable.Problems);
+            CsvTable keysTable = Table(keysPath, spec.KeysSheet, "facts.keysSheet", encoding);
+            Report(keysTable);
             if (keysTable.Header.Count > 0)
             {
                 foreach (string column in (string[])["site", "code", "product"])
@@ -114,6 +162,12 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
                 string product = keysTable.Get(row, "product").Trim();
                 if (site.Length == 0 || code.Length == 0)
                 {
+                    continue;
+                }
+
+                if (Unread(site) || Unread(code))
+                {
+                    problems.Add($"{keysTable.Source}: the row for {(Unread(product) || product.Length == 0 ? "a product" : product)} has a {(Unread(site) ? "site" : "code")} that cannot be read, and is not used");
                     continue;
                 }
 
@@ -134,7 +188,9 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             {
                 if (string.Equals(site, here, StringComparison.OrdinalIgnoreCase))
                 {
-                    map.TryAdd(code, product.Length > 0
+                    map.TryAdd(code, Unread(product)
+                        ? new FactsCopyMapping(string.Empty, $"the keys file's product for {here}'s code {code} cannot be read, so it has no facts")
+                        : product.Length > 0
                         ? new FactsCopyMapping(product)
                         : new FactsCopyMapping(string.Empty, $"the keys file names no product for {here}'s code {code}, so it has no facts"));
                 }
@@ -145,15 +201,24 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
         List<(string Column, Regex Pattern)> expect = Patterns(spec.Expect);
 
         var current = new Dictionary<string, List<string[]>>(StringComparer.OrdinalIgnoreCase);
+        var unsure = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // product, and the column that cannot be read
+        int nameless = 0;
         foreach (string[] row in table.Rows)
         {
-            if (spec.StatusColumn is { } status &&
-                !string.Equals(table.Get(row, status).Trim(), spec.CurrentStatus, StringComparison.OrdinalIgnoreCase))
+            // A row another column leaves out is out, whatever cannot be read in this one.
+            string? unread = null;
+            if (spec.StatusColumn is { } status && Unread(table.Get(row, status)))
+            {
+                unread = status;
+            }
+            else if (spec.StatusColumn is { } readable &&
+                !string.Equals(table.Get(row, readable).Trim(), spec.CurrentStatus, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            if (!include.All(f => SitePattern.IsMatch(f.Pattern, table.Get(row, f.Column), $"the facts include filter on {f.Column}")))
+            unread ??= include.Select(f => f.Column).FirstOrDefault(c => Unread(table.Get(row, c)));
+            if (!include.All(f => Unread(table.Get(row, f.Column)) || SitePattern.IsMatch(f.Pattern, table.Get(row, f.Column), $"the facts include filter on {f.Column}")))
             {
                 continue;
             }
@@ -164,12 +229,35 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
                 continue; // no item can name an empty product
             }
 
+            if (Unread(product))
+            {
+                nameless++;
+                continue;
+            }
+
+            if (unread is not null)
+            {
+                unsure.TryAdd(product, unread);
+                continue;
+            }
+
             if (!current.TryGetValue(product, out List<string[]>? list))
             {
                 current[product] = list = [];
             }
 
             list.Add(row);
+        }
+
+        if (nameless > 0)
+        {
+            problems.Add($"{table.Source}: {Counted.Of(nameless, "row")} with a {spec.KeyColumn} that cannot be read {(nameless == 1 ? "is" : "are")} not used");
+        }
+
+        foreach ((string product, string column) in unsure)
+        {
+            current.Remove(product);
+            problems.Add($"{table.Source}: a row for {product} has a {column} that cannot be read, so which of its rows to use is not known, and {product} has no facts until it can");
         }
 
         var products = new Dictionary<string, FactsCopyProduct>(StringComparer.OrdinalIgnoreCase);
@@ -217,7 +305,19 @@ public sealed class CsvFactsSource(FactsSpec spec, string tablePath, string? key
             {
                 faults.Add($"{file.Source}: there is no column \"{column}\", {why}");
             }
+            else if (file.Rows.Any(row => Unread(file.Get(row, column))) && file.Rows.All(row => Unread(file.Get(row, column)) || string.IsNullOrWhiteSpace(file.Get(row, column))))
+            {
+                faults.Add($"{file.Source}: nothing in column \"{column}\" can be read, {why}");
+            }
         }
+
+        void Report(CsvTable file)
+        {
+            faults.AddRange(file.Faults);
+            problems.AddRange(file.Problems.Except(file.Faults));
+        }
+
+        static bool Unread(string value) => value.Contains(TextEncodings.Unreadable);
     }
 
     private static List<(string Column, Regex Pattern)> Patterns(Dictionary<string, string> patterns) =>

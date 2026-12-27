@@ -12,7 +12,8 @@ public static class TextEncodings
     public const string Default = "utf-8";
 
     /// <summary>
-    /// The character a byte that is not text in its encoding becomes. No label prints it:
+    /// The character a byte that is not text in its encoding becomes, and a workbook's cell
+    /// whose value cannot be told (<see cref="ExcelWorkbook"/>). No label prints it:
     /// the element holding it is refused (<see cref="Rendering.LabelRenderer"/>).
     /// </summary>
     public const char Unreadable = '�';

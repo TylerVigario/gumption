@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- GS1's application identifiers, as GS1 publishes them (D35). -->
+    <EmbeddedResource Include="..\..\third_party\gs1-syntax-dictionary\gs1-syntax-dictionary.txt" LogicalName="Gumption.gs1-syntax-dictionary.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Gumption.Typography\Gumption.Typography.csproj" />
   </ItemGroup>
 

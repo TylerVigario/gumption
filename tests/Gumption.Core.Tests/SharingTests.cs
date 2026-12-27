@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using Gumption.Configuration;
 using Gumption.Sharing;
 using Xunit;
@@ -95,8 +97,19 @@ public sealed class SnapshotTests
         }
 
         LabelConfig config = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc")).Config!;
+        StationProfile station = config.Stations[0];
+        station.Orders = new OrderSpec { Folder = "orders" };
+        string[] stations = [$"items/{station.Id}/current.json", $"runs/{station.Id}.json", $"orders-printed/{station.Id}.json", "orders/monday.csv", "orders/done/sunday.csv"];
+        foreach (string written in stations.Append("items/products.csv")) // The last is a site's own.
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(site, written))!);
+            File.WriteAllText(Path.Combine(site, written), "x");
+        }
+
         string[] paths = [.. SiteSnapshot.Scan(site, config).Select(f => f.Path)];
 
+        Assert.Empty(paths.Intersect(stations));
+        Assert.Contains("items/products.csv", paths);
         Assert.Contains("gumption.jsonc", paths);
         Assert.Contains("sample/products.csv", paths);
         Assert.Contains(paths, p => p.StartsWith("designs/templates/", StringComparison.Ordinal));
@@ -384,6 +397,46 @@ public sealed class SharedSiteTests
         Assert.False(File.Exists(path));
     }
 
+    /// <summary>
+    /// A station remembers what it refused, so as not to fetch it at every check. What refused
+    /// it may be put right since, by a font installed or Gumption updated: it is tried once
+    /// more after a start.
+    /// </summary>
+    [Fact]
+    public async Task WhatWasRefusedIsTriedAgainOnceWhenGumptionStarts()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using var temp = Fixture.Temp();
+        string share = Directory.CreateDirectory(temp.File("share")).FullName, desk = Sites.CopyStarter(temp.File("desk")), machine = temp.File("station");
+        PublishResult first = await Sites.Publish(share, desk, null);
+        Assert.Equal(FollowOutcome.Installed, (await Started().RefreshAsync(ct)).Outcome);
+        File.AppendAllText(Path.Combine(desk, "gumption.jsonc"), "\n// changed\n");
+        PublishResult second = await Sites.Publish(share, desk, first.Pointer!.Snapshot);
+
+        // As a run that refused it leaves the machine, with nothing wrong with it now.
+        string state = Path.Combine(machine, "shared", "state.json");
+        Dictionary<string, object?> kept = JsonSerializer.Deserialize<Dictionary<string, object?>>(File.ReadAllBytes(state))!;
+        kept["refused"] = second.Pointer!.Snapshot;
+        kept["refusal"] = kept["problem"] = "not installed: the setup has 1 error on this computer";
+        File.WriteAllBytes(state, JsonSerializer.SerializeToUtf8Bytes(kept));
+
+        SiteFollower station = Started();
+        Assert.Equal(FollowOutcome.Installed, (await station.RefreshAsync(ct)).Outcome);
+        Assert.Null(station.State.Refused);
+        Assert.Null(station.State.Problem);
+
+        // One this run refuses is fetched once for each start, and no more.
+        string snapshot = Path.Combine(share, second.Pointer.Snapshot);
+        SitePointer damaged = second.Pointer with { Sha256 = new string('0', 64), Published = second.Pointer.Published.AddMinutes(1), BasedOn = second.Pointer.Snapshot };
+        File.WriteAllBytes(Path.Combine(share, SitePointer.FileName), damaged.ToJson());
+        Assert.Equal(FollowOutcome.Refused, (await station.RefreshAsync(ct)).Outcome);
+        File.Delete(snapshot);
+        Assert.Equal(FollowOutcome.Refused, (await station.RefreshAsync(ct)).Outcome);
+        Assert.Equal(FollowOutcome.Unreachable, (await Started().RefreshAsync(ct)).Outcome); // looked for again
+
+        SiteFollower Started() => new(machine, Sites.Folder(share), refusedThisRun: new ConcurrentDictionary<string, string>());
+    }
+
     [Fact]
     public async Task ABrokenSiteIsRefusedAndTheStationKeepsPrintingTheLastGoodOne()
     {
@@ -547,21 +600,27 @@ public sealed class SharedSiteTests
         Assert.False(File.Exists(Path.Combine(share, "current.json")));
     }
 
-    [Fact]
-    public void APrintLogBegunBeforeSitesWereSharedGainsTheColumn()
+    [Theory]
+    [InlineData("time,station,code,name,template,quantity,ok,message", "2026-12-08T10:00:00,north,1,A,t,1,true,ok")]
+    [InlineData("time,station,code,name,template,quantity,ok,message,site", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1")]
+    [InlineData("time,station,code,name,template,quantity,ok,message,site,packed", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1,2026-12-08")]
+    [InlineData("time,station,code,name,template,quantity,ok,message,site,packed,entered", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1,2026-12-08,Lot code: A")]
+    [InlineData("time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1,2026-12-08,Lot code: A,2026-12-20")]
+    public void APrintLogBegunBeforeAColumnGainsIt(string header, string row)
     {
         using var temp = Fixture.Temp();
         string path = temp.File("prints.csv");
-        File.WriteAllText(path, "time,station,code,name,template,quantity,ok,message\n2026-12-08T10:00:00,north,1,A,t,1,true,ok\n", new UTF8Encoding(true));
+        File.WriteAllText(path, $"{header}\n{row}\n", new UTF8Encoding(true));
         LabelConfig config = Fixture.Load();
         StationProfile station = config.Stations[0];
-        var label = new Rendering.LabelRenderer(config).Render(station, config.FindTemplate(station.Template)!, Fixture.Products(station.Id)[0], DateTime.Today, rasterize: false);
+        var label = new Rendering.LabelRenderer(config).Render(station, config.FindTemplate(station.Template)!, Fixture.Products(station.Id)[0], new DateTime(2026, 12, 7), rasterize: false);
 
         new Printing.PrintLog(path, "site-20261209T153000Z-abcdef123456").Append(station, label, 1, new Printing.PrintOutcome(true, "printed"));
 
         string[] lines = File.ReadAllLines(path);
-        Assert.Equal("time,station,code,name,template,quantity,ok,message,site", lines[0]);
-        Assert.EndsWith(",site-20261209T153000Z-abcdef123456", lines[^1], StringComparison.Ordinal);
+        Assert.Equal("time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price", lines[0]);
+        Assert.Equal(row, lines[1]);
+        Assert.EndsWith(",site-20261209T153000Z-abcdef123456,2026-12-07,,,7.99", lines[^1], StringComparison.Ordinal);
         Assert.Equal(3, lines.Length);
     }
 }

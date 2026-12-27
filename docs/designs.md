@@ -8,12 +8,62 @@ configuration's `designs/` folder:
 - **`templates/<id>.json`** — a design: which stock it is printed on, and its elements.
   Elements are **text** (fixed size or auto-fit, wrap, align, rotate, conditional),
   **regulated text** (fitted from the legal floor up, refused rather than shrunk),
-  **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR, Data Matrix — whole-dot modules),
+  **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR Code, Data Matrix, GS1-128 and GS1
+  DataMatrix, in whole dots),
   **images** (PNG, JPEG, BMP, GIF or TIFF), **boxes and lines**, and **Nutrition Facts
   panels** ([below](#a-nutrition-facts-panel)). Fields come from
   the product, the station and the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
   `{station.packedBy}`, and any column of the data. A number takes a .NET number format,
   and a whole number also pads: `{plu:D5}`.
+
+**A date after the packing date.** `{bestBy:MM/dd/yyyy}` is the packing date plus the
+product's `shelfLifeDays` ([Product data](product-data.md#best-by-and-use-by-dates)). The
+words beside it are the design's: `BEST if Used by {bestBy:MM/dd/yyyy}` for a date after
+which quality may fall off, `USE by {bestBy:MM/dd/yyyy}` for one the food should be eaten or
+frozen by. Which it is, is the labeler's to judge. **Insert** on the Design screen offers
+both, in words both states below take. A station names the states whose law on those words
+applies where its food is sold (`dateLabelLaws`,
+[Stations](sites-and-stations.md#stations)), and there:
+- **other words are refused**, naming the ones to use, letter case and all. They start a
+  line, or follow a number or a mark. A date alone in its element may take them from
+  another element that prints nothing else, such as a small caption over a large date;
+- **"sell by" is refused** in any text element, whatever date it is beside.
+
+Only `{bestBy}` is known to be such a date. The words beside a date a list gives in a
+column of its own, or one typed into a design, are not checked, but for "sell by".
+
+**A package weighed as it is packed.** For a product whose list says it is `weighed`,
+`{netQuantity:upper lb-decimal no-man-wt}` states the weight staff type and `{totalPrice}`
+prints its price: [Product data](product-data.md#packages-weighed-as-they-are-packed-d30)
+says what each needs.
+
+**A price in the barcode**, for a register to charge, is `{barcodePrice}`
+([below](#a-price-in-the-barcode-d31)).
+
+**A case's barcode**, a GS1-128 or a GS1 DataMatrix with the item number, lot, date or
+weight a warehouse scans, is [below](#a-barcode-for-a-case-d35).
+
+**Something staff enter at the counter.** `{ask:Lot code}` asks for "Lot code" as the label
+is printed, and prints the answer; the words after the colon are the question, and are the
+design's. A label is refused until it is answered. `{ask:Lot code (optional)}` may be left
+empty, and a line with nothing else to print goes with it. It works in a text element, a
+barcode's data and a `when`; the same question in several places is asked once, and an
+element left out of a product's label asks nothing
+([At the station](station.md#what-a-label-asks-for-d26)). The Design screen and test prints
+show the question where its answer goes. The preflight leaves answers empty, so it cannot
+say whether one will fit: a label it does not fit is refused as it is entered.
+
+A Gumption from before this prints the label without the answer and says nothing, so on a
+shared site update every station before a design asks.
+
+**Which label of the print it is.** `Box {labelNumber} of {labelCount}` prints "Box 1 of 12",
+"Box 2 of 12" and so on, one label each, for a quantity of 12. The numbers start again at 1
+with every print and every product, so they are not serial numbers: nothing remembers them,
+and tomorrow's box 1 is another box 1. `{labelNumber:D2}` pads to `01`. Both work in a
+barcode's data and a `when` too. The Design screen, test prints and the preflight show 999
+of 999, the longest there is, so what fits there fits any
+([At the station](station.md#numbered-labels-d41)). A Gumption from before this prints
+neither number and says nothing, so update every station of a shared site first.
 
 **Bold within a text element.** `<b>` and `</b>` in an element's text print what is between
 them in its **bold face** (`boldFace`, named as `face` is, usually the same family at weight
@@ -37,12 +87,140 @@ stock**, since different stocks sit differently in one printer, or the site's, i
 `gumption.jsonc`. Resolution and print width are per printer. The one thing no file can
 do is set regulated text below the 1/16" floor.
 
+## A price in the barcode (D31)
+
+A register can read what a package costs from its barcode, as it does from a deli scale's
+label. The barcode is a UPC-A or an EAN-13 whose digits are a 2, the item's code and the
+price. The design's **Data** writes them, and `{barcodePrice}` is the price, in cents:
+
+| The register's guide says | Data | $9.16 of item 12345 |
+|---|---|---|
+| UPC-A, 4 price digits and a price check digit (2IIIIIVPPPPC) | `2{itemNumber:D5}{barcodePrice:check 4}` | 2 12345 1 0916 |
+| UPC-A, 5 price digits (2IIIIIPPPPPC) | `2{itemNumber:D5}{barcodePrice:5}` | 2 12345 00916 |
+| UPC-A, 4 price digits after a digit it ignores | `2{itemNumber:D5}0{barcodePrice:4}` | 2 12345 0 0916 |
+| EAN-13, 5 price digits (02IIIIIPPPPPC or 20IIIIIPPPPPC) | `02{itemNumber:D5}{barcodePrice:5}` | 02 12345 00916 |
+
+**Ask whoever supports the register which it reads, and scan a cheap package and a dear one
+before any go on sale.** Registers differ, and one set for another layout charges another
+price from the same bars. So the number of digits has no default, and a design without it
+does not load.
+
+- **The item's code** is whatever field the register knows the item by. `:D5` fills it to
+  five digits. One already six digits long and starting with 2 goes in whole:
+  `{itemNumber}{barcodePrice:check 4}`.
+- **The price** is a weighed package's total
+  ([Product data](product-data.md#packages-weighed-as-they-are-packed-d30)), or the
+  product's `price` when that is for the package.
+- **The last digit**, the C, is added. `{barcodeDigits}` in a text element prints the whole
+  number, for a cashier to key when a label will not scan. GS1's standard has it under the
+  bars.
+- **The size** matters as for any barcode a register scans ([below](#a-barcodes-size-d34)).
+
+A label is refused, saying why, when its price has more digits than the barcode, when the
+item's code does not fit, and when nothing says what the package costs. Four digits stop at
+$99.99: for a dearer package, choose a design with five, if the register reads both, or one
+with no price in its barcode, for the cashier to key.
+
+**The register charges the price printed**, so a label packed before a price changed still
+rings up at the old one. A design with a price in its barcode is a package's label, not a
+[shelf tag](station.md#tags-for-changed-prices-d29), and **Changed prices** does not list it.
+
+A Gumption from before this refuses these barcodes.
+
+## A barcode's size (D34)
+
+A printer prints whole dots, so a narrow bar is rarely exactly what the design asks: 0.013
+in is 3 dots at 203 dpi, 0.0148 in, and 4 at 300 dpi, 0.0133 in. The Design screen says
+under **Narrow bar** what it comes to on the printer of the station previewed. A new barcode
+starts at 0.01 in.
+
+A UPC-A or an EAN-13 is for a register, and GS1's standard says what size one needs:
+
+| | From a label printer |
+|---|---|
+| Narrow bar | 0.0098 to 0.026 in; 0.013 in is the size it was made for |
+| Bars' height | 0.72 in, and more for wider bars: 0.9 in at 0.013 in |
+| Width, with the clear space beside the bars | 1.18 in, and more for wider bars |
+
+The Design screen says when one is under these, and what to set, beneath the barcode's
+settings and under **Validation**; so does the preflight tool, once for each design. **The
+label still prints.** It is a standard and not a law, and a barcode below it may scan, more
+slowly or only one way round. So scan one at the register before relying on it.
+
+Gumption looks only at the element's own box. Text or a line that reaches into the clear
+space beside the bars is not seen. Nothing is said of the size of a Code 39, a Code 128, a
+QR Code or a plain Data Matrix: a register may read one, but GS1's table for registers has
+no size for them. A case's barcode has a table of its own, below.
+
+## A barcode for a case (D35)
+
+A distributor or a store's warehouse scans a case for what it is, its lot, its date and its
+weight, all from one barcode. GS1 gives each kind a number, written in parentheses. Choose
+**GS1-128**, the long one, or **GS1 DataMatrix**, a small square, whichever the customer
+takes, and write the **Data** with a line for each:
+
+```
+(01){gtin}
+(13){packDate:yyMMdd}
+(3202){packageWeight}
+(10){ask:Lot code}
+```
+
+| | Kind | Data |
+|---|---|---|
+| `(01)` | the item number, or GTIN | A column of the list, here `gtin`. One of 8, 12 or 13 digits is filled out to 14. Its last digit must be the right check digit |
+| `(13)` | the day packed | `{packDate:yyMMdd}` |
+| `(15)`, `(17)` | best by, use by | `{bestBy:yyMMdd}` |
+| `(10)` | the lot | A column, `{ask:Lot code}` or `{packDate:yyjjj}`. Up to 20 letters, digits and marks, no spaces |
+| `(3202)` | net weight in pounds, 2 decimals | `{packageWeight}`, what staff enter for a [weighed package](product-data.md#packages-weighed-as-they-are-packed-d30). Its last digit is the decimals: `(3201)` holds one |
+| `(37)`, `(02)`, `(00)` | a pallet's count, contents and number | Columns, or `{ask:…}` |
+
+**Any of GS1's numbers works**: Gumption holds GS1's own list of them. The parentheses are
+not in the barcode, nor is a decimal point.
+
+- **A case has a GTIN of its own**, not the one on the package inside. It comes from the
+  business's GS1 company prefix; Gumption makes none up.
+- **A line is left out** for a product with nothing to put there, except the item number,
+  without which the label is refused. Two on one line are both needed.
+- **A price** in one, such as `(3922){totalPrice}`, is in dollars whether or not it has a
+  point: 12 is $12.00.
+- **Print the same in words** beside it, for someone to key when it will not scan: a text
+  element with `{gs1Text}`, or `{gs1Text:01 13}` for only those. No field breaks across
+  lines.
+
+A label is refused, saying why, when a value is not what GS1 allows there: a wrong check
+digit, a date that is not one, too long a lot, a space in it, more decimals than the number
+says. So is a GS1-128 of more than 48 characters or 6.5 in. Not checked: whether a country's
+or a currency's code is a real one, and whether the GTIN is yours.
+
+**The size.** GS1 asks for these on a case, as advice, as for a register's:
+
+| | GS1-128 | GS1 DataMatrix |
+|---|---|---|
+| Narrow bar, or square | 0.0195 to 0.04 in: `0.02in` | 0.0292 in on a case, 0.015 in at a register |
+| Bars' height | 1.25 in | |
+| On a case too small for it | 0.0098 in, and 0.5 in tall | |
+
+That is long: a GTIN alone takes 3 in, and with a date and a lot of six characters 5.6 in.
+On a 4 in label put the GTIN in one barcode and the rest in another, as GS1 allows, or ask
+the customer what size they take. The Design screen says when a barcode is under GS1's size,
+when nothing prints it in words, and when GS1 wants another field with one, as a lot wants a
+GTIN.
+
+**Before the first shipment, send the customer a printed sample**: many have rules of their
+own, and will scan one. At a register, a GS1 DataMatrix goes beside the UPC, not in its
+place.
+
 ## The Design screen
 
 Designs are changed where they are printed (D6). **Design** in the
 station's menu, behind the same PIN as Settings, opens it on the design and product
-on screen; at a desk, `Gumption.exe --design` opens it alone, on the design that
-machine's station prints, and asks for the PIN too if that machine has one. **Preview for station** draws the label for any station in the
+on screen. A computer set up to design labels ([Installing](installing.md)) opens on it, on
+the site's first or default station's design, and asks for the PIN too if that computer has
+one; `Gumption.exe --design` does the same on any computer. There, **Set up** changes what
+the computer is for, where its designs come from, its printer and its PIN, and the screen
+fetches the designs published last each time it opens, or on **Reload**, since no station is
+running to do it. **Preview for station** draws the label for any station in the
 configuration: its products, its values such as the packer line, and its printer's dpi;
 **Stations...** beside it changes the stations ([Stations](sites-and-stations.md#stations)).
 This machine's station is drawn as it prints, with its own Settings' printer, and a
@@ -58,11 +236,39 @@ a design's or a station's file: tapping an element or a field, or a change undon
 hand, leaves nothing unsaved. Each design and stock is a file named for its id, so Save
 refuses two of one name, whatever their case, and never writes over a file it is not
 replacing; a design renamed, or deleted and its name given to another, keeps its file.
+**Undo**, over the label, takes back the last change to a design or a stock, and the one
+before it, as far back as when the designs were opened; **Redo** does it again. Each says
+what it would do when the pointer rests on it, and the status line says what it did. A drag
+is one change, and so is an arrow held down. A change undone in another design brings that
+design up. Saving does not end it: a change already saved or published can be undone, and
+stations print what was saved until it is saved again. A deleted design comes back, with
+its file at the next save. At a desk they are Ctrl+Z and Ctrl+Y; a field first takes back
+what is being typed in it. Changes to stations are not undone, nor anything from before
+**Reload**.
+**Earlier versions...**, on the Design tab, goes further back (D44): each version of a
+design, when it began to be so, and the label as it would print now with the product in
+the preview. On a shared site they are what was published, by whom, from the first publish
+on; **Look further back** reads ten more publishes. On a site of this computer's own they
+are what each save replaced, kept from this version of Gumption on in `.history` in the
+design folder. **Restore this version** puts that one design back, and leaves the others as
+they are. It is a change like any other: look at it, undo it, or save it, and stations print
+it only once it is saved. A deleted design is in the list too, and so is a renamed one,
+under the id it had. Stocks and stations have no earlier versions here.
 An element's font family is found as it is typed: the list under the field narrows to
 the families with every word typed in their names, "sans" or "cond" anywhere in them,
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;
 with none found, Enter keeps the name as typed, and leaving the field always does, for a
 font a station has that this computer lacks. Nothing typed on the way changes the design.
+
+**Fonts from** says whose font it is: **Gumption**'s own, **This setup**'s, or **Windows**',
+which differ between computers. To print in a font of the business's own on every computer
+(D49), choose **This setup**, then **Add a font...** and pick its file (`.ttf`, `.otf` or
+`.ttc`); a bold is usually a file of its own, and is added too. Gumption shows what the font
+says of being copied and asks before it adds it. **Only the business can say that its licence
+covers every computer the setup goes to**, and a setup published at a public web address gives
+the font to anyone. The files are in `fonts` in the setup's folder; one no design uses is
+taken away by deleting it there.
+
 **Bold**, under an element's text, puts the words selected in a bold run, or takes them
 out of one; with nothing selected it puts in an empty run to type into. Text with a run
 shows a **Bold face** section: **Set the bold face** takes the face above at weight Bold,
@@ -89,6 +295,74 @@ The station the screen was opened from reloads when it closes. On a desk monitor
 over it, one at a time. While the on-screen keyboard is up, its Hide key takes the place
 of the panel's Keyboard button; on a screen too short to show a field above it, as at
 800 x 552, the toolbar and the status line step aside too, until Hide brings them back.
+
+## Ingredients and allergens (D36)
+
+Print both in one element, `Ingredients: {ingredients}` with `{allergens}` on the next line,
+and they are one size and side by side, as the law asks of a "Contains" statement. Where they
+are two elements:
+
+- **The ingredients never print larger than the statement.** The law allows the statement no
+  smaller a type, so Gumption fits the ingredients to no more than its size. Ingredients that
+  cannot be that small, such as a fixed size, are refused, saying both sizes.
+- **Put the statement right after the ingredients, or beside them.** Gumption does not check
+  where it is.
+
+## A Proposition 65 warning (D37)
+
+California sets words for this warning on a food's label, and a warning in those words is
+one the state accepts. Whether a food needs one, and for which chemical, is the business's to
+find out: Gumption does not say. To print one:
+
+1. Add a text element of its own: `<b>WARNING:</b> {warnings}`, with a bold face, and "CA
+   WARNING:" or "CALIFORNIA WARNING:" if you like. If products have other warnings in that
+   column, keep these in a column of their own.
+2. Draw a box element round it, with an outline and nothing else inside.
+3. In the product list, write the rest, such as "Cancer risk from exposure to lead. See
+   www.P65Warnings.ca.gov/food."
+4. Hide both for other products: give each the condition `{warnings}`.
+
+The preflight puts a product to review when the opening is not in bold capitals, the words
+are not California's for food, the warning is not alone in a box, or the short form prints
+under 6 points. The long form begins "Consuming this product can expose you to". The label
+still prints, since the law allows other wording, without the same protection. A warning that
+is a picture is not read. If the label speaks another language too, so must the warning;
+Gumption checks only the English.
+
+**Acrylamide:** in May 2025 a federal court barred California from enforcing the warning
+for acrylamide in food against the California Chamber of Commerce's members. Ask a lawyer
+whether you still want one.
+
+## Bioengineered food, and country of origin (D38)
+
+Two federal rules ask some foods to say more. **Gumption does not check either**: both turn
+on where an ingredient came from, which the supplier's papers say and a product list does
+not. To print one, give it a column of its own in the product list, such as `bioengineered`
+or `origin`, and a line of its own in the design, `{bioengineered}`. The line is left out for
+a product with nothing there.
+
+**Bioengineered food** (7 CFR 66). A store that packages a food itself is responsible for
+its disclosure; for food that comes packaged, the maker is.
+- The words are "Bioengineered food" where all of it is, or "Contains a bioengineered food
+  ingredient", either in the plural. "GMO" and "genetically modified" are not the rule's
+  words. USDA's symbol, unaltered, will do instead, in black and white too: add it as an
+  image.
+- It goes beside the packer's name and address, or on the front, easy to see and read.
+- USDA's list has corn, soybeans, canola, sugarbeets, potatoes and more. Corn syrup or
+  soybean oil may need no disclosure today where records show that refining left nothing to
+  detect. A court has ended that exception, and disclosure by QR code or text message alone,
+  from January 1, 2028. USDA is writing new rules, so look again before then.
+- Restaurants, makers with under $2.5 million a year in receipts, and certified organic food
+  are exempt.
+
+**Country of origin** (7 CFR 65). Grocers large enough in fresh produce to come under the
+Perishable Agricultural Commodities Act say where some foods are from.
+- They include peanuts, pecans and macadamia nuts, fresh and frozen produce, and lamb, goat
+  and chicken. Fish has a rule of its own, 7 CFR 60.
+- Roasting, or mixing with another such food or one like chocolate, takes a food out of the
+  rule. Raw pecans are in it, and roasted peanuts are not.
+- "Product of USA", "Grown in Mexico" or the country alone will do, on the label or on a
+  sign. For nuts and produce, a state will too.
 
 ## A Nutrition Facts panel
 
@@ -161,7 +435,10 @@ be bold, so it is, and the foods' names, which (d)(1)(iv) does not list, are reg
 In the vertical display, a "Not a significant source" statement and the footnote print
 under the bar that closes the nutrients, a hairline between them, as the simplified
 format's sample sets them; the calories per gram follow after a hairline, wrapping as the
-sample with voluntary provisions wraps them. In a tabular display the footnote goes to the
+sample with voluntary provisions wraps them, or in columns where the panel gives them a
+line each: the names, and the figures beside them.
+
+In a tabular display the footnote goes to the
 right of the nutrients, as the sample of 101.9(d)(11)(iii) sets it, or beneath the
 vitamins and minerals after a bar, as (d)(9) puts it: whichever leaves the panel shorter.
 (d)(11)(i) and (ii), which move a vertical display's footnote to its right, set it off
@@ -254,7 +531,8 @@ Gumption ships its own fonts, **Noto Sans** Regular and Bold, in `fonts\` beside
 `Gumption.exe`. A face takes them with `"source": "gumption"`: looked up there alone, the
 same file on every computer, and refused if the file has changed. The starter's designs,
 the test pattern and a new text element use them, so the starter prints on any computer
-whatever fonts it has. A face without a source is Windows'. A zone's minimum can be
+whatever fonts it has. A face with `"source": "site"` takes one of the setup's own fonts
+(D49, below), and a face without a source is Windows'. A zone's minimum can be
 *raised*, per zone or per product, for the net-quantity statement, whose minimum grows
 with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
 product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product
