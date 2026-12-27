@@ -62,6 +62,9 @@ README's *Status* says it in short.
   network connection and into an XPS file. Whether a printer pauses between labels that each
   come as a picture of their own is not known, nor whether a long set fills the memory of
   a DPL printer, which stores each.
+- **No other program has left an order for a station (D42).** On 2026-12-26 files written by
+  hand were opened and printed to pictures, from a folder on the same computer. A folder on a
+  share, a workbook Excel saved, and a program writing one file after another are untried.
 - **The Design screen has not been used by a designer, or by a finger.** UI automation
   drove it at 1024x768 and at a desk's size: the panels, the on-screen keyboard, a test
   print of an unsaved change, the PIN, saving, and the station reloading and printing

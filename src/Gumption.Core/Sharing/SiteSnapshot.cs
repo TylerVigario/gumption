@@ -155,17 +155,27 @@ public static class SiteSnapshot
         return [.. files.OrderBy(f => f.Path, StringComparer.Ordinal)];
     }
 
-    /// <summary>What the configuration's stations write, as full paths: folders, or the print log itself.</summary>
+    /// <summary>What the configuration's stations write, and the orders left for them, as full paths: folders, or files themselves.</summary>
     private static HashSet<string> WrittenByStations(LabelConfig config)
     {
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string root = Path.TrimEndingDirectorySeparator(config.BaseDirectory);
         foreach (StationProfile station in config.Stations)
         {
+            // Kept beside the machine's settings, by the station's id. Named whole, and not as
+            // MachineNames are, since a site may keep its product list in an "items" of its own.
+            paths.Add(Path.Combine(root, "items", station.Id));
+            paths.Add(Path.Combine(root, "runs", $"{station.Id}.json"));
+            paths.Add(Path.Combine(root, "orders-printed", $"{station.Id}.json"));
             paths.Add(config.ResolveRuntimePath(station.Printer.OutputFolder ?? "output"));
             if (station.Products.Offline.Folder is { Length: > 0 } offline)
             {
                 paths.Add(config.ResolveRuntimePath(offline));
+            }
+
+            if (station.Orders is { Folder.Length: > 0 } orders)
+            {
+                paths.Add(config.ResolveRuntimePath(orders.Folder));
             }
 
             if (station.PrintLog is { } log)

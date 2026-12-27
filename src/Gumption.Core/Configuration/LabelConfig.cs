@@ -297,12 +297,48 @@ public sealed class StationProfile
     /// </summary>
     public string? PrintLog { get; set; }
 
+    /// <summary>The folder other programs leave this station's orders in (D42). Null, as unless set, takes none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OrderSpec? Orders { get; set; }
+
     /// <summary>
     /// The station's own file, <c>stations/&lt;id&gt;.json</c>, that it was loaded from or
     /// will be saved to (D14); null for a station still written in <c>gumption.jsonc</c>.
     /// </summary>
     [JsonIgnore]
     public string? SourceFile { get; set; }
+}
+
+/// <summary>
+/// Orders of labels left as files in a folder by another program (D42): CSV, or an Excel
+/// workbook, one row a product. They wait on the station screen, and print nothing by themselves.
+/// </summary>
+public sealed class OrderSpec
+{
+    /// <summary>The folder, which is this station's alone: two that shared one would both print what is in it.</summary>
+    public required string Folder { get; set; }
+
+    /// <summary>What the files' columns are headed.</summary>
+    public OrderColumns Columns { get; set; } = new();
+
+    /// <summary>What separates a CSV's values, as <see cref="ProductSourceSpec.Delimiter"/>.</summary>
+    public string Delimiter { get; set; } = Gumption.Data.ListDelimiters.Default;
+
+    /// <summary>What a CSV is saved in, as <see cref="ProductSourceSpec.Encoding"/>.</summary>
+    public string Encoding { get; set; } = Gumption.Data.TextEncodings.Default;
+}
+
+/// <summary>What an order's columns are headed, whatever their case.</summary>
+public sealed class OrderColumns
+{
+    /// <summary>The item number, as the station's product list has it.</summary>
+    public string Item { get; set; } = "item";
+
+    /// <summary>How many labels. A row with none, or 0, asks for nothing.</summary>
+    public string Quantity { get; set; } = "quantity";
+
+    /// <summary>A design's id or name. A file without the column, or a row without a value, takes the product's own.</summary>
+    public string Design { get; set; } = "design";
 }
 
 /// <summary>How a print job reaches the printer.</summary>

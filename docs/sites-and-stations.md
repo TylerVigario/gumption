@@ -188,6 +188,17 @@ It holds:
   is the day the label was dated, `entered` what staff entered for it, `bestby` the
   best-by date it carried, and `price` the price. A log begun before a column was added is
   given it.
+- `orders`: the folder another program leaves orders of labels in, for this station to print
+  ([At the station](station.md#orders-from-another-program-d42)); leave it out for none. It
+  has the `folder`; where the files head their columns otherwise, `columns` with their
+  `item`, `quantity` and `design`; and for CSV files the `delimiter` and `encoding`, as
+  `products` has. Give each station a folder of its own: two that shared one would both
+  print what is in it. No screen sets it. It is newer than 0.4.2, which passes over it and
+  takes it out of the file on a save.
+
+  ```jsonc
+  "orders": { "folder": "C:\\Orders", "columns": { "item": "SKU", "quantity": "Qty" } }
+  ```
 
 **A setting Gumption does not know** does nothing, and is warned of wherever the
 configuration's problems are listed, naming the file, the place in it and, for a slip such

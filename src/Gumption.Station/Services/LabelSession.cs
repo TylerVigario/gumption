@@ -581,6 +581,11 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <summary>The runs saved at the station running now (D40), beside the machine's settings.</summary>
     public SavedRunStore SavedRuns => new(Path.Combine(MachineFolder, "runs", $"{Station!.Id}.json"));
 
+    /// <summary>The folder of orders left for the station running now (D42), or null when it takes none.</summary>
+    public OrderFolder? Orders => Station is { Orders: { } orders } && Config is { } config
+        ? new OrderFolder(orders, config.ResolveRuntimePath(orders.Folder), Path.Combine(MachineFolder, "orders-printed", $"{Station.Id}.json"))
+        : null;
+
     /// <summary>Save this machine's settings and load everything again with them.</summary>
     public void SaveLocal(LocalSettings settings)
     {
