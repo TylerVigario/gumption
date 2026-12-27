@@ -1041,7 +1041,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             // loses a file to another's.
             List<StockSpec> stocks = [.. Stocks.Where(_dirty.Contains)];
             List<TemplateSpec> templates = [.. Templates.Where(_dirty.Contains)];
-            int files = DesignStore.Save(Config, stocks, templates, _pendingDeletes).Count;
+            int files = DesignStore.Save(Config, stocks, templates, _pendingDeletes, keepEarlier: _shared is null).Count;
             foreach (StockSpec s in stocks)
             {
                 _saved[s] = Written(s);
@@ -1360,9 +1360,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             // Rendered with no calibration, so the preview lines up with the design's own
             // coordinates; calibration belongs to a station, not to the design.
-            StationProfile station = PreviewStation();
-            Product product = SelectedProduct ?? Placeholder();
-            LabelRender render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product));
+            (StationProfile station, Product product, LabelRender render) = Render(t);
             Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
 
             foreach (ZoneViewModel z in Zones)
@@ -1388,14 +1386,21 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
     }
 
-    private StationProfile PreviewStation()
+    private (StationProfile Station, Product Product, LabelRender Render) Render(TemplateSpec t)
+    {
+        StationProfile station = PreviewStation(t);
+        Product product = SelectedProduct ?? Placeholder();
+        return (station, product, new LabelRenderer(Config!).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product)));
+    }
+
+    private StationProfile PreviewStation(TemplateSpec t)
     {
         StationProfile? source = SelectedStation is { } s ? AsPrinted(s) : null;
         return new StationProfile
         {
             Id = source?.Id ?? "preview",
             Name = source?.Name ?? "Preview",
-            Template = SelectedTemplate!.Id,
+            Template = t.Id,
             Values = source?.Values ?? new(StringComparer.OrdinalIgnoreCase),
             Printer = new PrinterProfile { Dpi = source?.Printer.Dpi ?? 305 },
             Products = source?.Products ?? new ProductSourceSpec { Path = string.Empty },
@@ -1424,7 +1429,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         if (SelectedTemplate is { } design)
         {
-            foreach ((string zone, string advice) in Preflight.OfDesign(design, PreviewStation().Printer.Dpi))
+            foreach ((string zone, string advice) in Preflight.OfDesign(design, PreviewStation(design).Printer.Dpi))
             {
                 Issues.Add(new ConfigIssue(IssueSeverity.Warning, $"{template}.zones[{zone}]", advice).ToString());
             }
@@ -1449,7 +1454,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         // A snapshot, so editing can carry on while it runs.
         TemplateSpec snapshot = DesignStore.Clone(t);
         snapshot.Stock = t.Stock;
-        StationProfile preview = PreviewStation();
+        StationProfile preview = PreviewStation(t);
         IReadOnlyList<Product> products = ProductsFor(station);
         LabelConfig config = Config;
 

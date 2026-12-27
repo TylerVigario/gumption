@@ -3444,3 +3444,66 @@ Ruled out:
   earlier version of a design, which is a change of its own.
 - **Reopen when:** changes to stations need undoing, or a site has so many designs that
   comparing them slows a change.
+
+## D44. One design can be put back as it was published or saved before
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+Undo (D43) goes back to when the designs were opened. A mistake found days later, or made at
+another computer, is out of its reach. The good version could then only be got by hand, out
+of a published file, by somebody who knew it was there.
+
+- **One design, not the whole site.** What was published since for the other designs, the
+  products and the stations stays.
+- **It comes back as a change on the Design screen,** and prints nowhere until it is saved.
+  The label can be looked at first, as it would print now, and Undo takes it back. Nothing
+  is taken out of the history: the version it replaced is in it too.
+- **A shared site needed nothing new to be kept.** Every publish is kept whole (D8), and
+  names the one it replaced. They are followed back from the installed copy, so publishes
+  from before this was built are there, and a location that cannot list its files, such as a
+  web address, works too.
+- **Ten publishes are read at a time,** since each is the whole site and may be a download.
+  Each is checked as an installed one is, and its designs are then kept on the computer.
+  Ten is a judgement.
+- **A version is dated by the publish it began in.** A design published again unchanged is
+  not a new version. Where an earlier publish has not been read, it says "or earlier".
+- **A computer's own site keeps the file each save replaces,** in a folder whose name begins
+  with a dot, so that it is not published. The files are the designs as they were, and can
+  be copied back by hand.
+- **What was replaced is never cleared out.** A design's file is a few kilobytes.
+
+Read directly on 2026-12-26:
+- BarTender Cloud's [Managing File
+  Revisions](https://help.seagullscientific.com/BarTenderCloud/Help/en/Content/DocMgmt_ManagingRevisions.htm)
+  shows an image of a revision, and one rolled back to becomes "a new current revision". The
+  older Librarian's [File History
+  pane](https://help.seagullscientific.com/2021/en/Subsystems/Librarian/Content/FileHistoryPane.html)
+  has the time, the user and the computer of each.
+- Figma's [version
+  history](https://help.figma.com/hc/en-us/articles/360038006754-View-a-file-s-version-history)
+  shows a version before it is restored, and calls restoring "a non-destructive action".
+- Google Docs lists [who updated the
+  file](https://support.google.com/docs/answer/190843?hl=en) beside each version, and may
+  merge versions.
+- Microsoft's [version
+  history](https://support.microsoft.com/en-us/office/view-previous-versions-of-office-files-5c1e076f-a9c9-41b8-8ace-f77b9642e2c2)
+  works only for files in OneDrive or SharePoint: a file on a computer has none.
+
+Second-hand, from search results and not opened: NiceLabel's [Control
+Center](https://help.nicelabel.com/hc/en-001/articles/4402320801169) keeps every revision
+once versioning is turned on, and can revert to one.
+
+Ruled out:
+- **going back to a whole publish:** it would undo everyone's work since, and a product list
+  kept in the site with it;
+- **publishing the restored design at once:** a version that was right then may be wrong
+  now, for its law or its stock;
+- **turning the history on in a setting:** the day it is needed is the day it is found to be
+  off;
+- **a list of what changed between two versions:** the label is drawn, and shows it. It can
+  be added if telling two versions apart proves hard;
+- **earlier versions of stocks and stations:** a stock is two lengths and a name, and a
+  station holds what is true of a place now.
+- **Reopen when:** restoring a stock or a station is asked for, a design must be followed
+  across a change of its id, or a site's publishes grow too many or too large to keep.

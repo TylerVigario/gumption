@@ -241,6 +241,15 @@ stations print what was saved until it is saved again. A deleted design comes ba
 its file at the next save. At a desk they are Ctrl+Z and Ctrl+Y; a field first takes back
 what is being typed in it. Changes to stations are not undone, nor anything from before
 **Reload**.
+**Earlier versions...**, on the Design tab, goes further back (D44): each version of a
+design, when it began to be so, and the label as it would print now with the product in
+the preview. On a shared site they are what was published, by whom, from the first publish
+on; **Look further back** reads ten more publishes. On a site of this computer's own they
+are what each save replaced, kept from this version of Gumption on in `.history` in the
+design folder. **Restore this version** puts that one design back, and leaves the others as
+they are. It is a change like any other: look at it, undo it, or save it, and stations print
+it only once it is saved. A deleted design is in the list too, and so is a renamed one,
+under the id it had. Stocks and stations have no earlier versions here.
 An element's font family is found as it is typed: the list under the field narrows to
 the families with every word typed in their names, "sans" or "cond" anywhere in them,
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;

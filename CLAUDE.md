@@ -121,7 +121,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `C:\ProgramData\Gumption\gumption.jsonc`, `stations\`, `designs\` | a machine's site, copied from the starter on first run; what the station and Design screen use without `--config` |
 | `tests/Gumption.Core.Tests/Fixtures/` | the made-up data the tests run on |
 | `C:\ProgramData\Gumption\settings.json` | a station's own settings (printer, alignment, PIN, the shared site it follows, and its item database's password; passwords encrypted for the machine), written by its Settings and Sharing screens, and the database password by the product list panel |
-| `C:\ProgramData\Gumption\shared\` | a station following a shared site (D8): `sites\` its installed copy and the one before, never edited; `state.json` what it has and when it last checked; `work\` and `work.json` the Design screen's working copy, published on Save |
+| `C:\ProgramData\Gumption\shared\` | a station following a shared site (D8): `sites\` its installed copy and the one before, never edited; `state.json` what it has and when it last checked; `work\` and `work.json` the Design screen's working copy, published on Save; `history\` the designs of earlier publishes, once looked at (D44) |
 | `C:\ProgramData\Gumption\items\<station>\`, `facts\<station>\` | a station's offline copies of its item list and of its facts: the current file and the one before, and `current.json` |
 | `C:\ProgramData\Gumption\runs\<station>.json` | the runs saved by name at a station (D40), written by the station screen |
 | `C:\ProgramData\Gumption\orders-printed\<station>.json` | which rows of the orders waiting in a station's folder have printed (D42) |

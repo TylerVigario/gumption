@@ -88,6 +88,21 @@ public static class DesignStore
                 property.SetValue(design, property.GetValue(read));
             }
         }
+
+        UnknownSettings.Copy(read, design);
+    }
+
+    /// <summary>A design from its file's text, or null if it is not one.</summary>
+    public static TemplateSpec? ReadTemplate(string text)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<TemplateSpec>(text, ConfigLoader.JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Read every design file under the configuration's design folder into it.</summary>
@@ -141,8 +156,13 @@ public static class DesignStore
     /// or designs renamed each to the next's old name.</item>
     /// </list>
     /// </summary>
+    /// <param name="config">The configuration, whose design folder is saved into.</param>
+    /// <param name="stocks">The stocks to write.</param>
+    /// <param name="templates">The designs to write.</param>
+    /// <param name="deleted">The files to take away.</param>
+    /// <param name="keepEarlier">Keep the designs' files as they were, to go back to (<see cref="SavedDesigns"/>).</param>
     /// <returns>The files written, the stocks' first.</returns>
-    public static IReadOnlyList<string> Save(LabelConfig config, IEnumerable<StockSpec> stocks, IEnumerable<TemplateSpec> templates, IEnumerable<string> deleted)
+    public static IReadOnlyList<string> Save(LabelConfig config, IEnumerable<StockSpec> stocks, IEnumerable<TemplateSpec> templates, IEnumerable<string> deleted, bool keepEarlier = false)
     {
         string root = config.DesignFolderPath
             ?? throw new InvalidOperationException("the configuration has no designFolder to save designs into");
@@ -169,6 +189,18 @@ public static class DesignStore
         if (planned.FirstOrDefault(p => !p.Own && File.Exists(p.Path) && !leaving.Contains(p.Path)) is { } taken)
         {
             throw new InvalidOperationException($"{StationStore.Shown(config, taken.Path)} is there already, and no design this save changes was read from it, so \"{taken.Id}\" is not saved over it");
+        }
+
+        if (keepEarlier)
+        {
+            // Before anything is written: a copy that cannot be made stops the save.
+            string designs = Path.GetFullPath(Path.Combine(root, TemplatesFolder));
+            IEnumerable<string> changing = planned.Where(p => File.Exists(p.Path) && File.ReadAllText(p.Path) != p.Text()).Select(p => p.Path);
+            foreach (string file in changing.Concat(leaving.Where(File.Exists)).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(f => string.Equals(Path.GetDirectoryName(f), designs, StringComparison.OrdinalIgnoreCase)))
+            {
+                SavedDesigns.Keep(root, file);
+            }
         }
 
         foreach (Planned p in planned)

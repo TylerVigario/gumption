@@ -927,6 +927,8 @@
             <TabItem Header="Design">
               <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                 <StackPanel Margin="4,4,8,4">
+                  <Button Content="Earlier versions..." Click="OnEarlierVersions" Margin="0,4,0,0"
+                          ToolTip="This design as it was published or saved before, to look at and restore" />
                   <TextBlock x:Name="TemplateNameLabel" Style="{StaticResource FieldLabel}" Text="Name" />
                   <TextBox Text="{Binding TemplateName}" AutomationProperties.LabeledBy="{Binding ElementName=TemplateNameLabel}" />
                   <TextBlock x:Name="TemplateIdLabel" Style="{StaticResource FieldLabel}" Text="Id (the file name, and what stations refer to)" />

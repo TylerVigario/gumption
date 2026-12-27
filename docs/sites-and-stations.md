@@ -62,6 +62,10 @@ and says so, until its station is chosen in **Settings → Station**. From then 
 - **The Design screen edits a working copy, and Save publishes it** to every computer
   that follows the site. Each one checks between prints every
   `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
+- **Every publish is kept at the location**, so the Design screen can put one design back
+  as it was in any of them ([Earlier versions](designs.md#the-design-screen)). Deleting old
+  files from `snapshots/` ends how far back it can go, and nothing else; the one that
+  `current.json` names must stay.
 - **If someone published after this copy was made**, Save asks whether to publish
   over theirs or keep theirs and discard the changes made here.
 - **If the location cannot be reached**, the change stays saved on this computer,

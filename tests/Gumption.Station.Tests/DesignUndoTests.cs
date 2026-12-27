@@ -25,7 +25,8 @@ public sealed class DesignUndoTests
         string.Concat(design.Stocks.Select(DesignStore.Serialize).Concat(design.Templates.Select(DesignStore.Serialize)));
 
     private static Dictionary<string, string> Files(string site) =>
-        Directory.EnumerateFiles(Path.Combine(site, "designs"), "*.json", SearchOption.AllDirectories).ToDictionary(f => f, File.ReadAllText);
+        Directory.EnumerateFiles(Path.Combine(site, "designs"), "*.json", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(SavedDesigns.FolderName, StringComparison.Ordinal)).ToDictionary(f => f, File.ReadAllText);
 
     /// <summary>
     /// Every way this screen changes a design or a stock, each one step: undone one at a time

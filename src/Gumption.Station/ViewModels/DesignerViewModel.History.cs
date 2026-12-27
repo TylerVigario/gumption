@@ -1,12 +1,16 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows.Data;
+using System.Windows.Media;
 using Gumption.Configuration;
+using Gumption.Data;
+using Gumption.Rendering;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Gumption.Station.ViewModels;
 
-/// <summary>Undo and Redo (D43).</summary>
+/// <summary>Undo and Redo (D43), and the designs as they were before (D44).</summary>
 public sealed partial class DesignerViewModel
 {
     private readonly DesignHistory _history = new();
@@ -108,19 +112,19 @@ public sealed partial class DesignerViewModel
     /// The designs may have changed: a step to undo if they have. Not while an element is
     /// being dragged, whose whole drag is one step, taken when it ends.
     /// </summary>
-    private void Record()
+    private void Record(string? what = null)
     {
         if (_loading || _changing > 0 || Config is null)
         {
             return;
         }
 
-        _history.Record(Capture(), SelectedTemplate, _clock.GetUtcNow());
+        _history.Record(Capture(), SelectedTemplate, _clock.GetUtcNow(), what);
         ShowHistory();
     }
 
     /// <summary>Make <paramref name="change"/> one step to undo, whatever it does on the way.</summary>
-    private void AsOneChange(Action change)
+    private void AsOneChange(Action change, string? what = null)
     {
         _changing++;
         try
@@ -132,7 +136,76 @@ public sealed partial class DesignerViewModel
             _changing--;
         }
 
-        Record();
+        Record(what);
+    }
+
+    /// <summary>The designs as they were published or saved before, to choose from (D44); null with none open.</summary>
+    public EarlierVersionsViewModel? Earlier() =>
+        Config is null ? null : new EarlierVersionsViewModel(this, _shared is { } shared ? shared.Follower.History() : new SavedDesigns(Config));
+
+    /// <summary>How an earlier version would print, with the product in the preview, on the stock as it is now.</summary>
+    internal (ImageSource? Picture, string Note) PictureOf(DesignVersion version)
+    {
+        TemplateSpec then = Read(version);
+        if (Config is null || Stocks.FirstOrDefault(s => s.Id.Equals(then.StockId, StringComparison.OrdinalIgnoreCase)) is not { } stock)
+        {
+            return (null, $"It was on the stock \"{then.StockId}\", which is not here now. Restored, it asks for a stock on the Design tab.");
+        }
+
+        then.Stock = stock;
+        try
+        {
+            (_, Product product, LabelRender render) = Render(then);
+            int problems = render.Problems.Count();
+            return (render.Bitmap?.ToBitmapSource(render.Dpi, Colors.White), problems == 0
+                ? $"With {product.Name}."
+                : $"With {product.Name}. It would not print now: {Counted.Of(problems, "element")} refused.");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
+        {
+            return (null, $"It cannot be drawn: {ex.Message}");
+        }
+    }
+
+    private static TemplateSpec Read(DesignVersion version) => DesignStore.ReadTemplate(version.Text)!;
+
+    /// <summary>Put a design back as it was: one change, to look at, undo or save like any other.</summary>
+    internal void Restore(DesignVersion version)
+    {
+        string when = version.At.ToLocalTime().ToString("MMM d, yyyy, h:mm tt", CultureInfo.CurrentCulture);
+        AsOneChange(
+            () =>
+            {
+                TemplateSpec then = Read(version);
+                if (Templates.FirstOrDefault(t => t.Id.Equals(then.Id, StringComparison.OrdinalIgnoreCase)) is not { } now)
+                {
+                    AddTemplate(then);
+                    return;
+                }
+
+                string id = now.Id;
+                DesignStore.Restore(now, version.Text);
+                now.Id = id;
+                Config!.ResolveStocks();
+                MarkDirty(now);
+                CollectionViewSource.GetDefaultView(Templates).Refresh();
+                Select(now);
+            },
+            $"restore {version.Name} as of {when}");
+        Status = $"Restored {version.Name} as of {when}. Stations print it once you {(IsShared ? "publish" : "save")}; Undo takes it back.";
+    }
+
+    /// <summary>Bring a design up, its elements read again if it is the one on screen.</summary>
+    private void Select(TemplateSpec? design)
+    {
+        if (ReferenceEquals(design, SelectedTemplate))
+        {
+            OnSelectedTemplateChanged(design);
+        }
+        else
+        {
+            SelectedTemplate = design;
+        }
     }
 
     private DesignState Capture() =>
@@ -181,14 +254,7 @@ public sealed partial class DesignerViewModel
 
         CollectionViewSource.GetDefaultView(Templates).Refresh();
         CollectionViewSource.GetDefaultView(Stocks).Refresh();
-        if (ReferenceEquals(shown, SelectedTemplate))
-        {
-            OnSelectedTemplateChanged(shown);
-        }
-        else
-        {
-            SelectedTemplate = shown;
-        }
+        Select(shown);
 
         if (step.Change.Design is StockSpec stock && Stocks.Contains(stock))
         {
