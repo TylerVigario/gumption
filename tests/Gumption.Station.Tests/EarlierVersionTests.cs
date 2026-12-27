@@ -27,7 +27,7 @@ public sealed class EarlierVersionTests
     /// is published.
     /// </summary>
     [Fact]
-    public async Task ASharedDesignComesBackAsItWasPublished()
+    public void ASharedDesignComesBackAsItWasPublished() => OneThread.Run(async () =>
     {
         using var temp = new TempFolder();
         PublishedSite site = await PublishedSite.Make(temp);
@@ -91,11 +91,11 @@ public sealed class EarlierVersionTests
 
         // A working copy keeps no copies of its own: every publish is kept whole.
         Assert.False(Directory.Exists(Path.Combine(station.Machine, "shared", "work", "designs", SavedDesigns.FolderName)));
-    }
+    });
 
     /// <summary>On a site of its own, what each save replaced is kept, and a design deleted is still there to restore.</summary>
     [Fact]
-    public async Task ASavedDesignComesBackAndSoDoesADeletedOne()
+    public void ASavedDesignComesBackAndSoDoesADeletedOne() => OneThread.Run(async () =>
     {
         using var temp = new TempFolder();
         string site = Sites.CopyStarter(temp.File("site"));
@@ -138,11 +138,11 @@ public sealed class EarlierVersionTests
 
         // Hidden from a publish of the site.
         Assert.DoesNotContain(SiteSnapshot.Scan(site, design.Config), f => f.Path.Contains(SavedDesigns.FolderName, StringComparison.Ordinal));
-    }
+    });
 
     /// <summary>What was edited here and not saved is replaced by a restore, and Undo has it back.</summary>
     [Fact]
-    public async Task UnsavedChangesComeBackWithUndo()
+    public void UnsavedChangesComeBackWithUndo() => OneThread.Run(async () =>
     {
         using var temp = new TempFolder();
         string site = Sites.CopyStarter(temp.File("site"));
@@ -158,5 +158,5 @@ public sealed class EarlierVersionTests
         Assert.NotEqual("Not saved", design.TemplateName);
         design.UndoCommand.Execute(null);
         Assert.Equal("Not saved", design.TemplateName);
-    }
+    });
 }

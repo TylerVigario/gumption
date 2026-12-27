@@ -180,10 +180,12 @@ public sealed class DatabasePasswordTests
         TestStation station = TestStation.Following(temp.File("station"), Sites.Folder(share));
         station.View.Initialize();
         SetupViewModel setup = new(station.Session, station.Design());
+        setup.SelectedUse = setup.Uses.Single(u => u.Use == ComputerUse.Print);
         Assert.Equal(
-            ["1. Where the setup comes from", "2. Which station this is", "3. The station's products", "4. The printer", "5. A test label", "6. A settings PIN"],
+            ["1. What this computer is for", "2. Where the setup comes from", "3. Which station this is", "4. The station's products", "5. The printer", "6. A test label", "7. A settings PIN"],
             setup.Steps.Select(s => s.ToString()));
 
+        await setup.NextCommand.ExecuteAsync(null);
         await setup.NextCommand.ExecuteAsync(null);
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Products, setup.Step);
