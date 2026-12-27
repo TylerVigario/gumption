@@ -8,6 +8,9 @@
 *.ttf binary
 *.otf binary
 
+# GS1's list is built into Gumption as GS1 publishes it, the same bytes from any checkout.
+third_party/gs1-syntax-dictionary/gs1-syntax-dictionary.txt text eol=lf
+
 # Shell scripts and git's hooks keep LF everywhere: sh reads a CR as part of the line, so a
 # script checked out with CRLF fails on its first command.
 *.sh text eol=lf

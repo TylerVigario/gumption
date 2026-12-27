@@ -419,11 +419,54 @@ internal static class PanelDrawer
                     return NeedsWidth($"\"{perGram}\"", WidestWord(perGram, Regular, caloriesPerGram), caloriesPerGram);
                 }
 
+                double columns = PerGramLinesWidth(caloriesPerGram);
+                if (columns > Width + 0.01)
+                {
+                    return NeedsWidth("The calories per gram in columns", columns, caloriesPerGram);
+                }
+
                 flow.BlockAfterHairline(Wrapped(perGram, Regular, caloriesPerGram, Width, Leading), caloriesPerGram, Leading, FootClearance);
+                PerGramLines(flow, caloriesPerGram);
             }
 
             return null;
         }
+
+        /// <summary>The one size of the calories per gram, a line of text or a heading and its lines; 0 for none.</summary>
+        protected double PerGramSize() => Panel.CaloriesPerGram is { } perGram
+            ? Size(
+                Law.CaloriesPerGramPoints.Value,
+                [(Regular, perGram), .. (Panel.CaloriesPerGramLines ?? []).SelectMany(line => new[] { (Regular, line.Label!), (Regular, line.Amount!) })])
+            : 0;
+
+        /// <summary>How wide the calories per gram are in columns: the names', the gap and the figures'; 0 for none.</summary>
+        protected double PerGramLinesWidth(double size)
+        {
+            (double names, double figures) = PerGramColumns(size);
+            return names + figures;
+        }
+
+        /// <summary>
+        /// 101.9(d)(10): "vertically in columns", a line each as (d)(8) has the vitamins and
+        /// minerals "arrayed vertically": the names in one column and the figures in the next,
+        /// set right in it so their digits line up, and near enough to read across.
+        /// </summary>
+        protected void PerGramLines(Flow flow, double size)
+        {
+            (double names, double figures) = PerGramColumns(size);
+            foreach (PanelPair line in Panel.CaloriesPerGramLines ?? [])
+            {
+                FormattedText figure = Text(line.Amount!, Regular, size);
+                flow.Line([(Text(line.Label!, Regular, size), flow.Left), (figure, flow.Left + names + figures - figure.Width)], size, Leading);
+            }
+        }
+
+        /// <summary>The names' column, with the gap after it, and the figures'.</summary>
+        private (double Names, double Figures) PerGramColumns(double size) =>
+            Panel.CaloriesPerGramLines is { Count: > 0 } lines
+                ? (lines.Max(line => Text(line.Label!, Regular, size).Width) + (Graphics.ColumnGapEms.Value * Pt(size)),
+                   lines.Max(line => Text(line.Amount!, Regular, size).Width))
+                : (0, 0);
 
         protected string NeedsWidth(string what, double need, double size) =>
             $"{what} needs {need / 96:0.000}\" of width at {P(size)}, and the panel has {Width / 96:0.000}\" inside its box; make the element wider";
@@ -606,7 +649,7 @@ internal static class PanelDrawer
             double nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
             double statement = p.NotSignificantSource is { } n ? Size(Law.NotSignificantSourcePoints.Value, (Regular, n)) : 0;
             double footnote = p.Footnote is { } f ? Size(Law.FootnotePoints.Value, (Regular, f)) : 0;
-            double caloriesPerGram = p.CaloriesPerGram is { } c ? Size(Law.CaloriesPerGramPoints.Value, (Regular, c)) : 0;
+            double caloriesPerGram = PerGramSize();
 
             // 101.9(d)(2): no smaller than all other print but the calories figure.
             double headingLeast = Size(
@@ -1105,7 +1148,7 @@ internal static class PanelDrawer
             double nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
             double statement = p.NotSignificantSource is { } ns ? Size(Law.NotSignificantSourcePoints.Value, (Regular, ns)) : 0;
             double footnote = p.Footnote is { } fn ? Size(Law.FootnotePoints.Value, (Regular, fn)) : 0;
-            double caloriesPerGram = p.CaloriesPerGram is { } cg ? Size(Law.CaloriesPerGramPoints.Value, (Regular, cg)) : 0;
+            double caloriesPerGram = PerGramSize();
 
             // 101.9(d)(2): no smaller than all other print but the calories figures, the foods' names too.
             double heading = Size(
@@ -1351,7 +1394,7 @@ internal static class PanelDrawer
             double nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
             double statement = p.NotSignificantSource is { } n ? Size(Law.NotSignificantSourcePoints.Value, (Regular, n)) : 0;
             double footnote = p.Footnote is { } f ? Size(Law.FootnotePoints.Value, (Regular, f)) : 0;
-            double perGram = p.CaloriesPerGram is { } c ? Size(Law.CaloriesPerGramPoints.Value, (Regular, c)) : 0;
+            double perGram = PerGramSize();
 
             // 101.9(d)(2): no smaller than all other print but the calories figure; any width.
             double heading = Size(
@@ -1668,7 +1711,7 @@ internal static class PanelDrawer
             _nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
             _statement = p.NotSignificantSource is { } ns ? Size(Law.NotSignificantSourcePoints.Value, (Regular, ns)) : 0;
             _footnote = p.Footnote is { } fn ? Size(Law.FootnotePoints.Value, (Regular, fn)) : 0;
-            _perGram = p.CaloriesPerGram is { } cg ? Size(Law.CaloriesPerGramPoints.Value, (Regular, cg)) : 0;
+            _perGram = PerGramSize();
 
             // 101.9(d)(2): no smaller than all other print but the calories figures; (d)(2) excepts
             // (e)(6)(ii) from full width, and its sample sets it on two lines.
@@ -1715,6 +1758,7 @@ internal static class PanelDrawer
                 p.Footnote is { } note ? WidestWord(note, Regular, _footnote) : 0,
                 p.NotSignificantSource is { } statement ? WidestWord(statement, Regular, _statement) : 0,
                 p.CaloriesPerGram is { } perGram ? Text(perGram, Regular, _perGram).Width : 0,
+                PerGramLinesWidth(_perGram),
             }.Max();
             double need = _block + _gap + Math.Max(area, under);
             if (need > Width + 0.01)
@@ -1932,6 +1976,7 @@ internal static class PanelDrawer
             if (p.CaloriesPerGram is { } perGram)
             {
                 rest.AfterHairline([(Text(perGram, Regular, _perGram), areaLeft)], _perGram, Leading, FootClearance, areaLeft);
+                PerGramLines(rest, _perGram);
             }
 
             // The calories sit at the bottom of the block, level with the last line beside them, as in the sample.
@@ -2040,7 +2085,7 @@ internal static class PanelDrawer
             _nutrient = Size(Law.NutrientPoints.Value, NutrientTexts());
             _statement = p.NotSignificantSource is { } n ? Size(Law.NotSignificantSourcePoints.Value, (Regular, n)) : 0;
             _footnote = p.Footnote is { } f ? Size(Law.FootnotePoints.Value, (Regular, f)) : 0;
-            _perGram = p.CaloriesPerGram is { } c ? Size(Law.CaloriesPerGramPoints.Value, (Regular, c)) : 0;
+            _perGram = PerGramSize();
 
             // 101.9(d)(2): no smaller than all other print but the calories figure. Not full
             // width: (d)(2) excepts the tabular displays, whose samples set it on two lines.
@@ -2073,6 +2118,7 @@ internal static class PanelDrawer
             double under = p.VitaminsAndMinerals.Count == 0 ? 0 : p.VitaminsAndMinerals.Max(row => Text(Item(row), Regular, _nutrient).Width);
             under = Math.Max(under, p.NotSignificantSource is { } statement ? WidestWord(statement, Regular, _statement) : 0);
             under = Math.Max(under, p.CaloriesPerGram is { } perGram ? Text(perGram, Regular, _perGram).Width : 0);
+            under = Math.Max(under, PerGramLinesWidth(_perGram));
             natural = Math.Max(natural, (under - ((k - 1) * _gap)) / k);
 
             double columns = (k * natural) + ((k - 1) * _gap);
@@ -2338,6 +2384,7 @@ internal static class PanelDrawer
             if (p.CaloriesPerGram is { } perGram)
             {
                 rest.AfterHairline([(Text(perGram, Regular, _perGram), areaLeft)], _perGram, Leading, beneath ? FootClearance : Clearance, areaLeft);
+                PerGramLines(rest, _perGram);
             }
 
             // ---- the footnote, beside the nutrients ----

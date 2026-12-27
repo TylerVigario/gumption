@@ -224,19 +224,28 @@
       </Style.Triggers>
     </Style>
 
+    <!-- Worth changing, though the label prints. -->
+    <Style TargetType="TextBlock" x:Key="Advice" BasedOn="{StaticResource Refusal}">
+      <Setter Property="Foreground" Value="{StaticResource Caution}" />
+    </Style>
+
     <Style TargetType="Border" x:Key="SlidingPanel">
       <Setter Property="Background" Value="{StaticResource Panel}" />
       <Setter Property="BorderBrush" Value="{StaticResource Line}" />
     </Style>
     <!-- A face's fields, for the face text is set in and the face bold runs print in (D21):
          one set of fields, so the two cannot drift apart. Gumption's own fonts are the same
-         file on every computer; Windows' are whatever each computer has (D16). -->
+         file on every computer, and so are the setup's (D49); Windows' are whatever each
+         computer has (D16). -->
     <DataTemplate x:Key="FaceFields" DataType="{x:Type vm:FaceViewModel}">
       <StackPanel>
         <TextBlock x:Name="FaceSourceLabel" Style="{StaticResource FieldLabel}" Text="{Binding SourceLabel}" />
-        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FontSources}" SelectedItem="{Binding Source}" AutomationProperties.LabeledBy="{Binding ElementName=FaceSourceLabel}" />
+        <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FontSources}" SelectedValuePath="Value" SelectedValue="{Binding Source}" AutomationProperties.LabeledBy="{Binding ElementName=FaceSourceLabel}" />
         <TextBlock x:Name="FaceLabel" Style="{StaticResource FieldLabel}" Text="{Binding FamilyLabel}" />
         <local:FontFamilyBox Families="{Binding Families}" Family="{Binding Family}" Label="{Binding Text, ElementName=FaceLabel}" />
+        <Button Content="Add a font..." HorizontalAlignment="Left" Margin="0,4,0,0" ToolTip="Copy a font file into this setup, for every computer that prints from it"
+                AutomationProperties.Name="{Binding AddFontName}" Click="OnAddFont"
+                Visibility="{Binding IsSetupFont, Converter={StaticResource BoolToVisibility}}" />
         <Grid Margin="0,4,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -314,6 +323,10 @@
               </Style>
             </Button.Style>
           </Button>
+          <!-- Only where this screen is the program (D45): a station has its menu for this. -->
+          <Button Content="Set up" AutomationProperties.Name="Set up this computer" Click="OnSetUp"
+                  Visibility="{Binding IsAlone, Converter={StaticResource BoolToVisibility}}"
+                  ToolTip="What this computer is for, where its designs come from, its printer for test prints, and its PIN" />
           <!-- Gumption's copyright, licence and notices, as the AGPL asks: here for the Design screen alone at a desk, which has no Settings. -->
           <Button Content="About" Click="OnAboutClick" ToolTip="Gumption's version, copyright, licence and notices" />
           <Button Content="Close" Click="OnCloseClick" />
@@ -342,7 +355,13 @@
 
     <!-- Status: wrapped, not cut, because what a publish did has to be read in full. -->
     <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
-      <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
+      <DockPanel>
+        <!-- A newer Gumption, as the station screen says it, where this screen is the program (D45). Its DataContext is set in the code-behind. -->
+        <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-6,-10,-6" MinHeight="48" Padding="14,0"
+                Focusable="False" Click="OnAboutClick" Visibility="Collapsed"
+                Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" />
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" />
+      </DockPanel>
     </Border>
 
     <Grid x:Name="Body">
@@ -482,11 +501,35 @@
           </ScrollViewer>
         </DockPanel>
 
-        <!-- Over the label: zoom, outlines, and nudging the selected element by finger. -->
+        <!-- Over the label: undo, zoom, outlines, and nudging the selected element by finger. -->
         <Border x:Name="CanvasTools" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,12" Padding="4"
                 CornerRadius="8" Background="#F2FFFFFF" BorderBrush="{StaticResource Line}" BorderThickness="1">
           <!-- Wraps beside a panel on a narrow screen, so no tool is ever under it. -->
           <WrapPanel>
+            <!-- Dimmed with nothing to undo, never disabled: a tap has to take the keyboard
+                 from the field being typed in, for its text to be a change to undo. -->
+            <Button Content="Undo" Command="{Binding UndoCommand}" ToolTip="{Binding UndoHint}" AutomationProperties.HelpText="{Binding UndoHint}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding CanUndo}" Value="False">
+                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="Redo" Margin="3,3,13,3" Command="{Binding RedoCommand}" ToolTip="{Binding RedoHint}" AutomationProperties.HelpText="{Binding RedoHint}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding CanRedo}" Value="False">
+                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
             <Button Content="−" FontSize="20" Click="OnZoomOut" ToolTip="Zoom out" />
             <Button Content="Fit" Click="OnZoomFit" ToolTip="The whole label in view" />
             <Button Content="+" FontSize="20" Click="OnZoomIn" ToolTip="Zoom in" />
@@ -540,6 +583,19 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+              <!-- Shown only while a made-up product stands in for the station's (D46). -->
+              <TextBlock Text="{Binding ProductsNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                         MaxHeight="72" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ProductsNote}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
             </StackPanel>
             <Grid x:Name="DesignsLists" SizeChanged="OnDesignsPanelChanged">
               <!-- Each list keeps at least two of its rows in view. Not three: at the 1024 x 720
@@ -800,9 +856,24 @@
                       <StackPanel Visibility="{Binding IsBarcode, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Barcode" />
                         <TextBlock x:Name="SymbologyLabel" Style="{StaticResource FieldLabel}" Text="Symbology" />
-                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Symbologies}" SelectedItem="{Binding Symbology}" AutomationProperties.LabeledBy="{Binding ElementName=SymbologyLabel}" />
+                        <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Symbologies}" SelectedValue="{Binding Symbology}" SelectedValuePath="Symbology" AutomationProperties.LabeledBy="{Binding ElementName=SymbologyLabel}" />
                         <TextBlock x:Name="BarcodeDataLabel" Style="{StaticResource FieldLabel}" Text="Data (e.g. {itemNumber})" />
-                        <TextBox Text="{Binding Text}" AutomationProperties.LabeledBy="{Binding ElementName=BarcodeDataLabel}" />
+                        <TextBox Text="{Binding Text}" AutomationProperties.LabeledBy="{Binding ElementName=BarcodeDataLabel}">
+                          <TextBox.Style>
+                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsGs1}" Value="True">
+                                  <Setter Property="AcceptsReturn" Value="True" />
+                                  <Setter Property="TextWrapping" Value="Wrap" />
+                                  <Setter Property="Height" Value="96" />
+                                  <Setter Property="VerticalContentAlignment" Value="Top" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBox.Style>
+                        </TextBox>
+                        <TextBlock Visibility="{Binding IsGs1, Converter={StaticResource BoolToVisibility}}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="(01) is the item number, (13) the day packed, (15) best by, (10) the lot, (3202) the pounds. Any but the item number, on a line of its own, is left out for a product with nothing to put there." />
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -824,6 +895,8 @@
                             <TextBox Text="{Binding QuietZoneText}" ToolTip="Modules each side; empty = the symbology's minimum" AutomationProperties.LabeledBy="{Binding ElementName=QuietZoneLabel}" />
                           </StackPanel>
                         </Grid>
+                        <TextBlock Text="{Binding BarSize}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding BarcodeAdvice}" Style="{StaticResource Advice}" />
                       </StackPanel>
 
                       <!-- Image -->
@@ -881,6 +954,8 @@
             <TabItem Header="Design">
               <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                 <StackPanel Margin="4,4,8,4">
+                  <Button Content="Earlier versions..." Click="OnEarlierVersions" Margin="0,4,0,0"
+                          ToolTip="This design as it was published or saved before, to look at and restore" />
                   <TextBlock x:Name="TemplateNameLabel" Style="{StaticResource FieldLabel}" Text="Name" />
                   <TextBox Text="{Binding TemplateName}" AutomationProperties.LabeledBy="{Binding ElementName=TemplateNameLabel}" />
                   <TextBlock x:Name="TemplateIdLabel" Style="{StaticResource FieldLabel}" Text="Id (the file name, and what stations refer to)" />

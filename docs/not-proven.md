@@ -26,6 +26,10 @@ README's *Status* says it in short.
   face's measurements, not counted in dots, so the legal floor does not depend on it, but
   a label and its preview may differ by that much. The test that a save changes nothing
   allows 16 dots for it.
+- **A setup's own font (D49) has printed only as a picture.** Tests publish one to a folder and
+  a second computer's settings on the same computer print in it. Not tried: a store's computer,
+  Windows 10, a computer whose administrator blocks untrusted fonts, a bought font, and
+  choosing the file in Windows' own window on the Design screen.
 - **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
   are drawn into the label's picture as any face is, and that picture is what every route
   sends.
@@ -57,14 +61,33 @@ README's *Status* says it in short.
     memory of the others is not known. The **Windows-driver route has printed for
   real**: the test pattern and a label on an office laser printer, 2026-11-09,
   confirmed by the Windows print log.
+- **A numbered set has not printed on a printer (D41).** On 2026-12-26 a set of 14, and
+  label 7 of it again, were printed to files and looked at, and the tests sent sets over a
+  network connection and into an XPS file. Whether a printer pauses between labels that each
+  come as a picture of their own is not known, nor whether a long set fills the memory of
+  a DPL printer, which stores each.
+- **No other program has left an order for a station (D42).** On 2026-12-26 files written by
+  hand were opened and printed to pictures, from a folder on the same computer. A folder on a
+  share, a workbook Excel saved, and a program writing one file after another are untried.
 - **The Design screen has not been used by a designer, or by a finger.** UI automation
   drove it at 1024x768 and at a desk's size: the panels, the on-screen keyboard, a test
   print of an unsaved change, the PIN, saving, and the station reloading and printing
   the saved design. On 2026-12-24 it added a Nutrition Facts element and chose its
   graphics, measured at 800 x 552, 1024 x 720, 768 x 976 and 1920 x 1032, and Axe.Windows
   found nothing at the first two; no panel from a product has been drawn there but in the
-  tests. Dragging an element with a finger is untested: it relies on the
+  tests. On 2026-12-26 it added an element there, moved it, and undid and redid that, and
+  the screen was measured at the same four sizes; Ctrl+Z has not been pressed on a real
+  keyboard. The same day it restored an earlier version of a design saved on the same
+  computer. Restoring one from a shared site ran only in the tests, from a folder: how long
+  ten publishes take to read from a server is not known. Dragging an element with a finger
+  is untested: it relies on the
   label's scroll view handing a touch on an element to the element instead of panning.
+- **A computer for designing has been tried only from a build (D45).** On 2026-12-26, on
+  this development machine, a new site's setup was answered **Design labels**, Gumption
+  closed and opened again on the Design screen, and **Set up** there turned it back into a
+  station. Not yet tried: the same from Setup or the MSI, a `settings.json` put there
+  beforehand by an administrator, an update installed from the Design screen, and a shared
+  site on a server.
 - **Screen sizes are measured at 100% scaling only (D9).** On 2026-12-09, UI automation
   measured the station screen, with and without its keyboard, at eleven sizes from
   800 x 552 to 2560 x 1392 DIPs, two of them portrait. It measured the Design, Settings,
@@ -85,6 +108,8 @@ README's *Status* says it in short.
     the result has not been seen;
   - whether the Windows touch keyboard also comes up over Gumption's own when a finger
     touches a field;
+  - whether a finger hits a product's tick box, 48 wide and the row's full height, and not
+    the row beside it (D52);
   - that a finger panning a list past its end no longer drags the whole window.
 - **No screen reader has read Gumption.** On 2026-12-10, every screen passed Microsoft's
   automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
@@ -119,7 +144,9 @@ README's *Status* says it in short.
 
     Against each, the test publishes, follows, and has a stale replace refused, and an
     untrusted key is refused. Over FTP and SFTP, a lock left ten minutes before is
-    broken, and one just taken is not. To run it against other servers, set
+    broken, and one just taken is not. Since 2026-12-27 a pointer put on
+    WsgiDAV in the same second as the one before, sharing its ETag, is also kept from a
+    stale replace (D51). To run it against other servers, set
     `GUMPTION_TEST_REMOTES` to a JSON file listing them, as `RealServerTests` describes.
   - Tried on 2026-12-24 against pyftpdlib 2.2.0, serving plain FTP, once as it comes and
     once with MDTM switched off, and asyncssh 2.25.0, on a computer at UTC-8, with a lock
@@ -148,7 +175,8 @@ README's *Status* says it in short.
     - Amazon S3 itself, or another provider. Amazon's AccessDenied for a missing file,
       to keys that may not list the bucket, has been answered only by a stand-in server
       in the tests, as Amazon documents it;
-    - an OpenSSH, IIS or Nextcloud server. A server that refuses to make the folders
+    - an OpenSSH, IIS, Apache or Nextcloud server. That Apache's weak ETag no longer refuses
+      a publish (D51) rests on its code and a stand-in. A server that refuses to make the folders
       above the site's has been tried only as a stand-in;
     - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
 - **Installing and updating have run on one computer, not at a station (D11).**
@@ -221,6 +249,34 @@ README's *Status* says it in short.
   writes its entries was run against Gumption's own history, with tags set in a runner
   only (#13). Not yet tried: finishing a half-done release, published with main not
   moved; and a rebuild from a release's tag on a machine other than the workflow's.
+- **An Excel workbook has not been read with Excel at work on it (D32).** Excel is not on
+  this development machine. On 2026-12-25 these were read here:
+  - 187 workbooks from the test data of ExcelDataReader, an open-source reader, many saved
+    by Excel. It refused 26, older ones or with a password, saying so; the 633,600 cells of
+    the rest agreed with that library's reading but where Gumption differs on purpose;
+  - a workbook LibreOffice 26.8 saved, which the tests now read, and 8,096 numbers in 46
+    formats, against LibreOffice's own CSV of them as shown;
+  - 55,744 rows, in about 0.7 s;
+  - a workbook of 3,000 products open in LibreOffice 26.8, run with no window, as it saved
+    new prices over it 125 times. LibreOffice refuses a reader that does not allow for its
+    writing, and Gumption read the file. In some 2,000 reads none was wrong or mixed two
+    saves, and no save failed. A read during a save was sometimes locked out, for 63 ms at
+    most where it was timed; a station's read that met one printed from its copy;
+  - a workbook replaced 950 times the way Microsoft says Excel saves, by a small program
+    standing in for it, with three readers at once: no replacement failed, and each read got
+    the whole workbook or found no file.
+
+  On 2026-12-26 a facts table LibreOffice saved, with words struck through, was read, and the
+  tests now read it (D39).
+
+  Not yet tried: Excel itself, with a workbook open or saving over it; any workbook on a
+  share; one saved by Excel for the web or by Google Sheets for this; and a large one on a
+  store's slower computer.
+- **No GS1 barcode has been scanned from a printed label (D35).** On 2026-12-25, 374 GS1-128
+  and 400 GS1 DataMatrix of made-up data, drawn dot for dot into pictures, were read back
+  exactly by zxing-cpp, a reader that shares no code with the library Gumption draws them
+  with. GS1's own Syntax Engine took apart every one as meant. Not yet tried: a printed one
+  under a warehouse's or a register's scanner, a verifier's grade, and a customer's yes.
 - **A database item list has been read from SQL Server LocalDB only.** The tests, and CI,
   read LocalDB through the SQL Server driver that comes with Windows, with Windows
   sign-in. On 2026-12-15 the station app ran against it on this development machine,
@@ -229,6 +285,8 @@ README's *Status* says it in short.
   and said why; when the database came back online, the next check read it again. The
   preflight report from the database was byte-identical to the one from the same items
   in a file. Not yet tried: a register's own database, another database engine,
-  another driver, or a database on another computer. To run those
+  another driver, or a database on another computer. One that cannot be reached was tried on
+  2026-12-27, at an address where nothing answers: the windows went on answering (D46). A
+  share that does not answer has not been. To run those
   tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
   which the tests may make a database, as `TestDatabase` in the tests describes.

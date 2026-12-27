@@ -68,7 +68,7 @@
     <!-- A file -->
     <StackPanel Visibility="{Binding ProductsIsFile, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="PathLabel" Style="{StaticResource SettingLabel}" Text="Product list file" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="A file of the products, such as a CSV a register or a spreadsheet saves: in the setup's folder, which it goes with, or at a full path each computer at the station reads." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="A file of the products, such as a CSV a register saves or an Excel workbook: in the setup's folder, which it goes with, or at a full path each computer at the station reads." />
       <DockPanel>
         <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseList" Margin="6,3,0,3" />
         <TextBox Style="{StaticResource Field}" Text="{Binding ProductsPath}" AutomationProperties.LabeledBy="{Binding ElementName=PathLabel}" />
@@ -82,6 +82,16 @@
         </WrapPanel>
       </StackPanel>
 
+      <!-- An Excel workbook: which of its sheets. -->
+      <StackPanel Visibility="{Binding ProductsIsWorkbook, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="SheetLabel" Style="{StaticResource SettingLabel}" Text="Sheet with the products" />
+        <TextBlock Style="{StaticResource SettingHelp}" Text="The first row with anything in it names the columns. Prices and item numbers read as Excel shows them, and a formula as its result when the workbook was last saved." />
+        <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ListSheets}" SelectedItem="{Binding ProductsSheet}"
+                 AutomationProperties.LabeledBy="{Binding ElementName=SheetLabel}" />
+      </StackPanel>
+
+      <!-- A file of text: how it was saved. -->
+      <StackPanel Visibility="{Binding ProductsIsText, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="EncodingLabel" Style="{StaticResource SettingLabel}" Text="Saved as" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="Most lists are utf-8; many registers save windows-1252. A byte-order mark in the file overrides this. Wrong, accented letters read wrong below." />
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}"
@@ -91,6 +101,7 @@
       <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV's values are separated by commas; some exports separate them with tabs, semicolons or pipes. If this is wrong, the columns below read wrong." />
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Delimiters}" SelectedItem="{Binding ProductsDelimiter}"
                AutomationProperties.LabeledBy="{Binding ElementName=DelimiterLabel}" />
+      </StackPanel>
     </StackPanel>
 
     <!-- A database -->

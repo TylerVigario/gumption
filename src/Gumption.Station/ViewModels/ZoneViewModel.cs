@@ -1,5 +1,7 @@
 using System.Globalization;
 using Gumption.Configuration;
+using Gumption.Fields;
+using Gumption.Rendering;
 using Gumption.Typography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,10 +20,13 @@ namespace Gumption.Station.ViewModels;
 /// it was shown is not an edit, and raises nothing: leaving a field hands its text back,
 /// and so does closing the on-screen keyboard on it.
 /// </remarks>
-public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
+public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null) : ObservableObject
 {
     /// <summary>Whether a drag or a nudge has moved it since it was last snapped.</summary>
     private bool _moved;
+
+    /// <summary>Whether it is being dragged or nudged: moved, and not yet put down.</summary>
+    public bool IsMoving => _moved;
 
     private FaceViewModel? _face;
 
@@ -41,6 +46,14 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     [ObservableProperty]
     public partial string? Problem { get; set; }
 
+    /// <summary>Set by the preview: how wide a barcode's bars print on the station's printer.</summary>
+    [ObservableProperty]
+    public partial string? BarSize { get; set; }
+
+    /// <summary>Set by the preview: why a register may not scan the barcode, though it prints (D34).</summary>
+    [ObservableProperty]
+    public partial string? BarcodeAdvice { get; set; }
+
     // ---- canvas geometry, in DIU ----
 
     public double X => Zone.X.ToDiu().Value;
@@ -54,7 +67,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public string Label => Zone.Type switch
     {
         ZoneType.Text => $"{Zone.Id}{(Zone.Regulated ? " (regulated)" : string.Empty)}",
-        ZoneType.Barcode => $"{Zone.Id} [{Zone.Symbology}]",
+        ZoneType.Barcode => $"{Zone.Id} [{BarcodeNames.Of(Zone.Symbology)}]",
         ZoneType.NutritionFacts => $"{Zone.Id} [Nutrition Facts]",
         _ => $"{Zone.Id} [{Zone.Type}]",
     };
@@ -76,11 +89,16 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         if (_moved)
         {
             _moved = false;
-            SetGeometry(X, Y, W, H, snap: true);
+            if (!SetGeometry(X, Y, W, H, snap: true))
+            {
+                // Already on whole DIU: put down where it is.
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
         }
     }
 
-    private void SetGeometry(double x, double y, double w, double h, bool snap)
+    /// <summary>False if it is there already.</summary>
+    private bool SetGeometry(double x, double y, double w, double h, bool snap)
     {
         if (snap)
         {
@@ -97,7 +115,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         Zone.Height = Moved(Zone.Height, h, ref moved);
         if (!moved)
         {
-            return;
+            return false;
         }
 
         _moved = !snap;
@@ -110,6 +128,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
         OnPropertyChanged(nameof(WidthText));
         OnPropertyChanged(nameof(HeightText));
         Changed?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     /// <summary>The length at <paramref name="diu"/>, to a hundredth of a DIU; one that has not moved keeps the unit it was written in.</summary>
@@ -135,7 +154,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public ZoneType Type
     {
         get => Zone.Type;
-        set => Edit(value, Type, () => ChangeType(value), [nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsBox), nameof(IsNutritionFacts), nameof(Panel), .. BoldNames]);
+        set => Edit(value, Type, () => ChangeType(value), [nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsGs1), nameof(IsBox), nameof(IsNutritionFacts), nameof(Panel), .. BoldNames]);
     }
 
     public bool IsText => Zone.Type == ZoneType.Text;
@@ -161,7 +180,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
         if (type == ZoneType.Barcode)
         {
-            Zone.NarrowBar ??= Length.FromInches(0.0066);
+            Zone.NarrowBar ??= RegisterBarcode.StartingBar;
             Zone.Text ??= "{itemNumber}";
         }
 
@@ -243,10 +262,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
     public VerticalAlign VAlign { get => Zone.VAlign; set => Edit(value, VAlign, () => Zone.VAlign = value, nameof(VAlign)); }
 
     /// <summary>The face the text is set in.</summary>
-    public FaceViewModel Face => _face ??= new FaceViewModel(() => Zone.Face, () => Zone.Face ??= NewFace(), Touched, bold: false);
+    public FaceViewModel Face => _face ??= new FaceViewModel(() => Zone.Face, () => Zone.Face ??= NewFace(), Touched, bold: false, fonts);
 
     /// <summary>The face the text's bold runs print in, while the element has one (D21).</summary>
-    public FaceViewModel BoldFace => _boldFace ??= new FaceViewModel(() => Zone.BoldFace, () => Zone.BoldFace ??= BoldOf(Zone.Face ??= NewFace()), Touched, bold: true);
+    public FaceViewModel BoldFace => _boldFace ??= new FaceViewModel(() => Zone.BoldFace, () => Zone.BoldFace ??= BoldOf(Zone.Face ??= NewFace()), Touched, bold: true, fonts);
 
     /// <summary>Whether the text has a bold run, <c>&lt;b&gt;...&lt;/b&gt;</c>.</summary>
     public bool HasBoldRun => Fields.BoldRuns.Uses(Zone.Text);
@@ -334,7 +353,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone) : ObservableObject
 
     // ---- barcode ----
 
-    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Edit(value, Symbology, () => Zone.Symbology = value, nameof(Symbology), nameof(Label)); }
+    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Edit(value, Symbology, () => Zone.Symbology = value, nameof(Symbology), nameof(IsGs1), nameof(Label)); }
+
+    /// <summary>Whether the data is GS1's fields, which may have a line each (D35).</summary>
+    public bool IsGs1 => Gs1Barcode.Is(Zone);
 
     public string WideRatioText
     {

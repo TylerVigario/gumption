@@ -35,13 +35,238 @@ set up by hand never sees the setup; D15 lists what it takes.
 
 The **☰ Menu** button at the left of the station screen's header
 opens a panel down the left of the screen, its entries a finger's size, each with a
-line on what it does: **Set up this station...**, behind the settings PIN,
+line on what it does: **Printed labels** ([below](#printing-a-label-again-d27)),
+**Saved runs** ([below](#saved-runs-d40)), **Orders** where the station takes them
+([below](#orders-from-another-program-d42)),
+**Changed prices** ([below](#tags-for-changed-prices-d29)),
+**Set up this station...**, behind the settings PIN,
 **Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
 a label being printed. Where this computer's setup comes from is changed on **Sharing**,
-from the setup's first step, Settings' Sharing section, or the screen shown when the
+from the setup's second step, Settings' Sharing section, or the screen shown when the
 setup cannot load, where Settings cannot open. Tapping beside
 it, its own Menu button, or Esc closes it. A panel, as point-of-sale programs keep
 these, rather than a menu bar, whose items are sized for a mouse pointer.
+
+While the station starts, reloads or takes new settings, it waits for its database or shared
+folder to answer, and says so once that takes more than half a second (D46). Nothing prints
+until it is done, and of the menu only About and Close Gumption can be used.
+
+## The day a label is dated (D25)
+
+A label's `{packDate}` is today, and its `{bestBy}` counts from it. A station may let its
+staff choose another day, for food packed yesterday and labeled now, or labels printed the
+evening before: Stations sets how many days back and ahead, on Labels, as *Pack dates
+staff may choose*, and it is none until set.
+
+Where it is set, the days are a list under the design, today's chosen, each with its
+weekday. While another is chosen:
+
+- the list is marked, and **Print** changes colour and says the day;
+- it stays from product to product and print to print, for a batch, until today is chosen
+  again or the day turns. Labels are then dated today again, and the screen says so. If
+  Print is pressed before the screen has, nothing prints until it is pressed again;
+- a label whose best-by date would already have passed is not printed.
+
+The print log's `packed` column says the day each label was dated, whether or not its
+design prints one.
+
+## What a label asks for (D26)
+
+A design may ask staff for something as its label is printed, such as a lot code
+([Designs](designs.md)). Each question is a field over the preview, which shows the answer
+as it will print. One the label waits for is marked, and Print stays off until it is
+entered.
+
+An answer is for the product it was entered for. It stays from print to print, and is
+cleared when another product is picked, the list is read again or the day turns, so that
+one product's lot is never on another's label. A keyboard or a scanner that types as one
+fills the field; a finger on it brings up the on-screen keyboard, whose letters are
+capitals.
+
+The print log's `entered` column keeps what each label was given, as `Lot code: A17`.
+
+## Numbered labels (D41)
+
+Where a design prints which label of the print each is, such as "Box 3 of 12"
+([Designs](designs.md)), the quantity is how many are in the whole set, and the preview shows
+the first. **Label numbers (optional)**, over the preview, prints only some of the set: `7`,
+or `7-12`. Empty, it prints them all. It is cleared once they print.
+
+**A lost or spoiled label** is printed again from **Printed labels**. A set there comes back
+with its quantity, and Print stays off until the numbers to print are entered, so that box 7
+comes out as "7 of 12" again and not as "1 of 1".
+
+Every label of the set is checked before the first is sent, and the set goes to the printer
+as one job. If the printer stops part of the way, the message says how many had been sent:
+look at which came out, and print the rest by their numbers. The print log's `entered`
+column keeps which printed, as `Label numbers: 7 of 12`.
+
+In a run, each set is a line of its own, so two sets of 12 are never one of 24.
+
+## Packages weighed as they are packed (D30)
+
+For a product whose `weighed` is `yes`
+([Product data](product-data.md#packages-weighed-as-they-are-packed-d30)), the first field
+over the preview is **Net weight (lb)**. The number pad types it, since the quantity is
+always one: digits go in from the right, as on a register, so 1, 5, 3 is `1.53` and 8, 0, 0
+is `8.00`. On a keyboard, type what the scale shows, with its point and two places; anything
+else is refused, so that a point left out does not become a price. If the scale shows more
+places, leave the rest off, which never overstates the package.
+
+One label prints at a time, and the weight is then cleared, so the next package cannot take
+the last one's. In a run, each package is a line of its own. A lost label is printed again
+from **Printed labels**, with its weight; the price is today's.
+
+**The scale** is not connected to Gumption. It has to show the *net* weight, with its tare
+set for the package, and to be one the law lets you sell by. Some states ask for approval of
+a program that is connected to a scale and works out the charge; Gumption has none, and
+reads no scale.
+
+## Printing a label again (D27)
+
+**Printed labels**, first in the station's menu, lists the last 200 prints in this
+station's print log, newest first, each with its time, how many, the day it was dated and
+what was entered for it. Choosing one fills the station screen with that product, design,
+day and those answers, one label to print; nothing prints until the preview has been
+checked and **Print** pressed.
+
+It is the same label where nothing behind it has changed: the product's price, its
+statements and the design are today's, not kept with the log. What could only print as a
+different label is listed and not offered, saying why:
+
+- a product that has left the list, or a design that has gone;
+- a day this station may not choose, on a design that prints the day. Labels are printed
+  again after the day they were dated only where Stations allows
+  [days back](#the-day-a-label-is-dated-d25);
+- a best-by date that would now be later than the one first printed, because the
+  product's shelf life has been lengthened. The print log's `bestby` column keeps the
+  first; a print from before the log had that column cannot be compared.
+
+A station with no `printLog` has nothing to list.
+
+## Printing several products (D28)
+
+**Tick the box beside each product.** Ticking one shows its label, and the number pad sets
+how many: the row then says so, such as **x 12**. The day, the design and anything the label
+asks for, such as a lot, are set on the screen as always. Tapping a row away from its box
+shows that product without ticking it. Tapping one that is ticked shows its label as it was
+left, and what is changed there is changed in what will print (D52).
+
+While anything is ticked, **Review** stands where Print does, with how many products and
+labels, so nothing on that screen prints. **Clear** beside it unticks everything, once it
+has asked. A search hides ticked products and does not untick them. What is ticked is called
+a run, and Review lists it:
+
+- **Print** sends them all, in the order listed;
+- **Print only this** sends the one chosen, for putting each product's labels on before the
+  next come out;
+- **Change** shows one on the station screen, and **Remove** takes one out;
+- **Add another** puts in a second label of the same product, for another lot or day,
+  another weighed package or another numbered set. The product's row then says how many in
+  all.
+
+**One roll at a time.** Labels of one size are kept together. With more than one size, Print
+sends those on the first, then says which roll to put in.
+
+**Every label is checked before the first prints.** If one cannot print, none does, and the
+run says which and why. If the printer refuses one partway, the run stops there: what was
+sent is no longer ticked, and Print carries on with the rest. *Sent* means handed to the
+printer, or to Windows for it: labels lost to a jam after that are printed again from
+[Printed labels](#printing-a-label-again-d27).
+
+A run is this station's, and goes when Gumption closes or changes station, unless it is
+[saved](#saved-runs-d40).
+Each label keeps the day it was dated, so a run left overnight prints that day, or,
+where the station does not allow it, does not print.
+
+### Saved runs (D40)
+
+**Save the run**, in Review, keeps its products by a name such as "Morning": the design and
+how many labels of each. **Saved runs**, in the station's menu, lists them, to open or delete.
+
+**Opening one prints nothing.** Its products are ticked, dated today, and are changed,
+removed or printed as any others. That changes this printing only: to keep a change,
+save the run again under the same name. Printing does not use a saved run up.
+
+- **The day, a lot, a weight and anything else entered are not saved**, since each belongs to
+  one day's packing. A label that asks for one says it is not entered: **Change** puts it on
+  the screen to be given it. Print refuses a label that must have it, and prints one where it
+  is optional without it.
+- **Labels are made anew**, from the product list and the design as they are when it prints.
+- **A product no longer in the list, or whose design is gone, is left out**, and the run names
+  it. The saved run still has it, until it is saved again.
+- A run opened while others are ticked adds to them. A product already there on the same design
+  is left as it is.
+
+They are kept on this computer, for this station, in `runs` beside its settings.
+
+### Orders from another program (D42)
+
+Another program, such as an order system, can leave files in a folder for the station to
+print from, and so can a person with a spreadsheet. A station takes them once its `orders`
+setting names the folder ([Sites and stations](sites-and-stations.md)). **Orders**, at the
+top of the station screen while any wait and always in its menu, lists them, oldest first.
+
+**An order prints nothing by itself.** **Open in the run** puts its products in the run,
+dated today, and Print there prints them, one roll at a time and every label checked first,
+as any run. **Put away** takes one off the list without printing it.
+
+An order is a CSV file or an Excel workbook with one sheet, a row for each product:
+
+```csv
+item,quantity,design,Lot code
+100001,12,,A17
+100002,3,shelf-2x1,
+```
+
+- `item` is the item number in the station's product list, and `quantity` how many labels. A
+  row with no quantity, or 0, asks for none, so a list of everything made will do.
+- `design` may be left out. It is a design's id or name; without one, the product's own.
+- A column headed with something the design asks for answers it: here, `{ask:Lot code}`.
+  Other columns are passed over.
+- A row whose product, quantity or design Gumption cannot find or read is left out of the
+  run, which says so and why. So is a product weighed as it is packed.
+- A file that is not whole, such as one with a row cut short, is listed with what is wrong
+  and is not opened. Nor is one of more than 1,000 products, which is likely another list.
+
+**Once every row has printed, the file moves to `done`**, inside the folder. Until then it
+stays, and offers only what has not printed, even if Gumption closed in between. So an order
+with something left out waits until that is put right, or it is put away. Nothing is
+deleted. *Printed* means handed to the printer, as for any run.
+
+**For the program that writes them:**
+- write the file under another name, such as `monday.csv.tmp`, and rename it when it is
+  finished, so that it is never read half written;
+- give each order a name of its own. A file written again under the same name replaces the
+  one waiting, and is a new order, all of it still to print;
+- the folder is looked at every 15 seconds.
+
+## Tags for changed prices (D29)
+
+**Changed prices**, in the station's menu, lists the shelf tags that show a price the
+product list no longer has, each with both prices and when it was printed. **Add all to a
+run** puts them in a [run](#printing-several-products-d28), as many of each as were printed
+last; **Add only this** puts in the one chosen. Once printed, a tag is off the list.
+
+A **shelf tag** is a design that prints `{price}`, and neither a day (`{packDate}`,
+`{bestBy}`), nor anything staff enter, nor a price in its barcode. With more than one such
+design, the window asks which.
+
+**The price on a tag** is the one in the print log, in its `price` column, for the last tag
+of that design printed at this station. So Gumption does not know the price on a tag printed
+before the log kept it, printed at another station or made elsewhere, and says how many
+products that is. **Tags already up are right...** has staff check the shelf and say so:
+those products are kept in the log at today's price, as prints of 0 labels, and are listed
+once a price changes. Until then, or until a tag is printed, they are not.
+
+**The price now** is the product list's, read again as the window opens, so a price changed
+at the register a moment ago is found without waiting for the station's next read of it. The
+window says so, and when the list is a file, when that was written: a register's export is
+only as new as its last one. When the list cannot be read, or labels are printing, it says
+which day's prices it compares instead.
+
+Only `{price}` is compared. A changed name, or a sale or unit price in a field of its own,
+is not noticed.
 
 ## Settings
 
@@ -68,9 +293,9 @@ outside the program folder, so an update or a new design never loses them.
 ## About
 
 **About** in the station's menu, and the Design screen's **About** button,
-which serves it alone at a desk, show which build this is, with, on the station's, its
-updates (D11): what was last found, **Look now**, and **Install ... and restart** while
-a newer version waits. They show its copyright (`Copyright` in `Directory.Build.props`), that Gumption is free
+show which build this is, with, on the station's, or where the Design screen is the
+program (D45), its updates (D11): what was last found, **Look now**, and
+**Install ... and restart** while a newer version waits. They show its copyright (`Copyright` in `Directory.Build.props`), that Gumption is free
 software under the AGPL with no warranty, where its source code is (`RepositoryUrl`
 there, shown as text: a link at a station would open a browser over its screen), and the
 licence and the third-party notices to read, from the files beside `Gumption.exe`: what

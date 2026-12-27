@@ -39,31 +39,6 @@
       </Style.Triggers>
     </Style>
 
-    <!-- A choice that is on or off: a finger's size, filled when on. -->
-    <Style TargetType="ToggleButton" x:Key="Chip">
-      <Setter Property="MinHeight" Value="52" />
-      <Setter Property="MinWidth" Value="64" />
-      <Setter Property="Margin" Value="0,0,8,8" />
-      <Setter Property="FontSize" Value="16" />
-      <Setter Property="Foreground" Value="{StaticResource Ink}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Face" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="14,0">
-              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Accent}" />
-                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
-                <Setter Property="Foreground" Value="White" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <!-- Beside the drop-down it removes, the same height, rather than at the far side of the page. -->
     <Style TargetType="Button" x:Key="RowAction" BasedOn="{StaticResource KeyButton}">
       <Setter Property="FontSize" Value="17" />
@@ -71,7 +46,7 @@
       <Setter Property="Margin" Value="12,0,0,0" />
     </Style>
 
-    <!-- A filter: its column, whether it keeps or leaves out, and its values or its pattern. -->
+    <!-- A filter: its column, what it does with the rows it matches, and its values or its pattern. -->
     <DataTemplate x:Key="FilterRow" DataType="{x:Type vm:RowFilter}">
       <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,4" Margin="0,4,0,4">
         <StackPanel>
@@ -89,7 +64,7 @@
           </Grid>
           <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Uses}" SelectedItem="{Binding UseName}" Margin="0,8,0,0"
                    Visibility="{Binding IsRowFilter, Converter={StaticResource BoolToVisibility}}"
-                   AutomationProperties.Name="Keep or leave out the rows it matches" />
+                   AutomationProperties.Name="What the filter does with the rows it matches" />
           <ItemsControl ItemsSource="{Binding Values}" Focusable="False" Margin="0,4,0,0"
                         Visibility="{Binding Picks, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemsPanel>
@@ -308,9 +283,10 @@
     <!-- Which rows -->
     <TextBlock Style="{StaticResource SettingLabel}" Text="Which of the list's rows are read" Margin="0,18,0,0" FontSize="19" />
     <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Every row is read unless a filter says otherwise: choose a column, such as a department, and the values whose rows to keep, or to leave out. A row is read when it matches every filter that keeps and none that leaves out." />
+               Text="Every row is read unless a filter says otherwise: choose a column, such as a department, and the values it looks for. A row is read when it matches every filter marked Must match, at least one of those marked This or another, and none marked Leave out." />
     <ItemsControl ItemsSource="{Binding Filters}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
-    <Button Style="{StaticResource Wide}" Content="Add a filter" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding AddFilterCommand}" />
+    <TextBlock Text="{Binding RowsRead}" Style="{StaticResource Said}" AutomationProperties.LiveSetting="Polite" />
+    <Button Style="{StaticResource Wide}" Content="Add a filter" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding AddFilterCommand}" />
 
     <!-- The weight -->
     <TextBlock Style="{StaticResource SettingLabel}" Text="Where each product's weight or count comes from" Margin="0,18,0,0" FontSize="19" />
@@ -392,12 +368,17 @@
     <!-- Item values -->
     <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingLabel}" Text="Item values" Margin="0,18,0,0" FontSize="19" />
     <TextBlock Style="{StaticResource SettingHelp}"
-               Text="A file of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected." />
+               Text="A CSV file or an Excel workbook of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected." />
     <DockPanel>
       <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseItemValues" Margin="6,3,0,3" />
       <TextBox Style="{StaticResource Field}" Text="{Binding ItemValuesPath, UpdateSourceTrigger=LostFocus}"
                AutomationProperties.LabeledBy="{Binding ElementName=ItemValuesLabel}" />
     </DockPanel>
+    <StackPanel Visibility="{Binding ItemValuesIsWorkbook, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock x:Name="ItemValuesSheetLabel" Style="{StaticResource SettingLabel}" Text="Sheet with the item values" />
+      <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ItemValuesSheets}" SelectedItem="{Binding ItemValuesSheet}"
+               AutomationProperties.LabeledBy="{Binding ElementName=ItemValuesSheetLabel}" />
+    </StackPanel>
     <TextBlock Text="{Binding ItemValuesNote}" Style="{StaticResource Said}" />
 
   </StackPanel>

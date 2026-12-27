@@ -25,6 +25,29 @@ public interface ILabelSink
     bool IsLive { get; }
 
     PrintOutcome Print(LabelRender label, int quantity);
+
+    /// <summary>
+    /// Prints <paramref name="count"/> labels that differ, one of each (D41). They are drawn as
+    /// they are sent, since a station has not the memory for hundreds at once.
+    /// </summary>
+    PrintOutcome Print(IEnumerable<LabelRender> labels, int count)
+    {
+        int sent = 0;
+        PrintOutcome last = new(false, "there is nothing to print");
+        foreach (LabelRender label in labels)
+        {
+            PrintOutcome outcome = Print(label, 1);
+            if (!outcome.Ok)
+            {
+                return outcome with { Message = LabelSinks.After(sent, count, outcome.Message) };
+            }
+
+            last = outcome;
+            sent++;
+        }
+
+        return sent > 1 ? last with { Message = $"{sent} labels, each with its own number" } : last;
+    }
 }
 
 /// <summary>A station's resolved route to its printer, and anything worth knowing about it.</summary>
@@ -141,7 +164,11 @@ public static class LabelSinks
             label.Template.Stock.Height.ToDots(label.Dpi));
 
     internal static string FileStem(LabelRender label, int quantity) =>
-        string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Safe(label.Product.Code)}-x{quantity}");
+        string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Safe(label.Product.Code)}-{(label.Number is { } n ? $"{n.Number}of{n.Count}" : $"x{quantity}")}");
+
+    /// <summary>Why a print of labels that differ stopped, and what may have come out: the printer may hold some it was sent.</summary>
+    internal static string After(int sent, int count, string why) =>
+        sent == 0 ? why : $"{why}. {sent} of {count} had been sent: see which came out, and print the rest by {Fields.LabelNumbers.Question.Label}";
 
     private static string Safe(string s) =>
         string.Concat(s.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
@@ -192,17 +219,24 @@ public sealed class SpoolerSink(string queue, ILabelEncoder encoder) : ILabelSin
 
     public bool IsLive => true;
 
-    public PrintOutcome Print(LabelRender label, int quantity)
+    public PrintOutcome Print(LabelRender label, int quantity) =>
+        Send([LabelSinks.Job(label, quantity, encoder)], $"Label {label.Product.Code} x{quantity}", quantity, each: quantity);
+
+    /// <summary>One job in the queue, so that no other print comes between them.</summary>
+    public PrintOutcome Print(IEnumerable<LabelRender> labels, int count) =>
+        Send(labels.Select(l => LabelSinks.Job(l, 1, encoder)), $"Labels x{count}", count, each: 1);
+
+    private PrintOutcome Send(IEnumerable<byte[]> jobs, string name, int count, int each)
     {
-        byte[] job = LabelSinks.Job(label, quantity, encoder);
+        int sent = 0;
         try
         {
-            RawPrinter.Send(queue, $"Label {label.Product.Code} x{quantity}", job);
-            return new PrintOutcome(true, $"sent {quantity} to {queue}");
+            RawPrinter.Send(queue, name, jobs, () => sent += each);
+            return new PrintOutcome(true, $"sent {count} to {queue}");
         }
         catch (Win32Exception ex)
         {
-            return new PrintOutcome(false, $"could not print to \"{queue}\": {ex.Message} (Win32 {ex.NativeErrorCode})");
+            return new PrintOutcome(false, LabelSinks.After(sent, count, $"could not print to \"{queue}\": {ex.Message} (Win32 {ex.NativeErrorCode})"));
         }
     }
 }
@@ -216,9 +250,14 @@ public sealed class TcpSink(string host, int port, ILabelEncoder encoder) : ILab
 
     public bool IsLive => true;
 
-    public PrintOutcome Print(LabelRender label, int quantity)
+    public PrintOutcome Print(LabelRender label, int quantity) => Send([LabelSinks.Job(label, quantity, encoder)], quantity, each: quantity);
+
+    /// <summary>Over one connection, so that no other computer's print comes between them.</summary>
+    public PrintOutcome Print(IEnumerable<LabelRender> labels, int count) => Send(labels.Select(l => LabelSinks.Job(l, 1, encoder)), count, each: 1);
+
+    private PrintOutcome Send(IEnumerable<byte[]> jobs, int count, int each)
     {
-        byte[] job = LabelSinks.Job(label, quantity, encoder);
+        int sent = 0;
         try
         {
             using var client = new TcpClient { SendTimeout = (int)Timeout.TotalMilliseconds };
@@ -228,14 +267,19 @@ public sealed class TcpSink(string host, int port, ILabelEncoder encoder) : ILab
             }
 
             using NetworkStream stream = client.GetStream();
-            stream.Write(job);
+            foreach (byte[] job in jobs)
+            {
+                stream.Write(job);
+                sent += each;
+            }
+
             stream.Flush();
             client.Client.Shutdown(SocketShutdown.Send);
-            return new PrintOutcome(true, $"sent {quantity} to {host}:{port}");
+            return new PrintOutcome(true, $"sent {count} to {host}:{port}");
         }
         catch (Exception ex) when (ex is SocketException or IOException or AggregateException)
         {
-            return new PrintOutcome(false, $"could not print to {host}:{port}: {ex.GetBaseException().Message}");
+            return new PrintOutcome(false, LabelSinks.After(sent, count, $"could not print to {host}:{port}: {ex.GetBaseException().Message}"));
         }
     }
 }
@@ -270,6 +314,43 @@ public sealed class DriverSink(string queue) : ILabelSink
         catch (Exception ex) when (ex is PrintSystemException or PrintQueueException or InvalidOperationException or ArgumentException)
         {
             return new PrintOutcome(false, $"could not print to \"{queue}\": {ex.Message}");
+        }
+    }
+
+    /// <summary>One document of a page each, so that no other print comes between them.</summary>
+    public PrintOutcome Print(IEnumerable<LabelRender> labels, int count)
+    {
+        try
+        {
+            using IEnumerator<LabelRender> each = labels.GetEnumerator();
+            if (!each.MoveNext())
+            {
+                return new PrintOutcome(false, "there is nothing to print");
+            }
+
+            LabelRender first = each.Current;
+            return Sta.Run(() =>
+            {
+                using var server = new LocalPrintServer();
+                using PrintQueue printQueue = server.GetPrintQueue(queue);
+                PrintTicket ticket = Ticket(printQueue, first, 1, out _);
+                printQueue.CurrentJobSettings.Description = $"Labels x{count}";
+                Write(PrintQueue.CreateXpsDocumentWriter(printQueue), Pages(), ticket);
+                return new PrintOutcome(true, $"sent {count} to {queue}; {Accepted(ticket, first, copiesHonoured: true)}");
+            });
+
+            IEnumerable<Visual> Pages()
+            {
+                do
+                {
+                    yield return Page(each.Current);
+                }
+                while (each.MoveNext());
+            }
+        }
+        catch (Exception ex) when (ex is PrintSystemException or PrintQueueException or InvalidOperationException or ArgumentException)
+        {
+            return new PrintOutcome(false, $"could not print to \"{queue}\": {ex.Message}. See whether any came out before printing again");
         }
     }
 
@@ -338,9 +419,15 @@ public sealed class DriverSink(string queue) : ILabelSink
             return;
         }
 
+        Write(writer, Enumerable.Repeat(page, pages), ticket);
+    }
+
+    /// <summary>Each page in turn, as one document.</summary>
+    public static void Write(XpsDocumentWriter writer, IEnumerable<Visual> pages, PrintTicket ticket)
+    {
         SerializerWriterCollator collator = writer.CreateVisualsCollator(ticket, ticket);
         collator.BeginBatchWrite();
-        for (int i = 0; i < pages; i++)
+        foreach (Visual page in pages)
         {
             collator.Write(page, ticket);
         }
@@ -361,7 +448,8 @@ public sealed class UnavailableSink(string reason) : ILabelSink
 
 internal static partial class RawPrinter
 {
-    public static void Send(string queue, string documentName, byte[] data)
+    /// <summary>Sends <paramref name="parts"/> as one document, calling <paramref name="sent"/> as each has gone.</summary>
+    public static void Send(string queue, string documentName, IEnumerable<byte[]> parts, Action sent)
     {
         if (!OpenPrinter(queue, out nint printer, 0))
         {
@@ -383,9 +471,14 @@ internal static partial class RawPrinter
                     throw new Win32Exception(Marshal.GetLastPInvokeError());
                 }
 
-                if (!WritePrinter(printer, data, data.Length, out int written) || written != data.Length)
+                foreach (byte[] data in parts)
                 {
-                    throw new Win32Exception(Marshal.GetLastPInvokeError());
+                    if (!WritePrinter(printer, data, data.Length, out int written) || written != data.Length)
+                    {
+                        throw new Win32Exception(Marshal.GetLastPInvokeError());
+                    }
+
+                    sent();
                 }
 
                 EndPagePrinter(printer);
@@ -442,6 +535,17 @@ internal static partial class RawPrinter
     private static extern bool ClosePrinter(nint printer);
 }
 
+/// <summary>Labels printed at a station, as its print log has them.</summary>
+/// <param name="Packed">The day they were dated; for a row from before the log said it, the day they printed, which was the only one they could have.</param>
+/// <param name="Entered">What staff entered, as <see cref="Fields.CounterQuestions.Written"/> writes it.</param>
+/// <param name="BestBy">The best-by date they carried; null when their design prints none, or the log is from before it said.</param>
+public sealed record PrintedLabel(DateTime Time, string Code, string Name, string Template, int Quantity, DateOnly Packed, string Entered, DateOnly? BestBy = null);
+
+/// <summary>The last tag printed for a product (D29).</summary>
+/// <param name="Price">Its price, as <see cref="Fields.ShelfTag.Price"/> writes it.</param>
+/// <param name="Quantity">How many printed; 0 for one that was up already and was counted.</param>
+public sealed record TagPrinted(DateTime Time, string Price, int Quantity);
+
 /// <summary>Append-only CSV of prints.</summary>
 /// <param name="path">The log file.</param>
 /// <param name="site">
@@ -452,12 +556,46 @@ public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
 
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price";
 
-    /// <summary>The header before the site column. A log begun with it gets the column added; its earlier rows leave it empty.</summary>
-    private const string HeaderWithoutSite = "time,station,code,name,template,quantity,ok,message";
+    /// <summary>The headers before the site, packed, entered, bestby and price columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
+    private static readonly string[] EarlierHeaders =
+    [
+        "time,station,code,name,template,quantity,ok,message",
+        "time,station,code,name,template,quantity,ok,message,site",
+        "time,station,code,name,template,quantity,ok,message,site,packed",
+        "time,station,code,name,template,quantity,ok,message,site,packed,entered",
+        "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby",
+    ];
 
-    public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome)
+    /// <param name="entered">What to keep as entered, where it is not what the label was drawn with; null where it is.</param>
+    public void Append(StationProfile station, LabelRender label, int quantity, PrintOutcome outcome, IReadOnlyDictionary<string, string>? entered = null) =>
+        Write([Row(station, label.Product, label.Template, quantity, outcome, label.PackDate, entered ?? label.Answers)]);
+
+    /// <summary>
+    /// Keeps today's price as the one on each product's tag, for tags put up before the log kept
+    /// it (D29): rows of no labels, so nothing counts them as printed.
+    /// </summary>
+    public void CountOnShelf(StationProfile station, TemplateSpec template, IEnumerable<Data.Product> products) =>
+        Write([.. products.Select(p => Row(station, p, template, 0, new PrintOutcome(true, "counted as on the shelf"), DateTime.Today, null))]);
+
+    private string Row(StationProfile station, Data.Product product, TemplateSpec template, int quantity, PrintOutcome outcome, DateTime packed, IReadOnlyDictionary<string, string>? answers) =>
+        string.Join(',',
+            Csv(DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)),
+            Csv(station.Id),
+            Csv(product.Code),
+            Csv(product.Name),
+            Csv(template.Id),
+            quantity.ToString(CultureInfo.InvariantCulture),
+            outcome.Ok ? "true" : "false",
+            Csv(outcome.Message),
+            Csv(site ?? string.Empty),
+            packed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Csv(Fields.CounterQuestions.Written(answers)),
+            Fields.BestByDate.Printed(template, product, packed)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Csv(Fields.ShelfTag.PrintsPrice(template) ? Fields.ShelfTag.Price(product) : string.Empty));
+
+    private void Write(IReadOnlyList<string> rows)
     {
         lock (Gate)
         {
@@ -465,7 +603,7 @@ public sealed class PrintLog(string path, string? site = null)
             bool fresh = !File.Exists(path);
             if (!fresh)
             {
-                AddSiteColumn();
+                AddColumns();
             }
 
             using var writer = new StreamWriter(path, append: true, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -474,25 +612,135 @@ public sealed class PrintLog(string path, string? site = null)
                 writer.WriteLine(Header);
             }
 
-            writer.WriteLine(string.Join(',',
-                Csv(DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)),
-                Csv(station.Id),
-                Csv(label.Product.Code),
-                Csv(label.Product.Name),
-                Csv(label.Template.Id),
-                quantity.ToString(CultureInfo.InvariantCulture),
-                outcome.Ok ? "true" : "false",
-                Csv(outcome.Message),
-                Csv(site ?? string.Empty)));
+            foreach (string row in rows)
+            {
+                writer.WriteLine(row);
+            }
+        }
+    }
+
+    /// <summary>How a test print from the Design screen starts its message.</summary>
+    public const string DesignTest = "design test print";
+
+    /// <summary>
+    /// The labels <paramref name="station"/> printed last, newest first, at most
+    /// <paramref name="most"/>; not what failed, nor a design's test prints. Only the end of the
+    /// log is read, since it grows for as long as the station prints. Empty when there is no log yet.
+    /// </summary>
+    public IReadOnlyList<PrintedLabel> Recent(string station, int most, int tail = 1 << 20)
+    {
+        string text;
+        lock (Gate)
+        {
+            if (!File.Exists(path))
+            {
+                return [];
+            }
+
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file, Encoding.UTF8);
+            if (file.Length <= tail)
+            {
+                text = reader.ReadToEnd();
+            }
+            else
+            {
+                string? header = reader.ReadLine();
+                file.Seek(-tail, SeekOrigin.End);
+                reader.DiscardBufferedData();
+                reader.ReadLine(); // The rest of a row begun before.
+                text = header + "\n" + reader.ReadToEnd();
+            }
+        }
+
+        var table = Gumption.Data.CsvTable.Parse(text);
+        var labels = new List<PrintedLabel>();
+        for (int i = table.Rows.Count - 1; i >= 0 && labels.Count < most; i--)
+        {
+            string Get(string column) => table.Get(table.Rows[i], column);
+            if (Get("station").Equals(station, StringComparison.OrdinalIgnoreCase)
+                && Get("ok") == "true"
+                && !Get("message").StartsWith(DesignTest, StringComparison.Ordinal)
+                && DateTime.TryParseExact(Get("time"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime time)
+                && int.TryParse(Get("quantity"), NumberStyles.None, CultureInfo.InvariantCulture, out int quantity)
+                && quantity > 0)
+            {
+                DateOnly packed = DateOnly.TryParseExact(Get("packed"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day)
+                    ? day
+                    : DateOnly.FromDateTime(time);
+                labels.Add(new PrintedLabel(time, Get("code"), Get("name"), Get("template"), quantity, packed, Get("entered"),
+                    DateOnly.TryParseExact(Get("bestby"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly bestBy) ? bestBy : null));
+            }
+        }
+
+        return labels;
+    }
+
+    /// <summary>
+    /// The price on each product's last tag of <paramref name="template"/> from
+    /// <paramref name="station"/>, by item number. The whole log is read, a line at a time: a tag
+    /// may have been up for years, and a slow station has little memory to spare.
+    /// </summary>
+    public IReadOnlyDictionary<string, TagPrinted> LastTags(string station, string template)
+    {
+        var last = new Dictionary<string, TagPrinted>(StringComparer.OrdinalIgnoreCase);
+        lock (Gate)
+        {
+            if (!File.Exists(path))
+            {
+                return last;
+            }
+
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file, Encoding.UTF8);
+            string header = reader.ReadLine() ?? string.Empty;
+            string named = $",{Csv(template)},";
+            var lines = new StringBuilder(header).Append('\n');
+            int count = 0;
+            while (reader.ReadLine() is { } line)
+            {
+                if (line.Contains(named, StringComparison.OrdinalIgnoreCase))
+                {
+                    lines.Append(line).Append('\n');
+                    if (++count % 2000 == 0)
+                    {
+                        Take(lines.ToString());
+                        lines.Clear().Append(header).Append('\n');
+                    }
+                }
+            }
+
+            Take(lines.ToString());
+        }
+
+        return last;
+
+        void Take(string text)
+        {
+            var table = Gumption.Data.CsvTable.Parse(text);
+            foreach (string[] row in table.Rows)
+            {
+                string price = table.Get(row, "price");
+                if (price.Length > 0
+                    && table.Get(row, "station").Equals(station, StringComparison.OrdinalIgnoreCase)
+                    && table.Get(row, "template").Equals(template, StringComparison.OrdinalIgnoreCase)
+                    && table.Get(row, "ok") == "true"
+                    && !table.Get(row, "message").StartsWith(DesignTest, StringComparison.Ordinal)
+                    && DateTime.TryParseExact(table.Get(row, "time"), "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime time)
+                    && int.TryParse(table.Get(row, "quantity"), NumberStyles.None, CultureInfo.InvariantCulture, out int quantity))
+                {
+                    last[table.Get(row, "code")] = new TagPrinted(time, price, quantity);
+                }
+            }
         }
     }
 
     /// <summary>
-    /// Give a log begun before the site column the column. Only the first line is read: the
+    /// Give a log begun with an earlier header today's. Only the first line is read: the
     /// log grows for as long as the station prints, and the whole of it is read only the one
-    /// time it has the old header.
+    /// time it has an earlier header.
     /// </summary>
-    private void AddSiteColumn()
+    private void AddColumns()
     {
         string? first;
         using (var reader = new StreamReader(path, Encoding.UTF8))
@@ -500,7 +748,7 @@ public sealed class PrintLog(string path, string? site = null)
             first = reader.ReadLine();
         }
 
-        if (!string.Equals(first, HeaderWithoutSite, StringComparison.Ordinal))
+        if (!EarlierHeaders.Contains(first, StringComparer.Ordinal))
         {
             return;
         }

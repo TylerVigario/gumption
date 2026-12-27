@@ -38,25 +38,24 @@ public partial class MainWindow : Window
         // A label of another shape wants a preview of another width.
         viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(MainViewModel.PreviewWidth) or nameof(MainViewModel.PreviewHeight))
+            if (e.PropertyName is nameof(MainViewModel.PreviewWidth) or nameof(MainViewModel.PreviewHeight) or nameof(MainViewModel.AsksPackDay) or nameof(MainViewModel.EntryCount))
             {
                 Arrange();
             }
-            else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors) or nameof(MainViewModel.NeedsSetup))
+            else if (e.PropertyName is nameof(MainViewModel.ShowKeyboard))
+            {
+                Arrange();
+                if (TypingKeyboard.FocusedField(this) is TextBox typing)
+                {
+                    Dispatcher.BeginInvoke(() => typing.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+                }
+            }
+            else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors) or nameof(MainViewModel.NeedsSetup) or nameof(MainViewModel.ShowsLoading))
             {
                 HideUnderErrors();
             }
         };
         HideUnderErrors();
-
-        // A station not ready to print its own labels opens into its setup (D15).
-        ContentRendered += (_, _) =>
-        {
-            if (_vm.NeedsSetup)
-            {
-                OpenSetup();
-            }
-        };
 
         // The menu's Close Gumption: closing the main window ends the program.
         viewModel.CloseRequested += (_, _) => Close();
@@ -83,7 +82,19 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    /// <summary>Raised when the setup made this a computer for designing (D45): Gumption opens again, on the Design screen.</summary>
+    public event EventHandler? UseChanged;
+
     private void OnSetUp(object sender, RoutedEventArgs e) => OpenSetup();
+
+    /// <summary>Once the station first loads: one not ready to print its own labels opens into its setup (D15).</summary>
+    public void OfferSetup()
+    {
+        if (_vm.NeedsSetup && IsVisible)
+        {
+            OpenSetup();
+        }
+    }
 
     /// <summary>
     /// The guided setup (D15), with every answer already given filled in, behind the settings
@@ -106,6 +117,12 @@ public partial class MainWindow : Window
         }
 
         new SetupWindow(_setup(), _session) { Owner = this }.ShowDialog();
+        if (_session.Local.Use == ComputerUse.Design)
+        {
+            UseChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         _vm.ReloadCommand.Execute(null);
     }
 
@@ -113,6 +130,108 @@ public partial class MainWindow : Window
     {
         _vm.IsMenuOpen = false;
         _vm.ReloadCommand.Execute(null);
+    }
+
+    /// <summary>What was printed, to print again (D27); not behind the PIN, since it is the counter's work.</summary>
+    private void OnPrintedLabels(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        new PrintedLabelsWindow(this, _vm).ShowDialog();
+    }
+
+    /// <summary>What is ticked (D52), to look at and print.</summary>
+    private void OnReview(object sender, RoutedEventArgs e) => new RunWindow(this, _vm).ShowDialog();
+
+    private void OnClear(object sender, RoutedEventArgs e)
+    {
+        if (ConfirmWindow.Ask(this, _vm.ClearQuestion, "Untick everything", "Keep them"))
+        {
+            _vm.ClearRun();
+        }
+    }
+
+    /// <summary>
+    /// A product's box was ticked or unticked, by a finger, the keyboard or a screen reader.
+    /// It shows what the run has, so it goes back if the run did not follow.
+    /// </summary>
+    private void OnTick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: ProductRow row } box || box.IsChecked == row.IsTicked)
+        {
+            return; // The box caught up with the run, not the other way about.
+        }
+
+        Toggle(row);
+        box.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.UpdateTarget();
+    }
+
+    private void Toggle(ProductRow row)
+    {
+        if (!row.IsTicked)
+        {
+            _vm.Tick(row);
+        }
+        else if (_vm.UntickQuestion(row) is not { } question)
+        {
+            _vm.Untick(row);
+        }
+        else
+        {
+            // Asked once the tap is over: a screen reader's waits for the tap to end, and could not answer.
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (ConfirmWindow.Ask(this, question, "Untick it", "Keep it"))
+                {
+                    _vm.Untick(row);
+                }
+            });
+        }
+    }
+
+    /// <summary>The space bar ticks the product the arrow keys are on.</summary>
+    private void OnProductsKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Space && e.OriginalSource is ListBoxItem { DataContext: ProductRow row })
+        {
+            Toggle(row);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Runs kept by name (D40), and then the run one was opened into.</summary>
+    private void OnSavedRuns(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        var saved = new SavedRunsWindow(this, _vm);
+        saved.ShowDialog();
+        if (saved.Opened)
+        {
+            new RunWindow(this, _vm).ShowDialog();
+        }
+    }
+
+    /// <summary>Orders left by other programs (D42), and then the run one was opened into.</summary>
+    private void OnOrders(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        var orders = new OrdersWindow(this, _vm);
+        orders.ShowDialog();
+        if (orders.Opened)
+        {
+            new RunWindow(this, _vm).ShowDialog();
+        }
+    }
+
+    /// <summary>Shelf tags with an old price (D29), and then the run they were put in.</summary>
+    private void OnTags(object sender, RoutedEventArgs e)
+    {
+        _vm.IsMenuOpen = false;
+        var tags = new TagsWindow(this, _vm);
+        tags.ShowDialog();
+        if (tags.Added)
+        {
+            new RunWindow(this, _vm).ShowDialog();
+        }
     }
 
     private void OnAbout(object sender, RoutedEventArgs e) => OpenAbout();
@@ -129,13 +248,13 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The errors, or what the setup has yet to answer, cover the working area; what they
+    /// The errors, what the setup has yet to answer, or that the station is being read, cover the working area; what they
     /// cover is hidden as well, so it cannot be reached by the keyboard or a screen reader
     /// either.
     /// </summary>
     private void HideUnderErrors()
     {
-        Visibility panes = _vm.HasLoadErrors || _vm.NeedsSetup ? Visibility.Hidden : Visibility.Visible;
+        Visibility panes = _vm.HasLoadErrors || _vm.NeedsSetup || _vm.ShowsLoading ? Visibility.Hidden : Visibility.Visible;
         ProductsPane.Visibility = panes;
         PreviewPane.Visibility = panes;
         QuantityPane.Visibility = panes;
@@ -153,6 +272,9 @@ public partial class MainWindow : Window
 
     /// <summary>Shorter than this, the "Quantity" caption gives its line to the keys.</summary>
     private const double CaptionBelow = 480;
+
+    /// <summary>Shorter than this, the on-screen keyboard and what a design asks take the preview's room between them.</summary>
+    private const double TypingOnlyBelow = 560;
 
     /// <summary>Narrower than this, where prints go leaves the header; Settings shows it in full.</summary>
     private const double SinkInHeaderFrom = 800;
@@ -190,7 +312,8 @@ public partial class MainWindow : Window
         else
         {
             double aspect = _vm.PreviewWidth > 0 && _vm.PreviewHeight > 0 ? _vm.PreviewWidth / _vm.PreviewHeight : 2.0 / 3;
-            double labelHeight = height - 64; // under the template picker
+            // Under the template picker, the pack date's, and up to two of what the design asks.
+            double labelHeight = height - (_vm.AsksPackDay ? 124 : 64) - (76 * Math.Min(_vm.EntryCount, 2));
             double most = Math.Max(MinPreviewWidth, Math.Min(width - QuantityWidth - 2 * Gap - MinProductsWidth, width * 0.45));
             double preview = Math.Clamp(labelHeight * aspect + 6, MinPreviewWidth, most);
             PreviewColumn.Width = new GridLength(preview);
@@ -204,12 +327,28 @@ public partial class MainWindow : Window
             products = width - preview - QuantityWidth - 2 * Gap;
         }
 
+        // On a short screen the keyboard leaves no room for the questions it types into, so the
+        // pickers and the preview give theirs until it goes; Print still says a changed day.
+        bool typingOnly = _vm.ShowKeyboard && _vm.EntryCount > 0 && width >= height && height < TypingOnlyBelow;
+        TemplatePicker.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
+        PackDayPicker.Visibility = typingOnly || !_vm.AsksPackDay ? Visibility.Collapsed : Visibility.Visible;
+        PreviewFrame.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
+
         Products.Tag = products < CompactRowsBelow ? "compact" : null;
         QuantityLabel.Visibility = (height > width ? BottomRow.Height.Value : height) < CaptionBelow
             ? Visibility.Collapsed
             : Visibility.Visible;
         SinkText.Visibility = ActualWidth < SinkInHeaderFrom ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    // The on-screen keyboard types into whichever was last gone to: its keys take no focus.
+    private void OnSearchFocused(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) => _vm.TypeInto(null);
+
+    private void OnQuestionFocused(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) =>
+        _vm.TypeInto((sender as FrameworkElement)?.DataContext as CounterEntry);
+
+    /// <summary>A finger on a question brings the keyboard up; one typed on a keyboard, or scanned, does not need it.</summary>
+    private void OnQuestionTouched(object sender, System.Windows.Input.TouchEventArgs e) => _vm.ShowKeyboard = true;
 
     private static void Place(UIElement element, int row, int column, int rowSpan, int columnSpan)
     {
@@ -280,12 +419,12 @@ public partial class MainWindow : Window
     /// nothing has loaded too, since a shared site that cannot be reached is what it fixes;
     /// then the PIN is the one in the last copy this machine installed, or in its own site.
     /// </summary>
-    private void OnSharedSite(object sender, RoutedEventArgs e)
+    private async void OnSharedSite(object sender, RoutedEventArgs e)
     {
         _vm.IsMenuOpen = false;
         if (OpenSharedSite(this, _session))
         {
-            _vm.ShowSession(); // the session has already reloaded with the new settings
+            await _vm.LoadAsync(); // with the new settings
         }
     }
 
@@ -316,7 +455,7 @@ public partial class MainWindow : Window
     private void OnUpdateNotice(object sender, RoutedEventArgs e) => OpenAbout();
 
     /// <summary>This machine's settings, behind the PIN if the configuration sets one.</summary>
-    private void OnSettings(object sender, RoutedEventArgs e)
+    private async void OnSettings(object sender, RoutedEventArgs e)
     {
         _vm.IsMenuOpen = false;
         if (_session.Config is null)
@@ -336,7 +475,7 @@ public partial class MainWindow : Window
         var settings = new SettingsWindow(model, _session) { Owner = this };
         if (settings.ShowDialog() == true || settings.SharedSiteChanged)
         {
-            _vm.ShowSession(); // the session has already reloaded with the new settings
+            await _vm.LoadAsync(); // with the new settings
         }
     }
 }
@@ -350,7 +489,7 @@ public static class KeyboardRows
 
     public static string[] Middle { get; } = ["A", "S", "D", "F", "G", "H", "J", "K", "L"];
 
-    public static string[] Bottom { get; } = ["Z", "X", "C", "V", "B", "N", "M"];
+    public static string[] Bottom { get; } = ["Z", "X", "C", "V", "B", "N", "M", "-"];
 
     // A printer's network address: an IP, or a host name.
     public static string[] HostTop { get; } = ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"];

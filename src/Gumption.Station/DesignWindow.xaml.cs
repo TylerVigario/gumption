@@ -7,6 +7,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
+using Gumption.Configuration;
+using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
 using Microsoft.Win32;
 
@@ -406,6 +408,19 @@ public partial class DesignWindow : Window
             return;
         }
 
+        var field = Keyboard.FocusedElement as TextBoxBase;
+        if (DesignKeys.Undoes(e.Key, Keyboard.Modifiers, field?.CanUndo == true, field?.CanRedo == true) is { } undoes)
+        {
+            if (TypingKeyboard.FocusedField(this) is TextBox box)
+            {
+                TypingKeyboard.Commit(box);
+            }
+
+            (undoes ? _vm.UndoCommand : _vm.RedoCommand).Execute(null);
+            e.Handled = true;
+            return;
+        }
+
         if (_vm.SelectedZone is null)
         {
             return;
@@ -448,7 +463,69 @@ public partial class DesignWindow : Window
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
-    private void OnAboutClick(object sender, RoutedEventArgs e) => new AboutWindow(this).ShowDialog();
+    private void OnAboutClick(object sender, RoutedEventArgs e) => new AboutWindow(this, _updates).ShowDialog();
+
+    // ---- as the program's only screen (D45) ----
+
+    private UpdatesViewModel? _updates;
+    private LabelSession? _session;
+    private Func<SetupViewModel>? _setup;
+
+    /// <summary>Raised when the setup, opened here, changed what this computer is for: Gumption opens again, on that screen.</summary>
+    public event EventHandler? UseChanged;
+
+    /// <summary>
+    /// Opens as the program's only screen: it offers the guided setup and Gumption's updates,
+    /// which are otherwise the station screen's.
+    /// </summary>
+    public void StartAlone(LabelSession session, Func<SetupViewModel> setup, UpdatesViewModel updates)
+    {
+        _session = session;
+        _setup = setup;
+        _updates = updates;
+        updates.Site = () => _vm.Config;
+        updates.Busy = () => _vm.KeepsOpen;
+        UpdateNotice.DataContext = updates;
+        UpdateNotice.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(UpdatesViewModel.HasNewer)) { Converter = new BooleanToVisibilityConverter() });
+        _vm.StartAlone();
+    }
+
+    /// <summary>
+    /// The guided setup (D15). It has a working copy of its own, so changes here are saved or
+    /// given up first. The PIN was asked to open this screen, so it is not asked again.
+    /// </summary>
+    private async void OnSetUp(object sender, RoutedEventArgs e)
+    {
+        if (_session is not { } session || _setup is not { } setup || session.IsLoading)
+        {
+            return;
+        }
+
+        if (TypingKeyboard.FocusedField(this) is TextBox box)
+        {
+            TypingKeyboard.Commit(box);
+        }
+
+        if (_vm.IsDirty && !_vm.Confirm("There are unsaved changes. Open the setup without saving them?"))
+        {
+            return;
+        }
+
+        _vm.Status = "Reading the setup...";
+        await session.LoadAsync(refresh: false);
+        if (!IsVisible)
+        {
+            return; // closed while it was read
+        }
+
+        ComputerUse? before = session.Local.Use;
+        new SetupWindow(setup(), session) { Owner = this }.ShowDialog();
+        _vm.Reopen();
+        if (session.Local.Use != before && session.Local.Use == ComputerUse.Print)
+        {
+            UseChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>
     /// Stations, over this screen's working copy: a desk with the Design screen alone has no
@@ -462,6 +539,20 @@ public partial class DesignWindow : Window
         }
 
         new StationsWindow(_vm, ownsWorkingCopy: false) { Owner = this }.ShowDialog();
+    }
+
+    /// <summary>The designs as they were before (D44), over what is typed so far.</summary>
+    private void OnEarlierVersions(object sender, RoutedEventArgs e)
+    {
+        if (TypingKeyboard.FocusedField(this) is TextBox box)
+        {
+            TypingKeyboard.Commit(box);
+        }
+
+        if (_vm.Earlier() is { } earlier)
+        {
+            new EarlierVersionsWindow(this, earlier).ShowDialog();
+        }
     }
 
     private void OnClosing(object? sender, CancelEventArgs e) => e.Cancel = !_vm.ConfirmClose();
@@ -500,6 +591,20 @@ public partial class DesignWindow : Window
             InitialDirectory = _vm.Config?.BaseDirectory,
         };
         return dialog.ShowDialog(this) == true ? _vm.RelativeToConfig(dialog.FileName) : null;
+    }
+
+    private void OnAddFont(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Add a font to this setup",
+            Filter = $"Fonts|{string.Join(';', SiteFonts.Extensions.Select(x => $"*{x}"))}",
+            Multiselect = true,
+        };
+        if (sender is FrameworkElement { DataContext: FaceViewModel face } && dialog.ShowDialog(this) == true)
+        {
+            _vm.AddFonts(face, dialog.FileNames);
+        }
     }
 
     private void OnBrowseZoneImage(object sender, RoutedEventArgs e)

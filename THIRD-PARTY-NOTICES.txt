@@ -34,14 +34,14 @@ The .NET Community Toolkit's MVVM library: the screens' view models.
 Serilog: Gumption's own log.
   Packages:  Serilog, Serilog.Extensions.Logging, Serilog.Sinks.File
   From:      https://github.com/serilog
-  Licence:   Apache License 2.0, for Serilog and ZXing.Net
+  Licence:   Apache License 2.0, for Serilog, ZXing.Net and GS1's list
   Copyright: Copyright Serilog Contributors; Serilog.Extensions.Logging also
              Copyright (c) .NET Foundation
 
 ZXing.Net: the barcode symbologies beyond Code 39.
   Packages:  ZXing.Net
   From:      https://github.com/micjahn/ZXing.Net
-  Licence:   Apache License 2.0, for Serilog and ZXing.Net
+  Licence:   Apache License 2.0, for Serilog, ZXing.Net and GS1's list
   Copyright: Copyright ZXing.Net authors, and the ZXing authors whose work it carries
              to .NET
 
@@ -82,6 +82,14 @@ same letters on every computer. They ship unmodified, in fonts beside Gumption.e
   From:      https://github.com/notofonts/latin-greek-cyrillic
   Licence:   SIL Open Font License 1.1, for Noto Sans
   Copyright: Copyright 2022 The Noto Project Authors
+
+GS1's Barcode Syntax Dictionary: the list of its application identifiers, which a GS1-128
+or a GS1 DataMatrix is held to. It ships unmodified, inside Gumption.Core.dll.
+  Release:   2026-01-27
+  From:      https://github.com/gs1/gs1-syntax-dictionary
+  Licence:   Apache License 2.0, for Serilog, ZXing.Net and GS1's list
+  Copyright: Copyright (c) 2020-2021 BWIPP project; Copyright (c) 2020-2021 Zint Project;
+             Copyright (c) 2021-2025 GS1 AISBL
 
 
 LICENCES
@@ -203,7 +211,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- Apache License 2.0, for Serilog and ZXing.Net ----
+---- Apache License 2.0, for Serilog, ZXing.Net and GS1's list ----
 
                                  Apache License
                            Version 2.0, January 2004

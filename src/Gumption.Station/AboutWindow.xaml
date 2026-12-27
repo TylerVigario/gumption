@@ -8,7 +8,7 @@
 
   <!--
     About Gumption: from the station screen's menu, or its notice of a newer version, with
-    Gumption's updates (D11); from the Design screen's toolbar, without them.
+    Gumption's updates (D11); from the Design screen's toolbar, with them only where it is the program (D45).
   -->
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">

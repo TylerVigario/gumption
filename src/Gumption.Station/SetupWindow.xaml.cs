@@ -30,6 +30,11 @@ public partial class SetupWindow : Window
         _vm.Designer.Choose = (message, first, second) => ConfirmWindow.Ask(this, message, first, second);
         _vm.Finished += (_, _) =>
         {
+            if (_left)
+            {
+                return; // closed by Finish later while the last step's Next still waited for a list
+            }
+
             _left = true;
             Close();
         };
@@ -107,11 +112,11 @@ public partial class SetupWindow : Window
     }
 
     /// <summary>The Sharing screen. The PIN was asked to open the setup, so it is not asked again.</summary>
-    private void OnSharedSite(object sender, RoutedEventArgs e)
+    private async void OnSharedSite(object sender, RoutedEventArgs e)
     {
         if (new SharedSiteWindow(new SharedSiteViewModel(_session)) { Owner = this }.ShowDialog() == true)
         {
-            _vm.SourceChanged();
+            await _vm.SourceChangedAsync();
         }
     }
 

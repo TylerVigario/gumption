@@ -53,7 +53,7 @@ public sealed class ItemRulesStationTests
         Assert.True(design.IsDirty);
 
         // Keeping instead moves the pattern, and back.
-        filter.UseName = "Keep";
+        filter.UseName = "Must match";
         Assert.Equal("^(?:Gone)$", north.Products.Include["dept"]);
         Assert.Empty(north.Products.Exclude);
         filter.UseName = "Leave out";
@@ -139,6 +139,135 @@ public sealed class ItemRulesStationTests
         design.WeightSource = DesignerViewModel.WeightSources[0];
         Assert.Empty(design.SelectedStation!.Products.Rules);
         Assert.Empty(design.WeightWhere);
+    }
+
+    /// <summary>
+    /// A station's file keeps one pattern for a column among the filters of a kind, so a second
+    /// on the same column says so and changes nothing, rather than taking the first one's place
+    /// while the screen shows both. It counts once the first is gone.
+    /// </summary>
+    [Fact]
+    public void ASecondFilterOnAColumnNeverTakesTheFirstOnesPlace()
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = Kinds(temp);
+        StationProfile north = design.SelectedStation!;
+        RowFilter first = AddFilter(design, "Must match", "dept", "Bagged");
+        RowFilter second = AddFilter(design, "Leave out", "dept", "Fudge");
+        Assert.Empty(second.Note);
+
+        second.UseName = "Must match";
+        Assert.Equal("^(?:Bagged)$", north.Products.Include["dept"]);
+        Assert.Empty(north.Products.Exclude);
+        Assert.Equal("Another filter here already reads dept: choose the values there, and remove this one.", second.Note);
+        second.Values.Single(v => v.Value == "Gone").Chosen = true;
+        Assert.Equal("^(?:Bagged)$", north.Products.Include["dept"]);
+
+        design.RemoveFilterCommand.Execute(first);
+        Assert.Equal("^(?:Fudge|Gone)$", north.Products.Include["dept"]);
+        Assert.Empty(second.Note);
+
+        // The second, removed, leaves the first.
+        RowFilter third = AddFilter(design, "Must match", "dept", "Bagged");
+        Assert.NotEmpty(third.Note);
+        design.RemoveFilterCommand.Execute(third);
+        Assert.Equal("^(?:Fudge|Gone)$", north.Products.Include["dept"]);
+
+        // Which products a rule is for, the same.
+        design.AddRuleCommand.Execute(RuleStep.Trim);
+        RuleCard trim = design.RuleCards[^1];
+        foreach (string dept in new[] { "Fudge", "Gone" })
+        {
+            design.AddRuleWhere(trim);
+            trim.Where[^1].Column = "dept";
+            trim.Where[^1].Values.Single(v => v.Value == dept).Chosen = true;
+        }
+
+        Assert.Equal("^(?:Fudge)$", north.Products.Rules[^1].Where["dept"]);
+        Assert.StartsWith("Another filter here already reads dept", trim.Where[1].Note, StringComparison.Ordinal);
+        design.RemoveFilterCommand.Execute(trim.Where[0]);
+        Assert.Equal("^(?:Gone)$", north.Products.Rules[^1].Where["dept"]);
+        Assert.Equal("^(?:Fudge|Gone)$", north.Products.Include["dept"]);
+    }
+
+    /// <summary>
+    /// A filter marked This or another keeps a row that it, or another so marked, matches, beside those
+    /// every row must match and those that leave rows out; and a sentence under the filters
+    /// says which rows they read together, and how many.
+    /// </summary>
+    [Fact]
+    public async Task FiltersOnDifferentColumnsKeepARowThatAnyOfThemMatches()
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = Kinds(temp);
+        StationProfile north = design.SelectedStation!;
+        Assert.Equal(["Must match", "This or another", "Leave out"], RowFilter.UseNames);
+        Assert.Equal("Every row of the list is read: 6 rows.", design.RowsRead);
+
+        RowFilter dept = AddFilter(design, "Must match", "dept", "Bagged");
+        Assert.Equal("Reads the rows where dept is Bagged: 2 of 6 rows.", design.RowsRead);
+        RowFilter kind = AddFilter(design, "This or another", "kind", "Gift");
+        Assert.Equal(
+            "Reads the rows where dept is Bagged, and kind is Gift: 1 of 6 rows. Only one filter is marked This or another, so every row must match it: mark each filter it is an alternative to the same.",
+            design.RowsRead);
+
+        dept.UseName = "This or another";
+        Assert.Empty(north.Products.Include);
+        Assert.Equal(["dept", "kind"], north.Products.IncludeAny.Keys);
+        Assert.Equal("Reads the rows where dept is Bagged, or kind is Gift: 4 of 6 rows.", design.RowsRead);
+        Assert.Equal(["300001", "300002", "300003", "300005"], design.Products.Select(p => p.Code).Order());
+
+        AddFilter(design, "Must match", "state", "On");
+        Assert.Equal("Reads the rows where state is On, and either dept is Bagged, or kind is Gift: 3 of 6 rows.", design.RowsRead);
+        RowFilter name = AddFilter(design, "Leave out", "name");
+        name.PatternText = "^Old";
+        AddFilter(design, "Leave out", "kind", "");
+        Assert.Equal(
+            "Reads the rows where state is On, and either dept is Bagged, or kind is Gift; and of those, not the rows where name matches \"^Old\", or kind is empty: 1 of 6 rows.",
+            design.RowsRead);
+        Assert.Equal(["300002"], design.Products.Select(p => p.Code));
+        Assert.Equal("5 filters.", design.Sections[(int)StationSection.Rules].Summary);
+
+        await design.SaveCommand.ExecuteAsync(null);
+        Assert.False(design.IsDirty, design.Status);
+        design.SelectedStation = design.Stations.Single(s => s.Id == "south");
+        design.SelectedStation = design.Stations.Single(s => s.Id == "north");
+        Assert.Equal(["state: Must match", "dept: This or another", "kind: This or another", "name: Leave out", "kind: Leave out"], design.Filters.Select(f => $"{f.Column}: {f.UseName}"));
+        Assert.Equal(["Gift"], design.Filters[2].Values.Where(v => v.Chosen).Select(v => v.Value));
+    }
+
+    /// <summary>The north station of a site whose list has a department, a kind and a state.</summary>
+    private static DesignerViewModel Kinds(TempFolder temp)
+    {
+        string site = Copy(TwoStores, temp.File("site"));
+        File.WriteAllLines(Path.Combine(site, "items", "kinds.csv"),
+        [
+            "code,name,price,uom,net_wt,template,dept,ingredients,kind,state",
+            "300001,Raw Almonds,9.99,FW,8,A,Bagged,Almonds.,,On",
+            "300002,Smoked Almonds,9.99,FW,8,A,Bagged,Almonds.,Gift,On",
+            "300003,Fudge Box,5.00,FW,8,A,Fudge,Sugar.,Gift,Off",
+            "300004,Fudge Vanilla,5.00,FW,8,A,Fudge,Sugar.,Treat,On",
+            "300005,Old Gift Tin,1.00,FW,8,A,Gone,Almonds.,Gift,On",
+            "300006,Old Stock,1.00,FW,8,A,Gone,Almonds.,Treat,On",
+        ]);
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        design.ProductsPath = "items/kinds.csv";
+        return design;
+    }
+
+    private static RowFilter AddFilter(DesignerViewModel design, string use, string column, params string[] values)
+    {
+        design.AddFilterCommand.Execute(null);
+        RowFilter filter = design.Filters[^1];
+        filter.UseName = use;
+        filter.Column = column;
+        foreach (string value in values)
+        {
+            filter.Values.Single(v => v.Value == value).Chosen = true;
+        }
+
+        return filter;
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using Gumption.Data;
 using Gumption.Fields;
 using Gumption.Nutrition;
 using Gumption.Typography;
+using Gumption.Typography.Rules;
 
 namespace Gumption.Rendering;
 
@@ -44,6 +45,8 @@ public sealed class LabelRender
         StationProfile station,
         TemplateSpec template,
         Product product,
+        DateTime packDate,
+        IReadOnlyDictionary<string, string>? answers,
         MonoBitmap? bitmap,
         IReadOnlyList<ZoneOutcome> zones,
         IReadOnlyList<string> warnings)
@@ -51,6 +54,8 @@ public sealed class LabelRender
         Station = station;
         Template = template;
         Product = product;
+        PackDate = packDate;
+        Answers = answers;
         Bitmap = bitmap;
         Zones = zones;
         Warnings = warnings;
@@ -61,6 +66,15 @@ public sealed class LabelRender
     public TemplateSpec Template { get; }
 
     public Product Product { get; }
+
+    /// <summary>The day the label says its food was packed.</summary>
+    public DateTime PackDate { get; }
+
+    /// <summary>What staff entered for the questions the design asks (D26), by question; null where no one was asked.</summary>
+    public IReadOnlyDictionary<string, string>? Answers { get; }
+
+    /// <summary>Which label of its print this is, for a design that numbers them (D41); null otherwise.</summary>
+    public LabelNumber? Number { get; internal init; }
 
     public int Dpi => Station.Printer.Dpi;
 
@@ -128,10 +142,12 @@ public sealed class LabelRenderer
 
     private static readonly CultureInfo TextCulture = CultureInfo.InvariantCulture;
 
-    /// <summary>Why an element whose text holds a character its data could not read is refused.</summary>
+    /// <summary>
+    /// Why an element whose text holds a character its data could not read is refused: a byte
+    /// that is not text in the file's encoding, or a workbook's cell whose value cannot be told.
+    /// </summary>
     private const string Unreadable =
-        "holds \uFFFD, where its data had bytes that are not text in the file's encoding; " +
-        "set the source's \"encoding\" to the one the file was saved in (its data problems name the line)";
+        "holds \uFFFD, where its data could not be read: the list's problems say which line or cell, and what to do";
 
     private readonly LabelConfig _config;
     private readonly Dictionary<FaceConfig, ResolvedFace?> _faces = new(ReferenceEqualityComparer.Instance);
@@ -143,23 +159,33 @@ public sealed class LabelRenderer
     /// <summary>
     /// Render <paramref name="product"/>. With <paramref name="rasterize"/> false only
     /// the fitting runs -- every refusal is still found, no bitmap is made. That is
-    /// what the preflight report uses.
+    /// what the preflight report uses. Without <paramref name="answers"/> no one has been
+    /// asked what the design asks (<see cref="CounterQuestions"/>), and it is left empty; with
+    /// them, a required one missing refuses its element. Without <paramref name="number"/> a
+    /// design that numbers its labels shows the longest number there is (<see cref="LabelNumbers.Longest"/>).
     /// </summary>
-    public LabelRender Render(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize = true)
+    public LabelRender Render(
+        StationProfile station,
+        TemplateSpec template,
+        Product product,
+        DateTime packDate,
+        bool rasterize = true,
+        IReadOnlyDictionary<string, string>? answers = null,
+        LabelNumber? number = null)
     {
         lock (_gate)
         {
-            return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize));
+            return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize, answers, number));
         }
     }
 
-    private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize)
+    private LabelRender RenderCore(StationProfile station, TemplateSpec template, Product product, DateTime packDate, bool rasterize, IReadOnlyDictionary<string, string>? answers, LabelNumber? number)
     {
         int dpi = station.Printer.Dpi;
-        var context = new FieldContext(product, station, template, packDate);
+        var context = new FieldContext(product, station, template, packDate) { Answers = answers, Number = number };
         var outcomes = new List<ZoneOutcome>(template.Zones.Count);
         var warnings = new List<string>();
-        var barcodes = new List<(ZoneSpec Zone, string Data)>();
+        var barcodes = new List<(ZoneSpec Zone, string Data, string Message)>();
 
         (Length calX, Length calY) = station.Printer.OffsetFor(template.Stock.Id);
         double offsetX = calX.ToDiu().Value;
@@ -173,6 +199,8 @@ public sealed class LabelRenderer
 
         double stockW = template.Stock.Width.ToDiu().Value;
         double stockH = template.Stock.Height.ToDiu().Value;
+
+        Points? statement = StatementSize(template, context, dpi, offsetX, offsetY);
 
         using (DrawingContext dc = visual.RenderOpen())
         {
@@ -190,16 +218,13 @@ public sealed class LabelRenderer
                         continue;
                     }
 
-                    var box = new Rect(
-                        zone.X.ToDiu().Value + offsetX,
-                        zone.Y.ToDiu().Value + offsetY,
-                        zone.Width.ToDiu().Value,
-                        zone.Height.ToDiu().Value);
+                    Rect box = BoxOf(zone, offsetX, offsetY);
 
                     switch (zone.Type)
                     {
                         case ZoneType.Text:
-                            outcomes.Add(DrawText(dc, zone, box, context, dpi, warnings));
+                            outcomes.Add(DrawText(dc, zone, box, context, dpi, warnings,
+                                AllergenStatement.Prints(zone, AllergenStatement.IngredientsField, product) ? statement : null));
                             break;
                         case ZoneType.Image:
                             outcomes.Add(DrawImage(dc, zone, box));
@@ -211,14 +236,27 @@ public sealed class LabelRenderer
                             outcomes.Add(DrawPanel(dc, zone, box, context, dpi, warnings));
                             break;
                         case ZoneType.Barcode:
-                            string data = FieldFormatter.Expand(zone.Text ?? string.Empty, context);
+                            // Part of a barcode's data is not a barcode to check.
+                            if (answers is null && CounterQuestions.In(zone.Text).Any())
+                            {
+                                outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "asked for at the counter"));
+                                break;
+                            }
+
+                            bool gs1 = Gs1Barcode.Is(zone) && !BarcodePrice.In(zone.Text);
+                            IReadOnlyList<Gs1Element> elements = gs1 ? Gs1Barcode.Elements(zone, context) : [];
+                            string data = gs1 ? string.Concat(elements) : FieldFormatter.Expand(zone.Text ?? string.Empty, context);
                             if (data.Length == 0)
                             {
                                 outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "no data"));
                             }
+                            else if (BarcodePrice.Refusal(zone, data) is { } price)
+                            {
+                                outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, price, data));
+                            }
                             else
                             {
-                                barcodes.Add((zone, data));
+                                barcodes.Add((zone, data, gs1 ? Gs1Barcode.Message(elements) : data));
                                 outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, Text: data)); // checked below
                             }
 
@@ -245,24 +283,74 @@ public sealed class LabelRenderer
             bitmap = MonoBitmap.FromPbgra32(pixels, pixelW, pixelH);
         }
 
-        foreach ((ZoneSpec zone, string data) in barcodes)
+        foreach ((ZoneSpec zone, string data, string message) in barcodes)
         {
             int index = outcomes.FindIndex(o => o.ZoneId == zone.Id);
             int zoneX = (zone.X + calX).ToDots(dpi);
             int zoneY = (zone.Y + calY).ToDots(dpi);
             outcomes[index] = data.Contains(TextEncodings.Unreadable)
                 ? new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, Unreadable, data)
-                : Barcodes.Draw(bitmap, zone, data, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
+                : Barcodes.Draw(bitmap, zone, data, message, zoneX, zoneY, zone.Width.ToDots(dpi), zone.Height.ToDots(dpi), dpi);
         }
 
-        return new LabelRender(station, template, product, bitmap, outcomes, warnings);
+        return new LabelRender(station, template, product, packDate, answers, bitmap, outcomes, warnings) { Number = number };
     }
 
-    private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings)
+    private static Rect BoxOf(ZoneSpec zone, double offsetX, double offsetY) => new(
+        zone.X.ToDiu().Value + offsetX,
+        zone.Y.ToDiu().Value + offsetY,
+        zone.Width.ToDiu().Value,
+        zone.Height.ToDiu().Value);
+
+    /// <summary>
+    /// The type size of the label's "Contains" statement, which the ingredient list may not
+    /// exceed (21 U.S.C. 343(w)(1)(A), D36). Null where nothing is to be held to it: no such
+    /// statement, or one that shares its element, and so its size, with the ingredients.
+    /// </summary>
+    private Points? StatementSize(TemplateSpec template, FieldContext context, int dpi, double offsetX, double offsetY)
+    {
+        ZoneSpec[] statements = [.. template.Zones.Where(z => AllergenStatement.IsStatement(z, context.Product))];
+        if (statements.Length == 0
+            || statements.Any(z => AllergenStatement.Prints(z, AllergenStatement.IngredientsField, context.Product))
+            || !template.Zones.Any(z => AllergenStatement.Prints(z, AllergenStatement.IngredientsField, context.Product)))
+        {
+            return null;
+        }
+
+        // Fitted here, ahead of the label, because the list may be drawn first.
+        Points? largest = null;
+        using DrawingContext nowhere = new DrawingVisual().RenderOpen();
+        foreach (ZoneSpec zone in statements)
+        {
+            try
+            {
+                if (FieldFormatter.IsTruthy(zone.When, context)
+                    && DrawText(nowhere, zone, BoxOf(zone, offsetX, offsetY), context, dpi, [], null) is { Status: ZoneStatus.Drawn, Size: { } size }
+                    && !(largest?.Value >= size.Value))
+                {
+                    largest = size;
+                }
+            }
+            catch (FieldFormatException)
+            {
+                // Said when the element itself is drawn.
+            }
+        }
+
+        return largest;
+    }
+
+    /// <param name="limit">The largest type this element may have; it is refused where it cannot be that small.</param>
+    private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings, Points? limit)
     {
         if (NetQuantity.Refusal(zone.Text, context) is { } netQuantity)
         {
             return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, netQuantity, Regulated: zone.Regulated);
+        }
+
+        if (DateLabelWords.Refusal(zone, context) is { } dateWords)
+        {
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, dateWords, Regulated: zone.Regulated);
         }
 
         (string text, IReadOnlyList<TextSpan> bold) = BoldRuns.Split(FieldFormatter.ExpandText(zone.Text ?? string.Empty, context));
@@ -323,12 +411,12 @@ public sealed class LabelRenderer
 
         if (zone.Regulated)
         {
-            return DrawRegulated(dc, zone, box, text, face, emphasis, boldMetrics, alignment, context, dpi);
+            return DrawRegulated(dc, zone, box, text, face, emphasis, boldMetrics, alignment, context, dpi, limit);
         }
 
         if (zone.Rotate == 0)
         {
-            return DrawUnregulated(dc, zone, box, text, face, emphasis, alignment);
+            return DrawUnregulated(dc, zone, box, text, face, emphasis, alignment, limit);
         }
 
         // Fit to the box as the reader sees it -- width and height swapped -- then turn it
@@ -338,7 +426,7 @@ public sealed class LabelRenderer
         dc.PushTransform(new RotateTransform(zone.Rotate));
         try
         {
-            return DrawUnregulated(dc, zone, upright, text, face, emphasis, alignment);
+            return DrawUnregulated(dc, zone, upright, text, face, emphasis, alignment, limit);
         }
         finally
         {
@@ -349,7 +437,7 @@ public sealed class LabelRenderer
 
     private static ZoneOutcome DrawRegulated(
         DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, FaceMetrics? boldMetrics,
-        TextAlignment alignment, FieldContext context, int dpi)
+        TextAlignment alignment, FieldContext context, int dpi, Points? limit)
     {
         Points requested = ComplianceRule.MinimumLetterHeight;
         if (zone.MinLetterHeight is { } configured)
@@ -391,7 +479,12 @@ public sealed class LabelRenderer
             floor = least.Value > floor.Value ? least : floor;
         }
 
-        var fitter = new TextFitter { MaximumSize = zone.MaxSize?.ToPoints() ?? new Points(72) };
+        if (floor.Value > limit?.Value)
+        {
+            return OverLimit(zone, text, floor, limit.Value);
+        }
+
+        var fitter = new TextFitter { MaximumSize = Least(zone.MaxSize?.ToPoints() ?? new Points(72), limit) };
         FitResult result = fitter.FitFrom(text, face.Metrics!.Face, emphasis, new Diu(box.Width), new Diu(box.Height), floor);
 
         switch (result)
@@ -415,8 +508,16 @@ public sealed class LabelRenderer
         }
     }
 
+    private static Points Least(Points size, Points? limit) => limit is { } most && most.Value < size.Value ? most : size;
+
+    private static ZoneOutcome OverLimit(ZoneSpec zone, string text, Points size, Points limit) =>
+        new(zone.Id, zone.Type, ZoneStatus.Refused,
+            $"the ingredients would print at {size} or more and the \"Contains\" statement at {limit}, and it may not be the smaller " +
+            $"({AllergenRules.Us.TypeSize.Cite}): give the statement more room or larger type, or print both in one element",
+            text, size, Regulated: zone.Regulated);
+
     private static ZoneOutcome DrawUnregulated(
-        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, TextAlignment alignment)
+        DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, TextAlignment alignment, Points? limit)
     {
         Typeface typeface = face.Spec.Typeface;
         double? maxWidth = zone.Wrap ? box.Width : null;
@@ -425,6 +526,12 @@ public sealed class LabelRenderer
         {
             FormattedText probe = Format(text, typeface, size, maxWidth, TextAlignment.Left, emphasis);
             return probe.Height <= box.Height + 0.01 && (zone.Wrap || probe.Width <= box.Width + 0.01);
+        }
+
+        Points smallest = (zone.Size ?? zone.MinSize)!.Value.ToPoints();
+        if (smallest.Value > limit?.Value)
+        {
+            return OverLimit(zone, text, smallest, limit.Value);
         }
 
         Points chosen;
@@ -440,7 +547,7 @@ public sealed class LabelRenderer
         else
         {
             Points min = zone.MinSize!.Value.ToPoints();
-            Points max = zone.MaxSize?.ToPoints() ?? new Points(72);
+            Points max = Least(zone.MaxSize?.ToPoints() ?? new Points(72), limit);
             if (!Fits(min))
             {
                 return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
@@ -653,7 +760,7 @@ public sealed class LabelRenderer
     {
         if (!_faces.TryGetValue(config, out ResolvedFace? face))
         {
-            face = FaceResolver.Resolve(config, out _);
+            face = FaceResolver.Resolve(config, _config.SiteFonts, out _);
             _faces[config] = face;
         }
 

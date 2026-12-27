@@ -52,20 +52,19 @@ public sealed class SetupTests
         setup.Finished += (_, _) => finished++;
 
         Assert.Equal(
-            ["1. Where the setup comes from", "2. Which station this is", "3. The station's products", "4. What the labels say", "5. The printer", "6. A test label", "7. A settings PIN"],
+            ["1. What this computer is for", "2. Where the setup comes from", "3. Which station this is", "4. The station's products", "5. What the labels say", "6. The printer", "7. A test label", "8. A settings PIN"],
             setup.Steps.Select(s => s.ToString()));
         Assert.Equal(SetupStep.Source, setup.Step);
-        Assert.Equal("Step 1 of 7: Where the setup comes from", setup.StepHeading);
-        Assert.True(setup.IsFirst);
-        Assert.False(setup.CanGoBack);
+        Assert.Equal("Step 2 of 8: Where the setup comes from", setup.StepHeading);
+        Assert.True(setup.CanGoBack);
         Assert.Equal("Next", setup.NextText);
         Assert.Single(setup.Steps, s => s.IsCurrent);
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Station, setup.Step);
         Assert.Equal("station", setup.Designer.SelectedStation?.Id);
-        Assert.True(setup.Steps[1].IsCurrent);
-        Assert.False(setup.Steps[0].IsCurrent);
+        Assert.True(setup.Steps[2].IsCurrent);
+        Assert.False(setup.Steps[1].IsCurrent);
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Products, setup.Step);
@@ -94,7 +93,7 @@ public sealed class SetupTests
         Assert.Null(setup.Problem);
         Assert.Equal(PrinterOutput.Png, LocalSettings.Load(station.SettingsPath, out _).Printer?.Output);
         Assert.Equal(string.Empty, setup.Settings!.Status);
-        setup.Settings.PrintTestLabelCommand.Execute(null);
+        setup.Settings.PrintTestLabelCommand.ExecuteAndWait();
         Assert.StartsWith("Test label: ", setup.Settings.Status, StringComparison.Ordinal);
 
         // The test label can be left for later.
@@ -109,7 +108,7 @@ public sealed class SetupTests
         Assert.True(setup.IsFinished);
         Assert.True(station.Session.Ready, string.Join(" ", station.Session.SetupGaps));
 
-        station.View.ReloadCommand.Execute(null);
+        station.View.ReloadCommand.ExecuteAndWait();
         Assert.False(station.View.NeedsSetup);
         Assert.Empty(station.View.SetupGaps);
         Assert.Equal(4, station.View.VisibleProducts.Count);
@@ -214,7 +213,7 @@ public sealed class SetupTests
     /// products, and the station's file then names the database.
     /// </summary>
     [Fact]
-    public async Task ADatabaseListIsChosenInTheSetupAndReadOnTest()
+    public void ADatabaseListIsChosenInTheSetupAndReadOnTest() => OneThread.Run(async () =>
     {
         using var database = new TestDatabase();
         database.Run(
@@ -242,7 +241,7 @@ public sealed class SetupTests
 
         ProductSourceSpec saved = ConfigLoader.Load(Path.Combine(temp.File("site"), "gumption.jsonc")).Config!.Stations.Single().Products;
         Assert.Equal((ProductSourceKind.Odbc, database.Connection), (saved.Kind, saved.Odbc!.Connection));
-    }
+    });
 
     /// <summary>
     /// A computer whose settings name a product file of its own, as an earlier Settings could
@@ -424,7 +423,7 @@ public sealed class SetupTests
         Assert.True(setup.IsFollowing);
         Assert.False(setup.CanAddStation);
         Assert.Equal(
-            ["1. Where the setup comes from", "2. Which station this is", "3. The printer", "4. A test label", "5. A settings PIN"],
+            ["1. What this computer is for", "2. Where the setup comes from", "3. Which station this is", "4. The printer", "5. A test label", "6. A settings PIN"],
             setup.Steps.Select(s => s.ToString()));
         Assert.Contains(share, setup.SourceText, StringComparison.Ordinal);
 
@@ -434,7 +433,7 @@ public sealed class SetupTests
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Printer, setup.Step);
-        Assert.Equal("Step 3 of 5: The printer", setup.StepHeading);
+        Assert.Equal("Step 4 of 6: The printer", setup.StepHeading);
         setup.Settings!.Output = PrinterOutput.Png;
         await setup.NextCommand.ExecuteAsync(null);
         await setup.NextCommand.ExecuteAsync(null);
@@ -450,7 +449,14 @@ public sealed class SetupTests
             ? TestStation.Starter(temp.File("station"), temp.File("site"))
             : TestStation.Own(temp.File("station"), Path.Combine(Sites.CopyStarter(temp.File("site")), "gumption.jsonc"));
 
-    private static SetupViewModel Setup(TestStation station) => new(station.Session, station.Design());
+    /// <summary>The setup of a computer that prints, past the first step, which asks what it is for (D45).</summary>
+    private static SetupViewModel Setup(TestStation station)
+    {
+        var setup = new SetupViewModel(station.Session, station.Design());
+        setup.SelectedUse = setup.Uses.Single(u => u.Use == ComputerUse.Print);
+        setup.NextCommand.ExecuteAndWait();
+        return setup;
+    }
 
     /// <summary>Next from the start until <paramref name="step"/>, each step answered as the files have it.</summary>
     private static async Task Through(SetupViewModel setup, SetupStep step)

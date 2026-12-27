@@ -2,16 +2,35 @@
 
 A station reads its products through two adapters: an **item source** (codes, names,
 prices) and a **facts source** (statements, and which product each code is). The items
-come from a file, CSV or text separated by tabs, semicolons or pipes, or from a
-database; the facts from CSV. **Larder**, the facts server,
+come from a file (CSV, text separated by tabs, semicolons or pipes, or an Excel workbook)
+or from a database; the facts from CSV or a workbook. **Larder**, the facts server,
 is next ([`data-model.md`](data-model.md#sources-and-snapshots)).
 
-The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"` takes the first that is not empty. An `include`
-filter (column → regular expression) leaves out rows the counter should never see, and an
-`exclude` filter of the same shape leaves out the rows it matches: a row is read when it
-matches every `include` and no `exclude`. Stations sets both, choosing from the values each
-column has in the list, which it writes as a pattern matching exactly them, such as
-`^(?:Bagged|Gifts)$`; a column of more than 40 values takes a pattern typed.
+The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"`
+takes the first that is not empty.
+
+Filters leave out rows the counter should never see. Each names a column and a regular
+expression for its value, and a row is read when it matches every `include`, at least one
+`includeAny` where there are any, and no `exclude`:
+
+```jsonc
+// every row read is current, is bagged or a gift, and is not old stock
+"include": { "status": "^1 " },
+"includeAny": { "dept": "^(?:Bagged)$", "category": "^(?:Gifts)$" },
+"exclude": { "name": "^Old " }
+```
+
+Stations sets all three, each filter marked **Must match**, **This or another** or **Leave
+out**, choosing from the values its column has in the list. It writes them as a pattern
+matching exactly them, such as `^(?:Bagged|Gifts)$`; a column of more than 40 values takes
+a pattern typed. Under the filters, a sentence says which rows they read together, and how
+many of the list's. A column has one filter of each kind, so a second on the same column
+says so and is not kept.
+
+`includeAny` is newer than 0.4.2. That Gumption, or one before it, passes over the setting
+without a word and reads the rows it would have left out, and a save of the station there
+takes it out of the file. Update every station that follows a shared site before
+publishing one that uses it.
 
 A site's patterns, in these filters, in the [rules](#rules-and-item-values) and in the
 [facts'](#facts) `include` and `expect`, run on every station
@@ -80,16 +99,25 @@ is a load error.
 One the rules read otherwise is a load error saying how, so a shared site whose rules
 were changed to read one wrongly is not installed at any station that follows it (D8).
 
-`itemValues` names a CSV of values given item by item, in the site's folder so a shared
-site carries it: a column `itemNumber`, and one for each field it gives, such as
+`itemValues` names a CSV or an Excel workbook of values given item by item, in the site's
+folder so a shared site carries it: a column `itemNumber`, and one for each field it gives, such as
 `fixedWeight` in ounces, `count` and `countAlone` (D19), or `name`. Each station reads
 only the file it names, and one item number can be a different product at another store,
 so give each station a file of its own unless the stores' numbers mean the same products.
 A value the file gives takes the place of the list's and of a rule's, for what the list
 lacks or gets wrong: the weight or count of a product whose name has none, or the whole of
 a name cut short. Where it gives a statement the law requires that a rule read
-differently, the product is held until one of them is corrected. A file that is missing is
-warned of when the configuration loads.
+differently, the product is held until one of them is corrected.
+
+In a workbook ([read as a list is](#from-an-excel-workbook)) with several sheets, Stations asks
+for the **Sheet with the item values** (`"itemValuesSheet": "Values"`).
+
+Item values in doubt hold products rather than let one print without its correction (D50):
+- **every product**, while the file is missing or cannot be read, has no `itemNumber` column,
+  or its sheet is not chosen; and while the item number cannot be read in a row that gives a
+  statement the law requires;
+- **one product**, whose regulated value there cannot be read, or whose item number is there
+  with more or fewer zeros before it, as when Excel makes `001042` into `1042`.
 
 Stations sets the filters, the rules and the item values, and shows every product of the
 station's list as they read it: the held first, then those to check, each with the name
@@ -117,9 +145,11 @@ database's maker provides, installed on the station. Stations, or the guided set
 it up: choose *A database* under *Products come from*, give the connection and the query,
 and press **Test**, which reads the list away from the screen and says how many items
 came back, with which columns, and what is not right. The screen reads a station's
-database once, when it first shows the station, and then only on Test or Reload: never
-on an edit, since one that does not answer would hold the screen until its timeout. Its
-preview and column choices show what was read. Its `odbc` section has:
+database once, when it first shows the station, and then only on Test or Reload, never on
+an edit. It reads away from the window, which goes on answering (D46): the preview shows a
+made-up product and says why until the list is read, or that it could not be. A list or a
+facts table on another computer's share is read the same way. The preview and the column
+choices show what was read. Its `odbc` section has:
 - **`connection`**, the ODBC connection string: a data source set up on the station
   (`DSN=Register`), or a driver and its settings
   (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
@@ -139,8 +169,10 @@ preview and column choices show what was read. Its `odbc` section has:
   connect as a database user that can only read all the same, since a check of the text
   is not a lock.
 - **`timeoutSeconds`**, from 1 to 600, default 15: how long connecting, and then the
-  query, may take. A station starting or reloading with the database down waits that
-  long, then prints from its copy.
+  query, may take. A driver may take longer to give up on a server that is not there: the
+  SQL Server driver that comes with Windows took 22 s, set to 5 or to 15. A station starting
+  or reloading with the database down says it is reading for that long, then prints from its
+  copy.
 
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
 which a design's price format prints as `8.49`. A file a computer's Settings named in an
@@ -153,9 +185,59 @@ the list as the panel stands, before it is saved, with the password as typed. Te
 this computer's own station with this computer's password; a login that fails without
 one is said to be tested on one of the station's own computers.
 
+## From an Excel workbook
+
+The product list can be an Excel workbook, `.xlsx` or `.xlsm`, with no export to CSV
+first (D32). Choose it as the list's file, in Stations or the guided setup; the station's
+file then has `"kind": "excel"`. Excel need not be installed.
+
+- **The sheet.** With one sheet that has anything on it, that is the list. With several,
+  the panel asks for the **Sheet with the products** (`"sheet": "Items"`), and no product is
+  read until it is chosen. A sheet renamed in Excel has to be chosen again.
+- **The first row with anything in it names the columns.** Blank rows, and columns with no
+  name, are left out. Hidden rows, and those a filter in Excel hides, are read: leave rows
+  out with the station's [filters](#product-data).
+- **Numbers read as Excel shows them**, without the currency sign, the thousands commas or
+  the colour: a price stored as 7.989 and shown as $7.99 is `7.99`, and an item number shown
+  as `001042` keeps its zeros. Text beside a number stays: `8.0 oz`.
+- **Dates read as `2026-12-25`**, however Excel shows them. To print one another way,
+  type it in a cell formatted as Text.
+- **A formula reads as its result when the workbook was last saved.** One that follows
+  another workbook, or today's date, is only as new as that save.
+
+A cell that cannot be told is never read as empty or guessed. The data's problems name the
+column, the first such cell and what to do, and a label that needs one is refused; the
+other products print. These are:
+- an error, such as `#N/A`, and a formula saved with no result;
+- a number of more than 15 digits, whose last digits Excel has already made zeros;
+- a number in the Scientific format, unless all its digits are plain. A code such as 12E4
+  becomes 120000 as it is typed;
+- a fraction, a number shown in thousands, and a format Gumption does not know;
+- text struck through, all of it or a word: somebody crossed it out and left it to be seen,
+  and the label would print it. Delete it, or take the strikethrough off. One that
+  conditional formatting draws is not seen.
+
+A product whose item number cannot be read is left out, and the problems say so. When
+nothing in a column the station uses can be read, the list is not whole, and the station
+prints from [its copy](#offline).
+
+**Keep item numbers and barcodes as Text.** Format the column as Text before typing or
+pasting into it: Excel drops the zeros a number begins with, and formatting afterwards does
+not bring them back.
+
+The station reads the workbook as last saved, also while someone has it open. One damaged,
+or caught half-saved, is not taken, and the station prints from its copy. A workbook with a
+password to open it, an older one (`.xls`), a binary one (`.xlsb`) and OpenDocument's
+(`.ods`) are not read: save it as Excel Workbook (`.xlsx`). The facts table and its keys can
+be in a workbook too ([Facts](#facts)), and so can the
+[item values](#rules-and-item-values).
+
+Gumption 0.4.2, and any before it, does not know `"kind": "excel"`. A station following a
+shared site there keeps the setup it has, and says why, until it is updated.
+
 ## Separators and encodings
 
-A list file's values are separated by commas unless `products.delimiter` names
+A text list's values are separated by commas unless `products.delimiter` names
 `"tab"`, `"semicolon"` or `"pipe"`, for an export that separates them with one of those.
 A quoted value may hold the separator, as in a CSV. The separator is never guessed from the file: one
 whose header reads as one column holding another separator was read with the wrong one,
@@ -164,7 +246,8 @@ the station's copy. The facts table and its keys file are CSV.
 
 A file is read as UTF-8 unless its source's `encoding` names another: `products.encoding`
 for the item list, `products.facts.encoding` for the facts table and keys file. Many
-registers export `"windows-1252"`. A byte-order mark in the file overrides the setting.
+registers export `"windows-1252"`. A workbook says its own encoding, and has no separator. A
+byte-order mark in the file overrides the setting.
 Bytes that are not text in the encoding are never guessed at. The data's problems name
 their lines, and an element that would print one is refused.
 
@@ -232,8 +315,107 @@ Five checks keep the statement honest:
   weight (101.7(a)); which products' counts are enough is the labeler's to judge, one by
   one, so nothing is assumed.
 
-Packages weighed at packing are not composed yet: they wait for a scale's reading at the
-station.
+### Packages weighed as they are packed (D30)
+
+A cheese cut to order or a tray of ribs has no weight until it is on the scale. Such a
+product's list, or its item values, says so:
+
+| Field | What |
+|---|---|
+| `weighed` | `yes`: staff type each package's net weight as its label is printed ([At the station](station.md#packages-weighed-as-they-are-packed-d30)). Its `fixedWeight`, if it has one, is not used |
+| `pricePer` | `lb` when `price` is for a pound, `each` when it is for the package. Needed only where a design prints `{totalPrice}` or puts the price in a barcode |
+
+`{netQuantity}` states the weight typed. For these products its token also says:
+- `lb-decimal` for "NET WT 1.53 LB", which 101.7(j)(2) allows such a package, at 1 lb or
+  under too; or `lb-oz` or `lb-fraction` to write it as a fixed weight is;
+- `man-wt` to follow the weight with "MAN WT", the mark for a weight typed in, or
+  `no-man-wt` for none. NIST Handbook 44 (2.20, S.1.12) has the mark on a label unless the
+  package is a standard weight. Whether that reaches a program with no scale connected is
+  not settled, so ask your weights and measures office. A token that says neither is refused
+  for a weighed product.
+
+`{totalPrice}` prints the price per pound times the weight, to the nearest cent, and a half
+cent to the even one. It is empty, and its line drops out, for a product priced each or not
+weighed. So "`${price:0.00}/LB`" and "`TOTAL ${totalPrice}`" give both prices. NIST
+Handbook 130 (IV-A6.16), as states adopt it, has the net weight, the price per pound and the
+total price on such a package when it is offered at retail, and the preflight reports a
+design without them. For one priced `each` Gumption works out no price per pound, and does
+not report it.
+
+An element shown only `when` there is a `{fixedWeight}` hides for these products. Use a
+design of their own, or drop the `when`. The preflight and the Design screen show the weight
+as 0.00.
+
+**A barcode can carry the price**, so that a register charges what the label says:
+[Designs](designs.md#a-price-in-the-barcode-d31). A case's barcode can carry the weight:
+[Designs](designs.md#a-barcode-for-a-case-d35).
+
+## Best-by and use-by dates
+
+A design's `{bestBy}` is the pack date plus the product's `shelfLifeDays`, a column of the
+list or a value given in the item values. The pack date is the day the label prints, unless
+the station lets staff choose another
+([At the station](station.md#the-day-a-label-is-dated-d25)). How long a food keeps is the
+labeler's to know: Gumption has no figure of its own.
+
+- **A product with none** prints no such date, and the preflight says so for each. `0` says
+  that the product takes no date, and nothing is reported.
+- **A `shelfLifeDays` that is not a number of days**, such as `N/A`, refuses the label
+  rather than leaving the date off with nothing said.
+- **`dateException`** says what the product is where a state's law on the words beside the
+  date ([Designs](designs.md), D24) treats it differently: the labeler's judgement, product
+  by product, usually in the item values. Any other value is refused.
+
+| `dateException` | California | New York |
+|---|---|---|
+| `too small` for the words | `BB` for quality, `UB` for safety | the same |
+| `beverage` | `BB` for quality | no difference |
+| `infant formula`, `beer`, `shellfish` | not checked | not checked |
+| `eggs`, `dietary supplement` | not checked | no difference |
+| `wine or spirits` | no difference | not checked |
+
+What is too small, neither law says. Shellfish is left to its own rules, which either law
+gives way to where they differ.
+
+## Allergens (D36)
+
+The `allergens` value is the statement as it prints, such as "Contains: Tree Nuts
+(Almonds), Milk." Gumption reads it beside the ingredients, and the preflight puts a product
+to review when:
+
+- it names a group and not the kind, as "Contains: Tree Nuts" does: the law wants the nut,
+  the fish or the shellfish by name;
+- the ingredients name a major allergen the "Contains" statement does not. A statement names
+  them all, or is left off where the ingredients name each;
+- it names a nut FDA stopped counting in 2025, such as coconut;
+- it names allergens and does not begin with "Contains", which the design may print instead;
+- there is no statement, and an ingredient such as whey never says milk;
+- the ingredients have an oil of peanuts, sesame or a tree nut, and the "Contains" statement
+  does not name it (D47, below);
+- the design prints the ingredients and not `{allergens}`.
+
+These are for a person to look at: the label still prints, since meat and poultry are held to
+USDA's rules and not these. **Nothing found does not mean nothing is wrong.** Gumption reads
+words, and does not know what every ingredient is made of: it says nothing of butter, tahini
+or an anchovy. Whoever writes the statement works from the recipe and the suppliers' sheets.
+
+**Oils.** A highly refined oil is no allergen, and any other oil of an allergen is one. Most
+ingredient lists do not say which theirs is, so "peanut oil" beside a "Contains" statement
+without peanuts is a question for the supplier:
+
+- it is highly refined, which is to say refined, bleached and deodorized: write "highly
+  refined peanut oil" in the ingredients, and Gumption asks no more;
+- it is not, or nobody can say: name peanuts in the statement.
+
+An oil the list calls unrefined, cold-pressed, virgin or crude is taken for the allergen
+without asking. Soybean oil is not asked about unless the list calls it one of those. With no
+"Contains" statement, naming the oil in the ingredients is enough.
+
+`warnings` is for any other statement, such as one about honey and infants. A design that
+prints the ingredients and not a product's `{warnings}` is said too.
+
+"May contain" and "made in a facility that" are not a "Contains" statement and are not
+checked.
 
 ## Facts
 
@@ -260,6 +442,25 @@ product or per version of one — join in through `facts`:
   matched by exact header).
 - **`include`** drops facts rows; **`expect`** keeps them and flags the product when a
   column does not match — for a table that also holds rows meant for other uses.
+
+**The table and the keys can each be a sheet of an Excel workbook** (D39), the product list's
+or another. Name the workbook as the file, and the sheet where it has several:
+
+```json
+"facts": {
+  "table": "products.xlsx", "sheet": "Facts",
+  "keys": "products.xlsx", "keysSheet": "Keys",
+  "site": "north"
+}
+```
+
+Cells read as a product list's do ([From an Excel workbook](#from-an-excel-workbook)), and a
+long statement is read whole, with its line breaks. For statements in particular:
+- **Format the columns as Text.** Excel turns a serving of `1/4` into a date as it is typed.
+- **Bold in a cell is not read.** The design has its own bold.
+- **A row whose status cannot be read leaves its product with no facts**, though an older row
+  is there: which of them is current is not known. So does one an `include` filter cannot
+  read. The data's problems name the product.
 
 A product with no facts and no ingredients from the item list or the item values is
 **held** (D20): its label would read as if the food had no ingredients. The hold says how
@@ -381,6 +582,10 @@ one shared by several.
   **`notSignificantSource`** ("Not a significant source of added sugars"), where 101.9(c)(6)
   or (f)(4) calls for it, and **`caloriesPerGram`** ("Calories per gram: Fat 9, Carbohydrate
   4, Protein 4") are optional. Every other part is required.
+- **`caloriesPerGramLines`** sets the calories per gram in columns, as 101.9(d)(10) also
+  allows: a line each, `[{ "label": "Fat", "amount": "9" }, ...]`, under
+  `caloriesPerGram`, which is then their heading, "Calories per gram:". Lines without it
+  are refused, and so are lines in the linear display, which has no columns.
 - **`nutrients`** and **`vitaminsAndMinerals`** are lines in the order they print: a `name`,
   an `amount` printed after it, and a `dailyValue` in the column on the right, each left
   out where the line has none. A nutrient's **`level`** is 0 for one that is not indented,

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Security;
 using System.Security.Cryptography;
@@ -7,7 +8,11 @@ using Gumption.Configuration;
 namespace Gumption.Sharing;
 
 /// <summary>What was read from a shared location: the bytes, and the server's tag for that version (an ETag), if it gives one.</summary>
-public sealed record RemoteObject(byte[] Content, string? Tag);
+public sealed record RemoteObject(byte[] Content, string? Tag)
+{
+    /// <summary>When it was read, by <see cref="Stopwatch"/>: a tag made from a time in whole seconds is sure only once that second is past.</summary>
+    internal long ReadAt { get; } = Stopwatch.GetTimestamp();
+}
 
 /// <summary>
 /// A shared location could not be used: it could not be reached, refused this machine,

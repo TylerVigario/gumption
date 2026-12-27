@@ -125,7 +125,7 @@ public static class TestPattern
             next += 0.5;
         }
 
-        // Code 39 of a six-digit item number is nearly 1.5 in wide at 203 dpi.
+        // Code 39 of a six-digit item number is nearly 1.5 in wide with its clear space.
         if (h - next > 0.45 && inner >= 1.5)
         {
             zones.Add(new ZoneSpec
@@ -137,7 +137,7 @@ public static class TestPattern
                 Width = Length.FromInches(Math.Min(2.5, inner)),
                 Height = Length.FromInches(0.35),
                 Text = "{itemNumber}",
-                NarrowBar = Length.FromInches(0.0066),
+                NarrowBar = RegisterBarcode.StartingBar,
             });
         }
 

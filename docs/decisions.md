@@ -10,7 +10,8 @@ in the design they belong to (for data, [`data-model.md`](data-model.md)), not h
 
 Gumption implements US food labeling rules only: FDA's, under 21 CFR 101. State rules
 on packaging and labeling (NIST Handbook 130, as each state adopts it) are part of
-"US" and are **not yet implemented**.
+"US" and are **not yet implemented**, but for the words two states set beside a food's
+date (D24).
 
 The rules are to be held as **versioned, cited data in a rule pack** rather than as
 constants in code (proposed in [`data-model.md`](data-model.md#rule-packs)). Another
@@ -75,8 +76,8 @@ Larder's published API. Larder's own design and decisions are not recorded here.
   ingredients. Gumption owns how a label prints: type sizes, the net quantity's
   heights, placement and wording, and drawing each panel format. The one contract is
   the API's description of a finished panel. Gumption draws it and refuses one it
-  cannot draw or whose content is incomplete; it does not compute it again. A site
-  without Larder supplies the panel's figures as they print
+  cannot draw or whose content is incomplete; it does not compute it again. Which program
+  checks what is D48's. A site without Larder supplies the panel's figures as they print
   ([`data-model.md`](data-model.md#rule-packs)).
 - **The Larder adapter is Gumption's:** "The Larder adapter in Gumption would be owner
   by Gumption". It is built here, against Larder's published API.
@@ -146,8 +147,8 @@ is the version it builds with.
 
 Gumption is one program, `Gumption.exe`. At the counter it prints; its Design screen
 edits designs and label sizes, behind the same PIN as Settings. At a desk, `--design`
-opens the Design screen alone. The screen lays itself out for the space it has: panels
-beside the label on a desk monitor, sliding over it on a 1024x768 touchscreen. A test
+opens the Design screen alone, as does a computer set up for designing (D45). The screen lays
+itself out for the space it has: panels beside the label on a desk monitor, sliding over it on a 1024x768 touchscreen. A test
 print sends the label as edited, saved or not, to this machine's printer, so a design is
 judged on the real stock before it is saved.
 
@@ -342,17 +343,15 @@ asks: publish mine, or keep theirs.
     are tested with a stand-in that lets go when a test says, and what ran against
     servers is in [`not-proven.md`](not-proven.md).
   - A WebDAV publish is refused as stale by the server, which compares the pointer's ETag.
-    A server whose ETag is the file's time in whole seconds and its size, as WsgiDAV
-    4.4.1's is, gives two pointers of one size written in the same second the same one,
-    so it accepts a publish made against the first over the second. That takes a publish
-    finished within a second of the one before it, and another computer that read the
-    pointer between them. Gumption does not guard against it. Found on 2026-12-24, when
-    `RealServerTests` failed against WsgiDAV in one run of three.
+    Two pointers written in one second may share an ETag, so it is let settle first (D51).
   - Old snapshots stay at the shared location; Gumption never deletes one. There is no
     screen to go back to one.
   - A missing font refuses an install at the station that lacks it, not at the publisher,
-    whose machine may differ. A product list that is not on this machine is a warning,
-    not an error, since a shared site names lists that are on other stations.
+    whose machine may differ. What a station refused is not fetched again until another is
+    published or Gumption there starts again. Until 2026-12-25 only a publish did it, so a
+    station given the font went on refusing the setup. A product list that is not on this
+    machine is a warning, not an error, since a shared site names lists that are on other
+    stations.
   - The print log gains a `site` column. A log made before has the column added to its
     header in place.
   - A site that names one of its own files by its full path is not published. Each
@@ -1145,7 +1144,8 @@ product list: "why we combined the setup and the designer station product lists 
 this one out"; the panel holds that too, and Settings none of it.*
 
 Until a station is ready to print its own labels, Gumption shows a guided setup in place
-of the station screen, one step a page:
+of the station screen, one step a page. Since D45 a page before these asks what the computer
+is for, and one for designing is asked fewer:
 
 1. **Where this computer's setup comes from**: its own, or a shared setup another
    computer publishes (D8), which is what the Sharing screen asks.
@@ -1331,8 +1331,8 @@ Settings' Sharing section, or the screen shown when the setup cannot load (amend
     match.
   - The setup's pages fit any display from 800 x 552, either way up (D9), and type with
     Gumption's own keyboards (touch first).
-  - Gumption opened with `--design`, at a desk, has no setup: the Design screen opens as
-    now.
+  - Gumption opened with `--design` starts with no setup: the Design screen opens as now.
+    Its **Set up** button opens the setup there (D45).
   - Settings → Station's note points at Stations, in the menu.
   - A station is changed later on Stations, which took the Design screen's tab's place
     (D14, amended 2026-12-15).
@@ -1413,14 +1413,12 @@ specification and Windows identify a font.*
   - A design that named a style in its family string, or a width by the family (`"Arial
     Narrow"` with a normal stretch), is refused in a regulated zone until it names the
     family, weight and stretch it means; the message says which.
-  - Not built: a site's own fonts carried in its configuration and published with its
-    shared setup, under the site's licence, the same folder mechanism.
+  - Built after (2026-12-27): a site's own fonts, published with its shared setup (D49).
   - Built after (2026-12-16): the o counted in printer dots. Hinted Windows faces were
     found to draw it a row short of its outline at the floor, and the floor is raised
     until it is not (`DrawnLetter`, and [How the legal type size binds the
     build](designs.md#how-the-legal-type-size-binds-the-build)). Gumption's own unhinted Noto Sans needed no raise at any resolution tried.
-- **Reopen when:** a site needs a face Gumption does not ship and may license for every
-  computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
+- **Reopen when:** a Noto Sans release changes the o (the hash test
   fails first); or WPF gains a way to say it found no such face.
 
 ## D17. A station's changes to its list are data, and a value they cannot read holds its product
@@ -1436,7 +1434,7 @@ weight column, and the register cut names at 30 characters. None of that was goi
 change.
 
 - **What a station has** ([Rules and item values](product-data.md#rules-and-item-values)):
-  - an `exclude` filter beside `include`;
+  - an `exclude` filter beside `include`, and `includeAny` (added 2026-12-24, below);
   - `rules`: typed steps run in order after `columns`: `quantity`, `extract`, `replace`,
     `trim`, `lookup`, each for every product or for those its `where` matches;
   - `cases`: examples the rules must agree with, run when the configuration loads;
@@ -1591,6 +1589,44 @@ change.
   - **the button on every row of Review**, built first: it doubled each row's height, and
     a list of hundreds is read for its held products, not kept from. A row opens to show
     it instead, as a card opens on Rules.
+- **A row may be kept by one filter or another** (built 2026-12-24). Leaving out already
+  worked on one column or another; keeping did not, so "the bagged department, or
+  anything of the gift kind" could not be said. `includeAny` is a third set of filters: a
+  row is read when it matches every `include`, at least one `includeAny` and no
+  `exclude`.
+  - On Stations each filter is marked **Must match**, **This or another** or **Leave
+    out**. A sentence under them says which rows they read together, and how many of the
+    list's, since that is hard to see from the filters one at a time. It says so when only
+    one is marked This or another, which then must match.
+  - A second filter of a kind on the same column says so and is not kept. Before, it took
+    the first one's place in the station's file while the screen showed both.
+
+  Research, from each product's own documentation, read on 2026-12-24:
+  - **One level of "or", each alternative a set that must all match:** Excel's criteria
+    range, the same row for and, a different row for or
+    ([Filter by using advanced criteria](https://support.microsoft.com/en-us/office/filter-by-using-advanced-criteria-4c9222fe-8529-4cd7-a898-3f16abdff32b)),
+    and Kubernetes' node selector terms
+    ([Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/)).
+  - **One switch, all or any:** Shopify's "Match all conditions" or "Match any condition",
+    for each of up to ten sources a collection has. It warns that with any, "a product is
+    included if it doesn't match at least one exclusion criterion, which can inadvertently
+    include products you want to exclude"
+    ([Smart collection conditions](https://help.shopify.com/en/manual/products/collections/smart-collections/conditions)).
+  - **Groups within groups, to three levels:** Airtable
+    ([Filtering records using conditions](https://support.airtable.com/docs/filtering-records-using-conditions))
+    and Notion ([Views, filters, sorts](https://www.notion.com/help/views-filters-and-sorts)).
+  - **Not found:** how NiceLabel or ZebraDesigner filter a list, whose help could not be
+    read.
+
+  Ruled out:
+  - **one switch for every filter**, all or any. A list's status filter must hold whatever
+    else is asked, and under "any" it would let in every current row.
+  - **leaving out among the alternatives**, for the reason Shopify gives. `exclude` always
+    leaves out.
+  - **a list of sets**, as Excel's rows are: each set repeats what all of them need, and
+    one that forgets the status filter reads the discontinued without a word.
+  - **groups within groups**: a second kind of card and its nesting, on a touchscreen, for
+    a list a department and a kind divide.
 - **Ruled out:**
   - **a site's scripts** (Jint, ClearScript, Roslyn, IronPython, Lua). Several shops may
     publish a shared site, and every station that follows it runs what it downloads. In
@@ -1614,14 +1650,16 @@ change.
     net quantity is a statement the law requires to be accurate.
 - **What follows:**
   - Patterns, here as in `include`, run in linear time ([`product-data.md`](product-data.md)).
-  - A filter is one pattern a column, every column's together; OR across columns is not
-    built.
+  - A filter is one pattern a column. Two columns that must both match, as one of several
+    alternatives or to leave a row out, cannot be said; nor can a rule's `where` say one
+    column or another.
 - **Reopen when:**
   - a site needs a change the steps cannot express. Then a bounded expression language
     (CEL, pinned, its conformance suite in CI), or a script run out of process, with a
     switch each computer sets for itself.
   - a register writes weights in a form `quantity` refuses but a person reads without
-    guessing.
+    guessing;
+  - a site needs two columns together among its alternatives, or to leave a row out.
 
 ## D18. Stations shows a station in five sections, each saying its problems
 
@@ -2217,6 +2255,1738 @@ them, and how label and scale software fits one to a label.*
   - **wrapping in the other displays:** the tabular and dual-column displays set the
     amounts in columns of their own, and the side-by-side's pairs and the linear paragraph
     have their own refusals; none of their samples wraps a nutrient.
-- **Not yet:** the calories per gram "vertically in columns", as (d)(10) also allows.
+- **The calories per gram may be in columns** (added 2026-12-24), as (d)(10) allows,
+  "horizontally" or "vertically in columns": the nutrients' names in one column and their
+  figures in the next, a line each, under "Calories per gram:". Which way is the panel's
+  to say, by giving the lines (`caloriesPerGramLines`). FDA draws none: all 16 pictures in
+  the [1993 rule](https://www.foodrisk.org/resources/sendFile/88) that wrote the words, and
+  101.9's samples today, set them horizontally or leave them out, and the rule's text does
+  not explain the words. (d)(8) uses them of the vitamins and minerals, which are "arrayed
+  vertically", one under another with the figures in a column, "or may be listed
+  horizontally", so they are read the same here. Ruled out:
+  - **each name over its figure, three columns across:** it is horizontal in (d)(8)'s
+    sense;
+  - **the figures at the panel's right edge, as the daily values are:** a figure there
+    reads as a percent Daily Value, and is far from its name in a wide panel;
+  - **taking the one line of text apart into columns:** it reads a structure into words,
+    as with breaking it after its colon, above;
+  - **the design choosing:** a design prints every product's panel, and could set only
+    those that came with lines.
 - **Reopen when:** FDA says 101.9's point sizes govern inside the panel in place of 101.2(c);
   or Larder settles the contract differently, which the panel's `format` will say.
+
+## D23. A setting Gumption does not know is said, and kept
+
+*Decided 2026-12-24 by Tyler Vigario, who said to go on with the warning after
+`includeAny` (D17) showed that an older Gumption would pass over it unseen. That a save
+also took such a setting away was found while building the warning, and shown by a test.*
+
+A site's files outlive the Gumption that reads them. A name in one that Gumption does not
+know is a slip, such as `inclde`, or a newer Gumption's setting, on a shared site whose
+stations are not all updated yet. Until now either was passed over without a word, and a
+save of that station or design, written whole from what was read, took it out of the file:
+one older computer renaming a station would have undone a filter for every store.
+
+- **It is said:** a warning wherever the configuration's problems are listed, with the
+  file, the place, and the nearest setting Gumption knows, where one is a letter or two
+  away.
+- **It is kept:** what was read is written back, in every part of a station, a design, a
+  label size and a computer's own settings. `gumption.jsonc` is never rewritten whole
+  (D14), so it kept them already.
+- **`$schema` is passed over:** editors write it to name a file's schema.
+- **Why a warning and not an error:** an error stops the station printing, and stops a
+  shared site from installing. A slip in a colour's name is no reason for either, nor is a
+  new setting that changes nothing at that station; and a file with a stray name in it,
+  which loads today, would stop a counter on the day it was updated.
+
+Research, from each project's own documentation, read on 2026-12-24:
+- **Warn, and go on:** Cargo warns of an unused key in its manifest "to assist in
+  detecting typos and such"
+  ([The Manifest Format](https://doc.rust-lang.org/cargo/reference/manifest.html)).
+  Kubernetes' API server can ignore an unknown field, warn of it or refuse the request,
+  and warns unless asked otherwise
+  ([Kubernetes API Concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/)).
+- **Keep what is not known:** Protocol Buffers' own example is an old program reading what
+  a new one wrote, and its messages "preserve unknown fields and include them during
+  parsing and in the serialized output"
+  ([Language Guide](https://protobuf.dev/programming-guides/proto3/)).
+
+Ruled out:
+- **a list of settings in each class** for what it does not know: one forgotten in a new
+  class would lose settings again. It is given to every type in one place
+  (`UnknownSettings`), and a test looks at each.
+- **taking a slip for what it probably meant:** a guess at a site's intent, in a file
+  another person may read differently.
+- **a site saying which Gumption it needs**, refused by an older one: not before 1.0 (D33).
+- **Reopen when:** 1.0 is made, with D33.
+
+## D24. The words beside a food's date are held to the states a station names
+
+*Built 2026-12-24, picked by research into what to build next. Tyler Vigario had asked
+that every change be researched at length first; merging it is his yes.*
+
+Since 2026-07-01 California fixes the words a food label may print beside a quality or
+safety date, and forbids "sell by". New York has signed a law like it. A design that
+prints "Best by" was right for years, and most food so labeled may no longer be sold in
+California, while nothing on the label looks wrong. Gumption prints that date
+(`{bestBy}`), so it can tell.
+
+- **The words stay the design's text (D4), and are checked.** Under a state's law a
+  label with other words is refused, naming the words to use.
+- **Which states is a station's setting with no default** (`dateLabelLaws`). The laws
+  follow where food is sold, which a store's address does not settle. While it is unset
+  the labels print as before and the configuration warns, since most states have no such
+  law known here.
+- **Quality or safety is the labeler's judgement.** Gumption cannot tell which a date
+  is, and says only whether the words are ones the law has.
+- **What a product is, where a law treats it differently, is the labeler's to say**,
+  product by product (`dateException`), as with `countAlone` (D19). Neither law says how
+  small is "too small", so no size is assumed.
+- **A label for several states takes the words all of them have.** California also
+  allows "Best if Used by"; New York allows only "BEST if Used by".
+- **A law signed and not started is a finding, not a refusal**, by the pack date, which
+  Gumption takes for the day the food was made, as the laws count from. That is the day
+  of printing unless staff chose another (D25).
+- **A date is never left off unsaid.** A `shelfLifeDays` that is not a number dropped
+  its line silently; it is refused now, and a product with none is reported.
+
+Read directly on 2026-12-24:
+- California Food and Agricultural Code
+  [82001](https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=FAC&sectionNum=82001),
+  as amended in effect 2026-09-18, and 82000, in the state's published code. The
+  definition of a beverage it points to, Public Resources Code 14504, was not read.
+- New York's section 214-p of the Agriculture and Markets Law, as its bill,
+  [S7618-B/A7291-B](https://www.nysenate.gov/legislation/bills/2025/S7618/amendment/B).
+  Law firms report that an amendment is agreed, on supplements and the starting day; it
+  was not found.
+- Federal law: 9 CFR 317.8(b)(32) lets meat carry a "packing", "sell by" or "use before"
+  date with a phrase saying which. FDA and USDA
+  [recommend](https://www.federalregister.gov/documents/2024/12/04/2024-27810/food-date-labeling)
+  "Best if Used By" to every food maker and do not require it. A bill to set one wording
+  for every state,
+  [H.R. 4987](https://www.govinfo.gov/content/pkg/BILLS-119hr4987ih/html/BILLS-119hr4987ih.htm),
+  is not law.
+- Searches found no third state with such a law. That is not proof there is none, so the
+  setting says which laws Gumption holds, not that other states have none.
+- Two scale makers' manuals name the date for the shopkeeper, "Sell By Date" and "best
+  before date". No label program found says that it checks the words; the search was not
+  exhaustive.
+
+**Not settled: a packing date by itself.** California names "packed on" only to let a
+grocery store print it on food prepared or repackaged there, beside a quality or safety
+date. Whether "Packed 12/24/2026" alone on other food is a date label at all, the
+section does not say. Gumption does not judge it: Stations says what the law names,
+where the state is chosen.
+
+Ruled out:
+- **a placeholder that writes the words**, such as `{dateLabel:quality}`, as
+  `{netQuantity}` writes its statement: a net quantity is worked out from figures, while
+  these are fixed words the law gives a choice of. Checking serves designs already made,
+  and a caption in an element of its own;
+- **every state the food is sold in**, as one setting for all state rules: another law
+  may turn on more than the place, as Proposition 65 does on the size of the business;
+- **refusing until the setting is made:** an update would stop labels in states with no
+  such law;
+- **changing the words to the right ones:** "Best by" may have been meant for either
+  kind;
+- **looking for any date words in any text:** directions such as "use by the spoonful"
+  are not dates. "Sell by" is the exception, because the laws forbid the phrase itself.
+- **Reopen when:** New York's amendment passes, another state or Congress sets words, or
+  California says whether a packing date is a date label.
+
+## D25. A label is dated today, unless the station lets staff choose another day
+
+*Built 2026-12-24, picked by research into what small packers ask label software for.
+Tyler Vigario had asked that every change be researched at length first; merging it is
+his yes.*
+
+Food is not always labeled the day it is packed: a batch made in the evening is labeled
+in the morning, and labels are printed the evening before. Gumption dated every label the
+day it printed, so its packing date was wrong for either, and its best-by date with it.
+
+- **A station's setting, and none unless set** (`packDaysBack`, `packDaysAhead`). Whether
+  staff may change a date, and how far, is the business's to say. Without it, labels are
+  dated today, as before.
+- **The day is chosen, not the best-by date.** The best-by date follows from it, and so
+  do the laws on that date's words (D24).
+- **It lasts for the batch.** It stays from product to product, since a day's packing is
+  many products, and goes when the day turns.
+- **It is said in two places while it is not today:** the list, and Print, which changes
+  colour and names the day. A mode left on unseen is how labels would go out misdated.
+- **What prints is what is shown, past midnight too.** The day turning dates labels today
+  again and says so. If Print is pressed before the screen has caught up, it prints
+  nothing and shows the label first.
+- **A best-by date already past is refused**, as it is most likely the wrong day chosen.
+- **The print log says the day**, in a column of its own, `packed`.
+
+A station left on past midnight showed yesterday's date in its preview and printed
+today's. The preview now follows the day.
+
+Read directly on 2026-12-24:
+- A food is misbranded if its labeling is "false or misleading in any particular"
+  ([21 U.S.C. 343(a)(1)](https://www.law.cornell.edu/uscode/text/21/343)). Poultry's
+  container is marked with "the date of packing"
+  ([9 CFR 381.126(a)](https://www.law.cornell.edu/cfr/text/9/381.126)). Which day that is,
+  the labeler knows and Gumption does not, so Stations says the day must be the one the
+  food is packed on. USDA's own page on dating refused the request and was not read.
+- Manuals of label printers and scales. Rice Lake's WPL-3000 scale has a key to
+  "temporarily change the current date, allowing labels to be produced ahead of time".
+  Avery Dennison's Prep lets staff edit the date where an administrator allows it, keeps
+  it as "the new default data", and takes no expiration date in the past. i.Print takes
+  an "Original Label Date" no later than today, treats it as today's on the label, and
+  turns its title red meanwhile. Neither the scale's nor i.Print's says when a changed
+  date goes back.
+- On the board where users of Jolt, a food-labeling program, ask for features, the most
+  voted is mostly this: the original date on a label made later.
+- A US Census Bureau working paper (RSM2026-08), by its abstract: for near dates people
+  did better with a calendar than by typing, most of all when the weekday matters.
+  Nielsen Norman Group advises at least two signs of which mode a screen is in.
+
+Ruled out:
+- **any day, always**: it would let every station misdate a label from the day it updated;
+- **back to today after each print, or each product**: a batch of ten products would need
+  the day chosen ten times, and one forgotten is misdated the other way;
+- **back to today after some minutes**: how many is a guess, and it could change under a
+  hand reaching for Print;
+- **a calendar**: the days are few, and a list with each one's weekday gives what the
+  calendar was better for, in rows a finger can hit;
+- **typing the date**: slower by the Bureau's study, and 12/11 reads two ways;
+- **the settings PIN for each change**: whoever labels would need the PIN that guards the
+  printer. The setting is behind it instead;
+- **a warning line over Print**: at 800 x 552 it took the number keys under 48 px. On the
+  button, it takes no room.
+- **Reopen when:** a business needs a label for food past its best-by date, a hold on
+  which day each product may have, or more days than a list is good for.
+
+## D26. A design asks at the counter for what no list can hold
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A supplier's lot, or the second batch of a day, is known only to whoever is packing.
+`{packDate:yyjjj}` makes a code of the day and no more, so such a label was finished by
+hand.
+
+- **The question is written in the design's text** (D4), where its answer prints:
+  `{ask:Lot code}`. Any words, any number of questions, in a text, a barcode or a `when`.
+  A lot code is not a thing of its own: what a business asks is its own to say.
+- **An answer is required unless the question says "(optional)".** A label with its lot
+  left off looks finished, so that has to be asked for. Staff see the same word.
+- **An answer is for one product and one day.** It stays from print to print, is cleared
+  with either, and is on screen as long as it stands.
+- **The print log keeps it** (`entered`), since a lot is only of use if it can be looked up.
+- **The checks run without answers.** They hold the rest of the label to its rules, and an
+  answer that does not fit is refused at the counter.
+
+Read directly on 2026-12-25:
+- Rules. A dressed poultry container carries "a lot number"
+  ([9 CFR 381.126(b)](https://www.law.cornell.edu/cfr/text/9/381.126)), and FDA's recall
+  guidance asks for "sufficient coding of regulated products to make possible positive lot
+  identification" ([21 CFR 7.59(b)](https://www.law.cornell.edu/cfr/text/21/7.59)). No rule
+  was found that every packaged food carry a lot code, nor one on its form, so Gumption
+  requires none and checks none. Low-acid canned food's own rules were not read.
+  Canada's food agency
+  [explains](https://inspection.canada.ca/en/food-safety-industry/traceability/lot-code)
+  how a lot drawn narrowly keeps a recall small.
+- Label programs. ZebraDesigner 3's manual has a prompt text and "Value required", without
+  which "printing cannot start". Avery Dennison's Prep has fields that are operator
+  entered, and required ones that "may not be blank". Jolt asks when printing and says a
+  label left unanswered "will not print correctly". NCCO's asks for a lot code in the
+  print preview.
+- A scale. Mettler Toledo's UC Evo shows the lot last used, and staff touch Apply to use
+  it or key another.
+
+Ruled out:
+- **the last lot offered again**, as that scale does: one tap accepts the wrong one, and
+  nothing on the label looks wrong. Typing it again is the cost;
+- **one answer for every product until changed**, handy for a shift: the same risk, more
+  often. A business's own day code needs no asking (`{packDate:yyjjj}`);
+- **a list of questions kept beside the design**, each named in its text: two places to
+  keep in step, and a screen to edit the second;
+- **a window that asks after Print is pressed**, as ZebraDesigner does: the answer would
+  not be in the preview that is checked before printing;
+- **checking what is typed**, by length or pattern: no rule gives a form, and a wrong lot of
+  the right shape passes anyway.
+- **Reopen when:** a business needs one answer to hold for many products, a lot must come
+  from a barcode that holds more than the lot, or answers must be chosen from a list.
+
+## D27. A label is printed again by filling the screen from the print log
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A label is lost, or more of yesterday's batch is packed. With a day to choose (D25) and a
+lot to enter (D26), printing it again meant remembering both and typing them alike.
+
+- **The print log is what is read.** It has the product, design, day and what was entered,
+  so nothing is kept twice.
+- **Choosing a label fills the station screen and prints nothing.** It is looked at, and
+  held to every check, as a first print is.
+- **It is today's label, not a copy.** The price, the statements and the design are as they
+  now are. A corrected allergen statement has to be on a label printed after it was
+  corrected, and the preview shows what will print.
+- **What cannot be the same is refused, not altered.** Dated today instead, or in another
+  design, it would look right and be wrong. So a day the station may not choose stays
+  closed here too: this is no way round `packDaysBack`.
+- **A best-by date never comes out later than the first.** It is worked out from today's
+  shelf life, so the print log now keeps the date printed (`bestby`) to hold it to. An
+  earlier one may print.
+- **It is in the menu, first, with no PIN.** It is the counter's work, but seldom enough
+  not to take room from the products.
+
+Read directly on 2026-12-25:
+- Virginia Code 3.2-5127: when dated food is repackaged, "the replacement label shall bear
+  the original date by which the food is to be sold or an earlier date". North Carolina's
+  G.S. 106-130(15) says the same of meat, poultry and seafood. Both are about food
+  relabeled; holding a lost label's replacement to them is Gumption's reading.
+- 21 CFR 1.1320(b), for foods on the FDA's traceability list: "you must not establish a new
+  traceability lot code" for activities other than those it names. So the lot comes back
+  as it was entered.
+- On Jolt's public board "Reprinting labels from history" is the most asked for. Its
+  comments want the first label's date: without it "either we write it by hand ... or we
+  are keeping inaccurate logs, which is dangerous".
+- An add-on for Microsoft's Dynamics 365, for damaged labels: a reprint has "the same
+  information as the original one", and its layout "cannot be changed". It asks for a
+  reason and keeps a log of reprints.
+- BarTender's Reprint Console is a program of its own, over a database of what printed.
+  NiceLabel 10 dropped reprinting from its local log and has it only with a server.
+- DayMark's MenuPilot asks for the earlier date and time. Avery Dennison's Prep prints "the
+  original prep and expiration date" again. NCCO's history lists what printed, and its page
+  says nothing of printing from it.
+
+Ruled out:
+- **printing the picture that was sent**, kept beside the log: an exact copy, of
+  statements that may since have been corrected, and a store of pictures to look after;
+- **printing at a tap on the list**: no look at the label, and the wrong row is one row away;
+- **offering the same number again**: a lost label is one, and forty by mistake is stock
+  thrown away. The list says how many there were;
+- **asking for a reason:** no rule was found that wants one on a food label's reprint, and
+  a question that has to be answered gets any answer. The log has a row for each print.
+- **Reopen when:** more than the last 200 need finding, by product or by lot, or a business
+  has to tell a reprint from a first print.
+
+## D28. Several products print as a run, built on the station screen
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A morning's packing is several products. Each was chosen, printed and waited for in turn.
+
+- **Labels are added from the station screen**, once previewed, so what is in a run has
+  been looked at, and a day, a design or a lot is chosen as it always is. Shelf tags for
+  changed prices are the one exception (D29).
+- **Nothing on the station screen prints while a run is made.** One button that sometimes
+  printed would be pressed by habit. How a product is put in the run was changed by D52: it
+  is ticked in the list, where before a run was begun from the menu and Print became Add to
+  run.
+- **One roll at a time.** A printer holds one size of label, and Gumption cannot tell which.
+- **All are checked first**, so what can be known does not stop a run in the middle.
+- **A refusal stops the run and keeps the rest.** Going on past it would leave a gap in the
+  strip nobody was told of; starting over would print the first products twice.
+- **One product may be printed alone.** The wrong label on a food is how an allergen goes
+  undeclared, and a strip of several products makes that easier to do. How a business keeps
+  them apart is its own; Gumption gives it both ways.
+
+Read directly on 2026-12-25:
+- DateCodeGenie's prep lists print "with the touch of a button", their labels "must use the
+  same label size or else the labels won't print", and changes made while printing "will
+  change the current print job only".
+- DayMark's MenuPilot keeps named batches, each with Print, Stop Print and Add Item.
+- Square sellers on doing it one at a time: "When I have 5 labels, it's no biggie but when I
+  have 50, 100, or more labels to print, it's a horrible user experience".
+- 21 CFR 117.135(c)(2)(ii): food allergen controls include those for "labeling the finished
+  food".
+- None of the products' pages read says what becomes of a run that stops partway.
+
+Ruled out:
+- **a list with a quantity beside every product, to type into**: quicker, but nothing is
+  looked at, and it has no place for a lot or a day. D52's ticks show each label as it is
+  ticked, and its quantity is entered on the screen that shows it;
+- **refusing a second size**, as DateCodeGenie does: it is a second press of Print;
+- **a Stop button**: a run goes to the printer faster than it could be pressed. What is then
+  waiting is Windows' or the printer's to cancel;
+- **a blank label between products:** it costs stock on every run, and nobody has asked.
+
+Runs saved by name came next (D40), and then a run filled from a file (D42).
+- **Reopen when:** labels from a run end up on the wrong
+  product.
+
+## D29. A changed price is one that differs from the last tag printed
+
+*Built 2026-12-25, picked by the same research as D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+Prices change at the register, and the tags that are now wrong have to be found.
+
+- **The price list is compared with the last tag printed**, which the print log now keeps
+  (`price`), and not with the list as it was. A price that went up and came back needs no
+  tag, and one that changed a month ago with no tag printed still does.
+- **The list is read again as the window opens**, and the window says how old its prices are
+  (added the same day). The station reads it every ten minutes, which is long enough to print
+  the price just replaced for someone who came because it changed. For an exported file it
+  says when that was written, since reading an old export again makes it no newer.
+- **What is not known is said.** A product with no tag in the log is counted on the window,
+  not passed over as right.
+- **Staff may say the tags already up are right.** Otherwise a shop would have to print a
+  tag for every product before a change could be noticed. It is their word, so it is asked,
+  and the log's row says it was counted and not printed.
+- **A shelf tag is known by what it prints**: a price, and no day or anything entered. A
+  food's own label with a price is for that day's packing, and is not listed.
+- **They print as a run**, checked and one roll at a time (D28), without each being previewed
+  first. It is a design printed before for that product, and a hundred previews would be
+  tapped through and not looked at.
+
+Read directly on 2026-12-25:
+- California Business and Professions Code 12024.2(a)(2): it is unlawful to charge more than
+  "the lowest price posted on the commodity itself or on a shelf tag". So the tag left up
+  after a price rises is the one that costs a store.
+- NIST Handbook 130 (2027), Examination Procedure for Price Verification, V-2.14 and V-2.16:
+  a price misrepresented is one that differs from "the item, shelf label, or sign".
+- A Label Queue module for Odoo keeps "the price that went on the last label printed", and
+  on being switched on takes the price list as it stands "rather than asking the shop to
+  reprint its whole catalogue".
+- Labelmend, for Shopify: "When a price changes, the item lands on a reprint list".
+- BarTender's automation has a setting "to reload databases just before the job is printed".
+- Microsoft's Retail essentials makes shelf labels "when the price or comparison price of a
+  product has changed in a store".
+
+Ruled out:
+- **comparing the list with the copy before it**: the list is read every few minutes, so the
+  copy before is not what is on the shelf;
+- **counting every tag as right from the start**, as the Odoo module does: a wrong tag would
+  then be hidden with nobody asked;
+- **refusing to compare while the list cannot be read**: the station prints labels from its
+  copy then too, for as long as its limit allows, and a tag wrong since last week is still
+  worth finding;
+- **reading the list again before every print**: with the register away, each label would
+  wait for it to time out;
+- **printing them by itself when a price changes:** a tag has to be carried to the shelf, and
+  the printer may hold another roll;
+- **comparing everything a tag prints:** a reworded name would list a tag as wrong, and the
+  log would have to keep every tag's text.
+- **Reopen when:** a site's tags print a sale or unit price from another field, or two
+  stations print tags for one shelf.
+
+## D30. A package's weight is typed from the scale, and the scale is not connected
+
+*Built 2026-12-25, next in the research done for D25. Tyler Vigario had asked that every
+change be researched at length first; merging it is his yes.*
+
+A product cut, sliced or filled by eye has a weight only once it is packed, and Gumption
+could not label it.
+
+- **Staff type the net weight the scale shows.** The scale stays the weighing instrument,
+  approved and tested as one, and shows the final quantity before Gumption has it.
+- **A weight has its point and two places, or is refused.** Typed for 1.53, `153` and `15.3`
+  are the slips that overcharge most.
+- **The number pad types the weight**, its digits from the right, as a register's do: the
+  quantity is always one, and with no point to key there is none to leave out.
+- **A weight is for one label.** One prints at a time and the weight is then cleared: left
+  there, the last package's would go on the next with nothing looking wrong.
+- **The product says it is `weighed`, and what its price is for** (`pricePer`), rather than
+  either being guessed from a missing weight or a unit of measure.
+- **Whether to print "MAN WT" is the design's to say, and has no default.** The rule and its
+  reach are not settled (below), so the labeler asks and answers.
+- **The total is rounded to the nearest cent, a half cent to the even one**: Handbook 44's
+  G-S.5.5, and the general rule for rounding in its Appendix A, 10.2(d). That the general
+  rule is meant for money is this decision's reading.
+
+Read directly on 2026-12-25:
+- [21 CFR 101.7(j)(2) and (m)(5)](https://www.law.cornell.edu/cfr/text/21/101.7): a random
+  package "may" be in pounds and decimals to two places, and at 1 lb or under "in lieu of
+  ounces".
+- [21 CFR 1.24(a)(2)](https://www.law.cornell.edu/cfr/text/21/1.24): one "bearing labels
+  declaring net weight, price per pound ... and total price" is exempt from 101.7's "type
+  size, dual declaration, and placement requirements". Gumption's floor for letters holds
+  for these labels all the same.
+- NIST Handbook 130 (2027), IV-A6.16: such a package bears "the net weight; unit price; and
+  the total price". California's guide to labels says the same.
+- NIST Handbook 44 (2026, and the same in 2027), 2.20. S.1.12: typed weights "except those on
+  labels generated for packages of standard weights, shall identify the weight value as a
+  manual weight entry". UR.3.10 permits typing one where "an item is pre-weighed on a legal
+  for trade scale and marked with the correct net weight". Both are written for scales and
+  what is joined to them. NIST held a
+  [session](https://www.nist.gov/news-events/events/2024/06/owm-info-hour-manual-weight-entries)
+  in 2024 on the "conflict between the specification and the user requirement" here.
+- What needs approval. NTEP evaluates "all equipment to the point of the first indicated or
+  recorded representation of the final quantity", as its software sector's 2008 report quotes
+  its policy. California's Business and Professions Code 12500(a) counts any "accessory used
+  or connected" with a scale, and its
+  [notice D-01-5](https://www.cdfa.ca.gov/dms/notices/devices/2001/D-01-5.pdf) requires
+  approval of "software and computers interfaced to weighing devices, which compute rates",
+  there for parcel scales.
+  Section 12500(e) leaves out weighing done in "preparing for market", unless in front of the
+  customer. Certificate 26-063 is one such program's, a register's.
+
+Not found: a rule or a ruling on a program that is not connected and prices a weight typed
+into it. That it needs no approval is this decision's reading, not a finding.
+
+Ruled out:
+- **reading the scale**, as BarTender can: it ends typing mistakes, and makes Gumption part
+  of a weighing system that needs approval in some states, version by version;
+- **taking 1.5 for 1.50**: a scale shows both places, and the shorter form is also what a
+  slipped point leaves;
+- **several labels at one weight**, for a lid and a base: also how one package's weight goes
+  on another;
+- **rounding a weight in more places**: which way is the labeler's (D4), so staff are told to
+  leave the rest off, which never overstates;
+- **a price per pound worked out for a product priced each**: rounded to the cent, it need
+  not give the price back.
+- **Reopen when:** a weights and measures office says how it reads a typed weight here, a
+  site needs its scale read and will see to the approval. A price for the register to scan
+  came next (D31).
+
+## D31. A price in a barcode is written as the register reads it
+
+*Built 2026-12-25, next after D30, whose packages a cashier had to key. Tyler Vigario had
+asked that every change be researched at length first; merging it is his yes.*
+
+- **The design writes the digits, and `{barcodePrice}` is only the price.** Data was already
+  text with fields in it, so any code, prefix and filler can go around the price.
+- **How many digits has no default.** A register set for five digits and given four reads
+  the digit before them as part of the price: one maker's guide has a $5.00 item scan as
+  $75.00.
+- **The data must come to 11 digits, or 12 for an EAN-13.** Twelve digits are otherwise a
+  UPC-A with its check digit, which one time in ten a code a digit too long passes for.
+- **It begins with 2, or 02 in an EAN-13**: the prefixes GS1 keeps for this. Any other is a
+  number some company may own.
+- **A price that does not fit is refused**, and so is a real weight that comes to $0.00.
+- **`{barcodeDigits}` prints the number**, since the check digit is worked out as it is drawn
+  and no design can write it.
+- **It is no shelf tag** (D29): it goes on a package, and a new price does not reprint it.
+
+Read directly on 2026-12-25:
+- [GS1 General Specifications](https://ref.gs1.org/standards/genspecs/) 26.0. 2.1.12.2: the
+  structures, GS1 US's first, "02", item reference, price verifier digit and four price
+  digits; a verifier "SHOULD be used"; weight "only if local weights and measures
+  regulations permit". 7.9.3 and 7.9.4: that digit, whose worked examples are tests here.
+  5.2.5: "All the encoded digits ... SHALL be shown". 5.12.3.1: the sizes.
+- Registers' and scales' own guides, which agree on a 2 and mostly on a five-digit code, and
+  differ on the rest:
+  [Toast](https://support.toasttab.com/en/article/Configure-Embedded-Barcodes) (four and a
+  check digit, or five), [Square](https://squareup.com/help/us/en/article/7419) (five only),
+  [IT Retail](https://knowledge.itretail.com/article/variable-weight-labels) (five),
+  [RetailEdge](https://www.retailedge.com/help/random_weight_type_2_upc_items.htm) (four in a
+  UPC-A, five in an EAN-13), and RMH, Store Tender, Ability and PHP Point Of Sale.
+  [Rice Lake](https://www.ricelake.com/media/xa0nhect/tb_determining_barcode_formats.pdf), of
+  Ishida's scales: four common layouts, and no barcode at all at $100.00 or more with four
+  digits. [Vori](https://help.vori.com/manage-type-2-upcs-for-items-over-100): the $75.00.
+- NIST Handbook 130 (2027), its price verification procedure: an inspector scans such labels
+  to see that "the total price and identity on the label are accurately read".
+
+Ruled out:
+- **a list of registers to choose from**: a store sets its own register, so a name would not
+  say which layout it reads, and the list would go stale;
+- **the weight in the barcode**: each register here whose guide takes a weight takes a price
+  too, and from a weight it may work out another total than the label's;
+- **printing the label without its barcode over $99.99**, as Ishida's scales do: nothing
+  would tell staff it is missing, and a design without one is a tap away;
+- **a symbology other than UPC-A and EAN-13**: the standard gives these numbers to no other;
+- **checking the bars' size** here: it holds for every UPC-A, not only these (D34).
+- **Reopen when:** a register reads a layout this cannot write, a site has to put the weight
+  in, or packages over $99.99 are common at one whose register reads four digits.
+
+## D32. A product list can be an Excel workbook, read as it shows and never guessed at
+
+*Built 2026-12-25, next after D31, as the data model had listed. Tyler Vigario had asked that
+every change be researched at length first; merging it is his yes.*
+
+A shop with no register export keeps its list in a spreadsheet, and "save it as CSV" is a
+step to forget: the label then has last week's price.
+
+- **Values read as the sheet shows them, written plainly.** Someone checks the price they
+  see. $7.99 on the screen may be 7.989 in the file, and 001042 is 1042 with a format.
+- **A date is always `2026-12-25`.** Excel's short date shows differently on each computer,
+  and the file does not say how.
+- **What cannot be told is said, cell by cell, and its label refused** (D4): an error, a
+  formula with no result, digits Excel has lost. A column the station needs in which nothing
+  reads is a list that is not whole.
+- **The sheet is never guessed** when more than one has anything on it.
+- **It is a kind of its own, `"excel"`**, though the file's name would tell. An earlier
+  Gumption refuses a kind it does not know, so a station following a shared site keeps the
+  setup it has. Run on a copy, 0.4.2 did refuse it; given only the workbook's path, it loaded
+  the site and found no products.
+- **Gumption reads the file itself**, with .NET's zip and XML and no new dependency, and
+  checks each part's checksum: .NET 10's `ZipArchive` does not, and a workbook with one byte
+  changed read $8.99 for $5.99 without an error.
+
+Read directly on 2026-12-25:
+- [ECMA-376](https://ecma-international.org/publications-and-standards/standards/ecma-376/),
+  Part 1: cell types, a formula's stored result, number formats, the two date systems and
+  hidden sheets.
+- Microsoft: [CSV](https://support.microsoft.com/excel/excel-formatting-and-features-that-are-not-transferred-to-other-file-formats)
+  "saves only the text and values as they are displayed in cells of the active worksheet",
+  so a workbook read as shown is the list its CSV would be;
+  [leading zeros and large numbers](https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers),
+  with 15 digits kept; Excel for the web
+  [gives long numbers the Scientific format](https://support.microsoft.com/en-US/Excel/format-numbers-to-keep-leading-zeros-in-excel-for-the-web);
+  and [how Excel saves](https://support.microsoft.com/excel/description-of-the-way-that-excel-saves-files):
+  a new file, the old one deleted, the new one renamed. So Gumption holds the file only while
+  it copies it into memory, and lets it be deleted meanwhile.
+- BarTender's support, on what guessing does: a column of mixed values
+  [missing or wrong](https://support.seagullsoftware.com/hc/en-us/articles/360055777774-Database-Records-Do-Not-Match-or-Missing-Data-With-Excel-Database),
+  and [long numbers in scientific notation](https://support.seagullsoftware.com/hc/en-us/articles/360009044014-My-number-is-being-formatted-into-scientific-notation-How-do-I-fix-it-in-Excel-and-then-BarTender).
+- The source of ExcelDataReader 3.9.0 and ExcelNumberFormat 1.1.0, both MIT.
+
+Second-hand: that Excel holds an open workbook for writing, so a reader must allow that,
+comes from developers' forums. LibreOffice does, tried here. What was tried, and what was
+not, is in [not-proven.md](not-proven.md).
+
+Ruled out:
+- **a library**: ExcelDataReader, the likeliest, reads an error newer than it knows, such as
+  `#SPILL!`, and a formula with no result as an empty cell, and ExcelNumberFormat shows 2.675
+  to two places as 2.67. An empty price is one nobody is told of;
+- **Excel itself, or Microsoft's database driver for it**: a station may have neither, and
+  the driver guesses each column's type;
+- **the values as stored**: 7.989 is a price nobody set;
+- **the text exactly as shown**: a currency sign and commas would have to be taken out again
+  by a rule in every station;
+- **the first sheet, or the one last looked at**: either changes as people work in the file;
+- **leaving out hidden rows**: a filter someone left on would take products off the station
+  without a word;
+- **a setting for the row that names the columns**: the first row with anything in it has
+  been enough, and a title above the list shows at once as wrong columns;
+- **`.xls`, `.xlsb`, `.ods` and passwords**: saving as `.xlsx` once is less to go wrong than
+  four more readers.
+- **Reopen when:** a list has a title above its columns that cannot be moved, or a format
+  refused here turns up in real use.
+
+## D33. Before 1.0, moving to another version is done by hand
+
+*Decided 2026-12-25 by Tyler Vigario: "prior to 1.0 every migration is completely manual".*
+
+The 0.x releases are test versions, made as such. Whoever runs them updates each computer and
+changes its files themselves. So Gumption carries nothing to keep one 0.x working with
+another: no check of which version a setup needs, no converting of old files, no test of what
+an earlier 0.x does with a new setting. A guide says in a line where an older one differs.
+
+- **A shared site's computers run one version.** An older 0.x passes over a setting it does
+  not know, and may print a label without it. Update them all before publishing a setup that
+  uses something new.
+- **D23 stands:** a setting not known is said and kept. It finds slips too.
+- [Semantic Versioning](https://semver.org/) says the same of major version zero: "Anything
+  MAY change at any time" (read 2026-12-25).
+
+Ruled out:
+- **a published setup naming what it uses that an older Gumption does not know**, so that one
+  keeps the setup it has: built in #133 and taken out the same day. It guarded test versions
+  that are moved by hand, and asked something of every setting added after.
+- **Reopen when:** 1.0 is made, and computers are updated by people who did not plan it.
+
+## D34. A barcode for a register is advised on its size, and never refused for it
+
+*Built 2026-12-25. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A barcode added on the Design screen started with a narrow bar of 0.0066 in. That is one dot
+at 203 dpi, 0.0049 in, and two at 305, 0.0066 in. GS1's least for a register is 0.0098 in,
+and one counter scanner's own sheet stops at 0.0078 in. Nothing said so: the label printed,
+and a cashier would have found out.
+
+- **A new barcode starts at 0.01 in**, as the starter's designs do: 0.0098 in or more at
+  203, 300, 305, 406, 600 and 609 dpi. The test pattern's was the same slip, and is the same
+  now.
+- **The Design screen says what the bars print**, in dots and inches on the station's
+  printer. What is asked and what prints differ by up to half a dot.
+- **A UPC-A or an EAN-13 is held to GS1's table for registers**: its bars' width, their
+  height for that width, and its width with the clear space.
+- **Those two only.** A register may read a Code 39 or a Code 128 as well, but the table has
+  no size for them, and scanners read them finer: the DS9208's least for a Code 39 is 4 mil.
+- **As advice, to whoever makes the design.** It is a standard and not a law, one under it
+  may scan, and a small one on a shelf tag may be meant for a handheld scanner. No product
+  is held or marked for it: nobody at the counter can change a design.
+- **Height is let fall 2% short, and width 1%** (judgement). The table's own 0.013 in and
+  0.9 in come to 0.0131 in and 0.908 in at 305 dpi, and nobody should be sent after that.
+
+Read directly on 2026-12-25:
+- [GS1 General Specifications](https://ref.gs1.org/standards/genspecs/) 26.0. Table 5-44:
+  bars of 0.0104, 0.0130 and 0.0260 in take heights of 0.720, 0.900 and 1.800 in, "a direct
+  relationship"; clear space of 9 bars each side of a UPC-A, and 11 and 7 of an EAN-13.
+  Under 0.0104 in, down to 0.0098, "is only applicable to on demand (e.g., thermal, laser)
+  print processes". 5.12.6.3: such a symbol keeps an ordinary one's 1.175 in of width. Table
+  5-60: 2 dots at 203 dpi are 75.76%, and 3 are over 100%. Truncation "removes the
+  omnidirectional scanning capability".
+- [GS1 Canada's EAN/UPC
+  reference](https://www.gs1ca.org/gs1ca-components/documents/EAN-UPC-Symbol-Reference.pdf):
+  bars shorter than their width calls for "will result in a "FAIL" symbol certification".
+- [Zebra's DS9208
+  sheet](https://www.zebra.com/content/dam/zebra_dam/en/spec-sheets/ds9208-spec-sheet-en-us.pdf),
+  a counter scanner: "UPC - 7.8 mil (60%)" as its least, and ranges from 10 mil up.
+- [Zebra's ZPL
+  guide](https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-zpl-commands/r-zpl-bu.html):
+  an 8 dot/mm printhead "produces the UPC/EAN symbologies at a magnification factor of 77
+  percent", which is 2 dots.
+- [BarTender's help](https://help.seagullscientific.com/2022/en/Content/HIDD_BC_XDIM.htm):
+  it shows the actual width beside the target, "calculated from the selected printer and
+  printer resolution". Nothing was found, there or for NiceLabel and ZebraDesigner, on
+  warning that a barcode is under GS1's size.
+
+Ruled out:
+- **refusing the label**: that is for what the law requires (D4), and would stop a store
+  whose barcodes scan today;
+- **marking every product for review**: a fault of the design would hide each product's own;
+- **a setting for whether a register scans it**: a UPC-A or an EAN-13 is made for one;
+- **choosing the width for the design**, to fit the element: what the design asks would then
+  not be what prints, and BarTender's help warns of its own that it "may cause problems".
+- **Reopen when:** a barcode that passes this fails at a register, a site must meet a
+  retailer's own rules, or GS1's DataBar or 2-D codes are added, which have rows of their
+  own.
+
+## D35. A case's barcode is held to GS1's own list of what may go in one
+
+*Built 2026-12-25. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A business that sells cases to a distributor is asked for a GS1-128: one barcode with the
+item's number, its lot, its date and its weight. Gumption drew a Code 128 of any text, which
+is not one: a GS1-128 begins with a character that says GS1's fields follow, and uses it
+again to end a field whose length a scanner cannot know. A design could not write either.
+
+- **The data is written as GS1 writes it for people**, `(01){gtin}(10){ask:Lot code}`, and
+  Gumption puts in what a scanner needs. The numbers in parentheses are read from the design
+  only, so a lot typed as "A(21)B" is a lot.
+- **GS1's list is used, not a copy typed in.** GS1 publishes all 541 identifiers in a file
+  for programs, under the Apache licence: lengths, characters, checks, and which go
+  together. It is built in unmodified, so a kind nobody here thought of works, and a newer
+  list replaces it.
+- **What GS1 does not allow in a field is refused**, since it would scan as something else
+  or not at all: a wrong check digit, a date that is none, a character or a length. So is
+  more than 48 characters or 6.5 in, which GS1 allows no GS1-128.
+- **A value is never bent to fit.** A weight of 42.155 is not rounded into two decimals, and
+  a lot with a space is not closed up. What GS1 itself says to add is added: zeros before an
+  item number of 8, 12 or 13 digits, and a weight's in front.
+- **A price is always dollars.** "12" as an amount is $12.00, not the 12 cents its digits
+  alone would be, because a list keeps prices that way.
+- **A field with nothing in it is left out only on a line of its own**, as a line of text
+  is, and the item number never is: a lot says nothing without the item it is of.
+- **Its size, its words beside it and fields that want each other are advice** (D34): a
+  small case may have a smaller one, and the item number may be printed on the carton
+  already.
+- **The weight is `{packageWeight}`, and only a barcode's.** In words it would be a
+  statement of weight that nothing held to the rules for one.
+- **Data Matrix codewords are Gumption's own.** ZXing.Net 0.16.11 writes GS1's kind only in
+  its compact mode, and that read back "ABC123" as "ABC123GR2u" here, in a reader of other
+  code. Its error correction and placing are used; the characters are encoded in the plain
+  mode, which is short to write. The one symbol both drew at the same size was the same,
+  square for square.
+
+Read directly on 2026-12-25:
+- [GS1 General Specifications](https://ref.gs1.org/standards/genspecs/) 26.0. 7.8: the
+  separator, and table 7-6 of what needs none. 5.4.4.3: 48 characters and 6.500 in. 4.14:
+  the words "SHALL appear except in rare circumstances", with parentheses, and a field
+  "SHALL NOT be broken into multiple lines". Table 5-47, a case in distribution: bars of
+  0.0195 to 0.0400 in, 1.250 in tall; where the case is too small, 0.0098 and 0.500. Table
+  5-46: a 2-D code at a register "SHALL be in addition to a 1D barcode".
+- [GS1's Barcode Syntax Dictionary](https://github.com/gs1/gs1-syntax-dictionary), release
+  2026-01-27, which says fields that go together are looked for over every barcode on an
+  item.
+- [A foodservice distributor's
+  requirements](https://gfs.ca/wp-content/uploads/2025/11/North-American-Barcode-Requirements.pdf),
+  effective 2025-11-02: a GTIN on every case; weight in the barcode of one sold by weight,
+  with the example (01)90093901523320(11)200826(3202)004215; "may result in an
+  administration fee"; and send samples to be verified.
+- [FDA's traceability
+  rule](https://www.fda.gov/food/food-safety-modernization-act-fsma/fsma-final-rule-requirements-additional-traceability-records-certain-foods):
+  a lot code follows each food on [its
+  list](https://www.fda.gov/food/food-safety-modernization-act-fsma/food-traceability-list),
+  nut butters and soft cheeses among them. Congress directed that it not be enforced before
+  2028-07-20. [Its
+  FAQ](https://www.fda.gov/food/food-safety-modernization-act-fsma/frequently-asked-questions-fsma-food-traceability-rule):
+  businesses "are not required to rely on barcode scanning". The distributor above asks for
+  the lot in a barcode all the same.
+- [The Produce Traceability Initiative's case
+  label](https://producetraceability.org/wp-content/uploads/2025/03/FINAL_PTI_Harmonized_Traceabilty_Case_Label_November_2024.pdf):
+  a GS1-128 of GTIN, date and lot.
+- [BarTender's help](https://help.seagullscientific.com/2019/en/Content/mod_bar_ucc.htm): it
+  adds the first character and the check digits, and leaves the separator to be typed by
+  hand.
+
+Checked on 2026-12-25 against GS1's own Syntax Engine, on 21,640 made-up values: Gumption
+refused 17 that it accepts, each an amount too large once read as dollars. It refused some
+that Gumption accepts: codes with lists of their own, such as a country's, and the insides
+of coupons, bank numbers and the like. On 6,000 sets of fields, the two agreed every time on
+which go together.
+
+Ruled out:
+- **a form with a box for each field**, as BarTender has: Gumption's data is text with
+  placeholders everywhere else, and 541 kinds make a long form;
+- **a table of the common dozen**, typed in: the next customer asks for the thirteenth;
+- **working out a case's GTIN from the package's**: the digit before it is the business's
+  choice, and a wrong one is another case's number;
+- **refusing a design below GS1's size**: 0.02 in bars do not fit the usual three fields on
+  a 4 in label, GS1 allows smaller on a small case, and what a customer takes is theirs to
+  say;
+- **GS1 DataBar and GS1's own QR code**: ZXing.Net draws no DataBar, and nothing read here
+  asks a small packer for either.
+- **Reopen when:** a customer's scanner or verifier fails a label that passes this, a
+  customer asks for a DataBar, or registers take a 2-D code alone.
+
+## D36. A "Contains" statement is read against the ingredients, and printed no smaller
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+"Contains: Tree Nuts" looks right and is not: the law wants the nut's name. A statement in
+smaller type than the ingredients is not right either, and Gumption, which fits each element
+to its own box, could print one without a word.
+
+- **The type size is kept, not reported.** How a label prints is Gumption's (D3). Where the
+  two are apart, the ingredients are fitted to no more than the statement's size, and refused
+  if they cannot be. The sizes compared are point sizes, the plain meaning of "type size".
+- **What a statement says is a finding, not a refusal.** Meat and poultry are USDA's and not
+  held to this law, and no list says which products those are. Nobody at a counter can
+  correct a list either.
+- **The words are read as they print**, with the design's own "Contains" before the value.
+- **Only FDA's examples stand for an allergen they do not name**: whey, casein, semolina and
+  a few more. A longer list made here would look complete, and a wrong one is trusted. The
+  guide says what is not known.
+- **Doubt is silence for what is often exempt or not the food**: oils, which are exempt when
+  highly refined (some are asked about since D47), almond flavor, and "oat milk". A finding
+  that is always wrong for a product teaches people to skip them all.
+- **A fish is not checked against a list.** There are too many; any word beside "fish" that
+  is no other allergen is taken for its name.
+
+Read directly on 2026-12-26:
+- [21 U.S.C. 343(w)](https://www.law.cornell.edu/uscode/text/21/343): "Contains", then the
+  sources, "immediately after or is adjacent to the list of ingredients (in a type size no
+  smaller than the type size used in the list of ingredients)"; or each named in the list;
+  and "the name of the specific type of nut or species of fish or Crustacean shellfish".
+- [21 U.S.C. 321(qq)](https://www.law.cornell.edu/uscode/text/21/321): the nine, and highly
+  refined oils exempt.
+- [FDA's guidance on food allergens, edition 5](https://www.fda.gov/media/117410/download),
+  January 2025, which is not binding. C.5: neither the list nor the statement "can broadly
+  declare" tree nuts, fish or shellfish. Table 1: the twelve nuts. C.8: others "should not be
+  included in the "Contains" statement". D.6: a statement names every one. D.7: it begins
+  with "Contains", and singular or plural, soy or soya, will do. Its footnote 2: meat,
+  poultry and some egg products are USDA's.
+- [FDA's questions and
+  answers](https://www.fda.gov/food/food-allergensgluten-free-guidance-documents-regulatory-information/frequently-asked-questions-food-allergen-labeling-guidance-industry):
+  coconut and eleven more nuts are off the list.
+- [Food Label Maker's page](https://foodlabelmaker.com/features/allergen-management-software/):
+  it finds allergens in a recipe's ingredients and writes the statement. No label program was
+  found that says it checks a statement written elsewhere, or its type size; the search was
+  not exhaustive.
+
+Second-hand, from a search's summary: a study of 1,471 FDA allergen and gluten recalls, 2013
+to 2019, laid 71% of those with a known cause to labeling.
+
+Ruled out:
+- **writing the statement from the ingredients:** a word list would leave out what it does
+  not know, and a label would say so with confidence;
+- **refusing the label:** above; it can follow once a source says what a product is;
+- **enlarging the statement to match:** it may not fit, and its box is the design's;
+- **checking that the statement is beside the ingredients:** the law sets no distance;
+- **checking "may contain" lines:** the law does not address them.
+- **Reopen when:** Larder sends a list of allergens from its recipes, FDA's nut list moves,
+  or a product can say it is USDA's.
+
+## D37. A Proposition 65 warning is compared with California's own words, as advice
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+California gives exact words for a Proposition 65 warning on food, and the form it takes on
+a label. The words changed on 2025-01-01, and the older "Cancer - www.P65Warnings.ca.gov"
+is on many products and in many templates. On a food's label it is not one of them.
+
+- **What differs is a finding, never a refusal.** The words are a safe harbor: a warning in
+  them is accepted, and one in others is not unlawful for that alone.
+- **The warning is read as it prints**, whether its opening is the design's or the data's.
+  It is known by its address, by "known to the State of California to cause" and the like,
+  so a warning about honey and infants is left alone.
+- **More words may follow**, since a warning may say how to avoid the exposure.
+- **The box is one the design draws**, outlined, round the warning and nothing else. A
+  border round the whole label sets nothing off.
+- **The 6 points are the short form's**, and the font's own size, the plain meaning of
+  "6-point type". The rule for the long form gives no number.
+- **Whether a food needs a warning is never said**, not even that a list has none.
+- **A product's warnings that its design leaves off are said**, whatever they warn of.
+
+Read directly on 2026-12-26, in Title 27 of the California Code of Regulations as Cornell
+publishes it, since the state's own site refuses programs:
+- [25607.2](https://www.law.cornell.edu/regulations/california/27-CCR-25607.2): the words;
+  [25607.1](https://www.law.cornell.edu/regulations/california/27-CCR-25607.1): "set off from
+  other surrounding information, enclosed in a box", and in the label's other languages too.
+- [25602](https://www.law.cornell.edu/regulations/california/27-CCR-25602): "In no case shall
+  the warning appear in a type size smaller than 6-point type."
+- [25601](https://www.law.cornell.edu/regulations/california/27-CCR-25601): as conspicuous as
+  the reader needs, and what may be added.
+- [25603](https://www.law.cornell.edu/regulations/california/27-CCR-25603): (c) keeps the old
+  short form for products made before 2028-01-01, "Unless otherwise specified in Section
+  25607", which is food's. That it so does not reach food is a reading, not a ruling.
+- [California Chamber of Commerce v.
+  Bonta](https://cases.justia.com/federal/district-courts/california/caedce/2:2019cv02019/362462/301/0.pdf),
+  2025-05-02: the warning requirement "is unconstitutional as applied to dietary acrylamide",
+  and may not be enforced against the Chamber, its members and those it represents. Whether
+  it was appealed was not found. California's acrylamide texts are still in the regulation,
+  so they are taken as its words.
+
+Second-hand, from searches' summaries: the state published draft amendments in July 2026 that
+would let the short form name "one or more chemicals", which this already takes. Label
+programs and sellers offer templates; none was found that says it checks a warning's words.
+
+Ruled out:
+- **refusing the label:** above;
+- **writing the warning from a chemical and what it causes:** a business that picks the
+  wrong one prints a wrong warning in the right words, and Larder's data is the place for it;
+- **checking the chemical against California's list:** the list changes, and a name
+  spelled another way would be called wrong;
+- **a setting for who sells in California:** a design that prints the warning has said so;
+- **the warnings for other products,** with their triangle: Gumption's labels are food's.
+- **Reopen when:** the draft amendments are adopted, an appeal changes the acrylamide
+  ruling, or a business wants the warning in another language checked.
+
+## D38. Bioengineered food and country of origin are explained, and not checked
+
+*Decided 2026-12-26, after research into whether to check a bioengineered food's
+disclosure. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+Gumption reads an allergen statement (D36) and a Proposition 65 warning (D37). The same was
+looked at for these two, and the guide says what they ask instead.
+
+- **What matters cannot be seen.** Whether a food must say it is bioengineered turns on
+  records of its source or its refining. "Corn syrup" may need a disclosure from one supplier
+  and none from another. A finding on every product with corn or soy would be ignored, and
+  silence on the rest would be believed.
+- **The rule is being rewritten.** Two of its ways to disclose and its exception for
+  undetectable material end on 2028-01-01, and USDA's proposal is under review.
+- **The words alone are not worth a check yet.** They are two short phrases, and nothing
+  found shows a store getting them wrong.
+- **Nothing is needed to print them:** a column and a line do it.
+
+Read directly on 2026-12-26:
+- [7 CFR 66](https://www.ecfr.gov/current/title-7/part-66). 66.100(a)(2): "If a retailer
+  packages a food", that retailer is responsible. 66.102: the words. 66.104: the symbol, in
+  black and white too. 66.100(d): where it goes. 66.5: who is exempt. 66.6: the list.
+- [Natural Grocers v.
+  Rollins](https://cdn.ca9.uscourts.gov/datastore/opinions/2025/10/31/22-16770.pdf), Ninth
+  Circuit, 2025-10-31, its summary: leaving out highly refined foods was legal error; the
+  link and text-message rules are to be vacated; the word "bioengineered" stands.
+- [The White House's list of rules under
+  review](https://www.reginfo.gov/public/do/eoReviewSearch?rin=0581-AE52): "National
+  Bioengineered Food Disclosure Standard--Court Remand", a proposed rule, pending.
+- USDA's questions and answers: it cannot fine or recall for this, though a state that adopts
+  the same rule may set remedies.
+- [7 CFR 65](https://www.ecfr.gov/current/title-7/part-65). 65.135: the foods. 65.220:
+  roasting makes a "processed food item". 65.240: the retailers. 65.400: the words.
+
+Second-hand: that the district court set 2028-01-01, in an order of 2026-08-03, is from [a law
+firm's account](https://www.haynesboone.com/news/alerts/court-orders-january-2028-deadline-for-bioengineered-food-disclosure-rule-changes).
+
+Ruled out:
+- **listing crops to look for in the ingredients:** above;
+- **USDA's symbol shipped with Gumption:** it is USDA's to give out, and a business adds it as
+  it does any image;
+- **asking for an origin on raw nuts:** Gumption cannot tell a grocer under the Act from one
+  that is not, and a sign at the shelf serves as well as a label.
+- **Reopen when:** USDA's new rule is final, or Larder sends an ingredient's source.
+
+## D39. A facts table can be on a sheet of a workbook, and a doubt never prints an older row
+
+*Built 2026-12-26, which D32 had left until a site needed it. Tyler Vigario had asked that
+every change be researched at length first; merging it is his yes.*
+
+A shop that keeps its products in a workbook keeps its ingredients there as well, and had to
+save those two sheets as CSV after every change. Larder is for a site that wants its facts
+worked out and kept; this is for one that has a spreadsheet.
+
+- **One reader for both.** A sheet fills the same facts copy a CSV file does and Larder will,
+  so nothing after it knows which it was, and Larder's contract is unchanged.
+- **The file's name says it is a workbook.** A product list has a `kind` because it may also be
+  a database; a facts table is a file either way.
+- **The sheet is named, never guessed,** as a product list's is.
+- **A status that cannot be read takes the product's facts away.** Skipping the row, as was
+  done, would print version 1 with version 2 unread beside it: the wrong ingredients, and
+  nothing on the label to show it. The same holds for bytes that are not text in a CSV file.
+- **Text struck through cannot be told.** A person who crosses out "milk" and leaves it to be
+  seen does not mean it to print, and a CSV, or a reader that takes the text alone, prints it.
+  This holds for a product list too, where a row crossed out may be a product no longer sold.
+
+Read directly on 2026-12-26: the workbook LibreOffice 26.8 writes for struck words, whole and
+in part.
+
+Second-hand, from search results and not opened: [Excel's
+limits](https://support.microsoft.com/en-us/excel/excel-specifications-and-limits), 32,767
+characters in a cell; [BarTender's
+support](https://support.seagullsoftware.com/hc/en-us/articles/360006978073-BarTender-not-reading-all-desired-data-from-an-Excel-cell)
+and users, on Microsoft's driver cutting a cell at 255 characters, which Gumption, reading the
+file itself, does not; and
+[ReciPal](https://www.recipal.com/blog/features/exporting-recipe-data-to-a-spreadsheet), whose
+nutrition figures export to a spreadsheet.
+
+Ruled out:
+- **a Nutrition Facts panel built from columns of figures:** rounding and daily values are
+  Larder's (D3), and a sheet of figures would bring them here by another door. A finished
+  panel in a cell reads as it does from CSV;
+- **reading a cell's bold:** the design has its own (`<b>`), and a facts source that styled
+  text would be a second place to look;
+- **the item values in a workbook**, since built (D50);
+- **leaving the struck words out:** that is a guess at what was meant.
+- **Reopen when:** a site crosses things out and means them to print.
+
+## D40. A run is saved by name, without its day or its lots
+
+*Built 2026-12-26, which D28 had left. Tyler Vigario had asked that every change be
+researched at length first; merging it is his yes.*
+
+Many mornings pack the same products, and each had to be found and added again.
+
+- **It keeps products, designs and quantities, and nothing of one day's packing.** A lot saved
+  on Monday and printed on Tuesday's food would send a recall to the wrong packages, and
+  nothing on the label would show it. What a label still asks for is said on its line.
+- **Opening it fills the run and prints nothing.** What D28 settled then holds: one roll at a
+  time, all checked first, a refusal stops it and keeps the rest.
+- **It gives up part of D28's care.** There, every label is looked at before it is added;
+  here it was looked at when the run was made, and the product or design may have changed
+  since. Each is still checked before the first prints, and Change shows any one.
+- **It is this station's, on its computer.** Staff save them at the counter, and a shared
+  site's copy is not theirs to change (D8).
+- **A file that cannot be read is left alone.** Writing over it would lose every saved run.
+
+Read directly on 2026-12-26:
+- Ecolab's [Prep-n-Print Flex guide](https://pnpflex.ecolab.com/assets/documents/AMWebsiteSupport.pdf):
+  foods are kept in a batch "with default quantities indicating the typical number of labels",
+  which a location may raise or lower.
+- DateCodeGenie's [prep lists](https://support.ncco.com/how-to-use-prep-lists-on-the-app):
+  changes made at the printer "will change the current print job only".
+- LabelFood's [bulk labels](https://labelfood.co.uk/cloud-app/bulk-labels/): the shelf life is
+  "worked out at the moment of printing, not at the moment you built the list", and "Printing
+  does not clear a job."
+- DayMark's [MenuPilot guide](https://cdn.shopify.com/s/files/1/0607/7179/5105/files/Menu_Pilot_User_Guide.pdf):
+  batches with a name, opened, printed, renamed and deleted.
+- None of the four, in what was read, says what becomes of a lot or of an item that is gone.
+
+Ruled out:
+- **a Print button on the saved run**, as DayMark has: it would print with nothing seen, not
+  even which roll it needs;
+- **saving the lot and warning that it is old:** a warning seen every morning is not read;
+- **keeping a changed quantity by itself:** a holiday's count would be the next day's;
+- **leaving a gone product in the run, marked:** the run would not print until somebody
+  removed it, every morning;
+- **behind the PIN:** it is the counter's work, and nothing prints from it that could not
+  anyway.
+- **Reopen when:** stores want one list between them, or a saved run is made from a
+  spreadsheet or an order.
+
+## D41. A label can say which of its print it is, and remembers nothing
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+An order goes out in several boxes, and whoever receives it wants to know that all came.
+Every label of a print was the same picture, so "3 of 12" was written by hand.
+
+- **`{labelNumber}` and `{labelCount}` are of one print**, starting at 1 each time. The
+  quantity already says how many there are, so nothing new is asked.
+- **A label printed again keeps its number.** Printed labels fills in one label (D27), which
+  here would have come out as "1 of 1". So the print log keeps which printed, staff say which
+  was lost, and Print waits until they do.
+- **Every label is tried before the first is sent.** "10 of 40" is wider than "9 of 40", and
+  a set that stopped at the tenth would be nine labels to throw away.
+- **They go as one job**, so no other print comes between them, each drawn as it is sent. On
+  the desk this was built on, trying, drawing and passing on 999 took 40 seconds.
+- **They are not serial numbers.** The loader warns where one is a GS1 barcode's serial.
+
+Read directly on 2026-12-26:
+- BarTender's [Serialization help](https://help.seagullscientific.com/11.5/en/Content/Managed/Serialization.html)
+  opens with 10 boxes whose labels read "1 of 10", "2 of 10", so that all "are received".
+- NiceLabel's [2019 guide](https://www.dcp.nl/media/wysiwyg/pdf-files/NiceLabel_2019_Pro_and_PowerForms_User_Guide-en.pdf):
+  a counter starts from an initial value, or, where asked to, continues from the last one,
+  kept in a file beside the label. It may use the printer's own counter, with its own fonts.
+- Zebra's [`^SN`](https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-zpl-commands/r-zpl-sn.html):
+  the printer counts, and after running out of paper or ribbon repeats the label it was on.
+- GS1 General Specifications 26.0: a serial number, (21), "is assigned to an entity for its
+  lifetime" and is not duplicated for a GTIN (3.5.2); a pallet's number, an SSCC, is not used
+  again within a year of shipping (4.4.1).
+- Nothing read says how to print a lost label of a set again. That part is Gumption's own.
+
+Ruled out:
+- **the printer's own counter:** its numbers print in its fonts, not the design's, and each
+  language counts in its own way;
+- **a number that carries on from the last print, here:** it must never repeat, not after a
+  computer is replaced nor between two stations printing one item. That needs a decision on
+  where the last number is kept;
+- **asking for the number and the count at the counter:** that is `{ask:...}`, one label at a
+  time, typed twelve times;
+- **filling in the whole set to print again:** twelve labels for one lost.
+- **Reopen when:** a business needs serial numbers that never repeat, or a set of more than
+  999.
+
+## D42. An order is a file that waits on the screen, and never prints by itself
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+What to print today is often in another program already: an order system, a production plan,
+a spreadsheet. It had to be read there and typed here.
+
+- **A file in a folder**, since every program can write one, and Gumption then depends on no
+  one's API. It is CSV or a workbook, with the readers product lists use (D32).
+- **It is opened into a run, and a person presses Print.** D28 has the reason: Gumption
+  cannot tell which roll is in the printer. An order printed as it landed would put a shelf
+  tag's text on a food's label, or run labels out with nobody there to put them on the right
+  food.
+- **What has printed is remembered row by row**, beside the station's settings. A run that
+  stops halfway, or a computer that is switched off, would otherwise print the first half
+  twice or lose the second.
+- **An order stays while anything of it has not printed.** Filed away with its run, it would
+  take with it a product left out because the list lacks it, and nobody would know that
+  those labels were never made.
+- **A file that is not whole is not opened,** even for the rows that can be read: part of an
+  order looks just like a whole one.
+- **The folder is listed every 15 seconds, and not watched.** Windows may lose the notice of
+  a new file, and a share may never send one.
+
+Building it showed that a computer that shared its own site would have published its saved
+runs (D40) and its offline copy of the items as well. Both are now left out, as this is.
+
+Read directly on 2026-12-26:
+- BarTender's [Integration
+  Builder](https://help.seagullscientific.com/11.5/en/Subsystems/IntegrationBuilder/Content/IntegrationBuilder_Main.html)
+  "monitors the location where the file is regularly saved", then acts by itself, printing
+  among other things. A
+  [quantity](https://help.seagullscientific.com/11.5/en/Content/file_idfs_serialset.htm) may
+  come from a column, where 0 prints none.
+- The [NiceWatch
+  guide](https://www.manualsdir.com/manuals/784251/quicklabel-nicewatch.html?page=33) has a
+  server detect a new file in a shared folder and start printing.
+- Neither, in the pages read, says what becomes of an order when the wrong labels are
+  loaded.
+- CulinarySuite's [label queue](https://help.culinarysuite.com/cds/recipe/labelQueue) is a
+  list with a count for each product, printed when somebody presses Print Queue.
+- Microsoft's
+  [FileSystemWatcher](https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-io-filesystemwatcher)
+  can "lose track of changes in the directory", and an [article of its
+  own](https://learn.microsoft.com/en-us/archive/blogs/winsdk/filesystemwatcher-follies)
+  says a file server that is not Windows may not support it properly.
+- Food Safety Magazine, on [allergen
+  recalls](https://www.food-safety.com/articles/7569-anatomy-of-food-allergen-recalls): "use
+  of the incorrect package or label" was among the prominent causes FDA found in 2014.
+
+Second-hand, from search results and not opened: NiceLabel's current [file
+trigger](https://help.nicelabel.com/hc/articles/360020970477), which may delete a file once
+read, and keeps a copy of its data.
+
+Ruled out:
+- **printing as a file lands, as a setting:** it would be right for a printer that only ever
+  holds one roll, with somebody beside it. Nobody has asked for that yet, and here a wrong
+  label can be an undeclared allergen;
+- **deleting a file once read:** what was asked for is worth keeping when labels come up
+  short;
+- **opening it by moving it, so two stations could share a folder:** an order opened and
+  then not printed would be gone from the list. Each station has its own folder instead;
+- **a day in the file:** labels are dated today, and staff choose another where they may
+  (D25);
+- **a screen for the setting:** it is made once, by whoever sets up the other program, as
+  the print log's is.
+- **Reopen when:** a business wants labels printed with nobody at the station, two stations
+  must share one folder, or Larder sends orders over its API.
+
+## D43. A change to a design can be undone, even after it is saved
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A person made a copy of a design to change, then changed the design it was made from. One
+save sent both to every station. Nothing on the screen could take it back: it had no undo,
+and closing without saving was no help once the design was saved.
+
+- **Every change to a design or a stock can be undone,** back to when the designs were
+  opened. There is no limit on how many.
+- **Saving does not end it.** The mistake above is seen only when a label prints. Undoing it
+  changes this screen alone, and the status line says so, until the designs are saved again.
+- **The designs are compared, not the commands.** After a change, every design is read as its
+  file would be written, and a step is the difference. A new way to change a design is then
+  undone, and named, with nothing written for it. One missed would be worse than no undo:
+  the next Undo would take back something else.
+- **Undo shows what it changed.** It opens that design and selects that element. A change
+  undone out of sight looks like nothing happened, and the person presses again.
+- **A drag is one step, and so are nudges of one element within a second of each other.** The
+  second is a judgement, not from a source.
+- **A field's typing is the field's.** Ctrl+Z takes back the words being typed, as in every
+  Windows field, and the designs' changes once there are none.
+- **The buttons are never disabled,** as Save is not: what is being typed becomes a change
+  only when a tap takes the keyboard from the field, and a disabled button does not.
+- **A design a station has been given since is not undone from under it.** Delete refuses
+  that too.
+- **They are over the label, not in the toolbar,** which has no room left in its one row on a
+  1024 px screen.
+
+Read directly on 2026-12-26:
+- Microsoft's [commanding
+  basics](https://learn.microsoft.com/en-us/windows/apps/design/basics/commanding-basics):
+  "For actions that can be undone, offering a simple undo command is usually enough", with
+  "Modifying content or editing text" among its examples.
+- Apple's [Undo and
+  redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo): "help
+  people predict the outcome of undoing and redoing"; "Show the results of an undo or redo";
+  "Avoid placing unnecessary limits"; and consider undoing "incremental adjustments to a
+  single property" at once.
+- BarTender's [Undo](https://help.seagullscientific.com/10.1/en/Content/HID_EDIT_UNDO.htm)
+  names the action, as "Undo Create Barcode", and is repeated until the template is as it
+  was. Its keys are [Ctrl+Z and
+  Ctrl+Y](https://help.seagullscientific.com/11.8/en/Content/Keyboard_Equivalents.htm).
+
+Ruled out:
+- **asking before each change to a design a station prints:** it is changed on purpose far
+  more often than by mistake, and a question always answered yes stops being read;
+- **ending the history at a save:** simpler, and no help with the mistake that asked for
+  this;
+- **undoing changes to stations:** they are made on another screen, where an Undo pressed
+  here would change something out of sight;
+- **keeping the history once the screen is closed:** going back further is restoring an
+  earlier version of a design, which is a change of its own.
+- **Reopen when:** changes to stations need undoing, or a site has so many designs that
+  comparing them slows a change.
+
+## D44. One design can be put back as it was published or saved before
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+Undo (D43) goes back to when the designs were opened. A mistake found days later, or made at
+another computer, is out of its reach. The good version could then only be got by hand, out
+of a published file, by somebody who knew it was there.
+
+- **One design, not the whole site.** What was published since for the other designs, the
+  products and the stations stays.
+- **It comes back as a change on the Design screen,** and prints nowhere until it is saved.
+  The label can be looked at first, as it would print now, and Undo takes it back. Nothing
+  is taken out of the history: the version it replaced is in it too.
+- **A shared site needed nothing new to be kept.** Every publish is kept whole (D8), and
+  names the one it replaced. They are followed back from the installed copy, so publishes
+  from before this was built are there, and a location that cannot list its files, such as a
+  web address, works too.
+- **Ten publishes are read at a time,** since each is the whole site and may be a download.
+  Each is checked as an installed one is, and its designs are then kept on the computer.
+  Ten is a judgement.
+- **A version is dated by the publish it began in.** A design published again unchanged is
+  not a new version. Where an earlier publish has not been read, it says "or earlier".
+- **A computer's own site keeps the file each save replaces,** in a folder whose name begins
+  with a dot, so that it is not published. The files are the designs as they were, and can
+  be copied back by hand.
+- **What was replaced is never cleared out.** A design's file is a few kilobytes.
+
+Read directly on 2026-12-26:
+- BarTender Cloud's [Managing File
+  Revisions](https://help.seagullscientific.com/BarTenderCloud/Help/en/Content/DocMgmt_ManagingRevisions.htm)
+  shows an image of a revision, and one rolled back to becomes "a new current revision". The
+  older Librarian's [File History
+  pane](https://help.seagullscientific.com/2021/en/Subsystems/Librarian/Content/FileHistoryPane.html)
+  has the time, the user and the computer of each.
+- Figma's [version
+  history](https://help.figma.com/hc/en-us/articles/360038006754-View-a-file-s-version-history)
+  shows a version before it is restored, and calls restoring "a non-destructive action".
+- Google Docs lists [who updated the
+  file](https://support.google.com/docs/answer/190843?hl=en) beside each version, and may
+  merge versions.
+- Microsoft's [version
+  history](https://support.microsoft.com/en-us/office/view-previous-versions-of-office-files-5c1e076f-a9c9-41b8-8ace-f77b9642e2c2)
+  works only for files in OneDrive or SharePoint: a file on a computer has none.
+
+Second-hand, from search results and not opened: NiceLabel's [Control
+Center](https://help.nicelabel.com/hc/en-001/articles/4402320801169) keeps every revision
+once versioning is turned on, and can revert to one.
+
+Ruled out:
+- **going back to a whole publish:** it would undo everyone's work since, and a product list
+  kept in the site with it;
+- **publishing the restored design at once:** a version that was right then may be wrong
+  now, for its law or its stock;
+- **turning the history on in a setting:** the day it is needed is the day it is found to be
+  off;
+- **a list of what changed between two versions:** the label is drawn, and shows it. It can
+  be added if telling two versions apart proves hard;
+- **earlier versions of stocks and stations:** a stock is two lengths and a name, and a
+  station holds what is true of a place now.
+- **Reopen when:** restoring a stock or a station is asked for, a design must be followed
+  across a change of its id, or a site's publishes grow too many or too large to keep.
+
+## D45. A computer is set up to print labels or to design them
+
+*Built 2026-12-26. Tyler Vigario asked for an install for a setup made for designing, and
+that every change be researched at length first; merging it is his yes.*
+
+One program serves the counter and the desk (D6), but its install served only the counter.
+Its shortcut opened the station screen, whose setup asks for a product list, a packer line
+and a printer before anything else. The Design screen alone needed `--design` typed on a
+command line. Started that way it could not reach Sharing, was never told of a newer
+Gumption, and, on a shared site, opened whatever copy of the designs the computer already
+had: only a running station fetched newer ones.
+
+- **The guided setup's first page asks what the computer is for,** to print labels or to
+  design them, and neither is chosen beforehand. The answer is kept with the computer's own
+  settings (`use`), and decides which screen Gumption opens on.
+- **A computer for designing is asked four things, not eight:** that, where its designs come
+  from, a printer for test prints, and a PIN. The last two can be passed. It is no station,
+  so it takes none of the site's as its own.
+- **The first answer is enough.** Leaving the setup there opens the Design screen.
+- **The Design screen does there what a station did for it:** it fetches the designs
+  published last when it opens and on Reload, says so when it could not, offers a newer
+  Gumption, and has a **Set up** button that opens the setup again.
+- **It installs no update over unsaved changes,** which was why D11 offered none there.
+- **Changing the answer closes Gumption and opens it again.** The station screen holds a
+  printer, a scale and its timers for as long as the program runs, and a new start lets go
+  of them all.
+- **A computer set up before this was asked is a station,** as every one was. `--design`
+  still opens the Design screen on any computer, whatever it is for.
+
+Read directly on 2026-12-26:
+- Velopack's [installer guide](https://docs.velopack.io/packaging/installer): its Setup is
+  "one-click" and "will not show any questions / wizards to the user". Its MSI adds pages to
+  read and a choice of who it is installed for; the only property it gives an administrator
+  is the folder.
+- Microsoft's [first experience](https://learn.microsoft.com/en-us/windows/win32/uxguide/exper-first-exper)
+  guidance: ask at first use when "there is no safe default" and when "users are likely to
+  make better choices within the context of the program than within setup". Otherwise it says
+  to ask as little as possible.
+- NiceLabel 10's [installation
+  guide](https://www.dcp.nl/media/wysiwyg/pdf-files/NiceLabel_10_Installation_Guide-en.pdf):
+  its installer has a step, "Select the modules you wish to install", and Designer and Print
+  are separate modules.
+- BarTender's [Choosing What to
+  Install](https://help.seagullscientific.com/2016/en/Content/GS_Install_WhatToInstall.htm)
+  (2016): a typical installation puts both its Designer and its Print Station, separate
+  programs, on the computer.
+- Square's [device codes](https://squareup.com/help/us/en/article/8339-set-up-device-codes):
+  one is made for a "type of device", such as a point of sale, a kitchen display or a kiosk.
+
+Ruled out:
+- **an installer of its own for designing:** the same program under two names, with two
+  downloads to sign for and check, two updates to publish, and a reinstall to change one's
+  mind;
+- **a page in the installer:** Velopack's has no place for one, and the MSI's would leave out
+  everybody who used Setup or the portable zip;
+- **a second shortcut, "Gumption Design":** both would be on every computer, a counter's
+  too, and one opened there by mistake is the screen that changes labels. Velopack also calls
+  its means of adding shortcuts legacy, and does not promise it is stable;
+- **guessing, from there being no label printer:** a new station has none until its printer
+  is plugged in;
+- **designing alone, with no way to print:** a design is proved by a test print.
+- **Reopen when:** a computer needs a third use, such as only looking at what was printed; a
+  designer's test prints need aligning, which only a station's setup and Settings offer; or
+  a Design screen left open for days misses publishes often enough that it should check as a
+  station does.
+
+## D46. A window never waits for another computer
+
+*Built 2026-12-27. Tyler Vigario reported hangs, the worst on choosing a station whose SQL
+Server his network could not reach, and had asked that every change be researched at length
+first; merging it is his yes.*
+
+Gumption read a station's product list on the thread that draws its window. A list in a file
+on the same computer is read before anyone notices. A database on a server that is not there
+took 22 s to say so, and Windows calls a window hung after 5. It happened on choosing a
+station or pressing Reload on the Design screen, and on starting, reloading, saving Settings
+or taking a step of the guided setup at a station. A running station whose database went away
+waited twice: its check was off the window's thread, and the load the check led to was not.
+
+- **What may wait on another computer is read away from the window.** On the Design screen
+  and Stations that is a database, and a list or facts table on a share, by its name or by a
+  mapped drive. At a station it is the whole load.
+- **What is on this computer is still read at once there,** so choosing a file shows its
+  products with nothing in between.
+- **The preview shows a made-up product meanwhile, and says so.** It goes on saying so when
+  the list could not be read, with the reason. That was only in the log before.
+- **An answer is used only where it is still wanted:** not once another station is chosen,
+  everything is loaded again, or Test has read the list since. A list that could not be read
+  is waited for once, until Reload or Test.
+- **A station keeps what it has until a load is over, then takes the new one whole.** After a
+  check finds a change it goes on printing, and a print begun meanwhile keeps the load
+  waiting for the next check, as before.
+- **Nothing prints during a load somebody asked for.** It may follow a change of printer or
+  station, and the label would go where it no longer should. After half a second the screen
+  says that it is reading, and for what.
+- **The last load asked for is the one shown,** whichever ends first.
+- **A computer for designing (D45) does not read a station's products to open its setup,**
+  since it prints none, and its window opens on the designs it has before it asks a shared
+  site for newer ones. A change made before those come is kept.
+
+Measured on 2026-12-27, with the SQL Server driver that comes with Windows: an address where
+nothing answers took 22.1 s to fail, with a timeout of 5 s and of 15 s, with and without a
+named instance. A name that does not exist took 5.7 s and 15.8 s. With this change the Design
+screen's window answered within 49 ms, and the station's within 186 ms, all the while.
+
+Read directly on 2026-12-27:
+- Microsoft's [preventing hangs in Windows
+  applications](https://learn.microsoft.com/en-us/windows/win32/win7appqual/preventing-hangs-in-windows-applications):
+  a hang is "a UI thread that has not processed messages for at least 5 seconds", and file and
+  network calls "can block for many seconds if not minutes". Its example is a window that
+  shows at once and fills in a size when a worker thread has it.
+- WPF's [threading
+  model](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model): for a
+  query on a remote server, "handle the big operation in a separate thread, leaving the UI
+  thread free".
+- .NET's
+  [`DbConnection.OpenAsync`](https://learn.microsoft.com/en-us/dotnet/api/system.data.common.dbconnection.openasync):
+  unless a provider overrides it, it "invokes the synchronous Open() call and returns a
+  completed task".
+- Microsoft's [progress bars](https://learn.microsoft.com/en-us/windows/win32/uxguide/progress-bars)
+  guidance: feedback for what takes two seconds or longer. Nielsen's [response
+  times](https://www.nngroup.com/articles/response-times-3-important-limits/): none is needed
+  below one second.
+
+How BarTender behaves with a database that does not answer was searched for and not found in
+its own documentation.
+
+Ruled out:
+- **a shorter timeout:** the driver did not keep to it, and a slow register would then never
+  be read;
+- **ODBC's asynchronous calls:** by the page above, they block unless a provider has its own;
+- **asking whether the server is there first, by a ping or its port:** a firewall may drop
+  either and let the driver through, and a driver need not use a port at all;
+- **reading every list in the background, this computer's own too:** each choice would flash
+  a made-up product to save no wait;
+- **going on printing during a load somebody asked for:** the last label for the old printer
+  is the one nobody finds;
+- **a Cancel button on the wait:** there is nothing to cancel to. On the Design screen
+  everything goes on, and at a station the copy comes next.
+- **Reopen when:** a station's load is waited for often enough that it should start from its
+  copy and read the source after; or something else that waits on another computer, such as a
+  picture on a share or a printer on a print server, is found holding a window.
+
+## D47. An oil that may be an allergen is asked about
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+D36 said nothing of any oil, since the law exempts a highly refined one. The law does not
+exempt the rest, so "peanut oil" beside "Contains: Almonds" is either right or an undeclared
+allergen, and the label does not show which. Silence hid the second.
+
+- **It is a question, and says how to settle it.** The supplier knows; the finding names the
+  oil and both answers. Like D36's others it puts the product to review and prints.
+- **The answer is kept in the ingredients**, as "highly refined peanut oil". It is true, a
+  shopper with the allergy gains by it, and there is no second list of answers to go stale.
+- **"Refined" alone is still asked about.** FDA means refined, bleached and deodorized.
+- **An oil the list calls unrefined, cold-pressed, virgin or crude is the allergen**, and is
+  said as D36 says a missing one. "Expeller-pressed" is only asked about: it says how the oil
+  was got out, and it may have been refined after. This is judgement.
+- **Peanut, sesame and tree nut oils are asked about, and soybean oil is not.** Soybean oil is
+  in a great many foods and is as a rule highly refined, so asking would teach people to skip
+  the question. That is judgement; no figure was found for how much of any oil is refined.
+- **Not with no "Contains" statement.** The list then declares the oil by naming its source,
+  which FDA says is enough.
+
+Read directly on 2026-12-27:
+- [21 U.S.C. 321(qq)(2)(A)](https://www.law.cornell.edu/uscode/text/21/321): "Any highly
+  refined oil derived from a food specified in paragraph (1)" is no major food allergen.
+- [FDA's guidance on food allergens, edition 5](https://www.fda.gov/media/117410/download),
+  D.9, which is not binding: highly refined oils "are intended to signify refined, bleached,
+  deodorized oils"; "If an oil that is derived from a major food allergen is not highly
+  refined, then the source of the oil must be declared", in the ingredient list, a "Contains"
+  statement or both. Its D.6 has a statement name every allergen, so one that is there and
+  leaves the oil's out is not enough.
+- [21 CFR 101.4(b)(14)](https://www.law.cornell.edu/cfr/text/21/101.4): each oil by its own
+  name, or a blend with its oils in parentheses, which may list some "not present". Hence
+  "vegetable oil (contains one or more of: peanut, canola)" is asked about too.
+- FARE, an allergy charity, on
+  [peanut](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/peanut),
+  [sesame](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/sesame),
+  [soy](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/soy)
+  and [tree nuts](https://www.foodallergy.org/living-food-allergies/food-allergy-essentials/common-allergens/tree-nut):
+  "sesame oil is not highly refined"; walnut and almond oils "often are not"; cold-pressed,
+  expelled or extruded peanut and soy oils are not.
+- [Hourihane and others, BMJ 1997](https://pubmed.ncbi.nlm.nih.gov/9133891/), its abstract: of
+  60 people allergic to peanuts none reacted to refined peanut oil, and six to crude.
+
+Second-hand, from a search's summary: Canada wants the source of every peanut oil declared,
+refined or not.
+
+Ruled out:
+- **counting every such oil as the allergen:** wrong for a refined one, and always wrong for
+  the product that has it;
+- **a setting or a column that says an oil is refined:** the ingredients can say it, where the
+  shopper reads it too;
+- **taking sesame oil for sesame without asking:** likely right, but a charity's word is not
+  the law's, and the question reaches the same answer;
+- **refusing the label:** D36's reasons.
+- **Reopen when:** FDA says more of what "highly refined" covers, Larder sends an ingredient's
+  allergens from the supplier's sheet, or soybean oil turns out to need the question.
+
+## D48. The facts source knows the food, and Gumption checks the label against it
+
+*Decided 2026-12-27, after Tyler Vigario asked how what Larder validates and what Gumption
+validates fit together, and said yes to settling it before another check is added; merging
+it is his yes.*
+
+D3 split who decides: Larder what a label says, Gumption how it prints. It did not say who
+checks. D36, D37 and D47 then each had Gumption read what a label says, for want of anyone
+else who had, and each only noted that Larder might change it. An oil that Larder knew to be
+refined would still have been asked about.
+
+There are three questions, and each has one owner:
+
+| The question | Who answers |
+|---|---|
+| **Is the fact right?** What is in the food, whether an oil is refined, whether a warning is needed | The facts source. Gumption reads the words for a hint only where it has no answer |
+| **Does the label say what the facts say?** The wording that prints, beside the facts | Gumption, always, whoever wrote the wording |
+| **Did it print, whole, legibly and in the form the law sets?** | Gumption, always |
+
+- **An answer settles a question; saying nothing does not.** A list of allergens that leaves
+  out peanuts, beside ingredients with peanut oil, may be right or may have missed it. The
+  words may still raise the question, and only an answer to it ends it. So more data never
+  makes Gumption quieter by accident.
+- **It turns on the data, never on the program that sent it.** No setting says "Larder checks
+  this". A site with a spreadsheet may give the same answers in a column and gets the same.
+- **"Already checked" is not an answer.** A flag says that someone looked, not at what, and
+  stays true when the wording changes under it. The facts themselves can be compared again
+  every time a label is checked.
+- **The second question is not repeated work.** Larder cannot see the label: a design may
+  leave a field out, or put its own words before it, and a station may take its wording from
+  an item list.
+- **Nothing is taken from a site without Larder.** Where there is no answer the words are read
+  as they are now.
+- **A new check says which question it asks.** One of the first kind names the answer that
+  would end it, and where the facts would carry it.
+
+What that makes of today's checks:
+
+| Check | Question | With an answer from the facts |
+|---|---|---|
+| Allergens the words give away (D36), oils (D47) | first | the food's list is compared with the label instead (proposed, [`data-model.md`](data-model.md#product-what-the-food-is)) |
+| "Contains" as the law words it, each nut named (D36) | second | no change |
+| A Proposition 65 warning's words (D37) | second | no change: it never says whether one is needed |
+| Bioengineered food, origin (D38) | first | not checked, and still not: the words come with the facts |
+| Statements the design leaves off | second | no change |
+| A Nutrition Facts panel is whole and can be drawn (D22) | second and third | no change: its figures are never worked out again |
+| Type sizes, the net quantity, date wording (D24), barcodes | third | no change |
+
+Read directly on 2026-12-27:
+- [FDA's draft guidance on preventive controls, chapter 11, the food allergen
+  program](https://www.fda.gov/media/172318/download), not final and not binding. A maker
+  writes a "food allergen label specification" from the recipe and its suppliers'
+  information, and checks each label against it: "Reconcile allergen-related label
+  information on the product label [...] with the food allergen label specification", for
+  labels it prints itself "soon after you print the labels". Its example bakery has on record
+  that its suppliers' shortening is made from highly refined soybean oil. That is the first
+  question and the second, kept apart, and an answer kept as a fact.
+- [21 CFR 117.135(c)(2)(ii)](https://www.law.cornell.edu/cfr/text/21/117.135): allergen
+  controls include "ensuring that the finished food is not misbranded under section 403(w)".
+  Whether a store that packs its own food is held to this part was not looked into; the
+  method is borrowed, not the duty.
+- [GS1's web vocabulary](https://ref.gs1.org/voc/), version 1.19: an allergen and its level,
+  "Contains", "May Contain" or "Free From", with the statement apart.
+- [meez's help](https://intercom.help/getmeez/en/articles/5852804-generating-nutrition-labels-for-recipes):
+  a recipe program that keeps allergens on each ingredient, its own or one a user adds.
+
+Second-hand, from a search's summary: CostGuard sends a label program its recipes' wording and
+allergens as a CSV file. No program was found that says it compares a label with the
+recipe's allergens; the search was short.
+
+Not known: what Larder's own design says. It was not read for this, and may ask for changes.
+
+Ruled out:
+- **Gumption leaving content to Larder altogether:** a site without it would lose the checks,
+  and one with it would lose the second question, which only Gumption can ask;
+- **a list of allergens that silences the words outright:** simpler, and a list someone half
+  filled in would then hide what the ingredients plainly say;
+- **both programs sharing one list of allergen words:** D3 ruled out shared rules. The words
+  decide nothing where there is an answer, so the two need not agree;
+- **building the list now:** nothing sends one yet, and Larder should be able to change the
+  proposal while that is free.
+- **Reopen when:** Larder's design disagrees, or a check is wanted that fits none of the three.
+
+## D49. A site's own fonts go with its setup
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A design in a font a store's computer lacks was refused there, and the way out was to install
+the font on each computer by hand. D16 named the remedy: a site's fonts folder.
+
+- **A face takes one with `"source": "site"`**, from `fonts` in the site's folder. It is looked
+  up there alone, never in Windows', and is measured, checked and refused as any other face.
+- **They go where the site goes.** A shared site's snapshot holds every file of the site, each
+  with its hash, so nothing new sends or checks them.
+- **The Design screen adds them**, asking first. It says where the file will go, what the font
+  says of being copied, how its licence begins, and that Windows' own fonts may not be copied.
+- **Gumption asks and does not judge.** What a font's licence allows is between the business and
+  whoever sold it. The font's own flag is for fonts inside documents, a business may have
+  bought more than it says, and one that says it is free may not be.
+- **WPF is given a copy, in a folder named by the fonts' hashes** (`%TEMP%\Gumption\fonts`),
+  never the site's folder. Each of these was seen on .NET 10 on 2026-12-27:
+  - a folder WPF looked in while it had no fonts has none until the program ends, whatever is
+    added, so a font just added would not be found;
+  - a font file WPF has used cannot be written over ("a user-mapped section open"), so a site
+    could not be changed under a station printing from it.
+
+  A folder made whole before WPF hears of it, and never changed after, has neither fault. A
+  file cleared from it, as Windows clears temporary files, is copied again.
+- **A question too long for the screen scrolls**, so its answers can always be reached.
+
+Read directly on 2026-12-27:
+- [OpenType's OS/2 table, `fsType`](https://learn.microsoft.com/en-us/typography/opentype/spec/os2#fstype):
+  "Indicates font embedding licensing rights for the font". Installable: "for use by other
+  users"; editable: "temporarily loaded on other systems"; restricted: "must not be modified,
+  embedded or exchanged in any manner without first obtaining explicit permission".
+- [Microsoft on packaging fonts with
+  applications](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/packaging-fonts-with-applications):
+  "this type flag only refers to embedded fonts stored in a document", and WPF does "not check
+  or enforce any font embedding permission bits".
+- [Microsoft's font redistribution
+  FAQ](https://learn.microsoft.com/en-us/typography/fonts/font-faq): "the redistribution of
+  fonts supplied with Windows is generally not allowed".
+- Of the 470 font files of one Windows 11 computer, 171 said installable, 296 editable and 3
+  print and preview. So the flag alone would call many of Windows' own fonts free to give.
+
+Second-hand, from a search's summary: NiceLabel has a font installed on each computer that
+prints, and puts Arial in its place where it is missing. Its own pages refuse programs.
+
+Ruled out:
+- **installing the font in Windows on each computer:** it needs an administrator or changes the
+  account, and stays when the setup drops it;
+- **refusing a font by its flag:** above, and it would refuse fonts a business has licensed;
+- **a note of who holds the licence, kept with the font:** a business keeps its own papers;
+- **the font inside each design's file:** a copy for each design, and no designer could tell
+  which was current.
+- **Reopen when:** a site's fonts are too large to send at every publish, since a snapshot is
+  whole; or a business wants to see and remove, on a screen, fonts no design uses.
+
+## D50. Item values can be in a workbook, and none that is in doubt lets a product print
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A shop whose list is a workbook (D32) had to keep its corrections in a CSV file beside it.
+
+- **A sheet of a workbook, by the file's name**, read as a facts table is (D39). With several
+  sheets the one is named, on Stations' Rules or as `itemValuesSheet`, never guessed.
+- **Item values that cannot be read hold every product.** They were reported, and only a
+  product whose rule had failed was held. But the file also corrects what the list has wrong:
+  with it unread, a product given its allergens there printed the list's statement without
+  them, and nothing on the label showed it. A file missing, damaged, with no `itemNumber`
+  column or with its sheet not chosen is one that cannot be read. This holds for CSV too.
+- **An item number that cannot be read holds every product when its row gives a statement the
+  law requires**, since the product it corrects may be any. A row giving only a name or
+  a price is reported.
+- **A regulated value that cannot be read holds its product**, on every design.
+- **An item number that differs from the list's only by the zeros before it holds the product
+  it may mean.** `001042` typed in a spreadsheet becomes `1042`, which matched nothing and was
+  not reported. A number the list has as written is never doubted, and one it has in no form
+  is not reported: it may be another store's, or a product no longer sold.
+
+Read directly on 2026-12-27:
+- [Microsoft on leading
+  zeros](https://support.microsoft.com/en-us/office/keeping-leading-zeros-and-large-numbers-1bf7b935-36e1-4985-842f-5dfa51f85fe7):
+  "Excel automatically removes leading zeros", and formatting as Text "will not restore leading
+  zeros that were removed prior to formatting".
+- [Power Query on errors](https://learn.microsoft.com/en-us/power-query/dealing-with-errors): a
+  source that cannot be read stops the query, and a cell that cannot be read does not.
+- A workbook LibreOffice wrote from a CSV, whose values the starter's products took.
+
+Second-hand, from a search's summary: Google Merchant Center, whose supplemental feeds correct
+a main one, rejects a row whose ID the main one lacks and reports it.
+
+Ruled out:
+- **matching the numbers without their zeros:** a list may have both `1042` and `001042`;
+- **printing from a copy of the item values**, as from a list's: the file goes with the site,
+  which each computer already holds, and an older correction may be the wrong one;
+- **reporting every item the list lacks**, as Google does: a file two stores share would report
+  each store's at the other, and the one that matters would be lost among them.
+- **Reopen when:** a site keeps its item values on a share that is often out of reach, or a
+  number that cannot be read stops a store that would rather print.
+
+## D51. A WebDAV publish waits until the pointer's ETag is its alone
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+Over WebDAV the server refuses a stale publish, by the ETag of the pointer it was made from
+(D8). Many servers make an ETag of the file's time in whole seconds and its size. Two pointers
+of one size written in the same second then share one, and a publish made from the first
+replaced the second without a word. `RealServerTests` met it on 2026-12-24.
+
+- **Before replacing the pointer, Gumption lets 2 s pass since it was first read, and reads it
+  again.** Found changed, the publish is a conflict. Found the same, the pointer is at least
+  2 s old, so nothing written from then on can have its ETag, and the server's own check
+  refuses whatever comes between that read and the write.
+- **It takes no clock but this computer's own stopwatch**, so a server or a file store whose
+  clock is wrong changes nothing. Packing and sending the snapshot count towards the 2 s. The
+  first publish to a location, which needs no ETag, does not wait.
+- **A publish soon after another is no longer refused for nothing by Apache.** It gives a weak
+  ETag for a second after a file is written, which a server may match to no `If-Match`: a
+  conflict with nobody. The second read gets the strong one.
+- **A server that gives no ETag, or only weak ones, is checked and then written**, and the
+  message after a publish says it cannot refuse one made in the same moment, as FTP's does.
+  With only weak ones, every publish was a conflict before.
+
+Read directly on 2026-12-27:
+- [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.1), 8.8.1: a time "with only
+  one-second resolution, might be a weak validator if it is possible for the representation to
+  be modified twice during a single second and retrieved between those modifications". 13.1.1:
+  a server "MUST use the strong comparison function" for `If-Match`.
+- The servers' code: WsgiDAV 4.4.1 and sabre/dav's plain files make the ETag of the file's
+  number, size and time in seconds. Apache's marks one weak "if the request was made within a
+  second of the last-modified date". Nextcloud's comes from its own database. nginx's WebDAV
+  module has no `If-Match`, and its check for one runs on an answer of 200 alone, after a
+  file is written, so it seems not to refuse a stale write; nginx was not run.
+
+Ruled out:
+- **a WebDAV lock** (`LOCK`): a server "is not required to support locking" (RFC 4918), and one
+  left by a computer that lost its connection stops every publish until it runs out;
+- **comparing `Date` with `Last-Modified`**, to wait only when the pointer is new: the two may
+  come from different clocks, a NAS's and its disk's, and 2 s once a publish is a small price;
+- **pointers of different sizes**, padded so that no two match: it helps only by chance.
+- **Reopen when:** a server in use refuses no stale write, as nginx seems to, and two people
+  publish there.
+
+## D52. Products are ticked in the list, and what is ticked is the run
+
+*Built 2026-12-27. Tyler Vigario asked why several products needed a step of their own
+rather than a box in the list, and said yes to this shape once it had been researched.*
+
+A run (D28) was begun from the menu. The station screen was then in another mode, its Print
+turned into Add to run, and which products were in the run could be seen only by opening it.
+
+- **Every product has a box, always there.** Ticking it is all that begins a run, and
+  unticking the last ends it. Ticking also shows the label, so what is ticked has been
+  looked at, as D28 asks.
+- **What the screen shows of a ticked product is what will print.** Its quantity, day,
+  design and answers are written to the run as they are changed, so nothing is added, taken
+  out and added again. Looking at a product that is not ticked changes nothing.
+- **Review takes Print's place while anything is ticked.** The label on the screen may not
+  be one that is ticked, so a Print there could mean either. What is ticked is listed once
+  before it prints, which also shows any the search is hiding.
+- **Ticked and on the screen are marked differently**: a tint, a tick and how many for the
+  one, a dark outline for the other. Color alone says neither.
+- **Clear asks first, and so does unticking a product with several labels or one from an
+  order**, since a tap would not put those back.
+- **A day belongs to its label.** Looking at one dated yesterday does not date the next
+  product yesterday. A day chosen for the batch still stays from product to product (D25).
+- **A second lot, day, weighed package or numbered set is Add another**, in Review: a box is
+  ticked or not, and cannot say twice.
+- **A narrow list puts the price and the status dot under the name**, with the item number.
+  At 800 x 552 a name has more room than it had before the box was there.
+- **The first digit typed replaces a quantity the screen put there.** It went after the 1
+  that every product starts at, so 1, 2 was 112 labels.
+
+Read directly on 2026-12-27:
+- [Nielsen Norman Group on modes](https://www.nngroup.com/articles/modes/) advises "Avoiding
+  modes entirely when mode slips can have unsafe outcomes", and [on list
+  boxes](https://www.nngroup.com/articles/listbox-dropdown/), that check boxes "make
+  multiple selection more obvious".
+- [GNOME](https://developer.gnome.org/hig/patterns/containers/selection-mode.html) and
+  [Microsoft](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/selection-modes)
+  show check boxes while a selection is being made; GNOME says how many are selected beside
+  a way to cancel. [Material's first
+  edition](https://m1.material.io/patterns/selection.html) recommends check boxes on a
+  desktop and a long press on a touchscreen.
+- [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html): color is not to
+  be "the only visual means" of saying something.
+
+Second-hand, from search summaries: Material 2 keeps check boxes off a desktop list unless
+selecting is its main task, which here it is. Two studies of web forms (Bargas-Avila, 2011;
+Leithe and Sandnes, 2021) found check boxes did better than lists that are selected in.
+Square's sellers, who add items to a print one at a time, ask to select several.
+
+Ruled out:
+- **a tint alone, with no box**: a tap on a row already means "show me this label", so
+  looking at one would ask for it;
+- **press and hold to begin ticking**: nothing on the screen says it can be done, and it is
+  another mode;
+- **Print printing what is ticked at once**: a product ticked earlier and since forgotten,
+  or hidden by a search, would come out with the rest.
+- **Reopen when:** staff who print one product at a time tick boxes by mistake, or staff who
+  print many find Review a step too far.

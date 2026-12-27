@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Printing;
 using Gumption.Rendering;
 using Gumption.Sharing;
@@ -24,6 +25,12 @@ namespace Gumption.Station.ViewModels;
 /// </summary>
 public sealed record DesignContext(string StationId, IReadOnlyList<Product> Products, string? TemplateId, string? ProductCode);
 
+/// <summary>A kind of barcode, by the name people call it.</summary>
+public sealed record SymbologyChoice(BarcodeSymbology Symbology, string Name)
+{
+    public override string ToString() => Name;
+}
+
 /// <summary>
 /// The Design screen: stocks and templates, the elements of the selected template, a live
 /// preview rendered exactly as a station would print it, validation as you go, a
@@ -34,12 +41,13 @@ public sealed partial class DesignerViewModel : ObservableObject
 {
     private static readonly string[] KnownFields =
     [
-        "{name}", "{price:0.00}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}",
-        "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "{bestBy:MM/dd/yy}", "{station.packagedAt}", "{station.facilityStatement}",
+        "{name}", "{price:0.00}", "TOTAL ${totalPrice}", "{weight}", "{ingredients}", "{allergens}", "{warnings}", "{itemNumber}", "{barcodeDigits}", "{gs1Text}",
+        "{packDate:yyjjj}", "{packDate:MM/dd/yy}", "BEST if Used by {bestBy:MM/dd/yy}", "USE by {bestBy:MM/dd/yy}", "{bestBy:MM/dd/yy}", "Lot {ask:Lot code}", "Box {labelNumber} of {labelCount}", "{station.packagedAt}", "{station.facilityStatement}",
     ];
 
     private readonly ILogger<DesignerViewModel> _logger;
     private readonly LabelAppOptions _options;
+    private readonly TimeProvider _clock;
     private readonly DispatcherTimer _refresh;
     private readonly HashSet<object> _dirty = new(ReferenceEqualityComparer.Instance);
 
@@ -58,14 +66,18 @@ public sealed partial class DesignerViewModel : ObservableObject
     /// database that does not answer is waited for once, until Reload or Test.
     /// </summary>
     private readonly Dictionary<string, (ItemList? List, Exception? Failed)> _lists = new(StringComparer.Ordinal);
+
+    /// <summary>Why a station's products could not be read, by its id, while the preview shows a made-up one in their place.</summary>
+    private readonly Dictionary<string, string> _productsFailed = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ImageSource?> _art = new(StringComparer.OrdinalIgnoreCase);
     private LocalSettings _local = new();
     private DesignContext? _context;
     private bool _loading;
 
-    public DesignerViewModel(IOptions<LabelAppOptions> options, ILogger<DesignerViewModel> logger)
+    public DesignerViewModel(IOptions<LabelAppOptions> options, ILogger<DesignerViewModel> logger, TimeProvider clock)
     {
         _logger = logger;
+        _clock = clock;
         _options = options.Value;
         _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _refresh.Tick += (_, _) =>
@@ -142,7 +154,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     public static IReadOnlyList<ImageStretch> Stretches { get; } = Enum.GetValues<ImageStretch>();
 
-    public static IReadOnlyList<BarcodeSymbology> Symbologies { get; } = Enum.GetValues<BarcodeSymbology>();
+    public static IReadOnlyList<SymbologyChoice> Symbologies { get; } = [.. Enum.GetValues<BarcodeSymbology>().Select(s => new SymbologyChoice(s, BarcodeNames.Of(s)))];
 
     public static IReadOnlyList<int> Rotations { get; } = [0, 90, 270];
 
@@ -154,8 +166,9 @@ public sealed partial class DesignerViewModel : ObservableObject
     public static IReadOnlyList<string> FontFamilies { get; } =
         [.. Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.OrdinalIgnoreCase)];
 
-    /// <summary>Where a face's font comes from, Gumption's own first: the same on every computer (D16).</summary>
-    public static IReadOnlyList<FontSource> FontSources { get; } = [FontSource.Gumption, FontSource.Windows];
+    /// <summary>Where a face's font comes from, Windows' last: the others are the same on every computer (D16, D49).</summary>
+    public static IReadOnlyList<Choice<FontSource>> FontSources { get; } =
+        [new(FontSource.Gumption, "Gumption"), new(FontSource.Site, "This setup"), new(FontSource.Windows, "Windows")];
 
     public IReadOnlyList<string> Fields => KnownFields;
 
@@ -298,18 +311,125 @@ public sealed partial class DesignerViewModel : ObservableObject
         Reload();
     }
 
-    [RelayCommand]
-    public void Reload()
+    /// <summary>
+    /// Whether the Design screen is the program here, with no station screen under it
+    /// (<c>--design</c>, or a computer for designing, D45). A station checks its shared site
+    /// as it runs; here this screen does, each time it reads the designs.
+    /// </summary>
+    public bool IsAlone { get; private set; }
+
+    /// <summary>
+    /// Open as the program's only screen, on the designs this computer has.
+    /// <see cref="FetchAtStartAsync"/> then brings those published last.
+    /// </summary>
+    public void StartAlone()
     {
-        if (IsDirty && !Confirm("Discard unsaved changes and reload from disk?"))
+        IsAlone = true;
+        Start(null);
+    }
+
+    /// <summary>
+    /// Fetch what was published last and open it, once the screen is up. A change made here
+    /// before it came is kept, and Reload opens the newer designs when it is saved or let go.
+    /// </summary>
+    public async Task FetchAtStartAsync()
+    {
+        if (!Fetches)
         {
             return;
         }
 
+        string? notFetched = await FetchPublishedAsync();
+        if (IsDirty)
+        {
+            Status = "Not opened again, since something was changed here first: Reload opens what was published last.";
+            return;
+        }
+
+        Open(notFetched);
+    }
+
+    /// <summary>Whether this screen asks a shared site for what was published last, as no station here does.</summary>
+    private bool Fetches => IsAlone && string.IsNullOrWhiteSpace(_options.Config) && _local.Shared is not null;
+
+    /// <summary>Read everything again after the guided setup, whatever was unsaved having been given up before it opened.</summary>
+    public void Reopen()
+    {
+        IsDirty = false;
+        Reload();
+    }
+
+    /// <summary>Why Gumption cannot close to install an update now, in a sentence; null when it can.</summary>
+    public string? KeepsOpen =>
+        IsDirty ? "There are changes not yet saved. Save or undo them, then install: installing closes Gumption."
+        : IsPrinting ? "Gumption is printing. Install once the print has finished."
+        : IsPublishing ? "Gumption is publishing. Install once it has finished."
+        : null;
+
+    /// <summary>
+    /// Fetch what was published last, waiting no longer than a station does as it loads.
+    /// What stopped it, or null: the copy already here is opened then, and the screen says so.
+    /// </summary>
+    private async Task<string?> FetchPublishedAsync()
+    {
+        _local = LocalSettings.Load(_options.SettingsPath, out _);
+        if (!Fetches || _local.Shared is not { } shared)
+        {
+            return null;
+        }
+
+        Status = $"Checking {shared.Read.Location} for what was published last...";
+        var follower = new SiteFollower(Path.GetDirectoryName(_options.SettingsPath)!, shared.Read, clock: _clock);
+        FollowResult? result = await Task.Run(() => LabelSession.Refresh(follower, TimeSpan.FromSeconds(15)));
+        _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", shared.Read.Location, result?.Outcome.ToString() ?? "still checking", result?.Problem);
+        return result switch
+        {
+            null => "it has not answered yet",
+            { Outcome: FollowOutcome.Installed or FollowOutcome.Current } => null,
+            _ => result.Problem ?? "it has nothing newer to give",
+        };
+    }
+
+    /// <summary>
+    /// What Reload does: where this screen is the program, it fetches what was published last
+    /// first, away from the screen. What is changed here meanwhile is asked about like any
+    /// other change.
+    /// </summary>
+    [RelayCommand]
+    public async Task ReloadAsync()
+    {
+        if (!MayDiscard())
+        {
+            return;
+        }
+
+        IsDirty = false;
+        string? notFetched = await FetchPublishedAsync();
+        if (MayDiscard())
+        {
+            Open(notFetched);
+        }
+    }
+
+    /// <summary>Read everything again as it is on this computer, without asking a shared site for anything newer.</summary>
+    public void Reload()
+    {
+        if (MayDiscard())
+        {
+            Open(notFetched: null);
+        }
+    }
+
+    private bool MayDiscard() => !IsDirty || Confirm("Discard unsaved changes and reload from disk?");
+
+    /// <param name="notFetched">Why what was published last could not be asked for, or null.</param>
+    private void Open(string? notFetched)
+    {
+
         // What was on screen, so a reload comes back to it.
         string? keepTemplate = SelectedTemplate?.Id ?? _context?.TemplateId;
         string? keepStation = SelectedStation?.Id ?? _context?.StationId;
-        string? keepProduct = SelectedProduct?.Code ?? _context?.ProductCode;
+        string? keepProduct = _productWanted ?? SelectedProduct?.Code ?? _context?.ProductCode;
 
         _loading = true;
         try
@@ -340,6 +460,10 @@ public sealed partial class DesignerViewModel : ObservableObject
                     { HasChanges: true } => $"This computer has changes not yet published to {follower.Location}. Save publishes them.",
                     _ => $"Editing the shared setup at {follower.Location}. Save publishes to every station that follows it.",
                 };
+                if (notFetched is not null)
+                {
+                    SiteNote += $" Whether anything newer is published could not be checked: {notFetched.TrimEnd('.')}. Reload tries again.";
+                }
             }
 
             IsShared = _shared is not null;
@@ -352,7 +476,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             _inConfigFile.Clear();
             _deletedStations.Clear();
             _products.Clear();
-            _lists.Clear();
+            ForgetReads();
             _art.Clear();
 
             // At the counter the station's products are already loaded, and may have come
@@ -424,6 +548,10 @@ public sealed partial class DesignerViewModel : ObservableObject
             {
                 SelectedProduct = product;
             }
+            else if (IsReadingProducts)
+            {
+                _productWanted = keepProduct;
+            }
 
             IsDirty = false;
             Status = $"Loaded {Counted.Of(Templates.Count, "design")} and {Counted.Of(Stocks.Count, "stock")} from {Config.DesignFolderPath ?? ConfigPath}";
@@ -431,6 +559,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         finally
         {
             _loading = false;
+            StartHistory();
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(SaveScope));
             SaveCommand.NotifyCanExecuteChanged();
@@ -448,6 +577,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         ListTest = null;
         NewDatabasePassword = string.Empty;
         StationListOpen = false;
+        _productWanted = null;
         ShowProducts(value);
         SelectedProduct = Products.FirstOrDefault();
         ShowStation();
@@ -460,6 +590,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             Products.Add(p);
         }
+
+        ShowProductsNote();
     }
 
     private IReadOnlyList<Product> ProductsFor(StationProfile? station)
@@ -471,18 +603,26 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         if (!_products.TryGetValue(station.Id, out IReadOnlyList<Product>? list))
         {
+            StationProfile printed = AsPrinted(station);
+            if (IsUnread(printed.Products))
+            {
+                _ = ReadElsewhereAsync(printed.Products);
+                return [Placeholder()];
+            }
+
+            _productsFailed.Remove(station.Id);
             try
             {
                 // A station with no list yet shows a made-up product, without reading.
-                StationProfile printed = AsPrinted(station);
                 list = printed.Products.HasList
-                    ? ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), ProductSources.Facts(Config, printed.Products), ProductSources.ItemValues(Config, printed.Products)).Products
+                    ? ProductLoader.Load(printed.Products, ItemsLoad.Read(ReadList(printed.Products)), FactsOf(printed.Products), ProductSources.ItemValues(Config, printed.Products)).Products
                     : [];
             }
             // ArgumentException: a pattern typed in this working copy that does not parse yet.
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
             {
                 _logger.LogWarning(ex, "Products for {Station} could not be read", station.Id);
+                _productsFailed[station.Id] = ex.Message;
                 list = [];
             }
 
@@ -552,8 +692,21 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private ZoneViewModel Wrap(ZoneSpec zone)
     {
-        var vm = new ZoneViewModel(zone);
-        vm.Changed += (_, _) => MarkDirty(SelectedTemplate!);
+        var vm = new ZoneViewModel(zone, Config?.SiteFonts);
+        vm.Changed += (_, _) =>
+        {
+            if (vm.IsMoving)
+            {
+                // Not a step to undo until it is put down.
+                _changing++;
+                MarkDirty(SelectedTemplate!);
+                _changing--;
+            }
+            else
+            {
+                MarkDirty(SelectedTemplate!);
+            }
+        };
         return vm;
     }
 
@@ -670,10 +823,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        edit(s);
-        StockError = null;
-        Config!.ResolveStocks();
-        MarkDirty(s);
+        // A stock renamed changes the designs on it too: one step to undo.
+        AsOneChange(() =>
+        {
+            edit(s);
+            StockError = null;
+            Config!.ResolveStocks();
+            MarkDirty(s);
+        });
         CollectionViewSource.GetDefaultView(Stocks).Refresh();
         OnStockPropertiesChanged();
         OnTemplatePropertiesChanged();
@@ -709,16 +866,18 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        StockSpec stock = SelectedStock ?? Stocks.FirstOrDefault() ?? AddStock();
-        var template = new TemplateSpec
+        AsOneChange(() =>
         {
-            Id = UniqueId("design", Templates.Select(t => t.Id)),
-            Name = "New design",
-            StockId = stock.Id,
-            // No form is assumed: the token asks the designer for one until it is written.
-            WeightFormats = new(StringComparer.OrdinalIgnoreCase) { ["FW"] = "{netQuantity}" },
-        };
-        AddTemplate(template);
+            StockSpec stock = SelectedStock ?? Stocks.FirstOrDefault() ?? AddStock();
+            AddTemplate(new TemplateSpec
+            {
+                Id = UniqueId("design", Templates.Select(t => t.Id)),
+                Name = "New design",
+                StockId = stock.Id,
+                // No form is assumed: the token asks the designer for one until it is written.
+                WeightFormats = new(StringComparer.OrdinalIgnoreCase) { ["FW"] = "{netQuantity}" },
+            });
+        });
     }
 
     [RelayCommand]
@@ -768,12 +927,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         Config.Templates.Remove(t);
         Templates.Remove(t);
         _dirty.Remove(t);
-        if (t.SourceFile is not null)
-        {
-            _pendingDeletes.Add(t.SourceFile);
-        }
-
+        UpdateDeleted();
         UpdateDirty();
+        Record();
         SelectedTemplate = Templates.FirstOrDefault();
     }
 
@@ -813,12 +969,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         Config.Stocks.Remove(s);
         Stocks.Remove(s);
         _dirty.Remove(s);
-        if (s.SourceFile is not null)
-        {
-            _pendingDeletes.Add(s.SourceFile);
-        }
-
+        UpdateDeleted();
         UpdateDirty();
+        Record();
         SelectedStock = Stocks.FirstOrDefault();
     }
 
@@ -862,7 +1015,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                 break;
             case ZoneType.Barcode:
                 zone.Text = "{itemNumber}";
-                zone.NarrowBar = Length.FromInches(0.0066);
+                zone.NarrowBar = RegisterBarcode.StartingBar;
                 break;
             case ZoneType.Image:
                 zone.Image = "assets/image.png";
@@ -1018,7 +1171,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             // loses a file to another's.
             List<StockSpec> stocks = [.. Stocks.Where(_dirty.Contains)];
             List<TemplateSpec> templates = [.. Templates.Where(_dirty.Contains)];
-            int files = DesignStore.Save(Config, stocks, templates, _pendingDeletes).Count;
+            int files = DesignStore.Save(Config, stocks, templates, _pendingDeletes, keepEarlier: _shared is null).Count;
             foreach (StockSpec s in stocks)
             {
                 _saved[s] = Written(s);
@@ -1043,6 +1196,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             OnStationPropertiesChanged();
             _dirty.Clear();
             _pendingDeletes.Clear();
+            ForgetDeleted();
             IsDirty = false;
             SavedAny = true;
         }
@@ -1206,7 +1360,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             // Rendered here, on the thread that owns the design being edited.
-            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today);
+            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product));
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
         {
@@ -1231,7 +1385,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             PrintOutcome outcome = await Task.Run(() => route.Sink.Print(render, 1));
-            log?.Append(station, render, 1, outcome with { Message = $"design test print: {outcome.Message}" });
+            log?.Append(station, render, 1, outcome with { Message = $"{PrintLog.DesignTest}: {outcome.Message}" });
             Status = outcome.Ok
                 ? $"Test print of \"{t.Name}\" with {product.Name} as {station.Name}: {outcome.Message}"
                 : $"NOT PRINTED: {outcome.Message}";
@@ -1261,6 +1415,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        CheckSaved(design);
+        UpdateDirty();
+        Record();
+        ScheduleRefresh();
+    }
+
+    private void CheckSaved(object design)
+    {
         if (_saved.TryGetValue(design, out string? saved) && saved == Written(design))
         {
             _dirty.Remove(design);
@@ -1269,9 +1431,6 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             _dirty.Add(design);
         }
-
-        UpdateDirty();
-        ScheduleRefresh();
     }
 
     private void UpdateDirty() => IsDirty = _dirty.Count > 0 || _pendingDeletes.Count > 0 || _deletedStations.Count > 0;
@@ -1331,13 +1490,14 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             // Rendered with no calibration, so the preview lines up with the design's own
             // coordinates; calibration belongs to a station, not to the design.
-            StationProfile station = PreviewStation();
-            Product product = SelectedProduct ?? Placeholder();
-            LabelRender render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today);
+            (StationProfile station, Product product, LabelRender render) = Render(t);
             Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
 
             foreach (ZoneViewModel z in Zones)
             {
+                bool bars = z.Zone is { Type: ZoneType.Barcode, NarrowBar: not null };
+                z.BarSize = bars ? RegisterBarcode.BarSize(z.Zone, render.Dpi) : null;
+                z.BarcodeAdvice = bars ? Preflight.AdviceFor(t, z.Zone, render.Dpi) : null;
                 ZoneOutcome? o = render.Zones.FirstOrDefault(x => ReferenceEquals(t.Zones.FirstOrDefault(zz => zz.Id == x.ZoneId), z.Zone));
                 z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : null;
             }
@@ -1356,14 +1516,21 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
     }
 
-    private StationProfile PreviewStation()
+    private (StationProfile Station, Product Product, LabelRender Render) Render(TemplateSpec t)
+    {
+        StationProfile station = PreviewStation(t);
+        Product product = SelectedProduct ?? Placeholder();
+        return (station, product, new LabelRenderer(Config!).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product)));
+    }
+
+    private StationProfile PreviewStation(TemplateSpec t)
     {
         StationProfile? source = SelectedStation is { } s ? AsPrinted(s) : null;
         return new StationProfile
         {
             Id = source?.Id ?? "preview",
             Name = source?.Name ?? "Preview",
-            Template = SelectedTemplate!.Id,
+            Template = t.Id,
             Values = source?.Values ?? new(StringComparer.OrdinalIgnoreCase),
             Printer = new PrinterProfile { Dpi = source?.Printer.Dpi ?? 305 },
             Products = source?.Products ?? new ProductSourceSpec { Path = string.Empty },
@@ -1389,6 +1556,14 @@ public sealed partial class DesignerViewModel : ObservableObject
                 Issues.Add(issue.ToString());
             }
         }
+
+        if (SelectedTemplate is { } design)
+        {
+            foreach ((string zone, string advice) in Preflight.OfDesign(design, PreviewStation(design).Printer.Dpi))
+            {
+                Issues.Add(new ConfigIssue(IssueSeverity.Warning, $"{template}.zones[{zone}]", advice).ToString());
+            }
+        }
     }
 
     private bool CanRunPreflight() => !IsPreflightRunning;
@@ -1403,18 +1578,30 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         IsPreflightRunning = true;
-        PreflightSummary = "Checking every product...";
         PreflightLines.Clear();
 
         // A snapshot, so editing can carry on while it runs.
         TemplateSpec snapshot = DesignStore.Clone(t);
         snapshot.Stock = t.Stock;
-        StationProfile preview = PreviewStation();
-        IReadOnlyList<Product> products = ProductsFor(station);
+        StationProfile preview = PreviewStation(t);
         LabelConfig config = Config;
 
         try
         {
+            // Every product means the station's own, not the made-up one shown until they are read.
+            if (!_products.ContainsKey(station.Id) && AsPrinted(station).Products is var list && IsUnread(list))
+            {
+                PreflightSummary = "Reading the product list...";
+                await ReadElsewhereAsync(list);
+                if (!ReferenceEquals(config, Config))
+                {
+                    PreflightSummary = string.Empty; // opened again meanwhile
+                    return;
+                }
+            }
+
+            PreflightSummary = "Checking every product...";
+            IReadOnlyList<Product> products = ProductsFor(station);
             IReadOnlyList<PreflightRow> rows = await Task.Run(() => Preflight.Run(config, preview, products, snapshot));
             int ok = rows.Count(r => r.Status == PreflightStatus.Ok);
             int review = rows.Count(r => r.Status == PreflightStatus.Review);

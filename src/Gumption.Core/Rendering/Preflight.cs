@@ -84,6 +84,33 @@ public static class Preflight
               "set it in the station's setup, Set up this station in its menu, or on Stations";
     }
 
+    /// <summary>
+    /// The finding for an element that prints <c>{bestBy}</c> for a product with no
+    /// <c>shelfLifeDays</c>: its line is left out, which may be meant, and 0 says so. Null
+    /// when the product has one, or the element's own condition left it out.
+    /// </summary>
+    public static string? NoShelfLife(ZoneSpec zone, Product product, LabelRender render) =>
+        zone.Type == ZoneType.Text && DateLabelWords.PrintsBestBy(zone.Text)
+        && string.IsNullOrWhiteSpace(product.Get("shelfLifeDays"))
+        && render.Zones.FirstOrDefault(z => z.ZoneId == zone.Id) is { Status: ZoneStatus.Drawn } or { Status: ZoneStatus.Hidden, Detail: LabelRenderer.EmptyText }
+            ? $"{zone.Id}: no shelfLifeDays for this product, so its {{bestBy}} date does not print; give the product its shelfLifeDays, or 0 if it takes no date"
+            : null;
+
+    /// <summary>
+    /// What is worth changing in a design whatever the product, by element: said once to
+    /// whoever makes the design, not against every product at the counter, where nobody can
+    /// change it.
+    /// </summary>
+    public static IEnumerable<(string ZoneId, string Advice)> OfDesign(TemplateSpec template, int dpi) =>
+        from zone in template.Zones
+        let advice = AdviceFor(template, zone, dpi)
+        where advice is not null
+        select (zone.Id, advice);
+
+    /// <summary>What is worth changing in one barcode of a design: its size for a register (D34), or what GS1 asks of one for a case (D35).</summary>
+    public static string? AdviceFor(TemplateSpec template, ZoneSpec zone, int dpi) =>
+        RegisterBarcode.Advice(zone, dpi) ?? CaseBarcode.Advice(template, zone, dpi);
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -116,13 +143,18 @@ public static class Preflight
 
             // A weight line hides itself when there is no weight, so the gap is said here. A
             // count prints only through {netQuantity}, so a design without one is said too.
-            if (!NetQuantity.TryOunces(product, out _) && !NetQuantity.HasCount(product))
+            if (!NetQuantity.TryOunces(product, out _) && !NetQuantity.HasCount(product) && !WeighedPackage.Is(product))
             {
                 findings.Add(NoNetQuantity);
             }
             else if (!NetQuantity.DesignPrintsNetQuantity(new FieldContext(product, station, template, date)))
             {
                 findings.Add(DesignPrintsNoNetQuantity);
+            }
+
+            if (WeighedPackage.MissingPrices(template, product) is { } unpriced)
+            {
+                findings.Add(unpriced);
             }
 
             // A per-product minimum that is not there leaves only the general floor: said,
@@ -139,6 +171,28 @@ public static class Preflight
                 {
                     findings.Add(empty);
                 }
+
+                if (NoShelfLife(zone, product, render) is { } undated)
+                {
+                    findings.Add(undated);
+                }
+
+                // A law signed and not started yet: the label prints, and the change is said in time.
+                if (render.Zones.Any(z => z.ZoneId == zone.Id && z.Status == ZoneStatus.Drawn)
+                    && DateLabelWords.Coming(zone, new FieldContext(product, station, template, date)) is { } coming)
+                {
+                    findings.Add($"{zone.Id}: {coming}");
+                }
+            }
+
+            // Which elements print is the render's to say: one hidden by its condition says nothing.
+            findings.AddRange(AllergenStatement.Findings(
+                [.. template.Zones.Where(z => render.Zones.Any(o => o.ZoneId == z.Id && o.Status != ZoneStatus.Hidden))], product));
+
+            findings.AddRange(Prop65Warning.Findings(template, render, new FieldContext(product, station, template, date)));
+            if (Prop65Warning.LeftOff(template, product) is { } unwarned)
+            {
+                findings.Add(unwarned);
             }
 
             // Only where a facts table is configured is the item list the second-best source;
@@ -195,6 +249,10 @@ public static class Preflight
             int review = group.Count(r => r.Status == PreflightStatus.Review);
             int blocked = group.Count(r => r.Status == PreflightStatus.Blocked);
             sb.AppendLine(CultureInfo.InvariantCulture, $"  {group.Key}: {ok} ok, {review} to review, {blocked} blocked");
+            foreach ((string zone, string advice) in OfDesign(group.First().Template, station.Printer.Dpi))
+            {
+                sb.AppendLine(CultureInfo.InvariantCulture, $"    ! {zone}: {advice}");
+            }
         }
 
         return sb.ToString();

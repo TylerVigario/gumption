@@ -81,6 +81,10 @@ public sealed class LabelConfig
     [JsonIgnore]
     public string? SourceFile { get; set; }
 
+    /// <summary>The site's own fonts, in <c>fonts</c> in its folder (D49).</summary>
+    [JsonIgnore]
+    public SiteFonts SiteFonts => new(BaseDirectory);
+
     public TemplateSpec? FindTemplate(string id) =>
         Templates.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
 
@@ -270,10 +274,36 @@ public sealed class StationProfile
     public Dictionary<string, string> Values { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The states whose law on the words beside a food's date this station's labels keep,
+    /// by ISO 3166-2 code: <c>US-CA</c>, <c>US-NY</c> (D24). It follows where the food is
+    /// sold, which only the site knows, so there is no default: null is not said yet, and
+    /// empty is neither.
+    /// </summary>
+    public List<string>? DateLabelLaws { get; set; }
+
+    /// <summary>The most days either way a label may be dated: the station lists each one to choose from.</summary>
+    public const int MaxPackDays = 365;
+
+    /// <summary>
+    /// How many days before today staff may date a label at this station, for food packed
+    /// earlier and labeled now (D25). None unless set: labels are dated the day they print.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int PackDaysBack { get; set; }
+
+    /// <summary>How many days after today staff may date a label, for labels printed before the packing (D25). None unless set.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int PackDaysAhead { get; set; }
+
+    /// <summary>
     /// An append-only CSV of every print: time, code, name, template, quantity, outcome.
     /// Null turns the log off.
     /// </summary>
     public string? PrintLog { get; set; }
+
+    /// <summary>The folder other programs leave this station's orders in (D42). Null, as unless set, takes none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OrderSpec? Orders { get; set; }
 
     /// <summary>
     /// The station's own file, <c>stations/&lt;id&gt;.json</c>, that it was loaded from or
@@ -281,6 +311,38 @@ public sealed class StationProfile
     /// </summary>
     [JsonIgnore]
     public string? SourceFile { get; set; }
+}
+
+/// <summary>
+/// Orders of labels left as files in a folder by another program (D42): CSV, or an Excel
+/// workbook, one row a product. They wait on the station screen, and print nothing by themselves.
+/// </summary>
+public sealed class OrderSpec
+{
+    /// <summary>The folder, which is this station's alone: two that shared one would both print what is in it.</summary>
+    public required string Folder { get; set; }
+
+    /// <summary>What the files' columns are headed.</summary>
+    public OrderColumns Columns { get; set; } = new();
+
+    /// <summary>What separates a CSV's values, as <see cref="ProductSourceSpec.Delimiter"/>.</summary>
+    public string Delimiter { get; set; } = Gumption.Data.ListDelimiters.Default;
+
+    /// <summary>What a CSV is saved in, as <see cref="ProductSourceSpec.Encoding"/>.</summary>
+    public string Encoding { get; set; } = Gumption.Data.TextEncodings.Default;
+}
+
+/// <summary>What an order's columns are headed, whatever their case.</summary>
+public sealed class OrderColumns
+{
+    /// <summary>The item number, as the station's product list has it.</summary>
+    public string Item { get; set; } = "item";
+
+    /// <summary>How many labels. A row with none, or 0, asks for nothing.</summary>
+    public string Quantity { get; set; } = "quantity";
+
+    /// <summary>A design's id or name. A file without the column, or a row without a value, takes the product's own.</summary>
+    public string Design { get; set; } = "design";
 }
 
 /// <summary>How a print job reaches the printer.</summary>
@@ -493,6 +555,14 @@ public enum ProductSourceKind
 
     /// <summary>A database, read through ODBC with one query the site writes (<see cref="ProductSourceSpec.Odbc"/>).</summary>
     Odbc,
+
+    /// <summary>
+    /// A sheet of an Excel workbook, at <see cref="ProductSourceSpec.Path"/> (D32). A kind of
+    /// its own though its name would tell: a Gumption from before it refuses a kind it does
+    /// not know, so a station following a shared site keeps the setup it has, where one told
+    /// only of another file would find no products in it.
+    /// </summary>
+    Excel,
 }
 
 /// <summary>Where a station's products come from, and how their columns map to fields.</summary>
@@ -513,8 +583,27 @@ public sealed class ProductSourceSpec
 {
     public ProductSourceKind Kind { get; set; } = ProductSourceKind.Csv;
 
-    /// <summary>The site's item list, a file of separated values, when <see cref="Kind"/> is <c>csv</c>. Empty until one is chosen.</summary>
+    /// <summary>The site's item list, a file, when <see cref="Kind"/> is <c>csv</c> or <c>excel</c>. Empty until one is chosen.</summary>
     public string Path { get; set; } = string.Empty;
+
+    /// <summary>Reads the list from the file at <paramref name="path"/>, as the kind its name says: a workbook, or text. Another file's sheet is not this one's.</summary>
+    public void ReadFile(string path)
+    {
+        if (!Path.Equals(path, StringComparison.OrdinalIgnoreCase))
+        {
+            Sheet = null;
+        }
+
+        Path = path;
+        Kind = Gumption.Data.ExcelWorkbook.IsNamed(path) ? ProductSourceKind.Excel : ProductSourceKind.Csv;
+    }
+
+    /// <summary>
+    /// The sheet that holds the products, when <see cref="Kind"/> is <c>excel</c>. Null reads the only
+    /// sheet with anything on it; a workbook with several is a fault until one is named,
+    /// since the first, or the one last looked at, changes as people work in the file.
+    /// </summary>
+    public string? Sheet { get; set; }
 
     /// <summary>
     /// What separates the values in the item list's file: "comma" (the default), "tab",
@@ -561,6 +650,14 @@ public sealed class ProductSourceSpec
     public Dictionary<string, string> Include { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Rows to keep where any one matches: column to a regular expression, at least one of
+    /// which a row must match, besides every <see cref="Include"/>. E.g.
+    /// <c>{ "dept": "^Bagged$", "category": "^Gifts$" }</c> reads the bagged and the gifts.
+    /// Empty asks nothing.
+    /// </summary>
+    public Dictionary<string, string> IncludeAny { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Rows to leave out: column to a regular expression, any of which matching drops the
     /// row. Says "not" where <see cref="Include"/> cannot, since a site's patterns have no
     /// lookarounds (<see cref="SitePattern"/>). E.g. <c>{ "status": "^discontinued$" }</c>.
@@ -577,14 +674,21 @@ public sealed class ProductSourceSpec
     public List<RuleCase> Cases { get; set; } = [];
 
     /// <summary>
-    /// A CSV file of values for single items, relative to the site: an <c>itemNumber</c>
+    /// A file of values for single items, relative to the site: an <c>itemNumber</c>
     /// column, and a column for each field it gives, such as <c>fixedWeight</c> or
     /// <c>name</c>. An empty cell gives nothing. It is read after the rules, for what a list
     /// lacks and no rule can find, such as a weight the name does not carry; a weight it
-    /// gives that differs from one a rule found holds the product until they agree. UTF-8,
-    /// separated by commas. In the site's folder, it goes with the site.
+    /// gives that differs from one a rule found holds the product until they agree. While it
+    /// cannot be read, every product is held (D50). In the site's folder, it goes with the site.
     /// </summary>
+    /// <remarks>UTF-8 separated by commas, or an Excel workbook (<c>.xlsx</c>, <c>.xlsm</c>) by its name.</remarks>
     public string? ItemValues { get; set; }
+
+    /// <summary>
+    /// The sheet of a workbook that holds the item values. Null reads the only sheet with
+    /// anything on it; a workbook with several gives nothing until one is named.
+    /// </summary>
+    public string? ItemValuesSheet { get; set; }
 
     public FactsSpec? Facts { get; set; }
 
@@ -750,7 +854,14 @@ public sealed class FactsSpec
     /// The facts table: one row per product, or per version of one -- only rows whose
     /// <see cref="StatusColumn"/> is <see cref="CurrentStatus"/> are used.
     /// </summary>
+    /// <remarks>A CSV file, or an Excel workbook (<c>.xlsx</c>, <c>.xlsm</c>) by its name (D39).</remarks>
     public required string Table { get; set; }
+
+    /// <summary>
+    /// The sheet of a workbook that holds the facts table. Null reads the only sheet with
+    /// anything on it; a workbook with several is a fault until one is named.
+    /// </summary>
+    public string? Sheet { get; set; }
 
     /// <summary>The facts table's product-id column.</summary>
     public string KeyColumn { get; set; } = "product";
@@ -778,7 +889,11 @@ public sealed class FactsSpec
     /// The keys file, columns <c>site,code,product</c>: which product id each site's item
     /// code is. Optional when the item list carries the id itself (<see cref="ProductColumn"/>).
     /// </summary>
+    /// <remarks>A CSV file or a workbook, as <see cref="Table"/> is; it may be the same workbook.</remarks>
     public string? Keys { get; set; }
+
+    /// <summary>The sheet of a workbook that holds the keys, as <see cref="Sheet"/> is the facts table's.</summary>
+    public string? KeysSheet { get; set; }
 
     /// <summary>
     /// This station's store, as the keys file's <c>site</c> column names it: whose rows say
@@ -856,6 +971,12 @@ public enum BarcodeSymbology
     Ean13,
     QrCode,
     DataMatrix,
+
+    /// <summary>GS1-128, for a case: a Code 128 of GS1's fields (<see cref="Fields.Gs1Barcode"/>).</summary>
+    Gs1Code128,
+
+    /// <summary>The same fields in a square.</summary>
+    Gs1DataMatrix,
 }
 
 /// <summary>A rectangle on the label and what goes in it.</summary>
@@ -1026,7 +1147,8 @@ public sealed class FaceConfig
 
     /// <summary>
     /// Where the font comes from: <c>gumption</c>, Gumption's own fonts, the same file on
-    /// every computer; or <c>windows</c>, the default, the fonts installed on this one.
+    /// every computer; <c>site</c>, the site's own, which go with it (D49); or
+    /// <c>windows</c>, the default, the fonts installed on this one.
     /// </summary>
     public FontSource Source { get; set; } = FontSource.Windows;
 

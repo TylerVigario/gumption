@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows.Media;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Printing;
 using Gumption.Rendering;
 
@@ -84,8 +85,7 @@ internal static class Program
         {
             foreach (StationProfile s in config.Stations)
             {
-                s.Products.Kind = ProductSourceKind.Csv;
-                s.Products.Path = Path.GetFullPath(list);
+                s.Products.ReadFile(Path.GetFullPath(list));
             }
         }
 
@@ -194,7 +194,7 @@ internal static class Program
                 Directory.CreateDirectory(dir);
                 foreach (PreflightRow row in rows.Where(r => r.Status != PreflightStatus.Blocked))
                 {
-                    LabelRender label = renderer.Render(station, row.Template, row.Product, DateTime.Today);
+                    LabelRender label = renderer.Render(station, row.Template, row.Product, DateTime.Today, answers: CounterQuestions.StandIns(row.Template, row.Product));
                     string stem = Path.Combine(dir, $"{row.Product.Code}-{row.Template.Id}");
                     if (render)
                     {
@@ -221,13 +221,12 @@ internal static class Program
     /// </summary>
     private static void ProposeKeys(LabelConfig config, StationProfile station, IReadOnlyList<Product> products, string there, string outDir)
     {
-        if (station.Products.Facts is not { Keys: { } keysPath, Site: { } here } facts)
+        if (station.Products.Facts is not { Site: { } here } facts || ProductSources.Keys(config, facts) is not { } keys)
         {
             Console.WriteLine($"  proposed keys: {station.Name} has no keys file, so there is nothing to propose");
             return;
         }
 
-        CsvTable keys = CsvTable.Load(config.ResolvePath(keysPath), TextEncodings.Find(facts.Encoding));
         foreach (string problem in keys.Problems)
         {
             Console.WriteLine($"  keys: {problem}");
@@ -326,7 +325,7 @@ internal static class Program
             : TemplateSelection.For(config, station, product);
         TemplateSpec template = args.Contains("--test-pattern") ? TestPattern.For(design.Stock, printer.Dpi) : design;
 
-        LabelRender render = new LabelRenderer(config).Render(station, template, product, DateTime.Today);
+        LabelRender render = new LabelRenderer(config).Render(station, template, product, DateTime.Today, answers: CounterQuestions.StandIns(template, product));
         if (!render.Printable)
         {
             foreach (ZoneOutcome problem in render.Problems)
