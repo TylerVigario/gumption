@@ -157,9 +157,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string Status { get; set; } = string.Empty;
 
-    [ObservableProperty]
-    public partial bool ShowHostKeyboard { get; set; }
-
     public bool Saved { get; private set; }
 
     public string SettingsPath => _session.LocalSettingsPath;
@@ -270,16 +267,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _ => value,
     };
 
-    // ---- the network printer's address, typed on the on-screen keypad ----
-
-    [RelayCommand]
-    private void HostKey(string key) => Host += key;
-
-    [RelayCommand]
-    private void HostBackspace() => Host = Host.Length > 0 ? Host[..^1] : string.Empty;
-
-    [RelayCommand]
-    private void ToggleHostKeyboard() => ShowHostKeyboard = !ShowHostKeyboard;
+    // ---- the network printer's port ----
 
     [RelayCommand]
     private void Port(string change) => Edit(

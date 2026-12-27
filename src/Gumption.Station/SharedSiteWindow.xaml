@@ -101,7 +101,7 @@
                 Click="OnSave" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48" FontSize="18" Click="OnCancel" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⌨" Width="64" MinHeight="48" FontSize="22" Margin="0,0,8,0"
-                Click="OnToggleKeyboard" ToolTip="On-screen keyboard" />
+                Click="OnToggleKeyboard" AutomationProperties.Name="On-screen keyboard" ToolTip="On-screen keyboard" />
       </DockPanel>
     </Border>
 
@@ -124,7 +124,7 @@
       <TextBlock Text="{Binding Status}" FontSize="15" TextWrapping="Wrap" />
     </Border>
 
-    <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="20,8,20,20">
+    <ScrollViewer x:Name="Page" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="20,8,20,20">
       <StackPanel>
         <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,8,0,4">
           <TextBlock Text="{Binding Current}" FontSize="16" TextWrapping="Wrap" />

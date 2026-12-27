@@ -16,11 +16,11 @@
       </DockPanel>
     </Border>
     <TextBlock DockPanel.Dock="Top" Text="{Binding RunNote}" FontSize="17" Margin="16,12,16,8" TextWrapping="Wrap" />
-    <Button x:Name="PrintRun" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,16" Click="OnPrint"
+    <Button x:Name="PrintRun" TabIndex="4" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,16" Click="OnPrint"
             AutomationProperties.Name="{Binding RunPrintText}">
       <TextBlock Text="{Binding RunPrintText}" TextWrapping="Wrap" TextAlignment="Center" />
     </Button>
-    <WrapPanel DockPanel.Dock="Bottom" Margin="13,4,13,0">
+    <WrapPanel DockPanel.Dock="Bottom" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3" Margin="13,4,13,0">
       <Button x:Name="Only" Style="{StaticResource KeyButton}" Content="Print only this" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnPrintOnly" />
       <Button x:Name="Change" Style="{StaticResource KeyButton}" Content="Change" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnChange" />
       <Button x:Name="Another" Style="{StaticResource KeyButton}" Content="Add another" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnAddAnother"
@@ -30,7 +30,7 @@
       <Button x:Name="Clear" Style="{StaticResource KeyButton}" Content="Clear" FontSize="17" Padding="18,0" Click="OnClear"
               AutomationProperties.HelpText="Untick every product" />
     </WrapPanel>
-    <ListBox x:Name="Lines" ItemsSource="{Binding Run}" AutomationProperties.Name="Products in the run" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
+    <ListBox x:Name="Lines" TabIndex="2" ItemsSource="{Binding Run}" AutomationProperties.Name="Products in the run" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" SelectionChanged="OnChosen">
       <ListBox.ItemContainerStyle>
         <Style TargetType="ListBoxItem">

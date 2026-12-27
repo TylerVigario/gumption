@@ -42,6 +42,10 @@ public partial class MainWindow : Window
             {
                 Arrange();
             }
+            else if (e.PropertyName is nameof(MainViewModel.IsMenuOpen))
+            {
+                MenuTakesKeyboard();
+            }
             else if (e.PropertyName is nameof(MainViewModel.ShowKeyboard))
             {
                 Arrange();
@@ -74,6 +78,57 @@ public partial class MainWindow : Window
         }
 
         base.OnPreviewKeyDown(e);
+    }
+
+    /// <summary>What had the keyboard when the menu opened.</summary>
+    private System.Windows.IInputElement? _beforeMenu;
+
+    /// <summary>
+    /// The menu covers the screen, so while it is open the keyboard is in it, and the Tab and
+    /// arrow keys stay there (D54). Closed, the keyboard goes back where it was.
+    /// </summary>
+    private void MenuTakesKeyboard()
+    {
+        if (_vm.IsMenuOpen)
+        {
+            _beforeMenu = System.Windows.Input.Keyboard.FocusedElement;
+            Dispatcher.BeginInvoke(
+                () => MenuEntries.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First)),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+            return;
+        }
+
+        if (_beforeMenu is not UIElement { IsVisible: true } before || !before.Focus())
+        {
+            System.Windows.Input.Keyboard.Focus(this);
+        }
+
+        _beforeMenu = null;
+    }
+
+    /// <summary>A number typed at the quantity's keys is typed as they would type it.</summary>
+    private void OnQuantityTyped(object sender, System.Windows.Input.TextCompositionEventArgs e)
+    {
+        foreach (char digit in e.Text.Where(char.IsAsciiDigit))
+        {
+            _vm.DigitCommand.Execute(digit.ToString());
+            e.Handled = true;
+        }
+    }
+
+    private void OnQuantityKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        System.Windows.Input.ICommand? does = e.Key switch
+        {
+            System.Windows.Input.Key.Back => _vm.BackspaceCommand,
+            System.Windows.Input.Key.Delete => _vm.ClearQuantityCommand,
+            _ => null,
+        };
+        if (does is not null)
+        {
+            does.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private void OnBesideMenu(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -490,11 +545,4 @@ public static class KeyboardRows
     public static string[] Middle { get; } = ["A", "S", "D", "F", "G", "H", "J", "K", "L"];
 
     public static string[] Bottom { get; } = ["Z", "X", "C", "V", "B", "N", "M", "-"];
-
-    // A printer's network address: an IP, or a host name.
-    public static string[] HostTop { get; } = ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"];
-
-    public static string[] HostMiddle { get; } = ["a", "s", "d", "f", "g", "h", "j", "k", "l", "-"];
-
-    public static string[] HostBottom { get; } = ["z", "x", "c", "v", "b", "n", "m", "."];
 }

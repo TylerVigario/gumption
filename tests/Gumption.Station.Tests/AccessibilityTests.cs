@@ -116,6 +116,26 @@ public sealed class AccessibilityTests
     }
 
     /// <summary>
+    /// A button that shows a sign, such as − or ⌫, has a name in words: a screen reader says
+    /// the sign's own name, or nothing, and Settings has a − and a + for each of three
+    /// things. Axe.Windows found those on 2026-12-27, once the Tab key reached them (D54).
+    /// </summary>
+    [Fact]
+    public void EveryButtonThatShowsASignIsNamed()
+    {
+        var signs = Screens()
+            .SelectMany(s => s.Xaml.Descendants()
+                .Where(e => e.Name.LocalName is "Button" or "ToggleButton" or "RepeatButton")
+                .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Content: (string?)e.Attribute("Content") ?? string.Empty, Element: e)))
+            .Where(b => b.Content.Length > 0 && !b.Content.StartsWith('{') && !b.Content.All(char.IsAsciiDigit) && b.Content.Count(char.IsAsciiLetter) < 2)
+            .ToList();
+
+        Assert.True(signs.Count > 30, $"only {signs.Count} found: is the search looking in the right place?");
+        Assert.All(signs, b => Assert.True(b.Element.Attribute("AutomationProperties.Name") is not null,
+            $"{b.File}:{b.Line}: \"{b.Content}\" has no AutomationProperties.Name"));
+    }
+
+    /// <summary>
     /// A drop-down restyled with a template of its own, as every one is (App.xaml), names
     /// the text a person types into as the drop-down itself is named. That text,
     /// PART_EditableTextBox, is what a screen reader lands in, and Axe.Windows fails a

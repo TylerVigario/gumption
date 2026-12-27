@@ -31,7 +31,7 @@
 
     <!-- Back and Next, and why Next stayed. -->
     <Border DockPanel.Dock="Bottom" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,6">
-      <DockPanel>
+      <DockPanel KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
         <Button DockPanel.Dock="Left" Style="{StaticResource Wide}" Content="Back" MinWidth="120" Click="OnBack" IsEnabled="{Binding IsIdle}"
                 Visibility="{Binding CanGoBack, Converter={StaticResource BoolToVisibility}}" />
         <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="{Binding NextText}" MinWidth="160" MinHeight="60"
@@ -45,7 +45,7 @@
       </DockPanel>
     </Border>
 
-    <Grid>
+    <Grid KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="210" />
         <ColumnDefinition Width="*" />

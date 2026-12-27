@@ -3,10 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Gumption" Width="480" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         WindowStyle="ToolWindow" Background="{StaticResource Surface}" FontFamily="Segoe UI" Foreground="{StaticResource Ink}">
-  <!-- A yes-or-no question with finger-sized answers, where a message box's buttons are too small to touch. -->
+  <!-- A yes-or-no question with finger-sized answers, where a message box's buttons are too small to touch.
+       The keyboard starts on No, which changes nothing, so an Enter meant for something else does no harm (D54). -->
   <DockPanel Margin="20">
     <UniformGrid Columns="2" DockPanel.Dock="Bottom">
-      <Button x:Name="NoButton" Style="{StaticResource KeyButton}" Content="No" MinHeight="60" FontSize="18" Click="OnNo" />
+      <Button x:Name="NoButton" Style="{StaticResource KeyButton}" Content="No" MinHeight="60" FontSize="18" Click="OnNo" IsCancel="True" />
       <Button x:Name="YesButton" Style="{StaticResource PrintButton}" Content="Yes" MinHeight="60" FontSize="20" Click="OnYes" />
     </UniformGrid>
     <!-- A long question scrolls, so its answers are on the screen however small that is. -->

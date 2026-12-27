@@ -38,6 +38,12 @@ public partial class TypingKeyboard : UserControl
     private const string Space = "space";
     private const string Hide = "Hide";
 
+    /// <summary>What a screen reader calls the keys that show a sign.</summary>
+    private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
+    {
+        [Backspace] = "Backspace", [Enter] = "Enter", [Shift] = "Shift", [Left] = "Left", [Right] = "Right",
+    };
+
     private static readonly string[][] KeyRows =
     [
         ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "-", Backspace],
@@ -94,7 +100,13 @@ public partial class TypingKeyboard : UserControl
             MinHeight = 48,
             Margin = new Thickness(2),
             FontSize = 18,
+            Focusable = false,
         };
+        if (Names.TryGetValue(key, out string? name))
+        {
+            System.Windows.Automation.AutomationProperties.SetName(button, name);
+        }
+
         button.SetResourceReference(StyleProperty, "KeyButton");
         button.Click += OnKey;
         if (key.Length == 1 && char.IsLetter(key[0]))

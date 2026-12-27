@@ -36,7 +36,7 @@
       full. Where prints go takes all the room left, so it wraps only when the screen is
       too narrow for one line, and is cut after two.
     -->
-    <Border Grid.Row="0" Background="{StaticResource Header}">
+    <Border Grid.Row="0" Background="{StaticResource Header}" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
       <DockPanel Margin="14,0">
         <Button x:Name="MenuButton" DockPanel.Dock="Left" Style="{StaticResource HeaderButton}" Content="☰  Menu" Margin="0,3,12,3"
                 Command="{Binding ToggleMenuCommand}" AutomationProperties.Name="Menu"
@@ -61,7 +61,7 @@
     </Border>
 
     <!-- Where each pane goes, and how wide the preview is, is set by Arrange for the screen. -->
-    <Grid x:Name="Work" Grid.Row="1" Margin="10" SizeChanged="OnWorkSizeChanged">
+    <Grid x:Name="Work" Grid.Row="1" Margin="10" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" SizeChanged="OnWorkSizeChanged">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="10" />
@@ -77,7 +77,7 @@
       </Grid.RowDefinitions>
 
       <!-- Products -->
-      <DockPanel x:Name="ProductsPane">
+      <DockPanel x:Name="ProductsPane" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
         <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -88,9 +88,9 @@
                    FontSize="22" Height="52" VerticalContentAlignment="Center" Padding="8,0"
                    GotKeyboardFocus="OnSearchFocused" ToolTip="Search by item number or name" />
           <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌨" Width="56"
-                  Command="{Binding ToggleKeyboardCommand}" ToolTip="On-screen keyboard" />
+                  Command="{Binding ToggleKeyboardCommand}" AutomationProperties.Name="On-screen keyboard" ToolTip="On-screen keyboard" />
           <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="✕" Width="56"
-                  Command="{Binding ClearSearchCommand}" ToolTip="Clear search" />
+                  Command="{Binding ClearSearchCommand}" AutomationProperties.Name="Clear search" ToolTip="Clear search" />
         </Grid>
 
         <ListBox x:Name="Products" ItemsSource="{Binding VisibleProducts}" SelectedItem="{Binding SelectedProduct}" AutomationProperties.Name="Products"
@@ -233,16 +233,16 @@
             <ItemsControl Grid.Column="0" ItemsSource="{x:Static local:KeyboardRows.Bottom}" ItemTemplate="{DynamicResource KeyTemplate}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             </ItemsControl>
-            <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="space" Margin="1.5"
+            <Button Grid.Column="1" Style="{StaticResource KeyButton}" Focusable="False" Content="space" Margin="1.5"
                     Command="{Binding KeyCommand}" CommandParameter=" " FontSize="16" />
-            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="⌫" Margin="1.5"
-                    Command="{Binding KeyBackspaceCommand}" />
+            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Focusable="False" Content="⌫" Margin="1.5"
+                    Command="{Binding KeyBackspaceCommand}" AutomationProperties.Name="Backspace" />
           </Grid>
         </StackPanel>
       </Border>
 
       <!-- Preview: the stock artwork (never printed) under exactly what will print, framed at the label's own shape. -->
-      <DockPanel x:Name="PreviewPane" Grid.Column="2">
+      <DockPanel x:Name="PreviewPane" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" Grid.Column="2">
         <ComboBox x:Name="TemplatePicker" DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
                   DisplayMemberPath="Name" Height="52" FontSize="16" VerticalContentAlignment="Center"
                   Margin="0,0,0,8" AutomationProperties.Name="Template" ToolTip="Template: the product's own by default">
@@ -318,7 +318,7 @@
           </ItemsControl>
         </ScrollViewer>
         <!-- What is worth a look in a label that prints (D53): in brief, so the label keeps its room, and in full at a tap. -->
-        <Button x:Name="ChecksButton" DockPanel.Dock="Bottom" Margin="0,8,0,0" MinHeight="48" Command="{Binding ToggleChecksCommand}" Focusable="False"
+        <Button x:Name="ChecksButton" DockPanel.Dock="Bottom" Margin="0,8,0,0" MinHeight="48" Command="{Binding ToggleChecksCommand}" local:ButtonKeys.TapLeavesFocus="True"
                 AutomationProperties.Name="{Binding ChecksText}" AutomationProperties.HelpText="Show all of it, or less">
           <Button.Style>
             <Style TargetType="Button">
@@ -397,7 +397,8 @@
       </DockPanel>
 
       <!-- Quantity and print. Print keeps its place; the keys give up height first, down to a finger's. -->
-      <DockPanel x:Name="QuantityPane" Grid.Column="4" Grid.RowSpan="2">
+      <!-- The Tab key goes through the panes as they are read, and through this one with Print last (D54). -->
+      <DockPanel x:Name="QuantityPane" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3" Grid.Column="4" Grid.RowSpan="2">
         <!-- Print says the day and changes colour while the labels are not dated today (D25): the picker is marked too, but
              it is not what is looked at to print a batch. On the button, it takes no height from the keys. -->
         <!-- Once a product is ticked (D52) the same place opens what is ticked, and nothing on this screen prints. -->
@@ -439,7 +440,8 @@
                        Visibility="{Binding PackDayIsNotToday, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
         </Button>
-        <Grid ClipToBounds="True">
+        <!-- A number typed while the keyboard is here is the quantity, as its keys are. -->
+        <Grid x:Name="QuantityKeys" ClipToBounds="True" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1" PreviewTextInput="OnQuantityTyped" PreviewKeyDown="OnQuantityKey">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -452,16 +454,17 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="56" />
             </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" />
+            <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" AutomationProperties.Name="One fewer" />
             <Border Grid.Column="1" Margin="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
                     CornerRadius="6">
               <TextBlock Text="{Binding Quantity}" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
             </Border>
-            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" />
+            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" AutomationProperties.Name="One more" />
           </Grid>
           <!-- At 800 x 552 and up the keys are 48 px or more; below that they shrink rather than overlap. -->
-          <UniformGrid Grid.Row="2" Columns="3" Rows="4" Margin="0,4,0,0">
+          <!-- One stop for the Tab key; the arrow keys go from key to key. -->
+          <UniformGrid Grid.Row="2" Columns="3" Rows="4" Margin="0,4,0,0" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
             <UniformGrid.Resources>
               <Style TargetType="Button" BasedOn="{StaticResource KeyButton}">
                 <Setter Property="MinHeight" Value="0" />
@@ -476,9 +479,9 @@
             <Button Content="7" Command="{Binding DigitCommand}" CommandParameter="7" />
             <Button Content="8" Command="{Binding DigitCommand}" CommandParameter="8" />
             <Button Content="9" Command="{Binding DigitCommand}" CommandParameter="9" />
-            <Button Content="C" Command="{Binding ClearQuantityCommand}" />
+            <Button Content="C" Command="{Binding ClearQuantityCommand}" AutomationProperties.Name="Clear the quantity" />
             <Button Content="0" Command="{Binding DigitCommand}" CommandParameter="0" />
-            <Button Content="⌫" Command="{Binding BackspaceCommand}" />
+            <Button Content="⌫" Command="{Binding BackspaceCommand}" AutomationProperties.Name="Take off the last digit" />
           </UniformGrid>
         </Grid>
       </DockPanel>
@@ -583,7 +586,7 @@
           bar's edges. Its DataContext is the UpdatesViewModel, set in the code-behind.
         -->
         <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-5,-12,-5" MinHeight="48" Padding="14,0"
-                Focusable="False" Click="OnUpdateNotice"
+                Click="OnUpdateNotice"
                 Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}"
                 Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />
         <!-- How many products have each mark, which also says what the marks in the list mean (D53). -->
@@ -624,7 +627,8 @@
     -->
     <Grid Grid.RowSpan="4" Visibility="{Binding IsMenuOpen, Converter={StaticResource BoolToVisibility}}">
       <Border Background="#8C000000" MouseLeftButtonDown="OnBesideMenu" />
-      <DockPanel HorizontalAlignment="Left" Width="340" Background="{StaticResource Panel}">
+      <DockPanel x:Name="MenuPane" HorizontalAlignment="Left" Width="340" Background="{StaticResource Panel}"
+                 KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
         <Border DockPanel.Dock="Top" Height="64" Background="{StaticResource Header}">
           <DockPanel Margin="14,0" LastChildFill="False">
             <Button DockPanel.Dock="Left" Style="{StaticResource HeaderButton}" Content="☰  Menu" Margin="0,3,0,3"
@@ -632,7 +636,7 @@
           </DockPanel>
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-          <StackPanel Margin="0,8">
+          <StackPanel x:Name="MenuEntries" Margin="0,8">
             <Button Style="{StaticResource MenuEntry}" Content="⎙" Click="OnPrintedLabels" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Printed labels"
                     AutomationProperties.HelpText="What this station printed, to print one again" />
             <Button Style="{StaticResource MenuEntry}" Content="★" Click="OnSavedRuns" IsEnabled="{Binding IsLoaded}" AutomationProperties.Name="Saved runs"
@@ -665,7 +669,8 @@
 
   <Window.Resources>
     <DataTemplate x:Key="KeyTemplate">
-      <Button Style="{StaticResource KeyButton}" Content="{Binding}" MinWidth="0" Margin="1.5"
+      <!-- They type into the field that has the keyboard, so they never take it; a keyboard types there itself. -->
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="{Binding}" MinWidth="0" Margin="1.5"
               Command="{Binding DataContext.KeyCommand, RelativeSource={RelativeSource AncestorType=Window}}"
               CommandParameter="{Binding}" />
     </DataTemplate>

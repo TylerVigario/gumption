@@ -358,7 +358,7 @@
       <DockPanel>
         <!-- A newer Gumption, as the station screen says it, where this screen is the program (D45). Its DataContext is set in the code-behind. -->
         <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-6,-10,-6" MinHeight="48" Padding="14,0"
-                Focusable="False" Click="OnAboutClick" Visibility="Collapsed"
+                Click="OnAboutClick" Visibility="Collapsed"
                 Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" />
         <TextBlock Text="{Binding Status}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" />
       </DockPanel>
@@ -530,17 +530,17 @@
                 </Style>
               </Button.Style>
             </Button>
-            <Button Content="−" FontSize="20" Click="OnZoomOut" ToolTip="Zoom out" />
+            <Button Content="−" FontSize="20" Click="OnZoomOut" AutomationProperties.Name="Zoom out" ToolTip="Zoom out" />
             <Button Content="Fit" Click="OnZoomFit" ToolTip="The whole label in view" />
-            <Button Content="+" FontSize="20" Click="OnZoomIn" ToolTip="Zoom in" />
+            <Button Content="+" FontSize="20" Click="OnZoomIn" AutomationProperties.Name="Zoom in" ToolTip="Zoom in" />
             <ToggleButton Content="Outlines" IsChecked="{Binding ShowOutlines}" ToolTip="Show where each element is" />
             <StackPanel Orientation="Horizontal" Margin="10,0,0,0"
                         Visibility="{Binding HasSelectedZone, Converter={StaticResource BoolToVisibility}}">
-              <RepeatButton Content="◀" Tag="-1,0" Click="OnNudge" ToolTip="Move left; hold to keep moving" />
-              <RepeatButton Content="▲" Tag="0,-1" Click="OnNudge" ToolTip="Move up" />
-              <RepeatButton Content="▼" Tag="0,1" Click="OnNudge" ToolTip="Move down" />
-              <RepeatButton Content="▶" Tag="1,0" Click="OnNudge" ToolTip="Move right" />
-              <ToggleButton x:Name="CoarseNudge" Content="×10" ToolTip="Move ten times as far: 10/96 in a step, not 1/96" />
+              <RepeatButton Content="◀" Tag="-1,0" AutomationProperties.Name="Move left" Click="OnNudge" ToolTip="Move left; hold to keep moving" />
+              <RepeatButton Content="▲" Tag="0,-1" AutomationProperties.Name="Move up" Click="OnNudge" ToolTip="Move up" />
+              <RepeatButton Content="▼" Tag="0,1" AutomationProperties.Name="Move down" Click="OnNudge" ToolTip="Move down" />
+              <RepeatButton Content="▶" Tag="1,0" AutomationProperties.Name="Move right" Click="OnNudge" ToolTip="Move right" />
+              <ToggleButton x:Name="CoarseNudge" Content="×10" AutomationProperties.Name="×10, move ten times as far" ToolTip="Move ten times as far: 10/96 in a step, not 1/96" />
             </StackPanel>
           </WrapPanel>
         </Border>
@@ -669,7 +669,7 @@
         <DockPanel>
           <!-- Not focusable, so the field being edited keeps the focus the keyboard types into.
                Out of the way while the keyboard is up, whose Hide key does what it would. -->
-          <Button x:Name="KeyboardButton" DockPanel.Dock="Bottom" Content="⌨  Keyboard" Focusable="False" Click="OnToggleKeyboard" Margin="6"
+          <Button x:Name="KeyboardButton" DockPanel.Dock="Bottom" Content="⌨  Keyboard" local:ButtonKeys.TapLeavesFocus="True" Click="OnToggleKeyboard" Margin="6"
                   ToolTip="An on-screen keyboard for the field being edited" />
           <TabControl Margin="6,6,6,0">
 
@@ -766,7 +766,7 @@
                                  Padding="6,4" VerticalScrollBarVisibility="Auto" IsInactiveSelectionHighlightEnabled="True" />
                         <DockPanel Margin="0,4,0,0">
                           <!-- Not focusable, so the text keeps its selection and the keyboard its field. -->
-                          <Button DockPanel.Dock="Left" Content="Bold" Margin="0,0,4,0" FontWeight="Bold" Focusable="False" Click="OnBold"
+                          <Button DockPanel.Dock="Left" Content="Bold" Margin="0,0,4,0" FontWeight="Bold" local:ButtonKeys.TapLeavesFocus="True" Click="OnBold"
                                   ToolTip="Put the words selected in a bold run, &lt;b&gt;...&lt;/b&gt;, or take them out of one" />
                           <Button DockPanel.Dock="Right" Content="Insert" Margin="4,0,0,0"
                                   Command="{Binding DataContext.InsertFieldCommand, RelativeSource={RelativeSource AncestorType=Window}}"

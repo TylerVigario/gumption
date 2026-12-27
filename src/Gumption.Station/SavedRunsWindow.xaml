@@ -17,12 +17,12 @@
     </Border>
     <!-- Runs kept by name (D40), to open and print. -->
     <TextBlock x:Name="Note" DockPanel.Dock="Top" FontSize="17" Margin="16,12,16,8" TextWrapping="Wrap" />
-    <Button x:Name="Open" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,16"
+    <Button x:Name="Open" TabIndex="4" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,16"
             Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Content="Open the run" IsEnabled="False" Click="OnOpen" />
-    <WrapPanel DockPanel.Dock="Bottom" Margin="13,4,13,0">
+    <WrapPanel DockPanel.Dock="Bottom" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3" Margin="13,4,13,0">
       <Button x:Name="Delete" Style="{StaticResource KeyButton}" Content="Delete" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnDelete" />
     </WrapPanel>
-    <ListBox x:Name="Runs" AutomationProperties.Name="Saved runs" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
+    <ListBox x:Name="Runs" TabIndex="2" AutomationProperties.Name="Saved runs" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" SelectionChanged="OnChosen">
       <ListBox.ItemContainerStyle>
         <Style TargetType="ListBoxItem">

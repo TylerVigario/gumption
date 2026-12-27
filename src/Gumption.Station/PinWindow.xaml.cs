@@ -95,6 +95,11 @@ public partial class PinWindow : Window
     /// </summary>
     private void OnKey(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Enter && Keyboard.FocusedElement is System.Windows.Controls.Button)
+        {
+            return; // Cancel or OK, whichever the Tab key is on.
+        }
+
         switch (PinEntry.For(e.Key))
         {
             case PinKey.Backspace:

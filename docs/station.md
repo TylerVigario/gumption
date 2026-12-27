@@ -358,6 +358,21 @@ screen finger-sized handles at any zoom, arrows that nudge the selected element,
 keyboard that comes up when a finger touches a field, and a label that fits itself to
 the window.
 
+## Working from a keyboard (D54)
+
+Every screen works from a keyboard alone, and what has the keyboard is outlined.
+
+| Keys | What they do |
+|---|---|
+| Tab, Shift+Tab | go to the next button, field or list, and back |
+| Enter or Space | press the button; held down, Enter presses it once |
+| arrow keys | go through a list, the open menu, or the number pad |
+| Space, in the product list | ticks the product, or unticks it |
+| 0 to 9, Backspace, Delete, at the quantity | type it, take off a digit, start again |
+| Esc | closes the menu, answers a question with the choice that changes nothing, and closes About and the lists the menu opens |
+
+A tap on a button leaves the keyboard where it was, so a field being typed in keeps it.
+
 ## Any display (D9)
 
 Every screen lays itself out for the window it has, from 800 x 552

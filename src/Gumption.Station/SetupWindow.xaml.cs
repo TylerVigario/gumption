@@ -46,7 +46,7 @@ public partial class SetupWindow : Window
     }
 
     /// <summary>
-    /// A field still being typed in is committed first: the buttons never take focus, so
+    /// A field still being typed in is committed first: a tap on a button leaves the keyboard in it, so
     /// tapping one would otherwise leave the field's text unsaid.
     /// </summary>
     private void CommitField()

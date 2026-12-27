@@ -18,18 +18,18 @@
       <Button Style="{StaticResource PrintButton}" Content="OK" MinHeight="60" FontSize="20" Click="OnOk" />
     </UniformGrid>
     <UniformGrid Columns="3" Margin="0,6,0,0">
-      <Button Style="{StaticResource KeyButton}" Content="1" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="2" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="3" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="4" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="5" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="6" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="7" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="8" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="9" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="C" Click="OnClear" />
-      <Button Style="{StaticResource KeyButton}" Content="0" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Content="⌫" Click="OnBackspace" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="1" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="2" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="3" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="4" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="5" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="6" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="7" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="8" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="9" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="C" Click="OnClear" AutomationProperties.Name="Clear the PIN" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="0" Click="OnDigit" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="⌫" Click="OnBackspace" AutomationProperties.Name="Take off the last digit" />
     </UniformGrid>
   </DockPanel>
 </Window>

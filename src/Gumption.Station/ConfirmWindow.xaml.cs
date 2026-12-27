@@ -12,6 +12,7 @@ public partial class ConfirmWindow : Window
         Message.Text = message;
         YesButton.Content = yes;
         NoButton.Content = no;
+        Loaded += (_, _) => NoButton.Focus();
     }
 
     /// <summary>Ask, and say whether the answer was yes.</summary>

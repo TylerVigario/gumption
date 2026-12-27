@@ -17,12 +17,12 @@
     </Border>
     <!-- The name a run is kept by (D40), with a keyboard for a station that has none. -->
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" />
-    <Button x:Name="Save" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,8" IsDefault="True"
+    <Button x:Name="Save" TabIndex="2" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,8" IsDefault="True"
             Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Content="Save" IsEnabled="False" Click="OnSave" />
     <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
       <StackPanel Margin="16,12">
         <TextBlock x:Name="NameLabel" Text="Run name" FontSize="17" />
-        <TextBox x:Name="RunName" Height="52" FontSize="20" VerticalContentAlignment="Center" Padding="10,0" Margin="0,4,0,8"
+        <TextBox x:Name="RunName" TabIndex="1" Height="52" FontSize="20" VerticalContentAlignment="Center" Padding="10,0" Margin="0,4,0,8"
                  AutomationProperties.LabeledBy="{Binding ElementName=NameLabel}" TextChanged="OnTyped" />
         <TextBlock x:Name="Note" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
                    Text="Keeps the products, their designs and how many labels of each. The day, and anything entered such as a lot, are not kept." />

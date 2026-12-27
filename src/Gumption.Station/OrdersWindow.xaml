@@ -17,13 +17,13 @@
     </Border>
     <!-- Files other programs left (D42), to open into the run. -->
     <TextBlock x:Name="Note" DockPanel.Dock="Top" FontSize="17" Margin="16,12,16,8" TextWrapping="Wrap" />
-    <Button x:Name="Open" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,16"
+    <Button x:Name="Open" TabIndex="4" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,16"
             Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Content="Open in the run" IsEnabled="False" Click="OnOpen" />
-    <WrapPanel DockPanel.Dock="Bottom" Margin="13,4,13,0">
+    <WrapPanel DockPanel.Dock="Bottom" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3" Margin="13,4,13,0">
       <Button x:Name="Away" Style="{StaticResource KeyButton}" Content="Put away" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnAway" />
       <Button x:Name="Again" Style="{StaticResource KeyButton}" Content="Look again" FontSize="17" Padding="18,0" Click="OnAgain" />
     </WrapPanel>
-    <ListBox x:Name="Orders" AutomationProperties.Name="Orders" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
+    <ListBox x:Name="Orders" TabIndex="2" AutomationProperties.Name="Orders" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" SelectionChanged="OnChosen">
       <ListBox.ItemContainerStyle>
         <Style TargetType="ListBoxItem">
