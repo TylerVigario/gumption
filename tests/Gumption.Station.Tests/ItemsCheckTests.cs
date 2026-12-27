@@ -115,7 +115,7 @@ public sealed class ItemsCheckTests
         RunningStation running = new RunningStation(temp).Start();
 
         running.TakeItemsAway();
-        running.Station.View.ReloadCommand.Execute(null);
+        running.Station.View.ReloadCommand.ExecuteAndWait();
 
         Assert.False(running.Station.View.HasLoadErrors, string.Join(Environment.NewLine, running.Station.View.LoadErrors));
         Assert.True(running.Session.ItemsFromCopy);
@@ -145,7 +145,7 @@ public sealed class ItemsCheckTests
 
         var settings = new LocalSettings { Station = "north", ItemsPath = other };
         running.Session.SaveLocal(settings);
-        running.Station.View.ShowSession();
+        running.Station.View.Initialize();
 
         Assert.True(running.Station.View.HasLoadErrors);
         Assert.Contains(running.Station.View.LoadErrors, e => e.Contains($"this station's offline copy is of {running.Items}, not of {other}", StringComparison.Ordinal));

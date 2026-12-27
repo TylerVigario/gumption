@@ -28,11 +28,13 @@ public partial class SettingsWindow : Window
     public bool SharedSiteChanged { get; private set; }
 
     /// <summary>The Sharing screen. The PIN was asked to open Settings, so it is not asked again.</summary>
-    private void OnSharedSite(object sender, RoutedEventArgs e)
+    private async void OnSharedSite(object sender, RoutedEventArgs e)
     {
         if (new SharedSiteWindow(new SharedSiteViewModel(_session)) { Owner = this }.ShowDialog() == true)
         {
             SharedSiteChanged = true;
+            _vm.Status = "Saved where this computer gets its designs. Reading them...";
+            await _session.LoadAsync();
             _vm.SharedSite = SharedSiteViewModel.Describe(_session);
             _vm.Status = "Saved where this computer gets its designs. The station has loaded them again; the settings here are as they were.";
         }

@@ -90,7 +90,7 @@ public sealed class PackDayTests
         // The next product of the batch, and a list read again in the middle of it.
         view.SelectedProduct = view.VisibleProducts[1];
         Assert.Equal(-1, view.SelectedPackDay!.FromToday);
-        view.ReloadCommand.Execute(null);
+        view.ReloadCommand.ExecuteAndWait();
         Assert.Equal(-1, view.SelectedPackDay!.FromToday);
         Assert.True(view.PackDayIsNotToday);
 
@@ -195,7 +195,7 @@ public sealed class PackDayTests
         await design.SaveCommand.ExecuteAsync(null);
         Assert.False(design.IsDirty, design.Status);
 
-        station.View.ReloadCommand.Execute(null);
+        station.View.ReloadCommand.ExecuteAndWait();
         Assert.Equal(4, station.View.PackDays.Count);
         Assert.True(station.View.AsksPackDay);
 

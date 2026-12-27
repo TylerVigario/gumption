@@ -210,10 +210,10 @@ public sealed partial class MainViewModel
 
         if (_session.Ready && _session.HoldNow(_session.Clock.GetUtcNow()) is not null)
         {
-            Load(refresh: false);
+            await LoadAsync(refresh: false);
         }
 
-        if (!_session.Ready)
+        if (!_session.Ready || IsLoading)
         {
             RunNote = "NOTHING PRINTED: the station is not ready to print. Go back to see why.";
             return;

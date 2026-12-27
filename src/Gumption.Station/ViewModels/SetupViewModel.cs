@@ -173,9 +173,19 @@ public sealed partial class SetupViewModel : ObservableObject
 
     public string SourceText => SharedSiteViewModel.Describe(_session);
 
-    /// <summary>After the Sharing screen saved: the session has loaded the setup it named, and the working copy is opened again from it.</summary>
-    public void SourceChanged()
+    /// <summary>After the Sharing screen saved: the setup it named is loaded, and the working copy is opened again from it.</summary>
+    public async Task SourceChangedAsync()
     {
+        IsBusy = true;
+        try
+        {
+            await LoadAsync(refresh: true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
         Designer.Reload();
         Designer.CanChangeList = !IsFollowing;
         ListSteps();
@@ -230,6 +240,12 @@ public sealed partial class SetupViewModel : ObservableObject
             if (!await SaveStepAsync())
             {
                 return;
+            }
+
+            if (Step == SetupStep.Products)
+            {
+                // Whether it can be read is what this step asks, so not before that is known.
+                await WaitAsync(Designer.ListBeingRead, "Reading the product list...");
             }
 
             Problem = StepProblem();
@@ -370,7 +386,13 @@ public sealed partial class SetupViewModel : ObservableObject
                 }
 
                 computer.Use = _use;
-                return Saved(() => _session.SaveLocal(computer));
+                if (!Saved(() => _session.SaveLocal(computer)))
+                {
+                    return false;
+                }
+
+                await LoadAsync();
+                return true;
 
             case SetupStep.Station:
                 if (!await SaveDesignerAsync())
@@ -391,13 +413,14 @@ public sealed partial class SetupViewModel : ObservableObject
                             return false;
                         }
 
+                        await LoadAsync();
                         Designer.LocalSettingsChanged();
                         ListSteps();
                         return true;
                     }
                 }
 
-                _session.Load(refresh: false);
+                await LoadAsync();
                 ListSteps();
                 return true;
 
@@ -407,7 +430,7 @@ public sealed partial class SetupViewModel : ObservableObject
                     return false;
                 }
 
-                _session.Load(refresh: false);
+                await LoadAsync();
                 return true;
 
             case SetupStep.Printer or SetupStep.TestLabel or SetupStep.Pin when Settings is { } settings:
@@ -417,6 +440,7 @@ public sealed partial class SetupViewModel : ObservableObject
                     return false;
                 }
 
+                await LoadAsync();
                 return true;
 
             default:
@@ -439,6 +463,32 @@ public sealed partial class SetupViewModel : ObservableObject
         }
 
         return true;
+    }
+
+    /// <summary>Says what the setup waits for, while a database or a share is slow to answer (D46).</summary>
+    [ObservableProperty]
+    public partial string? Waiting { get; set; }
+
+    /// <summary>Load the station with what was just saved, away from the screen.</summary>
+    private Task LoadAsync(bool refresh = false) => WaitAsync(_session.LoadAsync(refresh), "Reading the setup and the product list...");
+
+    /// <summary>Wait for <paramref name="read"/>, saying what for once it takes a moment.</summary>
+    private async Task WaitAsync(Task read, string what)
+    {
+        if (await Task.WhenAny(read, Task.Delay(MainViewModel.LoadingShownAfter)) != read)
+        {
+            Problem = null;
+            Waiting = what;
+        }
+
+        try
+        {
+            await read;
+        }
+        finally
+        {
+            Waiting = null;
+        }
     }
 
     private bool Saved(Action save)

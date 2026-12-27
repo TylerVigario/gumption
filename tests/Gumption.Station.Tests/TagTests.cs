@@ -22,7 +22,7 @@ public sealed class TagTests
     private static void Price(TestStation station, TempFolder temp, string from, string to)
     {
         Sites.Edit(Path.Combine(temp.File("site"), "sample", "products.csv"), from, to);
-        station.View.ReloadCommand.Execute(null);
+        station.View.ReloadCommand.ExecuteAndWait();
     }
 
     private static string LogPath(TestStation station) => station.Session.Config!.ResolveRuntimePath(station.Session.Station!.PrintLog!);
@@ -153,7 +153,7 @@ public sealed class TagTests
         using var temp = new TempFolder();
         TestStation station = Station(temp);
         File.WriteAllText(Path.Combine(temp.File("site"), "gumption.jsonc"), "{");
-        station.View.ReloadCommand.Execute(null);
+        station.View.ReloadCommand.ExecuteAndWait();
         ListRead read = await station.View.ReadListAsync();
         Assert.Equal((false, false), (read.Current, station.View.IsReady));
         Assert.StartsWith("The station is not ready to print", read.Text, StringComparison.Ordinal);

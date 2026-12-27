@@ -371,26 +371,27 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ---- test prints: the settings as edited, before they are saved ----
 
     [RelayCommand]
-    private void PrintTestPattern() => TestPrint(pattern: true);
+    private Task PrintTestPatternAsync() => TestPrintAsync(pattern: true);
 
     [RelayCommand]
-    private void PrintTestLabel() => TestPrint(pattern: false);
+    private Task PrintTestLabelAsync() => TestPrintAsync(pattern: false);
 
-    private void TestPrint(bool pattern)
+    private async Task TestPrintAsync(bool pattern)
     {
         StationProfile station = Station();
         PrintRoute route = LabelSinks.Resolve(_config, station, _catalog);
 
         // A station in its guided setup has no list yet, and one whose list cannot be read
         // is aligned all the same: the pattern prints an item number and nothing else of a
-        // product.
+        // product, so it does not wait for one to be read.
         IReadOnlyList<Product> products = _session.Products;
         string? unread = null;
-        if (products.Count == 0 && station.Products.HasList)
+        if (products.Count == 0 && station.Products.HasList && !pattern)
         {
+            Status = "Reading the product list for a product to print...";
             try
             {
-                products = ProductLoader.Load(_config, station).Products;
+                products = (await Task.Run(() => ProductLoader.Load(_config, station))).Products;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
             {
@@ -471,7 +472,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Save() => TrySave();
 
-    /// <summary>Saves this computer's settings; false, with <see cref="Status"/> saying why, when they were not saved.</summary>
+    /// <summary>Saves this computer's settings, for the station to load again with; false, with <see cref="Status"/> saying why, when they were not saved.</summary>
     public bool TrySave()
     {
         if (ConfigLoader.ValidatePrinter(_printer).FirstOrDefault(i => i.Severity == IssueSeverity.Error) is { } problem)

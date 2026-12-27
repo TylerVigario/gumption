@@ -3574,3 +3574,80 @@ Ruled out:
   designer's test prints need aligning, which only a station's setup and Settings offer; or
   a Design screen left open for days misses publishes often enough that it should check as a
   station does.
+
+## D46. A window never waits for another computer
+
+*Built 2026-12-27. Tyler Vigario reported hangs, the worst on choosing a station whose SQL
+Server his network could not reach, and had asked that every change be researched at length
+first; merging it is his yes.*
+
+Gumption read a station's product list on the thread that draws its window. A list in a file
+on the same computer is read before anyone notices. A database on a server that is not there
+took 22 s to say so, and Windows calls a window hung after 5. It happened on choosing a
+station or pressing Reload on the Design screen, and on starting, reloading, saving Settings
+or taking a step of the guided setup at a station. A running station whose database went away
+waited twice: its check was off the window's thread, and the load the check led to was not.
+
+- **What may wait on another computer is read away from the window.** On the Design screen
+  and Stations that is a database, and a list or facts table on a share, by its name or by a
+  mapped drive. At a station it is the whole load.
+- **What is on this computer is still read at once there,** so choosing a file shows its
+  products with nothing in between.
+- **The preview shows a made-up product meanwhile, and says so.** It goes on saying so when
+  the list could not be read, with the reason. That was only in the log before.
+- **An answer is used only where it is still wanted:** not once another station is chosen,
+  everything is loaded again, or Test has read the list since. A list that could not be read
+  is waited for once, until Reload or Test.
+- **A station keeps what it has until a load is over, then takes the new one whole.** After a
+  check finds a change it goes on printing, and a print begun meanwhile keeps the load
+  waiting for the next check, as before.
+- **Nothing prints during a load somebody asked for.** It may follow a change of printer or
+  station, and the label would go where it no longer should. After half a second the screen
+  says that it is reading, and for what.
+- **The last load asked for is the one shown,** whichever ends first.
+- **A computer for designing (D45) does not read a station's products to open its setup,**
+  since it prints none, and its window opens on the designs it has before it asks a shared
+  site for newer ones. A change made before those come is kept.
+
+Measured on 2026-12-27, with the SQL Server driver that comes with Windows: an address where
+nothing answers took 22.1 s to fail, with a timeout of 5 s and of 15 s, with and without a
+named instance. A name that does not exist took 5.7 s and 15.8 s. With this change the Design
+screen's window answered within 49 ms, and the station's within 186 ms, all the while.
+
+Read directly on 2026-12-27:
+- Microsoft's [preventing hangs in Windows
+  applications](https://learn.microsoft.com/en-us/windows/win32/win7appqual/preventing-hangs-in-windows-applications):
+  a hang is "a UI thread that has not processed messages for at least 5 seconds", and file and
+  network calls "can block for many seconds if not minutes". Its example is a window that
+  shows at once and fills in a size when a worker thread has it.
+- WPF's [threading
+  model](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model): for a
+  query on a remote server, "handle the big operation in a separate thread, leaving the UI
+  thread free".
+- .NET's
+  [`DbConnection.OpenAsync`](https://learn.microsoft.com/en-us/dotnet/api/system.data.common.dbconnection.openasync):
+  unless a provider overrides it, it "invokes the synchronous Open() call and returns a
+  completed task".
+- Microsoft's [progress bars](https://learn.microsoft.com/en-us/windows/win32/uxguide/progress-bars)
+  guidance: feedback for what takes two seconds or longer. Nielsen's [response
+  times](https://www.nngroup.com/articles/response-times-3-important-limits/): none is needed
+  below one second.
+
+How BarTender behaves with a database that does not answer was searched for and not found in
+its own documentation.
+
+Ruled out:
+- **a shorter timeout:** the driver did not keep to it, and a slow register would then never
+  be read;
+- **ODBC's asynchronous calls:** by the page above, they block unless a provider has its own;
+- **asking whether the server is there first, by a ping or its port:** a firewall may drop
+  either and let the driver through, and a driver need not use a port at all;
+- **reading every list in the background, this computer's own too:** each choice would flash
+  a made-up product to save no wait;
+- **going on printing during a load somebody asked for:** the last label for the old printer
+  is the one nobody finds;
+- **a Cancel button on the wait:** there is nothing to cancel to. On the Design screen
+  everything goes on, and at a station the copy comes next.
+- **Reopen when:** a station's load is waited for often enough that it should start from its
+  copy and read the source after; or something else that waits on another computer, such as a
+  picture on a share or a printer on a print server, is found holding a window.

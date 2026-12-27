@@ -46,6 +46,10 @@ setup cannot load, where Settings cannot open. Tapping beside
 it, its own Menu button, or Esc closes it. A panel, as point-of-sale programs keep
 these, rather than a menu bar, whose items are sized for a mouse pointer.
 
+While the station starts, reloads or takes new settings, it waits for its database or shared
+folder to answer, and says so once that takes more than half a second (D46). Nothing prints
+until it is done, and of the menu only About and Close Gumption can be used.
+
 ## The day a label is dated (D25)
 
 A label's `{packDate}` is today, and its `{bestBy}` counts from it. A station may let its

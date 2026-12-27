@@ -291,7 +291,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
         }
     }
 
-    /// <summary>Save to this machine's settings, and load the station again with them.</summary>
+    /// <summary>Save to this machine's settings. Whoever opened this screen loads the station again with them.</summary>
     [RelayCommand]
     private void Save()
     {
