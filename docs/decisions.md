@@ -3387,3 +3387,60 @@ Ruled out:
   the print log's is.
 - **Reopen when:** a business wants labels printed with nobody at the station, two stations
   must share one folder, or Larder sends orders over its API.
+
+## D43. A change to a design can be undone, even after it is saved
+
+*Built 2026-12-26. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A person made a copy of a design to change, then changed the design it was made from. One
+save sent both to every station. Nothing on the screen could take it back: it had no undo,
+and closing without saving was no help once the design was saved.
+
+- **Every change to a design or a stock can be undone,** back to when the designs were
+  opened. There is no limit on how many.
+- **Saving does not end it.** The mistake above is seen only when a label prints. Undoing it
+  changes this screen alone, and the status line says so, until the designs are saved again.
+- **The designs are compared, not the commands.** After a change, every design is read as its
+  file would be written, and a step is the difference. A new way to change a design is then
+  undone, and named, with nothing written for it. One missed would be worse than no undo:
+  the next Undo would take back something else.
+- **Undo shows what it changed.** It opens that design and selects that element. A change
+  undone out of sight looks like nothing happened, and the person presses again.
+- **A drag is one step, and so are nudges of one element within a second of each other.** The
+  second is a judgement, not from a source.
+- **A field's typing is the field's.** Ctrl+Z takes back the words being typed, as in every
+  Windows field, and the designs' changes once there are none.
+- **The buttons are never disabled,** as Save is not: what is being typed becomes a change
+  only when a tap takes the keyboard from the field, and a disabled button does not.
+- **A design a station has been given since is not undone from under it.** Delete refuses
+  that too.
+- **They are over the label, not in the toolbar,** which has no room left in its one row on a
+  1024 px screen.
+
+Read directly on 2026-12-26:
+- Microsoft's [commanding
+  basics](https://learn.microsoft.com/en-us/windows/apps/design/basics/commanding-basics):
+  "For actions that can be undone, offering a simple undo command is usually enough", with
+  "Modifying content or editing text" among its examples.
+- Apple's [Undo and
+  redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo): "help
+  people predict the outcome of undoing and redoing"; "Show the results of an undo or redo";
+  "Avoid placing unnecessary limits"; and consider undoing "incremental adjustments to a
+  single property" at once.
+- BarTender's [Undo](https://help.seagullscientific.com/10.1/en/Content/HID_EDIT_UNDO.htm)
+  names the action, as "Undo Create Barcode", and is repeated until the template is as it
+  was. Its keys are [Ctrl+Z and
+  Ctrl+Y](https://help.seagullscientific.com/11.8/en/Content/Keyboard_Equivalents.htm).
+
+Ruled out:
+- **asking before each change to a design a station prints:** it is changed on purpose far
+  more often than by mistake, and a question always answered yes stops being read;
+- **ending the history at a save:** simpler, and no help with the mistake that asked for
+  this;
+- **undoing changes to stations:** they are made on another screen, where an Undo pressed
+  here would change something out of sight;
+- **keeping the history once the screen is closed:** going back further is restoring an
+  earlier version of a design, which is a change of its own.
+- **Reopen when:** changes to stations need undoing, or a site has so many designs that
+  comparing them slows a change.

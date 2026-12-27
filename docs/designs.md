@@ -232,6 +232,15 @@ a design's or a station's file: tapping an element or a field, or a change undon
 hand, leaves nothing unsaved. Each design and stock is a file named for its id, so Save
 refuses two of one name, whatever their case, and never writes over a file it is not
 replacing; a design renamed, or deleted and its name given to another, keeps its file.
+**Undo**, over the label, takes back the last change to a design or a stock, and the one
+before it, as far back as when the designs were opened; **Redo** does it again. Each says
+what it would do when the pointer rests on it, and the status line says what it did. A drag
+is one change, and so is an arrow held down. A change undone in another design brings that
+design up. Saving does not end it: a change already saved or published can be undone, and
+stations print what was saved until it is saved again. A deleted design comes back, with
+its file at the next save. At a desk they are Ctrl+Z and Ctrl+Y; a field first takes back
+what is being typed in it. Changes to stations are not undone, nor anything from before
+**Reload**.
 An element's font family is found as it is typed: the list under the field narrows to
 the families with every word typed in their names, "sans" or "cond" anywhere in them,
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;

@@ -487,11 +487,35 @@
           </ScrollViewer>
         </DockPanel>
 
-        <!-- Over the label: zoom, outlines, and nudging the selected element by finger. -->
+        <!-- Over the label: undo, zoom, outlines, and nudging the selected element by finger. -->
         <Border x:Name="CanvasTools" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,12" Padding="4"
                 CornerRadius="8" Background="#F2FFFFFF" BorderBrush="{StaticResource Line}" BorderThickness="1">
           <!-- Wraps beside a panel on a narrow screen, so no tool is ever under it. -->
           <WrapPanel>
+            <!-- Dimmed with nothing to undo, never disabled: a tap has to take the keyboard
+                 from the field being typed in, for its text to be a change to undo. -->
+            <Button Content="Undo" Command="{Binding UndoCommand}" ToolTip="{Binding UndoHint}" AutomationProperties.HelpText="{Binding UndoHint}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding CanUndo}" Value="False">
+                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <Button Content="Redo" Margin="3,3,13,3" Command="{Binding RedoCommand}" ToolTip="{Binding RedoHint}" AutomationProperties.HelpText="{Binding RedoHint}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding CanRedo}" Value="False">
+                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
             <Button Content="−" FontSize="20" Click="OnZoomOut" ToolTip="Zoom out" />
             <Button Content="Fit" Click="OnZoomFit" ToolTip="The whole label in view" />
             <Button Content="+" FontSize="20" Click="OnZoomIn" ToolTip="Zoom in" />

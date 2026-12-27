@@ -406,6 +406,19 @@ public partial class DesignWindow : Window
             return;
         }
 
+        var field = Keyboard.FocusedElement as TextBoxBase;
+        if (DesignKeys.Undoes(e.Key, Keyboard.Modifiers, field?.CanUndo == true, field?.CanRedo == true) is { } undoes)
+        {
+            if (TypingKeyboard.FocusedField(this) is TextBox box)
+            {
+                TypingKeyboard.Commit(box);
+            }
+
+            (undoes ? _vm.UndoCommand : _vm.RedoCommand).Execute(null);
+            e.Handled = true;
+            return;
+        }
+
         if (_vm.SelectedZone is null)
         {
             return;
