@@ -56,7 +56,7 @@ public sealed record FaceSpec
     /// <summary>The folder the face is looked up in alone, or null for the fonts Windows has.</summary>
     public FontFolder? Folder { get; }
 
-    public FontSource Source => Folder is null ? FontSource.Windows : FontSource.Gumption;
+    public FontSource Source => Folder?.Source ?? FontSource.Windows;
 
     public Typeface Typeface { get; }
 

@@ -259,6 +259,16 @@ the families with every word typed in their names, "sans" or "cond" anywhere in 
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;
 with none found, Enter keeps the name as typed, and leaving the field always does, for a
 font a station has that this computer lacks. Nothing typed on the way changes the design.
+
+**Fonts from** says whose font it is: **Gumption**'s own, **This setup**'s, or **Windows**',
+which differ between computers. To print in a font of the business's own on every computer
+(D49), choose **This setup**, then **Add a font...** and pick its file (`.ttf`, `.otf` or
+`.ttc`); a bold is usually a file of its own, and is added too. Gumption shows what the font
+says of being copied and asks before it adds it. **Only the business can say that its licence
+covers every computer the setup goes to**, and a setup published at a public web address gives
+the font to anyone. The files are in `fonts` in the setup's folder; one no design uses is
+taken away by deleting it there.
+
 **Bold**, under an element's text, puts the words selected in a bold run, or takes them
 out of one; with nothing selected it puts in an empty run to type into. Text with a run
 shows a **Bold face** section: **Set the bold face** takes the face above at weight Bold,
@@ -521,7 +531,8 @@ Gumption ships its own fonts, **Noto Sans** Regular and Bold, in `fonts\` beside
 `Gumption.exe`. A face takes them with `"source": "gumption"`: looked up there alone, the
 same file on every computer, and refused if the file has changed. The starter's designs,
 the test pattern and a new text element use them, so the starter prints on any computer
-whatever fonts it has. A face without a source is Windows'. A zone's minimum can be
+whatever fonts it has. A face with `"source": "site"` takes one of the setup's own fonts
+(D49, below), and a face without a source is Windows'. A zone's minimum can be
 *raised*, per zone or per product, for the net-quantity statement, whose minimum grows
 with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
 product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product

@@ -593,6 +593,20 @@ public partial class DesignWindow : Window
         return dialog.ShowDialog(this) == true ? _vm.RelativeToConfig(dialog.FileName) : null;
     }
 
+    private void OnAddFont(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Add a font to this setup",
+            Filter = $"Fonts|{string.Join(';', SiteFonts.Extensions.Select(x => $"*{x}"))}",
+            Multiselect = true,
+        };
+        if (sender is FrameworkElement { DataContext: FaceViewModel face } && dialog.ShowDialog(this) == true)
+        {
+            _vm.AddFonts(face, dialog.FileNames);
+        }
+    }
+
     private void OnBrowseZoneImage(object sender, RoutedEventArgs e)
     {
         if (_vm.SelectedZone is { } zone && PickImage() is { } path)

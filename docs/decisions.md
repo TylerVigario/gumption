@@ -1418,14 +1418,12 @@ specification and Windows identify a font.*
   - A design that named a style in its family string, or a width by the family (`"Arial
     Narrow"` with a normal stretch), is refused in a regulated zone until it names the
     family, weight and stretch it means; the message says which.
-  - Not built: a site's own fonts carried in its configuration and published with its
-    shared setup, under the site's licence, the same folder mechanism.
+  - Built after (2026-12-27): a site's own fonts, published with its shared setup (D49).
   - Built after (2026-12-16): the o counted in printer dots. Hinted Windows faces were
     found to draw it a row short of its outline at the floor, and the floor is raised
     until it is not (`DrawnLetter`, and [How the legal type size binds the
     build](designs.md#how-the-legal-type-size-binds-the-build)). Gumption's own unhinted Noto Sans needed no raise at any resolution tried.
-- **Reopen when:** a site needs a face Gumption does not ship and may license for every
-  computer (then a site's fonts folder); a Noto Sans release changes the o (the hash test
+- **Reopen when:** a Noto Sans release changes the o (the hash test
   fails first); or WPF gains a way to say it found no such face.
 
 ## D17. A station's changes to its list are data, and a value they cannot read holds its product
@@ -3793,3 +3791,59 @@ Ruled out:
 - **building the list now:** nothing sends one yet, and Larder should be able to change the
   proposal while that is free.
 - **Reopen when:** Larder's design disagrees, or a check is wanted that fits none of the three.
+
+## D49. A site's own fonts go with its setup
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A design in a font a store's computer lacks was refused there, and the way out was to install
+the font on each computer by hand. D16 named the remedy: a site's fonts folder.
+
+- **A face takes one with `"source": "site"`**, from `fonts` in the site's folder. It is looked
+  up there alone, never in Windows', and is measured, checked and refused as any other face.
+- **They go where the site goes.** A shared site's snapshot holds every file of the site, each
+  with its hash, so nothing new sends or checks them.
+- **The Design screen adds them**, asking first. It says where the file will go, what the font
+  says of being copied, how its licence begins, and that Windows' own fonts may not be copied.
+- **Gumption asks and does not judge.** What a font's licence allows is between the business and
+  whoever sold it. The font's own flag is for fonts inside documents, a business may have
+  bought more than it says, and one that says it is free may not be.
+- **WPF is given a copy, in a folder named by the fonts' hashes** (`%TEMP%\Gumption\fonts`),
+  never the site's folder. Each of these was seen on .NET 10 on 2026-12-27:
+  - a folder WPF looked in while it had no fonts has none until the program ends, whatever is
+    added, so a font just added would not be found;
+  - a font file WPF has used cannot be written over ("a user-mapped section open"), so a site
+    could not be changed under a station printing from it.
+
+  A folder made whole before WPF hears of it, and never changed after, has neither fault. A
+  file cleared from it, as Windows clears temporary files, is copied again.
+- **A question too long for the screen scrolls**, so its answers can always be reached.
+
+Read directly on 2026-12-27:
+- [OpenType's OS/2 table, `fsType`](https://learn.microsoft.com/en-us/typography/opentype/spec/os2#fstype):
+  "Indicates font embedding licensing rights for the font". Installable: "for use by other
+  users"; editable: "temporarily loaded on other systems"; restricted: "must not be modified,
+  embedded or exchanged in any manner without first obtaining explicit permission".
+- [Microsoft on packaging fonts with
+  applications](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/packaging-fonts-with-applications):
+  "this type flag only refers to embedded fonts stored in a document", and WPF does "not check
+  or enforce any font embedding permission bits".
+- [Microsoft's font redistribution
+  FAQ](https://learn.microsoft.com/en-us/typography/fonts/font-faq): "the redistribution of
+  fonts supplied with Windows is generally not allowed".
+- Of the 470 font files of one Windows 11 computer, 171 said installable, 296 editable and 3
+  print and preview. So the flag alone would call many of Windows' own fonts free to give.
+
+Second-hand, from a search's summary: NiceLabel has a font installed on each computer that
+prints, and puts Arial in its place where it is missing. Its own pages refuse programs.
+
+Ruled out:
+- **installing the font in Windows on each computer:** it needs an administrator or changes the
+  account, and stays when the setup drops it;
+- **refusing a font by its flag:** above, and it would refuse fonts a business has licensed;
+- **a note of who holds the licence, kept with the font:** a business keeps its own papers;
+- **the font inside each design's file:** a copy for each design, and no designer could tell
+  which was current.
+- **Reopen when:** a site's fonts are too large to send at every publish, since a snapshot is
+  whole; or a business wants to see and remove, on a screen, fonts no design uses.

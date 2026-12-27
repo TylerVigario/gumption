@@ -26,6 +26,10 @@ README's *Status* says it in short.
   face's measurements, not counted in dots, so the legal floor does not depend on it, but
   a label and its preview may differ by that much. The test that a save changes nothing
   allows 16 dots for it.
+- **A setup's own font (D49) has printed only as a picture.** Tests publish one to a folder and
+  a second computer's settings on the same computer print in it. Not tried: a store's computer,
+  Windows 10, a computer whose administrator blocks untrusted fonts, a bought font, and
+  choosing the file in Windows' own window on the Design screen.
 - **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
   are drawn into the label's picture as any face is, and that picture is what every route
   sends.

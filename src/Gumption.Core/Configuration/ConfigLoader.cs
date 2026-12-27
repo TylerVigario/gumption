@@ -744,7 +744,7 @@ public static class ConfigLoader
         switch (zone.Type)
         {
             case ZoneType.Text:
-                ValidateTextZone(zone, at, error, warn);
+                ValidateTextZone(zone, config.SiteFonts, at, error, warn);
                 break;
 
             case ZoneType.Image:
@@ -802,7 +802,7 @@ public static class ConfigLoader
                 break;
 
             case ZoneType.NutritionFacts:
-                ValidatePanelZone(zone, at, error, warn);
+                ValidatePanelZone(zone, config.SiteFonts, at, error, warn);
                 break;
         }
     }
@@ -811,7 +811,7 @@ public static class ConfigLoader
     /// A Nutrition Facts element (D22): the field its panel comes from, the graphics it is drawn
     /// with, and a face and its bold, each held to what a regulated zone's face is held to.
     /// </summary>
-    private static void ValidatePanelZone(ZoneSpec zone, string at, Action<string, string> error, Action<string, string> warn)
+    private static void ValidatePanelZone(ZoneSpec zone, SiteFonts fonts, string at, Action<string, string> error, Action<string, string> warn)
     {
         if (string.IsNullOrWhiteSpace(zone.Panel))
         {
@@ -837,7 +837,7 @@ public static class ConfigLoader
                 continue;
             }
 
-            ResolvedFace? face = FaceResolver.Resolve(config, out string? problem);
+            ResolvedFace? face = FaceResolver.Resolve(config, fonts, out string? problem);
             if (face is null)
             {
                 error(path, problem ?? "face could not be built");
@@ -859,6 +859,7 @@ public static class ConfigLoader
 
     private static void ValidateTextZone(
         ZoneSpec zone,
+        SiteFonts fonts,
         string at,
         Action<string, string> error,
         Action<string, string> warn)
@@ -878,7 +879,7 @@ public static class ConfigLoader
             return;
         }
 
-        ValidateBoldFace(zone, at, error, warn);
+        ValidateBoldFace(zone, fonts, at, error, warn);
 
         if (zone.Size is not null && (zone.MinSize is not null || zone.MaxSize is not null))
         {
@@ -899,7 +900,7 @@ public static class ConfigLoader
             error(at, $"minSize {min.ToPoints()} is larger than maxSize {max.ToPoints()}");
         }
 
-        ResolvedFace? face = FaceResolver.Resolve(zone.Face, out string? faceError);
+        ResolvedFace? face = FaceResolver.Resolve(zone.Face, fonts, out string? faceError);
         if (face is null)
         {
             error($"{at}.face", faceError ?? "face could not be built");
@@ -930,7 +931,7 @@ public static class ConfigLoader
     /// face is held to (D21). While a run has none, the configuration warns and a label that
     /// prints the run is refused, as with any choice that is the design's.
     /// </summary>
-    private static void ValidateBoldFace(ZoneSpec zone, string at, Action<string, string> error, Action<string, string> warn)
+    private static void ValidateBoldFace(ZoneSpec zone, SiteFonts fonts, string at, Action<string, string> error, Action<string, string> warn)
     {
         string path = $"{at}.boldFace";
         bool runs = Fields.BoldRuns.Uses(zone.Text);
@@ -951,7 +952,7 @@ public static class ConfigLoader
             return;
         }
 
-        ResolvedFace? bold = FaceResolver.Resolve(zone.BoldFace, out string? problem);
+        ResolvedFace? bold = FaceResolver.Resolve(zone.BoldFace, fonts, out string? problem);
         if (bold is null)
         {
             error(path, problem ?? "face could not be built");

@@ -166,8 +166,9 @@ public sealed partial class DesignerViewModel : ObservableObject
     public static IReadOnlyList<string> FontFamilies { get; } =
         [.. Fonts.SystemFontFamilies.Select(f => f.Source).Order(StringComparer.OrdinalIgnoreCase)];
 
-    /// <summary>Where a face's font comes from, Gumption's own first: the same on every computer (D16).</summary>
-    public static IReadOnlyList<FontSource> FontSources { get; } = [FontSource.Gumption, FontSource.Windows];
+    /// <summary>Where a face's font comes from, Windows' last: the others are the same on every computer (D16, D49).</summary>
+    public static IReadOnlyList<Choice<FontSource>> FontSources { get; } =
+        [new(FontSource.Gumption, "Gumption"), new(FontSource.Site, "This setup"), new(FontSource.Windows, "Windows")];
 
     public IReadOnlyList<string> Fields => KnownFields;
 
@@ -691,7 +692,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private ZoneViewModel Wrap(ZoneSpec zone)
     {
-        var vm = new ZoneViewModel(zone);
+        var vm = new ZoneViewModel(zone, Config?.SiteFonts);
         vm.Changed += (_, _) =>
         {
             if (vm.IsMoving)

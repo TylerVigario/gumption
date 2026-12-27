@@ -81,6 +81,10 @@ public sealed class LabelConfig
     [JsonIgnore]
     public string? SourceFile { get; set; }
 
+    /// <summary>The site's own fonts, in <c>fonts</c> in its folder (D49).</summary>
+    [JsonIgnore]
+    public SiteFonts SiteFonts => new(BaseDirectory);
+
     public TemplateSpec? FindTemplate(string id) =>
         Templates.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
 
@@ -1136,7 +1140,8 @@ public sealed class FaceConfig
 
     /// <summary>
     /// Where the font comes from: <c>gumption</c>, Gumption's own fonts, the same file on
-    /// every computer; or <c>windows</c>, the default, the fonts installed on this one.
+    /// every computer; <c>site</c>, the site's own, which go with it (D49); or
+    /// <c>windows</c>, the default, the fonts installed on this one.
     /// </summary>
     public FontSource Source { get; set; } = FontSource.Windows;
 
