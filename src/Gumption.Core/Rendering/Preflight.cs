@@ -57,7 +57,7 @@ public static class Preflight
         zone is { Regulated: true, MinLetterHeight: null, MinLetterHeightField: { Length: > 0 } field }
         && product.Get(field).Length == 0
         && render.Zones.FirstOrDefault(z => z.ZoneId == zone.Id) is { Status: ZoneStatus.Drawn }
-            ? $"{zone.Id}: no {field} for this product, so its letters are held only to the 1/16\" floor, " +
+            ? $"{zone.Id}: no minimum letter height for this product ({field} is empty), so its letters are held only to the 1/16\" floor, " +
               $"which a net quantity may use only on a principal display panel of 5 sq in or less (21 CFR 101.7(i)); " +
               $"give the product its {field}, or the element a minLetterHeight"
             : null;
@@ -111,6 +111,113 @@ public static class Preflight
     public static string? AdviceFor(TemplateSpec template, ZoneSpec zone, int dpi) =>
         RegisterBarcode.Advice(zone, dpi) ?? CaseBarcode.Advice(template, zone, dpi);
 
+    /// <summary>
+    /// What is worth a look in a label that may still print, such as a statement it does not
+    /// have. Not what stops it: that is the render's and the product's own holds to say.
+    /// </summary>
+    /// <param name="ownDesign">Whether the design is the product's own, not one chosen for it.</param>
+    public static IReadOnlyList<string> Findings(StationProfile station, TemplateSpec template, Product product, DateTime date, LabelRender render, bool ownDesign)
+    {
+        var findings = new List<string>();
+        foreach (string field in ExpectedFields)
+        {
+            if (product.Get(field).Length == 0)
+            {
+                findings.Add($"no {field}");
+            }
+        }
+
+        // A weight line hides itself when there is no weight, so the gap is said here. A
+        // count prints only through {netQuantity}, so a design without one is said too.
+        if (!NetQuantity.TryOunces(product, out _) && !NetQuantity.HasCount(product) && !WeighedPackage.Is(product))
+        {
+            findings.Add(NoNetQuantity);
+        }
+        else if (!NetQuantity.DesignPrintsNetQuantity(new FieldContext(product, station, template, date)))
+        {
+            findings.Add(DesignPrintsNoNetQuantity);
+        }
+
+        if (WeighedPackage.MissingPrices(template, product) is { } unpriced)
+        {
+            findings.Add(unpriced);
+        }
+
+        // A per-product minimum that is not there leaves only the general floor: said,
+        // not assumed, since the panel's area is the product's, not the design's. And a
+        // regulated line the station leaves empty hides itself, so the gap is said too.
+        foreach (ZoneSpec zone in template.Zones)
+        {
+            if (UnsetMinimum(zone, product, render) is { } unset)
+            {
+                findings.Add(unset);
+            }
+
+            if (EmptyStationValue(zone, station, render) is { } empty)
+            {
+                findings.Add(empty);
+            }
+
+            if (NoShelfLife(zone, product, render) is { } undated)
+            {
+                findings.Add(undated);
+            }
+
+            // A law signed and not started yet: the label prints, and the change is said in time.
+            if (render.Zones.Any(z => z.ZoneId == zone.Id && z.Status == ZoneStatus.Drawn)
+                && DateLabelWords.Coming(zone, new FieldContext(product, station, template, date)) is { } coming)
+            {
+                findings.Add($"{zone.Id}: {coming}");
+            }
+        }
+
+        // Which elements print is the render's to say: one hidden by its condition says nothing.
+        findings.AddRange(AllergenStatement.Findings(
+            [.. template.Zones.Where(z => render.Zones.Any(o => o.ZoneId == z.Id && o.Status != ZoneStatus.Hidden))], product));
+
+        findings.AddRange(Prop65Warning.Findings(template, render, new FieldContext(product, station, template, date)));
+        if (Prop65Warning.LeftOff(template, product) is { } unwarned)
+        {
+            findings.Add(unwarned);
+        }
+
+        // Only where a facts table is configured is the item list the second-best source;
+        // for a site without one, the item list is where statements belong.
+        foreach (string field in station.Products.Facts is null ? [] : new[] { "ingredients", "allergens" })
+        {
+            if (product.Sources.TryGetValue(field, out string? source) && !source.StartsWith("facts.", StringComparison.OrdinalIgnoreCase))
+            {
+                findings.Add($"{field} came from the item list ({source}), not the facts table");
+            }
+        }
+
+        if (ownDesign && product.TemplateCode.Length > 0 && !station.TemplateCodes.ContainsKey(product.TemplateCode))
+        {
+            findings.Add($"template code {product.TemplateCode} has no template configured at this station; using {template.Id}");
+        }
+
+        findings.AddRange(product.Notes);
+        return findings;
+    }
+
+    /// <summary>A finding's first clause: what is wrong, without the reason, the rule or what to do, which the finding itself has.</summary>
+    public static string Brief(string finding)
+    {
+        bool quoted = false;
+        for (int i = 0; i < finding.Length; i++)
+        {
+            quoted ^= finding[i] == '"';
+            if (!quoted && i > 0 && Ends.Any(end => string.CompareOrdinal(finding, i, end, 0, end.Length) == 0))
+            {
+                return finding[..i];
+            }
+        }
+
+        return finding;
+    }
+
+    private static readonly string[] Ends = ["; ", ", so ", " ("];
+
     public static IReadOnlyList<PreflightRow> Run(
         LabelConfig config,
         StationProfile station,
@@ -133,84 +240,7 @@ public static class Preflight
                 findings.Add($"{problem.ZoneId}: {problem.Detail}");
             }
 
-            foreach (string field in ExpectedFields)
-            {
-                if (product.Get(field).Length == 0)
-                {
-                    findings.Add($"no {field}");
-                }
-            }
-
-            // A weight line hides itself when there is no weight, so the gap is said here. A
-            // count prints only through {netQuantity}, so a design without one is said too.
-            if (!NetQuantity.TryOunces(product, out _) && !NetQuantity.HasCount(product) && !WeighedPackage.Is(product))
-            {
-                findings.Add(NoNetQuantity);
-            }
-            else if (!NetQuantity.DesignPrintsNetQuantity(new FieldContext(product, station, template, date)))
-            {
-                findings.Add(DesignPrintsNoNetQuantity);
-            }
-
-            if (WeighedPackage.MissingPrices(template, product) is { } unpriced)
-            {
-                findings.Add(unpriced);
-            }
-
-            // A per-product minimum that is not there leaves only the general floor: said,
-            // not assumed, since the panel's area is the product's, not the design's. And a
-            // regulated line the station leaves empty hides itself, so the gap is said too.
-            foreach (ZoneSpec zone in template.Zones)
-            {
-                if (UnsetMinimum(zone, product, render) is { } unset)
-                {
-                    findings.Add(unset);
-                }
-
-                if (EmptyStationValue(zone, station, render) is { } empty)
-                {
-                    findings.Add(empty);
-                }
-
-                if (NoShelfLife(zone, product, render) is { } undated)
-                {
-                    findings.Add(undated);
-                }
-
-                // A law signed and not started yet: the label prints, and the change is said in time.
-                if (render.Zones.Any(z => z.ZoneId == zone.Id && z.Status == ZoneStatus.Drawn)
-                    && DateLabelWords.Coming(zone, new FieldContext(product, station, template, date)) is { } coming)
-                {
-                    findings.Add($"{zone.Id}: {coming}");
-                }
-            }
-
-            // Which elements print is the render's to say: one hidden by its condition says nothing.
-            findings.AddRange(AllergenStatement.Findings(
-                [.. template.Zones.Where(z => render.Zones.Any(o => o.ZoneId == z.Id && o.Status != ZoneStatus.Hidden))], product));
-
-            findings.AddRange(Prop65Warning.Findings(template, render, new FieldContext(product, station, template, date)));
-            if (Prop65Warning.LeftOff(template, product) is { } unwarned)
-            {
-                findings.Add(unwarned);
-            }
-
-            // Only where a facts table is configured is the item list the second-best source;
-            // for a site without one, the item list is where statements belong.
-            foreach (string field in station.Products.Facts is null ? [] : new[] { "ingredients", "allergens" })
-            {
-                if (product.Sources.TryGetValue(field, out string? source) && !source.StartsWith("facts.", StringComparison.OrdinalIgnoreCase))
-                {
-                    findings.Add($"{field} came from the item list ({source}), not the facts table");
-                }
-            }
-
-            if (onlyTemplate is null && product.TemplateCode.Length > 0 && !station.TemplateCodes.ContainsKey(product.TemplateCode))
-            {
-                findings.Add($"template code {product.TemplateCode} has no template configured at this station; using {template.Id}");
-            }
-
-            findings.AddRange(product.Notes);
+            findings.AddRange(Findings(station, template, product, date, render, ownDesign: onlyTemplate is null));
 
             PreflightStatus status = !render.Printable
                 ? PreflightStatus.Blocked

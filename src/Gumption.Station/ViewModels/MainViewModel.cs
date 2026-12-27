@@ -32,10 +32,17 @@ public sealed partial class ProductRow(Product product) : ObservableObject
             : string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial PreflightStatus? Status { get; set; }
 
-    [ObservableProperty]
-    public partial string? StatusDetail { get; set; }
+    /// <summary>What the row's mark means, for a screen reader, which cannot see it.</summary>
+    public string StatusText => Status switch
+    {
+        PreflightStatus.Ok => "Prints",
+        PreflightStatus.Review => "Prints, with something to check",
+        PreflightStatus.Blocked => "Cannot print",
+        _ => "Not checked yet",
+    };
 
     /// <summary>How many labels of it the run prints (D52); null when it is not ticked.</summary>
     [ObservableProperty]
@@ -54,6 +61,20 @@ public sealed partial class ProductRow(Product product) : ObservableObject
 
     /// <summary>What a screen reader, or UI automation, calls the row.</summary>
     public override string ToString() => $"{Code} {Name}";
+}
+
+/// <summary>How many products have a mark, as the status bar shows it.</summary>
+public sealed record StatusCount(PreflightStatus Status, int Count)
+{
+    public string Text => $"{Count.ToString(CultureInfo.InvariantCulture)} {Status switch
+    {
+        PreflightStatus.Ok => "ok",
+        PreflightStatus.Review => "to check",
+        _ => "cannot print",
+    }}";
+
+    /// <summary>What a screen reader, or UI automation, calls it.</summary>
+    public override string ToString() => Text;
 }
 
 /// <summary>
@@ -163,6 +184,17 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Why the selected label cannot print, zone by zone.</summary>
     public ObservableCollection<string> Problems { get; } = [];
 
+    /// <summary>What is worth a look in a label that prints, in full: what puts its product to review, for the design on the screen.</summary>
+    public ObservableCollection<string> Checks { get; } = [];
+
+    /// <summary>The checks in brief, for the few lines there are beside a label.</summary>
+    [ObservableProperty]
+    public partial string ChecksText { get; set; } = string.Empty;
+
+    /// <summary>Whether the checks are shown in full: a tap on them says so, until another label is shown.</summary>
+    [ObservableProperty]
+    public partial bool ShowsAllChecks { get; set; }
+
     public ObservableCollection<string> LoadErrors { get; } = [];
 
     [ObservableProperty]
@@ -239,8 +271,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string StatusMessage { get; set; } = string.Empty;
 
+    /// <summary>That the products are being checked; empty once <see cref="StatusCounts"/> says what was found.</summary>
     [ObservableProperty]
     public partial string PreflightSummary { get; set; } = string.Empty;
+
+    /// <summary>How many products have each mark, beside the mark: the key to the list's.</summary>
+    public ObservableCollection<StatusCount> StatusCounts { get; } = [];
 
     /// <summary>The heading over what stops the station printing: errors in the configuration, or labels held.</summary>
     [ObservableProperty]
@@ -406,6 +442,7 @@ public sealed partial class MainViewModel : ObservableObject
                 : _session.NeedsSetup ? "Nothing prints until the station is set up"
                 : "Nothing loaded: see above";
             PreflightSummary = string.Empty;
+            StatusCounts.Clear();
             return;
         }
 
@@ -453,6 +490,7 @@ public sealed partial class MainViewModel : ObservableObject
         StationProfile station = _session.Station!;
         List<ProductRow> rows = _all;
         PreflightSummary = "Checking every product...";
+        StatusCounts.Clear();
 
         IReadOnlyList<PreflightRow> results = await Task.Run(() => Preflight.Run(config, station, rows.Select(r => r.Product)));
 
@@ -464,13 +502,13 @@ public sealed partial class MainViewModel : ObservableObject
         for (int i = 0; i < rows.Count; i++)
         {
             rows[i].Status = results[i].Status;
-            rows[i].StatusDetail = string.Join("\n", results[i].Findings);
         }
 
-        int ok = results.Count(r => r.Status == PreflightStatus.Ok);
-        int review = results.Count(r => r.Status == PreflightStatus.Review);
-        int blocked = results.Count(r => r.Status == PreflightStatus.Blocked);
-        PreflightSummary = $"Preflight: {ok} ok, {review} to review, {blocked} cannot print";
+        PreflightSummary = string.Empty;
+        foreach (PreflightStatus status in Enum.GetValues<PreflightStatus>())
+        {
+            StatusCounts.Add(new StatusCount(status, results.Count(r => r.Status == status)));
+        }
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -501,6 +539,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedProductChanged(ProductRow? value)
     {
         _shown = null;
+        ShowsAllChecks = false;
         if (!_filling)
         {
             KeepBatchDay();
@@ -546,6 +585,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Preview = null;
             PreviewBackground = null;
+            ShowChecks([]); // Otherwise left until the new ones are known, or the label would jump at every key.
             return;
         }
 
@@ -560,8 +600,13 @@ public sealed partial class MainViewModel : ObservableObject
         Dictionary<string, string> answers = Answers();
         LabelNumber? number = Numbers() is { } numbers ? numbers.Count > 0 ? numbers[0] : new LabelNumber(1, Math.Max(1, ParsedQuantity)) : null;
 
-        (LabelRender render, string? passed) = await Task.Run(() =>
-            (renderer.Render(station, template, row.Product, packed, answers: answers, number: number), BestByDate.Passed(station, template, row.Product, packed, today, answers)));
+        LabelConfig config = _session.Config!;
+        (LabelRender render, string? passed, IReadOnlyList<string> checks) = await Task.Run(() =>
+        {
+            LabelRender r = renderer.Render(station, template, row.Product, packed, answers: answers, number: number);
+            bool own = ReferenceEquals(template, TemplateSelection.For(config, station, row.Product));
+            return (r, BestByDate.Passed(station, template, row.Product, packed, today, answers), Preflight.Findings(station, template, row.Product, packed, r, own));
+        });
         if (version != _previewVersion)
         {
             return;
@@ -590,11 +635,31 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         LabelPrintable = render.Printable && passed is null && !choose;
+        ShowChecks(LabelPrintable ? checks : []); // What stops a label is what to act on first, and is said in red.
         if (_shown is { } line)
         {
             line.Problem = LabelPrintable ? null : Problems.FirstOrDefault();
         }
     }
+
+    private void ShowChecks(IReadOnlyList<string> checks)
+    {
+        if (checks.Count > 0 && Checks.SequenceEqual(checks))
+        {
+            return;
+        }
+
+        Checks.Clear();
+        foreach (string check in checks)
+        {
+            Checks.Add(check);
+        }
+
+        ChecksText = checks.Count == 0 ? string.Empty : $"Prints, but: {string.Join("; ", checks.Select(Preflight.Brief))}";
+    }
+
+    [RelayCommand]
+    private void ToggleChecks() => ShowsAllChecks = !ShowsAllChecks;
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineCopies.Age(_session.Clock.GetUtcNow() - confirmed);
 

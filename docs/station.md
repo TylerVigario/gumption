@@ -51,6 +51,26 @@ While the station starts, reloads or takes new settings, it waits for its databa
 folder to answer, and says so once that takes more than half a second (D46). Nothing prints
 until it is done, and of the menu only About and Close Gumption can be used.
 
+## What the marks in the list mean (D53)
+
+Each product is checked as the list loads, on its own design:
+
+| Mark | What it means |
+|---|---|
+| green disc | its label prints |
+| amber triangle | its label prints, and something about it needs a look, such as no ingredients |
+| red octagon with a cross | its label cannot print |
+| gray ring | not checked yet |
+
+The status bar counts each. Pick a product to see why it has its mark. Under its label, an
+amber note says what needs a look, in brief; tap it for all of it, and again for less. In
+red is what stops the label, and while anything does, only that is shown. Both are about the
+label on the screen, so with another design or day chosen they can differ from the mark in
+the list.
+
+The note does not stop anything printing. What it names is put right in the product list,
+the facts or the design: see [Product data](product-data.md).
+
 ## The day a label is dated (D25)
 
 A label's `{packDate}` is today, and its `{bestBy}` counts from it. A station may let its
