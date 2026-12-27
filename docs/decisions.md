@@ -343,12 +343,7 @@ asks: publish mine, or keep theirs.
     are tested with a stand-in that lets go when a test says, and what ran against
     servers is in [`not-proven.md`](not-proven.md).
   - A WebDAV publish is refused as stale by the server, which compares the pointer's ETag.
-    A server whose ETag is the file's time in whole seconds and its size, as WsgiDAV
-    4.4.1's is, gives two pointers of one size written in the same second the same one,
-    so it accepts a publish made against the first over the second. That takes a publish
-    finished within a second of the one before it, and another computer that read the
-    pointer between them. Gumption does not guard against it. Found on 2026-12-24, when
-    `RealServerTests` failed against WsgiDAV in one run of three.
+    Two pointers written in one second may share an ETag, so it is let settle first (D51).
   - Old snapshots stay at the shared location; Gumption never deletes one. There is no
     screen to go back to one.
   - A missing font refuses an install at the station that lacks it, not at the publisher,
@@ -3889,3 +3884,47 @@ Ruled out:
   each store's at the other, and the one that matters would be lost among them.
 - **Reopen when:** a site keeps its item values on a share that is often out of reach, or a
   number that cannot be read stops a store that would rather print.
+
+## D51. A WebDAV publish waits until the pointer's ETag is its alone
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+Over WebDAV the server refuses a stale publish, by the ETag of the pointer it was made from
+(D8). Many servers make an ETag of the file's time in whole seconds and its size. Two pointers
+of one size written in the same second then share one, and a publish made from the first
+replaced the second without a word. `RealServerTests` met it on 2026-12-24.
+
+- **Before replacing the pointer, Gumption lets 2 s pass since it was first read, and reads it
+  again.** Found changed, the publish is a conflict. Found the same, the pointer is at least
+  2 s old, so nothing written from then on can have its ETag, and the server's own check
+  refuses whatever comes between that read and the write.
+- **It takes no clock but this computer's own stopwatch**, so a server or a file store whose
+  clock is wrong changes nothing. Packing and sending the snapshot count towards the 2 s. The
+  first publish to a location, which needs no ETag, does not wait.
+- **A publish soon after another is no longer refused for nothing by Apache.** It gives a weak
+  ETag for a second after a file is written, which a server may match to no `If-Match`: a
+  conflict with nobody. The second read gets the strong one.
+- **A server that gives no ETag, or only weak ones, is checked and then written**, and the
+  message after a publish says it cannot refuse one made in the same moment, as FTP's does.
+  With only weak ones, every publish was a conflict before.
+
+Read directly on 2026-12-27:
+- [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.1), 8.8.1: a time "with only
+  one-second resolution, might be a weak validator if it is possible for the representation to
+  be modified twice during a single second and retrieved between those modifications". 13.1.1:
+  a server "MUST use the strong comparison function" for `If-Match`.
+- The servers' code: WsgiDAV 4.4.1 and sabre/dav's plain files make the ETag of the file's
+  number, size and time in seconds. Apache's marks one weak "if the request was made within a
+  second of the last-modified date". Nextcloud's comes from its own database. nginx's WebDAV
+  module has no `If-Match`, and its check for one runs on an answer of 200 alone, after a
+  file is written, so it seems not to refuse a stale write; nginx was not run.
+
+Ruled out:
+- **a WebDAV lock** (`LOCK`): a server "is not required to support locking" (RFC 4918), and one
+  left by a computer that lost its connection stops every publish until it runs out;
+- **comparing `Date` with `Last-Modified`**, to wait only when the pointer is new: the two may
+  come from different clocks, a NAS's and its disk's, and 2 s once a publish is a small price;
+- **pointers of different sizes**, padded so that no two match: it helps only by chance.
+- **Reopen when:** a server in use refuses no stale write, as nginx seems to, and two people
+  publish there.

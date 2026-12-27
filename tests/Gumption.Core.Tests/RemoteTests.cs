@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -61,6 +63,23 @@ internal sealed class StandInServer : IDisposable
     /// <summary>Whether it gives ETags, as most servers do and some WebDAV servers do not.</summary>
     public bool ETags { get; set; } = true;
 
+    /// <summary>Makes ETags of the time a file was written, in whole seconds, and its size, as WsgiDAV and sabre/dav's plain files do. Null for ones of the content.</summary>
+    public Func<long>? Second { get; set; }
+
+    /// <summary>Whether an ETag is weak in the second its file was written, as Apache's is.</summary>
+    public bool WeakWhileNew { get; set; }
+
+    /// <summary>Whether every ETag is weak, however old its file.</summary>
+    public bool AlwaysWeak { get; set; }
+
+    private readonly Dictionary<string, long> _written = new(StringComparer.Ordinal);
+
+    private string TagOf(string path, byte[] content)
+    {
+        string tag = Second is null ? Tag(content) : $"\"{_written.GetValueOrDefault(path)}-{content.Length}\"";
+        return AlwaysWeak || (WeakWhileNew && _written.GetValueOrDefault(path) == Second!()) ? "W/" + tag : tag;
+    }
+
     public List<string> Authorizations { get; } = [];
 
     /// <summary>Folders that answer MKCOL with 403 though they are there, as a Nextcloud user's own folders do.</summary>
@@ -83,6 +102,7 @@ internal sealed class StandInServer : IDisposable
         lock (_gate)
         {
             _files[path] = content;
+            _written[path] = Second?.Invoke() ?? 0;
         }
     }
 
@@ -158,7 +178,7 @@ internal sealed class StandInServer : IDisposable
                     {
                         if (ETags)
                         {
-                            response.AddHeader("ETag", Tag(file));
+                            response.AddHeader("ETag", TagOf(path, file));
                         }
 
                         if (Unsized)
@@ -193,13 +213,14 @@ internal sealed class StandInServer : IDisposable
 
                     bool exists = _files.TryGetValue(path, out byte[]? current);
                     if ((request.Headers["If-None-Match"] == "*" && exists)
-                        || (request.Headers["If-Match"] is { } match && (!exists || match != Tag(current!))))
+                        || (request.Headers["If-Match"] is { } match && (!exists || match.StartsWith("W/", StringComparison.Ordinal) || match != TagOf(path, current!))))
                     {
                         response.StatusCode = 412;
                         return null;
                     }
 
                     _files[path] = content;
+                    _written[path] = Second?.Invoke() ?? 0;
                     response.StatusCode = 201;
                     return null;
 
@@ -251,7 +272,7 @@ public sealed class RemoteTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>Publish, follow, publish again, and be refused a publish from an older copy.</summary>
-    internal static async Task PublishFollowAndConflict(RemoteSpec spec, string? secret, string machine, string desk, bool etagsBySecond = false)
+    internal static async Task PublishFollowAndConflict(RemoteSpec spec, string? secret, string machine, string desk)
     {
         Sites.CopyStarter(desk);
         PublishResult first;
@@ -267,14 +288,6 @@ public sealed class RemoteTests
         Assert.Equal(first.Pointer!.Snapshot, station.State.Installed!.Snapshot);
 
         File.AppendAllText(Path.Combine(desk, "sample", "products.csv"), "\n");
-        if (etagsBySecond)
-        {
-            // Its ETag is the file's time in whole seconds and its size, so a pointer of the same
-            // size written in the same second would have the first's, and a replace made against
-            // the first would not be refused (D8). That is the server's limit, not what this tests.
-            await Task.Delay(TimeSpan.FromSeconds(1.1), Ct);
-        }
-
         using (SiteRemote target = SiteRemotes.Open(spec, secret))
         {
             RemoteObject? before = await target.ReadAsync(SitePointer.FileName, Ct);
@@ -316,6 +329,61 @@ public sealed class RemoteTests
         var spec = new RemoteSpec { Location = $"dav://localhost:{server.Port}/site", AllowUnencrypted = true };
 
         await PublishFollowAndConflict(spec, null, temp.File("station"), temp.File("desk"));
+    }
+
+    /// <summary>
+    /// Another computer publishes in the same second as the pointer this one read, so the two
+    /// pointers have one ETag (D51): this one's publish is refused, not taken over the other's.
+    /// </summary>
+    [Fact]
+    public async Task WebDavRefusesAPublishOverOneMadeInTheSameSecond()
+    {
+        using var server = new StandInServer(s3: false, "/site/") { Second = () => 1 };
+        using var mine = (HttpRemote)SiteRemotes.Open(new RemoteSpec { Location = $"dav://localhost:{server.Port}/site", AllowUnencrypted = true }, null);
+        server.Put("/site/current.json", "one"u8.ToArray());
+        RemoteObject? read = await mine.ReadAsync("current.json", Ct);
+        server.Put("/site/current.json", "two"u8.ToArray());
+        RemoteObject? theirs = await mine.ReadAsync("current.json", Ct);
+        Assert.Equal(read!.Tag, theirs!.Tag);
+
+        Assert.False(await mine.ReplaceAsync("current.json", "six"u8.ToArray(), read, Ct));
+        Assert.Equal("two"u8.ToArray(), (await mine.ReadAsync("current.json", Ct))!.Content);
+    }
+
+    /// <summary>
+    /// The second read is made once the time a tag could still be shared is past, and never
+    /// sooner: read at once, a publish made after it in the same second would not be seen.
+    /// </summary>
+    [Fact]
+    public async Task WebDavWaitsUntilThePointersTagIsItsAlone()
+    {
+        long started = Stopwatch.GetTimestamp();
+        using var server = new StandInServer(s3: false, "/site/") { WeakWhileNew = true, Second = () => (long)Stopwatch.GetElapsedTime(started).TotalSeconds };
+        using var remote = (HttpRemote)SiteRemotes.Open(new RemoteSpec { Location = $"dav://localhost:{server.Port}/site", AllowUnencrypted = true }, null);
+        Assert.Equal(TimeSpan.FromSeconds(2), remote.Settle);
+        server.Put("/site/current.json", "one"u8.ToArray());
+        RemoteObject? read = await remote.ReadAsync("current.json", Ct);
+
+        // As Apache: a tag that is weak while new, which no server may match, was a conflict with nobody.
+        Assert.True(await remote.ReplaceAsync("current.json", "two"u8.ToArray(), read, Ct));
+        Assert.True(Stopwatch.GetElapsedTime(read!.ReadAt) >= TimeSpan.FromSeconds(2));
+        Assert.True(remote.AtomicReplace);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WebDavWithNoTagToMatchSaysItCannotRefuseAPublishInTheSameMoment(bool weak)
+    {
+        using var server = new StandInServer(s3: false, "/site/") { ETags = weak, AlwaysWeak = weak };
+        using var remote = (HttpRemote)SiteRemotes.Open(new RemoteSpec { Location = $"dav://localhost:{server.Port}/site", AllowUnencrypted = true }, null);
+        remote.Settle = TimeSpan.Zero;
+        server.Put("/site/current.json", "one"u8.ToArray());
+        RemoteObject? read = await remote.ReadAsync("current.json", Ct);
+
+        Assert.True(await remote.ReplaceAsync("current.json", "two"u8.ToArray(), read, Ct));
+        Assert.False(remote.AtomicReplace);
+        Assert.False(await remote.ReplaceAsync("current.json", "six"u8.ToArray(), read, Ct));
     }
 
     [Fact]
@@ -478,9 +546,7 @@ public sealed class RemoteTests
 /// writes the list, as CI does on every run. It gives three more fields:
 /// <c>folder</c>, the folder on this computer that an FTP or SFTP location is, where the test
 /// leaves a lock as another computer would; <c>withoutMdtm</c>, for an FTP server that does
-/// not say when a file was written; <c>etagsBySecond</c>, for a WebDAV server whose ETag
-/// changes only with a file's time in whole seconds or its size, as WsgiDAV's does; and
-/// <c>clockNotChecked</c>, for an S3 server that takes a request signed by a clock far off, as
+/// not say when a file was written; and <c>clockNotChecked</c>, for an S3 server that takes a request signed by a clock far off, as
 /// Amazon and Silo do not.
 /// </para>
 /// </summary>
@@ -497,8 +563,37 @@ public sealed class RealServerTests
         bool AllowUnencrypted,
         string? Folder,
         bool WithoutMdtm,
-        bool EtagsBySecond,
         bool ClockNotChecked);
+
+    /// <summary>
+    /// A pointer replaced within a second of being read, as another computer does that does not
+    /// wait: whatever ETag the server gave the two, a replace of the first is refused (D51).
+    /// </summary>
+    private static async Task APublishInTheSameSecond(RemoteSpec spec, string? password)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        const string Name = "same-second.json";
+        string? presented = null;
+        using var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, certificate, _, errors) => TrustedKeys.AcceptCertificate(certificate, errors, spec.TrustedKey, ref presented) };
+        using var other = new HttpClient(handler);
+        other.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{spec.User}:{password}")));
+        var file = new Uri($"https{spec.Location["davs".Length..]}/{Name}");
+        async Task Put(string text) => (await other.PutAsync(file, new StringContent(text), ct)).EnsureSuccessStatusCode();
+
+        using SiteRemote mine = SiteRemotes.Open(spec, password);
+        bool shared = false;
+        for (int attempt = 0; attempt < 5 && !shared; attempt++)
+        {
+            await Put("one");
+            RemoteObject? read = await mine.ReadAsync(Name, ct);
+            await Put("two");
+            shared = read!.Tag == (await mine.ReadAsync(Name, ct))!.Tag;
+            Assert.False(await mine.ReplaceAsync(Name, "six"u8.ToArray(), read, ct), "a replace was accepted over one made in the same second");
+            Assert.Equal("two"u8.ToArray(), (await mine.ReadAsync(Name, ct))!.Content);
+        }
+
+        TestContext.Current.SendDiagnosticMessage($"{spec.Location}: two pointers in one second {(shared ? "shared an ETag" : "never shared an ETag")}, and the stale replace was refused");
+    }
 
     [Fact]
     public async Task EveryServerListedWorks()
@@ -535,8 +630,13 @@ public sealed class RealServerTests
                     Assert.Equal(trusted, refused.Presented);
                 }
 
-                await RemoteTests.PublishFollowAndConflict(spec, s.Password, temp.File("station"), temp.File("desk"), s.EtagsBySecond);
+                await RemoteTests.PublishFollowAndConflict(spec, s.Password, temp.File("station"), temp.File("desk"));
                 TestContext.Current.SendDiagnosticMessage($"{s.Location}: publish, follow and conflict all worked");
+
+                if (s.Location.StartsWith("davs://", StringComparison.OrdinalIgnoreCase))
+                {
+                    await APublishInTheSameSecond(spec, s.Password);
+                }
 
                 if (s.Folder is { Length: > 0 } folder)
                 {

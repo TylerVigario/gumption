@@ -20,7 +20,7 @@ or empty; delete it afterwards.
 | FTP over TLS | pyftpdlib | `folder`: where on this computer its files are, so the test can leave a lock |
 | the same, without MDTM | pyftpdlib with that command switched off | `withoutMdtm`: it does not say when a file was written, so no lock there is broken |
 | SFTP, by password and by key file | asyncssh | `folder`, for the one signed in to by password |
-| WebDAV over HTTPS | WsgiDAV, on cheroot | `etagsBySecond`: its ETag is a file's time in whole seconds and its size, so the test does not write twice in one second |
+| WebDAV over HTTPS | WsgiDAV, on cheroot | nothing. Its ETag is a file's time in whole seconds and its size, so two pointers written in one second share one (D51) |
 | S3 | moto | `clockNotChecked`: it takes a request signed by a clock far off, which Amazon refuses |
 
 Each listens on 127.0.0.1 alone, at a free port. The password, keys and certificate are made
