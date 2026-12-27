@@ -14,7 +14,8 @@ namespace Gumption.Station.ViewModels;
 /// <param name="ensure">The face, made if the element has none, for an edit to change.</param>
 /// <param name="changed">Called after each edit, so the preview and validation follow.</param>
 /// <param name="bold">Whether this is the bold face, which names its fields so: each is read alone.</param>
-public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceConfig> ensure, Action changed, bool bold) : ObservableObject
+/// <param name="fonts">The fonts of the setup the element is in, for a face that takes one.</param>
+public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceConfig> ensure, Action changed, bool bold, SiteFonts? fonts = null) : ObservableObject
 {
     /// <summary>Whether the element has this face at all.</summary>
     public bool IsSet => current() is not null;
@@ -37,6 +38,9 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
     /// <summary>What a screen reader calls the button that notes this computer's file, which reads the same for both faces.</summary>
     public string PinName => bold ? "Use this computer's bold font file" : "Use this computer's font file";
 
+    /// <summary>What a screen reader calls the button that adds a font, which reads the same for both faces.</summary>
+    public string AddFontName => bold ? "Add a font... for the bold face" : "Add a font...";
+
     public string Family
     {
         get => current()?.Family ?? string.Empty;
@@ -57,8 +61,8 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
 
     /// <summary>
     /// Where the face's font comes from (D16). Choosing Gumption's takes its first family
-    /// when the one named is not Gumption's, and drops the Windows file and version noted,
-    /// which mean nothing for a font Gumption ships.
+    /// when the one named is not Gumption's, and the setup's the same; and both drop the
+    /// Windows file and version noted, which mean nothing for a font that comes with either.
     /// </summary>
     public FontSource Source
     {
@@ -70,11 +74,12 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
             {
                 FaceConfig face = ensure();
                 face.Source = value;
-                if (value == FontSource.Gumption)
+                if (value != FontSource.Windows)
                 {
-                    if (!GumptionFonts.Families.Contains(face.Family, StringComparer.OrdinalIgnoreCase))
+                    IReadOnlyList<string> families = Families;
+                    if (families.Count > 0 && !families.Contains(face.Family, StringComparer.OrdinalIgnoreCase))
                     {
-                        face.Family = GumptionFonts.Families[0];
+                        face.Family = families[0];
                     }
 
                     face.ExpectFile = null;
@@ -85,6 +90,7 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
             nameof(Family),
             nameof(Families),
             nameof(IsWindowsFont),
+            nameof(IsSetupFont),
             nameof(ExpectFile),
             nameof(ExpectVersion),
             nameof(Resolution));
@@ -92,9 +98,25 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
 
     public bool IsWindowsFont => Source == FontSource.Windows;
 
+    /// <summary>Whether the face takes one of the setup's own fonts, which can be added here (D49).</summary>
+    public bool IsSetupFont => Source == FontSource.Site;
+
     /// <summary>The families the face can name from its source.</summary>
-    public IReadOnlyList<string> Families =>
-        Source == FontSource.Gumption ? GumptionFonts.Families : DesignerViewModel.FontFamilies;
+    public IReadOnlyList<string> Families => Source switch
+    {
+        FontSource.Gumption => GumptionFonts.Families,
+        FontSource.Site => fonts?.Families() ?? [],
+        _ => DesignerViewModel.FontFamilies,
+    };
+
+    /// <summary>Set the face in a font just added to the setup, at its weight and width.</summary>
+    internal void Take(FontFile font)
+    {
+        FaceConfig face = ensure();
+        (face.Source, face.Family, face.Weight, face.Stretch, face.ExpectFile, face.ExpectVersion) = (FontSource.Site, font.Families[0], font.Weight, font.Stretch, null, null);
+        Refresh();
+        changed();
+    }
 
     public string ExpectFile
     {
@@ -133,7 +155,7 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
                 return string.Empty;
             }
 
-            ResolvedFace? resolved = FaceResolver.Resolve(face, out string? error);
+            ResolvedFace? resolved = FaceResolver.Resolve(face, fonts, out string? error);
             if (resolved is null)
             {
                 return error ?? "cannot be built";
@@ -146,7 +168,7 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
 
             string found = $"{(resolved.UsedFallback ? "Falls back to" : "Resolves to")} {metrics.FontFile}" +
                 $"{(metrics.FontVersion is { } version ? $", {version}" : string.Empty)}" +
-                $"{(resolved.Spec.Source == FontSource.Gumption ? ", Gumption's own" : string.Empty)}";
+                resolved.Spec.Source switch { FontSource.Gumption => ", Gumption's own", FontSource.Site => ", the setup's own", _ => string.Empty };
             return resolved.Mismatch is { } mismatch ? $"{found}. Not the face named: {mismatch}." : $"{found}.";
         }
     }
@@ -156,7 +178,7 @@ public sealed partial class FaceViewModel(Func<FaceConfig?> current, Func<FaceCo
     public void PinFile()
     {
         if (current() is { Source: FontSource.Windows } face &&
-            FaceResolver.Resolve(new FaceConfig { Family = face.Family, Weight = face.Weight, Stretch = face.Stretch }, out _) is { Metrics: { } metrics })
+            FaceResolver.Resolve(new FaceConfig { Family = face.Family, Weight = face.Weight, Stretch = face.Stretch }, null, out _) is { Metrics: { } metrics })
         {
             ExpectFile = metrics.FontFile;
             ExpectVersion = metrics.FontVersion ?? string.Empty;

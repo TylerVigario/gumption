@@ -24,10 +24,17 @@ public sealed record ResolvedFace(FaceSpec Spec, FaceMetrics? Metrics, bool Used
 /// <summary>Turns <see cref="FaceConfig"/> into a <see cref="FaceSpec"/> and checks it resolves.</summary>
 public static class FaceResolver
 {
+    /// <summary>The fonts of no site: none, for a face that asks for a site's where there is none.</summary>
+    private static readonly SiteFonts NoSite = new(SiteFonts.CopiesFolder);
+
     private static readonly FontWeightConverter WeightConverter = new();
     private static readonly FontStretchConverter StretchConverter = new();
 
-    public static bool TryBuild(FaceConfig config, out FaceSpec? spec, out string? error)
+    /// <param name="config">The face as configured.</param>
+    /// <param name="fonts">The site's own fonts, for a face that takes one; null where there is no site.</param>
+    /// <param name="spec">The face.</param>
+    /// <param name="error">Why it could not be built.</param>
+    public static bool TryBuild(FaceConfig config, SiteFonts? fonts, out FaceSpec? spec, out string? error)
     {
         spec = null;
         error = null;
@@ -56,14 +63,17 @@ public static class FaceResolver
 
         if (!Enum.IsDefined(config.Source))
         {
-            error = $"font source {(int)config.Source} is neither gumption nor windows";
+            error = $"font source {(int)config.Source} is not gumption, site or windows";
             return false;
         }
 
-        string label = config.Source == FontSource.Gumption
-            ? $"{config.Family} {config.Weight} {config.Stretch} (Gumption's)"
-            : $"{config.Family} {config.Weight} {config.Stretch}";
-        FontFolder? folder = config.Source == FontSource.Gumption ? GumptionFonts.Folder : null;
+        (FontFolder? folder, string whose) = config.Source switch
+        {
+            FontSource.Gumption => (GumptionFonts.Folder, " (Gumption's)"),
+            FontSource.Site => ((fonts ?? NoSite).Folder(out _), " (the setup's)"),
+            _ => (null, string.Empty),
+        };
+        string label = $"{config.Family} {config.Weight} {config.Stretch}{whose}";
         spec = FaceSpec.Explicit(label, config.Family, stretch, weight, config.ExpectFile?.ToLowerInvariant() ?? string.Empty, folder);
         return true;
     }
@@ -73,9 +83,9 @@ public static class FaceResolver
     /// fallback is configured. Never throws for a missing font; the caller decides
     /// whether absence is an error.
     /// </summary>
-    public static ResolvedFace? Resolve(FaceConfig config, out string? error)
+    public static ResolvedFace? Resolve(FaceConfig config, SiteFonts? fonts, out string? error)
     {
-        if (!TryBuild(config, out FaceSpec? spec, out error) || spec is null)
+        if (!TryBuild(config, fonts, out FaceSpec? spec, out error) || spec is null)
         {
             return null;
         }
@@ -90,15 +100,18 @@ public static class FaceResolver
             return new ResolvedFace(spec, null, UsedFallback: false, Note: null, Unmeasurable: unmeasurable, Mismatch: FaceIdentity.Check(spec));
         }
 
-        string missing = config.Source == FontSource.Gumption
-            ? GumptionFonts.Families.Contains(config.Family, StringComparer.OrdinalIgnoreCase)
-                ? $"'{config.Family}' is missing from {GumptionFonts.Folder.Name} in {GumptionFonts.Folder.Path}; install Gumption again"
-                : $"'{config.Family}' is not one of {GumptionFonts.Folder.Name} ({string.Join(", ", GumptionFonts.Families)})"
-            : $"'{config.Family}' is not installed";
+        string missing = config.Source switch
+        {
+            FontSource.Gumption when GumptionFonts.Families.Contains(config.Family, StringComparer.OrdinalIgnoreCase) =>
+                $"'{config.Family}' is missing from {GumptionFonts.Folder.Name} in {GumptionFonts.Folder.Path}; install Gumption again",
+            FontSource.Gumption => $"'{config.Family}' is not one of {GumptionFonts.Folder.Name} ({string.Join(", ", GumptionFonts.Families)})",
+            FontSource.Site => MissingFromSite(config.Family, fonts ?? NoSite),
+            _ => $"'{config.Family}' is not installed",
+        };
 
         if (config.Fallback is not null)
         {
-            ResolvedFace? fallback = Resolve(config.Fallback, out error);
+            ResolvedFace? fallback = Resolve(config.Fallback, fonts, out error);
             if (fallback is not null)
             {
                 return fallback with
@@ -110,5 +123,19 @@ public static class FaceResolver
         }
 
         return new ResolvedFace(spec, null, UsedFallback: false, Note: missing);
+    }
+
+    private static string MissingFromSite(string family, SiteFonts fonts)
+    {
+        _ = fonts.Folder(out string? problem);
+        if (problem is not null)
+        {
+            return $"'{family}' cannot be read from this setup's fonts: {problem}";
+        }
+
+        IReadOnlyList<string> families = fonts.Families();
+        return families.Count == 0
+            ? $"'{family}' is not one of this setup's fonts: it has none. Add the font on the Design screen"
+            : $"'{family}' is not one of this setup's fonts ({string.Join(", ", families)}). Add it on the Design screen";
     }
 }

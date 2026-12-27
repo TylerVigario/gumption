@@ -6,7 +6,7 @@ What Gumption is told is kept at three levels, each changed in one place:
 
 - **The site** is what the whole business shares: `gumption.jsonc`, written by hand once
   (the branding, the shared PIN, the default station, updates, and how a shared site is
-  kept), the designs and label sizes, and the stations.
+  kept), the designs and label sizes, the fonts they bring (D49), and the stations.
 - **A station** is a place where labels are printed, such as one store's counter: its
   name, its default design, where its products come from and which column holds what,
   which design each kind of product gets, and values such as the packer line. It is a file in the site (D14), written by

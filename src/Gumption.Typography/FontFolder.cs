@@ -13,6 +13,9 @@ public enum FontSource
 
     /// <summary>Gumption's own fonts, shipped beside it: the same file on every computer.</summary>
     Gumption,
+
+    /// <summary>The fonts in the site's own folder, which go wherever the site is published (D49).</summary>
+    Site,
 }
 
 /// <summary>
@@ -30,6 +33,9 @@ public enum FontSource
 /// <param name="Files">Each file's name and its SHA-256, in lower-case hex.</param>
 public sealed record FontFolder(string Name, string Path, IReadOnlyDictionary<string, string> Files)
 {
+    /// <summary>Whose fonts these are.</summary>
+    public FontSource Source { get; init; } = FontSource.Gumption;
+
     private static readonly ConcurrentDictionary<(string Path, long Length, DateTime Written), string> Hashes = new();
 
     /// <summary>A family looked up in this folder only.</summary>

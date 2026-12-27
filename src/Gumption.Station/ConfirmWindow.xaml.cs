@@ -8,6 +8,7 @@ public partial class ConfirmWindow : Window
     public ConfirmWindow(string message, string yes = "Yes", string no = "No")
     {
         InitializeComponent();
+        MaxHeight = SystemParameters.WorkArea.Height;
         Message.Text = message;
         YesButton.Content = yes;
         NoButton.Content = no;
