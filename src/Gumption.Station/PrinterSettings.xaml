@@ -8,13 +8,6 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}">
   <!-- This computer's printer, as Settings shows it and the guided setup's printer step (D15). -->
-  <UserControl.Resources>
-    <DataTemplate x:Key="KeyTemplate">
-      <Button Style="{StaticResource KeyButton}" Content="{Binding}" MinWidth="0" Margin="2" FontSize="18"
-              Command="{Binding DataContext.HostKeyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-              CommandParameter="{Binding}" />
-    </DataTemplate>
-  </UserControl.Resources>
   <StackPanel>
     <Border Padding="14,10" CornerRadius="8" Margin="0,8,0,4">
       <Border.Style>
@@ -61,43 +54,15 @@
              DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Output}" />
 
     <StackPanel Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock Style="{StaticResource SettingLabel}" Text="Network printer address" />
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Style="{StaticResource Stepper}" Content="⌨" Width="72" Command="{Binding ToggleHostKeyboardCommand}" />
-        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Margin="3" MinHeight="56">
-          <TextBlock Text="{Binding Host}" FontSize="22" VerticalAlignment="Center" Margin="12,0" />
-        </Border>
-      </DockPanel>
-      <Border Background="#E9ECF0" CornerRadius="6" Padding="4" Margin="0,4,0,0"
-              Visibility="{Binding ShowHostKeyboard, Converter={StaticResource BoolToVisibility}}">
-        <StackPanel>
-          <ItemsControl ItemsSource="{x:Static local:KeyboardRows.Digits}" ItemTemplate="{StaticResource KeyTemplate}">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-          </ItemsControl>
-          <ItemsControl ItemsSource="{x:Static local:KeyboardRows.HostTop}" ItemTemplate="{StaticResource KeyTemplate}">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-          </ItemsControl>
-          <ItemsControl ItemsSource="{x:Static local:KeyboardRows.HostMiddle}" ItemTemplate="{StaticResource KeyTemplate}">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-          </ItemsControl>
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="8*" />
-              <ColumnDefinition Width="2*" />
-            </Grid.ColumnDefinitions>
-            <ItemsControl ItemsSource="{x:Static local:KeyboardRows.HostBottom}" ItemTemplate="{StaticResource KeyTemplate}">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌫" Command="{Binding HostBackspaceCommand}" />
-          </Grid>
-        </StackPanel>
-      </Border>
+      <TextBlock x:Name="HostLabel" Style="{StaticResource SettingLabel}" Text="Network printer address" />
+      <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.LabeledBy="{Binding ElementName=HostLabel}"
+               FontSize="22" MinHeight="56" Padding="8,0" VerticalContentAlignment="Center" Margin="3" />
       <TextBlock Style="{StaticResource SettingLabel}" Text="Port" />
       <StackPanel Orientation="Horizontal">
-        <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding PortCommand}" CommandParameter="-" />
+        <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding PortCommand}" CommandParameter="-" AutomationProperties.Name="Port down" />
         <TextBlock Text="{Binding PortText}" FontSize="22" Width="100" TextAlignment="Center" VerticalAlignment="Center" />
-        <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding PortCommand}" CommandParameter="+" />
-        <Button Style="{StaticResource Wide}" Content="9100" MinHeight="56" Command="{Binding PortCommand}" CommandParameter="reset" Margin="12,3,3,3" />
+        <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding PortCommand}" CommandParameter="+" AutomationProperties.Name="Port up" />
+        <Button Style="{StaticResource Wide}" Content="9100" MinHeight="56" Command="{Binding PortCommand}" CommandParameter="reset" AutomationProperties.Name="Port 9100" Margin="12,3,3,3" />
       </StackPanel>
     </StackPanel>
 
@@ -131,19 +96,19 @@
       <StackPanel Margin="0,0,32,0">
         <TextBlock Style="{StaticResource SettingLabel}" Text="Darkness" />
         <StackPanel Orientation="Horizontal">
-          <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding DarknessCommand}" CommandParameter="-" />
+          <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding DarknessCommand}" CommandParameter="-" AutomationProperties.Name="Darkness down" />
           <TextBlock Text="{Binding DarknessText}" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
-          <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding DarknessCommand}" CommandParameter="+" />
-          <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding DarknessCommand}" CommandParameter="clear" ToolTip="Leave it to the printer" />
+          <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding DarknessCommand}" CommandParameter="+" AutomationProperties.Name="Darkness up" />
+          <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding DarknessCommand}" CommandParameter="clear" AutomationProperties.Name="Leave darkness to the printer" ToolTip="Leave it to the printer" />
         </StackPanel>
       </StackPanel>
       <StackPanel>
         <TextBlock Style="{StaticResource SettingLabel}" Text="Speed" />
         <StackPanel Orientation="Horizontal">
-          <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding SpeedCommand}" CommandParameter="-" />
+          <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding SpeedCommand}" CommandParameter="-" AutomationProperties.Name="Speed down" />
           <TextBlock Text="{Binding SpeedText}" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
-          <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding SpeedCommand}" CommandParameter="+" />
-          <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding SpeedCommand}" CommandParameter="clear" ToolTip="Leave it to the printer" />
+          <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding SpeedCommand}" CommandParameter="+" AutomationProperties.Name="Speed up" />
+          <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding SpeedCommand}" CommandParameter="clear" AutomationProperties.Name="Leave speed to the printer" ToolTip="Leave it to the printer" />
         </StackPanel>
       </StackPanel>
     </WrapPanel>

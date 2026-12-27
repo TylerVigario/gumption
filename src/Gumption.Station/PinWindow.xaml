@@ -27,9 +27,9 @@
       <Button Style="{StaticResource KeyButton}" Focusable="False" Content="7" Click="OnDigit" />
       <Button Style="{StaticResource KeyButton}" Focusable="False" Content="8" Click="OnDigit" />
       <Button Style="{StaticResource KeyButton}" Focusable="False" Content="9" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="C" Click="OnClear" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="C" Click="OnClear" AutomationProperties.Name="Clear the PIN" />
       <Button Style="{StaticResource KeyButton}" Focusable="False" Content="0" Click="OnDigit" />
-      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="⌫" Click="OnBackspace" />
+      <Button Style="{StaticResource KeyButton}" Focusable="False" Content="⌫" Click="OnBackspace" AutomationProperties.Name="Take off the last digit" />
     </UniformGrid>
   </DockPanel>
 </Window>

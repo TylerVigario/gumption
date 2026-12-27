@@ -88,9 +88,9 @@
                    FontSize="22" Height="52" VerticalContentAlignment="Center" Padding="8,0"
                    GotKeyboardFocus="OnSearchFocused" ToolTip="Search by item number or name" />
           <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌨" Width="56"
-                  Command="{Binding ToggleKeyboardCommand}" ToolTip="On-screen keyboard" />
+                  Command="{Binding ToggleKeyboardCommand}" AutomationProperties.Name="On-screen keyboard" ToolTip="On-screen keyboard" />
           <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="✕" Width="56"
-                  Command="{Binding ClearSearchCommand}" ToolTip="Clear search" />
+                  Command="{Binding ClearSearchCommand}" AutomationProperties.Name="Clear search" ToolTip="Clear search" />
         </Grid>
 
         <ListBox x:Name="Products" ItemsSource="{Binding VisibleProducts}" SelectedItem="{Binding SelectedProduct}" AutomationProperties.Name="Products"
@@ -233,10 +233,10 @@
             <ItemsControl Grid.Column="0" ItemsSource="{x:Static local:KeyboardRows.Bottom}" ItemTemplate="{DynamicResource KeyTemplate}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             </ItemsControl>
-            <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="space" Margin="1.5"
+            <Button Grid.Column="1" Style="{StaticResource KeyButton}" Focusable="False" Content="space" Margin="1.5"
                     Command="{Binding KeyCommand}" CommandParameter=" " FontSize="16" />
-            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="⌫" Margin="1.5"
-                    Command="{Binding KeyBackspaceCommand}" />
+            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Focusable="False" Content="⌫" Margin="1.5"
+                    Command="{Binding KeyBackspaceCommand}" AutomationProperties.Name="Backspace" />
           </Grid>
         </StackPanel>
       </Border>
@@ -454,13 +454,13 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="56" />
             </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" />
+            <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" AutomationProperties.Name="One fewer" />
             <Border Grid.Column="1" Margin="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1"
                     CornerRadius="6">
               <TextBlock Text="{Binding Quantity}" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
             </Border>
-            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" />
+            <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" AutomationProperties.Name="One more" />
           </Grid>
           <!-- At 800 x 552 and up the keys are 48 px or more; below that they shrink rather than overlap. -->
           <!-- One stop for the Tab key; the arrow keys go from key to key. -->
@@ -479,9 +479,9 @@
             <Button Content="7" Command="{Binding DigitCommand}" CommandParameter="7" />
             <Button Content="8" Command="{Binding DigitCommand}" CommandParameter="8" />
             <Button Content="9" Command="{Binding DigitCommand}" CommandParameter="9" />
-            <Button Content="C" Command="{Binding ClearQuantityCommand}" />
+            <Button Content="C" Command="{Binding ClearQuantityCommand}" AutomationProperties.Name="Clear the quantity" />
             <Button Content="0" Command="{Binding DigitCommand}" CommandParameter="0" />
-            <Button Content="⌫" Command="{Binding BackspaceCommand}" />
+            <Button Content="⌫" Command="{Binding BackspaceCommand}" AutomationProperties.Name="Take off the last digit" />
           </UniformGrid>
         </Grid>
       </DockPanel>

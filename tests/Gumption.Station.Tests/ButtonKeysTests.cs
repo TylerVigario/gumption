@@ -93,7 +93,7 @@ public sealed class ButtonKeysTests
         }
 
         Assert.Equal(
-            ["App.xaml: DropDownToggle", "MainWindow.xaml: {Binding}", .. "1234567890C⌫".Select(k => $"PinWindow.xaml: {k}")],
+            ["App.xaml: DropDownToggle", "MainWindow.xaml: space", "MainWindow.xaml: {Binding}", "MainWindow.xaml: ⌫", .. "1234567890C⌫".Select(k => $"PinWindow.xaml: {k}")],
             unreached.Order(StringComparer.Ordinal).OrderBy(o => o.StartsWith("PinWindow", StringComparison.Ordinal) ? "1234567890C⌫".IndexOf(o[^1], StringComparison.Ordinal) : -1));
     }
 }

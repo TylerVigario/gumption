@@ -4071,6 +4071,10 @@ did not have the fault.
 - **What has the keyboard is outlined**, dark within white, on every control alike. It
   shows only when a key moved the keyboard there. The row the arrow keys are on in an open
   drop-down has a line around it, where it had a tint of 1.09:1.
+- **A button that shows a sign has a name in words**, such as "Darkness up" for a +. The
+  Tab key now stops at each, and Settings had three of each sign.
+- **A network printer's address is a field** like any other. It was text that only a
+  keyboard drawn under it could change.
 - **Two sets of keys stay out of reach**: the on-screen keyboard's and the PIN pad's. A
   keyboard types what they do.
 

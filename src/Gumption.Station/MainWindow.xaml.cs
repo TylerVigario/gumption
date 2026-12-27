@@ -545,11 +545,4 @@ public static class KeyboardRows
     public static string[] Middle { get; } = ["A", "S", "D", "F", "G", "H", "J", "K", "L"];
 
     public static string[] Bottom { get; } = ["Z", "X", "C", "V", "B", "N", "M", "-"];
-
-    // A printer's network address: an IP, or a host name.
-    public static string[] HostTop { get; } = ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"];
-
-    public static string[] HostMiddle { get; } = ["a", "s", "d", "f", "g", "h", "j", "k", "l", "-"];
-
-    public static string[] HostBottom { get; } = ["z", "x", "c", "v", "b", "n", "m", "."];
 }

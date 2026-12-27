@@ -530,17 +530,17 @@
                 </Style>
               </Button.Style>
             </Button>
-            <Button Content="−" FontSize="20" Click="OnZoomOut" ToolTip="Zoom out" />
+            <Button Content="−" FontSize="20" Click="OnZoomOut" AutomationProperties.Name="Zoom out" ToolTip="Zoom out" />
             <Button Content="Fit" Click="OnZoomFit" ToolTip="The whole label in view" />
-            <Button Content="+" FontSize="20" Click="OnZoomIn" ToolTip="Zoom in" />
+            <Button Content="+" FontSize="20" Click="OnZoomIn" AutomationProperties.Name="Zoom in" ToolTip="Zoom in" />
             <ToggleButton Content="Outlines" IsChecked="{Binding ShowOutlines}" ToolTip="Show where each element is" />
             <StackPanel Orientation="Horizontal" Margin="10,0,0,0"
                         Visibility="{Binding HasSelectedZone, Converter={StaticResource BoolToVisibility}}">
-              <RepeatButton Content="◀" Tag="-1,0" Click="OnNudge" ToolTip="Move left; hold to keep moving" />
-              <RepeatButton Content="▲" Tag="0,-1" Click="OnNudge" ToolTip="Move up" />
-              <RepeatButton Content="▼" Tag="0,1" Click="OnNudge" ToolTip="Move down" />
-              <RepeatButton Content="▶" Tag="1,0" Click="OnNudge" ToolTip="Move right" />
-              <ToggleButton x:Name="CoarseNudge" Content="×10" ToolTip="Move ten times as far: 10/96 in a step, not 1/96" />
+              <RepeatButton Content="◀" Tag="-1,0" AutomationProperties.Name="Move left" Click="OnNudge" ToolTip="Move left; hold to keep moving" />
+              <RepeatButton Content="▲" Tag="0,-1" AutomationProperties.Name="Move up" Click="OnNudge" ToolTip="Move up" />
+              <RepeatButton Content="▼" Tag="0,1" AutomationProperties.Name="Move down" Click="OnNudge" ToolTip="Move down" />
+              <RepeatButton Content="▶" Tag="1,0" AutomationProperties.Name="Move right" Click="OnNudge" ToolTip="Move right" />
+              <ToggleButton x:Name="CoarseNudge" Content="×10" AutomationProperties.Name="×10, move ten times as far" ToolTip="Move ten times as far: 10/96 in a step, not 1/96" />
             </StackPanel>
           </WrapPanel>
         </Border>

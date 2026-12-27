@@ -101,7 +101,7 @@
                 Click="OnSave" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48" FontSize="18" Click="OnCancel" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="⌨" Width="64" MinHeight="48" FontSize="22" Margin="0,0,8,0"
-                Click="OnToggleKeyboard" ToolTip="On-screen keyboard" />
+                Click="OnToggleKeyboard" AutomationProperties.Name="On-screen keyboard" ToolTip="On-screen keyboard" />
       </DockPanel>
     </Border>
 
