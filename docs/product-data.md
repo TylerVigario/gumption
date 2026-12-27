@@ -99,16 +99,25 @@ is a load error.
 One the rules read otherwise is a load error saying how, so a shared site whose rules
 were changed to read one wrongly is not installed at any station that follows it (D8).
 
-`itemValues` names a CSV of values given item by item, in the site's folder so a shared
-site carries it: a column `itemNumber`, and one for each field it gives, such as
+`itemValues` names a CSV or an Excel workbook of values given item by item, in the site's
+folder so a shared site carries it: a column `itemNumber`, and one for each field it gives, such as
 `fixedWeight` in ounces, `count` and `countAlone` (D19), or `name`. Each station reads
 only the file it names, and one item number can be a different product at another store,
 so give each station a file of its own unless the stores' numbers mean the same products.
 A value the file gives takes the place of the list's and of a rule's, for what the list
 lacks or gets wrong: the weight or count of a product whose name has none, or the whole of
 a name cut short. Where it gives a statement the law requires that a rule read
-differently, the product is held until one of them is corrected. A file that is missing is
-warned of when the configuration loads.
+differently, the product is held until one of them is corrected.
+
+In a workbook ([read as a list is](#from-an-excel-workbook)) with several sheets, Stations asks
+for the **Sheet with the item values** (`"itemValuesSheet": "Values"`).
+
+Item values in doubt hold products rather than let one print without its correction (D50):
+- **every product**, while the file is missing or cannot be read, has no `itemNumber` column,
+  or its sheet is not chosen; and while the item number cannot be read in a row that gives a
+  statement the law requires;
+- **one product**, whose regulated value there cannot be read, or whose item number is there
+  with more or fewer zeros before it, as when Excel makes `001042` into `1042`.
 
 Stations sets the filters, the rules and the item values, and shows every product of the
 station's list as they read it: the held first, then those to check, each with the name
@@ -220,7 +229,8 @@ The station reads the workbook as last saved, also while someone has it open. On
 or caught half-saved, is not taken, and the station prints from its copy. A workbook with a
 password to open it, an older one (`.xls`), a binary one (`.xlsb`) and OpenDocument's
 (`.ods`) are not read: save it as Excel Workbook (`.xlsx`). The facts table and its keys can
-be in a workbook too ([Facts](#facts)). The item values are CSV.
+be in a workbook too ([Facts](#facts)), and so can the
+[item values](#rules-and-item-values).
 
 Gumption 0.4.2, and any before it, does not know `"kind": "excel"`. A station following a
 shared site there keeps the setup it has, and says why, until it is updated.

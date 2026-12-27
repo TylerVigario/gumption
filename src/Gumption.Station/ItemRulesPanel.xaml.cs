@@ -22,7 +22,7 @@ public partial class ItemRulesPanel : UserControl
 
         var dialog = new OpenFileDialog
         {
-            Filter = "Item values (*.csv;*.tsv;*.txt)|*.csv;*.tsv;*.txt|All files|*.*",
+            Filter = "Item values (*.csv;*.txt;*.xlsx;*.xlsm)|*.csv;*.txt;*.xlsx;*.xlsm|All files|*.*",
             InitialDirectory = vm.Config?.BaseDirectory,
         };
         bool chosen = Window.GetWindow(this) is { } owner ? dialog.ShowDialog(owner) == true : dialog.ShowDialog() == true;

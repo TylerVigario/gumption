@@ -448,7 +448,7 @@ public sealed class ItemRuleLoadTests
     }
 
     [Fact]
-    public void ItemValuesThatCannotBeReadGiveNothingAndSaySo()
+    public void ItemValuesThatCannotBeReadHoldEveryProductAndSaySo()
     {
         using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"), "code,name\r\n1,Rock Candy\r\n");
@@ -471,7 +471,9 @@ public sealed class ItemRuleLoadTests
         ProductLoadResult result = ProductLoader.Load(config, station);
 
         Assert.Contains(result.Problems, p => p.StartsWith("missing.csv: the item values could not be read", StringComparison.Ordinal));
-        Assert.Equal(["rules[0]: name \"Rock Candy\" has no weight in oz at the end: give its fixedWeight in the item values"], Assert.Single(result.Products).Holds);
+        IReadOnlyList<string> holds = Assert.Single(result.Products).Holds;
+        Assert.StartsWith("the item values could not be read, so what they correct is not known: ", holds[0], StringComparison.Ordinal);
+        Assert.Equal("rules[0]: name \"Rock Candy\" has no weight in oz at the end: give its fixedWeight in the item values", holds[1]);
     }
 
     /// <summary>

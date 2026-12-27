@@ -2850,8 +2850,8 @@ Ruled out:
   been enough, and a title above the list shows at once as wrong columns;
 - **`.xls`, `.xlsb`, `.ods` and passwords**: saving as `.xlsx` once is less to go wrong than
   four more readers.
-- **Reopen when:** a site needs its facts or item values in a workbook, a list has a title
-  above its columns that cannot be moved, or a format refused here turns up in real use.
+- **Reopen when:** a list has a title above its columns that cannot be moved, or a format
+  refused here turns up in real use.
 
 ## D33. Before 1.0, moving to another version is done by hand
 
@@ -3223,11 +3223,9 @@ Ruled out:
   panel in a cell reads as it does from CSV;
 - **reading a cell's bold:** the design has its own (`<b>`), and a facts source that styled
   text would be a second place to look;
-- **the item values in a workbook:** the Rules panel would have to ask for their sheet, and
-  nobody has asked;
+- **the item values in a workbook**, since built (D50);
 - **leaving the struck words out:** that is a guess at what was meant.
-- **Reopen when:** a site needs its item values in a workbook, or crosses things out and means
-  them to print.
+- **Reopen when:** a site crosses things out and means them to print.
 
 ## D40. A run is saved by name, without its day or its lots
 
@@ -3847,3 +3845,47 @@ Ruled out:
   which was current.
 - **Reopen when:** a site's fonts are too large to send at every publish, since a snapshot is
   whole; or a business wants to see and remove, on a screen, fonts no design uses.
+
+## D50. Item values can be in a workbook, and none that is in doubt lets a product print
+
+*Built 2026-12-27. Tyler Vigario had asked that every change be researched at length first;
+merging it is his yes.*
+
+A shop whose list is a workbook (D32) had to keep its corrections in a CSV file beside it.
+
+- **A sheet of a workbook, by the file's name**, read as a facts table is (D39). With several
+  sheets the one is named, on Stations' Rules or as `itemValuesSheet`, never guessed.
+- **Item values that cannot be read hold every product.** They were reported, and only a
+  product whose rule had failed was held. But the file also corrects what the list has wrong:
+  with it unread, a product given its allergens there printed the list's statement without
+  them, and nothing on the label showed it. A file missing, damaged, with no `itemNumber`
+  column or with its sheet not chosen is one that cannot be read. This holds for CSV too.
+- **An item number that cannot be read holds every product when its row gives a statement the
+  law requires**, since the product it corrects may be any. A row giving only a name or
+  a price is reported.
+- **A regulated value that cannot be read holds its product**, on every design.
+- **An item number that differs from the list's only by the zeros before it holds the product
+  it may mean.** `001042` typed in a spreadsheet becomes `1042`, which matched nothing and was
+  not reported. A number the list has as written is never doubted, and one it has in no form
+  is not reported: it may be another store's, or a product no longer sold.
+
+Read directly on 2026-12-27:
+- [Microsoft on leading
+  zeros](https://support.microsoft.com/en-us/office/keeping-leading-zeros-and-large-numbers-1bf7b935-36e1-4985-842f-5dfa51f85fe7):
+  "Excel automatically removes leading zeros", and formatting as Text "will not restore leading
+  zeros that were removed prior to formatting".
+- [Power Query on errors](https://learn.microsoft.com/en-us/power-query/dealing-with-errors): a
+  source that cannot be read stops the query, and a cell that cannot be read does not.
+- A workbook LibreOffice wrote from a CSV, whose values the starter's products took.
+
+Second-hand, from a search's summary: Google Merchant Center, whose supplemental feeds correct
+a main one, rejects a row whose ID the main one lacks and reports it.
+
+Ruled out:
+- **matching the numbers without their zeros:** a list may have both `1042` and `001042`;
+- **printing from a copy of the item values**, as from a list's: the file goes with the site,
+  which each computer already holds, and an older correction may be the wrong one;
+- **reporting every item the list lacks**, as Google does: a file two stores share would report
+  each store's at the other, and the one that matters would be lost among them.
+- **Reopen when:** a site keeps its item values on a share that is often out of reach, or a
+  number that cannot be read stops a store that would rather print.

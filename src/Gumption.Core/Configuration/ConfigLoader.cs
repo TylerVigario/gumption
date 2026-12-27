@@ -405,11 +405,15 @@ public static class ConfigLoader
         ValidatePatterns(station.Products.Exclude, $"{at}.products.exclude", error);
         ItemRuleCheck.Validate(station.Products, $"{at}.products", error);
 
-        // A warning, not an error: a product that needed one of its values is held by the
-        // rule that could not find it until the file can be read.
+        // A warning, not an error: the station holds its products until the file can be read.
         if (!string.IsNullOrWhiteSpace(station.Products.ItemValues) && !File.Exists(config.ResolvePath(station.Products.ItemValues)))
         {
-            warn($"{at}.products.itemValues", $"\"{config.ResolvePath(station.Products.ItemValues)}\" cannot be found; a product that needs one of its values is held until it can be read");
+            warn($"{at}.products.itemValues", $"\"{config.ResolvePath(station.Products.ItemValues)}\" cannot be found; every product is held until it can be read, since what it corrects is not known");
+        }
+
+        if (!string.IsNullOrWhiteSpace(station.Products.ItemValuesSheet) && !ExcelWorkbook.IsNamed(station.Products.ItemValues))
+        {
+            warn($"{at}.products.itemValuesSheet", $"names the sheet \"{station.Products.ItemValuesSheet}\", and \"itemValues\" is not an Excel workbook (.xlsx or .xlsm), so it is not used");
         }
 
         ValidateEncoding(station.Products.Encoding, $"{at}.products.encoding", error);
