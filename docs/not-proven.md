@@ -276,6 +276,8 @@ README's *Status* says it in short.
   and said why; when the database came back online, the next check read it again. The
   preflight report from the database was byte-identical to the one from the same items
   in a file. Not yet tried: a register's own database, another database engine,
-  another driver, or a database on another computer. To run those
+  another driver, or a database on another computer. One that cannot be reached was tried on
+  2026-12-27, at an address where nothing answers: the windows went on answering (D46). A
+  share that does not answer has not been. To run those
   tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
   which the tests may make a database, as `TestDatabase` in the tests describes.

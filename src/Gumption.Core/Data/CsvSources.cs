@@ -25,6 +25,30 @@ public static class ProductSources
             ? new FactsTableSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"))
             : null;
 
+    /// <summary>
+    /// Whether reading this station's item list waits on something besides this computer: a
+    /// database, or a file on another computer's share. One that does not answer holds
+    /// whoever reads it, for 20 seconds and more, so a screen reads it away from its window.
+    /// </summary>
+    public static bool ItemsAreElsewhere(LabelConfig config, ProductSourceSpec spec) =>
+        spec.HasList && (spec.Kind == ProductSourceKind.Odbc || IsElsewhere(config.ResolvePath(spec.Path)));
+
+    /// <summary>Whether the station's facts table, or its keys file, is on another computer's share, as <see cref="ItemsAreElsewhere"/> asks of the list.</summary>
+    public static bool FactsAreElsewhere(LabelConfig config, ProductSourceSpec spec) =>
+        spec.Facts is { } facts && (IsElsewhere(config.ResolvePath(facts.Table)) || facts.Keys is { } keys && IsElsewhere(config.ResolvePath(keys)));
+
+    /// <summary>Whether a full path leads to another computer: a share by its own name, or by a drive letter mapped to one. Asks Windows about the drive, never the share.</summary>
+    public static bool IsElsewhere(string path)
+    {
+        if (path.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            bool device = path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal);
+            return !device || path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return Path.GetPathRoot(path) is { Length: >= 2 } root && root[1] == ':' && new DriveInfo(root[..1]).DriveType == DriveType.Network;
+    }
+
     /// <summary>The keys file <paramref name="facts"/> names, read now; null when it names none.</summary>
     public static CsvTable? Keys(LabelConfig config, FactsSpec facts) =>
         facts.Keys is { } keys ? FactsTableSource.Table(config.ResolvePath(keys), facts.KeysSheet, "keysSheet", Encoding(facts.Encoding, "products.facts.encoding")) : null;

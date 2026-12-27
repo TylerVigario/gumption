@@ -113,7 +113,7 @@ public partial class App : Application
 
         if (design)
         {
-            if (StartDesigning(options, updates))
+            if (await StartDesigningAsync(options, updates))
             {
                 await updates.StartAsync();
             }
@@ -123,8 +123,13 @@ public partial class App : Application
 
         MainWindow window = _host.Services.GetRequiredService<MainWindow>();
         window.UseChanged += (_, _) => OpenAgain();
-        _host.Services.GetRequiredService<MainViewModel>().Initialize();
+
+        // The window first: a station whose database or share does not answer takes most of a
+        // minute to load from its copy, and says so meanwhile (D46).
+        Task load = _host.Services.GetRequiredService<MainViewModel>().LoadAsync();
         window.Show();
+        await load;
+        _ = Dispatcher.BeginInvoke(window.OfferSetup);
 
         // Once the station has loaded its site, which says whether, where and how often to
         // look.
@@ -146,7 +151,7 @@ public partial class App : Application
     /// The Design screen alone: on a computer for designing (D45), or <c>Gumption.exe
     /// --design</c> on any. False when the PIN was not given.
     /// </summary>
-    private bool StartDesigning(LabelAppOptions options, UpdatesViewModel updates)
+    private async Task<bool> StartDesigningAsync(LabelAppOptions options, UpdatesViewModel updates)
     {
         // Made first, so it is the application's main window and closing it ends the
         // program -- not the PIN pad, which is asked for before it is shown.
@@ -156,6 +161,14 @@ public partial class App : Application
             _host.Services.GetRequiredService<Func<SetupViewModel>>(),
             updates);
         window.UseChanged += (_, _) => OpenAgain();
+
+        // The first start on a shared site has no copy yet, so no PIN to ask for until one is here.
+        DesignerViewModel designs = window.ViewModel;
+        bool opened = designs.Config is not null;
+        if (!opened)
+        {
+            await designs.FetchAtStartAsync();
+        }
 
         // The same PIN as at the counter, so a station cannot be edited around it.
         if (window.ViewModel.Config is { } config &&
@@ -171,6 +184,11 @@ public partial class App : Application
         }
 
         window.Show();
+        if (opened)
+        {
+            await designs.FetchAtStartAsync();
+        }
+
         return true;
     }
 

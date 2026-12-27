@@ -56,7 +56,7 @@ public sealed class DatabasePasswordTests
     /// and another station's is said to be kept by its own computers.
     /// </summary>
     [Fact]
-    public async Task TheDatabasePasswordIsEnteredInThePanelAndKeptEncrypted()
+    public void TheDatabasePasswordIsEnteredInThePanelAndKeptEncrypted() => OneThread.Run(async () =>
     {
         using var temp = new TempFolder();
         var running = new RunningStation(temp);
@@ -103,7 +103,7 @@ public sealed class DatabasePasswordTests
         Assert.NotNull(LocalSettings.Load(settingsFile, out _).DatabasePassword); // not until Save
         await design.SaveCommand.ExecuteAsync(null);
         Assert.Null(LocalSettings.Load(settingsFile, out _).DatabasePassword);
-    }
+    });
 
     /// <summary>
     /// A station reading a database whose user needs a password cannot read it until the
@@ -112,7 +112,7 @@ public sealed class DatabasePasswordTests
     /// station prints from the database.
     /// </summary>
     [Fact]
-    public async Task AStationReadsItsDatabaseOnceItsPasswordIsEnteredInItsSetup()
+    public void AStationReadsItsDatabaseOnceItsPasswordIsEnteredInItsSetup() => OneThread.Run(async () =>
     {
         using var database = new TestDatabase();
         database.Run(
@@ -145,7 +145,7 @@ public sealed class DatabasePasswordTests
         Assert.Equal(password, SecretStore.Unprotect(LocalSettings.Load(running.Station.SettingsPath, out _).DatabasePassword, SecretUse.Database));
         Assert.True(running.Session.Ready, string.Join(" ", running.Session.Issues.Select(i => i.Message)));
         Assert.Equal(["Salted Almonds", "Honey Cashews"], running.Session.Products.Select(p => p.Name));
-    }
+    });
 
     /// <summary>
     /// A computer following a shared setup is not asked for its station's products, which are
@@ -155,7 +155,7 @@ public sealed class DatabasePasswordTests
     /// password on Next without publishing anything.
     /// </summary>
     [Fact]
-    public async Task AComputerFollowingASharedSetupIsAskedOnlyForItsDatabasePassword()
+    public void AComputerFollowingASharedSetupIsAskedOnlyForItsDatabasePassword() => OneThread.Run(async () =>
     {
         using var database = new TestDatabase();
         database.Run(
@@ -204,7 +204,7 @@ public sealed class DatabasePasswordTests
         Assert.Equal(SetupStep.Printer, setup.Step);
         Assert.Equal($"Saved this computer's own settings in {station.SettingsPath}.", setup.Designer.Status);
         Assert.Equal(password, SecretStore.Unprotect(LocalSettings.Load(station.SettingsPath, out _).DatabasePassword, SecretUse.Database));
-    }
+    });
 
     /// <summary>The guided setup, moved on from its first step to its products step.</summary>
     private static async Task<SetupViewModel> AtProducts(TestStation station)

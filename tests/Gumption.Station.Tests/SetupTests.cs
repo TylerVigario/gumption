@@ -93,7 +93,7 @@ public sealed class SetupTests
         Assert.Null(setup.Problem);
         Assert.Equal(PrinterOutput.Png, LocalSettings.Load(station.SettingsPath, out _).Printer?.Output);
         Assert.Equal(string.Empty, setup.Settings!.Status);
-        setup.Settings.PrintTestLabelCommand.Execute(null);
+        setup.Settings.PrintTestLabelCommand.ExecuteAndWait();
         Assert.StartsWith("Test label: ", setup.Settings.Status, StringComparison.Ordinal);
 
         // The test label can be left for later.
@@ -108,7 +108,7 @@ public sealed class SetupTests
         Assert.True(setup.IsFinished);
         Assert.True(station.Session.Ready, string.Join(" ", station.Session.SetupGaps));
 
-        station.View.ReloadCommand.Execute(null);
+        station.View.ReloadCommand.ExecuteAndWait();
         Assert.False(station.View.NeedsSetup);
         Assert.Empty(station.View.SetupGaps);
         Assert.Equal(4, station.View.VisibleProducts.Count);
@@ -213,7 +213,7 @@ public sealed class SetupTests
     /// products, and the station's file then names the database.
     /// </summary>
     [Fact]
-    public async Task ADatabaseListIsChosenInTheSetupAndReadOnTest()
+    public void ADatabaseListIsChosenInTheSetupAndReadOnTest() => OneThread.Run(async () =>
     {
         using var database = new TestDatabase();
         database.Run(
@@ -241,7 +241,7 @@ public sealed class SetupTests
 
         ProductSourceSpec saved = ConfigLoader.Load(Path.Combine(temp.File("site"), "gumption.jsonc")).Config!.Stations.Single().Products;
         Assert.Equal((ProductSourceKind.Odbc, database.Connection), (saved.Kind, saved.Odbc!.Connection));
-    }
+    });
 
     /// <summary>
     /// A computer whose settings name a product file of its own, as an earlier Settings could
@@ -454,7 +454,7 @@ public sealed class SetupTests
     {
         var setup = new SetupViewModel(station.Session, station.Design());
         setup.SelectedUse = setup.Uses.Single(u => u.Use == ComputerUse.Print);
-        setup.NextCommand.Execute(null);
+        setup.NextCommand.ExecuteAndWait();
         return setup;
     }
 

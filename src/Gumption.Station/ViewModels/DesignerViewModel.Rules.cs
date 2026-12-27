@@ -759,7 +759,7 @@ public sealed partial class DesignerViewModel
     private ItemList? WholeList()
     {
         if (Config is null || SelectedStation is not { Products: { HasList: true } spec } ||
-            spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(ListKey(spec)))
+            IsUnread(spec))
         {
             return null;
         }

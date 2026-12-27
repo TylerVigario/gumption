@@ -35,7 +35,7 @@ public sealed class MissingStationTests
         Assert.Equal(("Station", "north"), (settings.Section, settings.SelectedStation?.Id));
         settings.SelectedStation = settings.Stations.Single(s => s.Id == "south");
         Assert.True(settings.TrySave(), settings.Status);
-        computer.View.ShowSession();
+        computer.View.Initialize();
 
         Assert.False(computer.View.HasLoadErrors, string.Join(Environment.NewLine, computer.View.LoadErrors));
         Assert.Equal("south", computer.Session.Station?.Id);

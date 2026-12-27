@@ -579,6 +579,19 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+              <!-- Shown only while a made-up product stands in for the station's (D46). -->
+              <TextBlock Text="{Binding ProductsNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                         MaxHeight="72" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ProductsNote}" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
             </StackPanel>
             <Grid x:Name="DesignsLists" SizeChanged="OnDesignsPanelChanged">
               <!-- Each list keeps at least two of its rows in view. Not three: at the 1024 x 720

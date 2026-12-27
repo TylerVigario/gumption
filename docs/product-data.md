@@ -136,9 +136,11 @@ database's maker provides, installed on the station. Stations, or the guided set
 it up: choose *A database* under *Products come from*, give the connection and the query,
 and press **Test**, which reads the list away from the screen and says how many items
 came back, with which columns, and what is not right. The screen reads a station's
-database once, when it first shows the station, and then only on Test or Reload: never
-on an edit, since one that does not answer would hold the screen until its timeout. Its
-preview and column choices show what was read. Its `odbc` section has:
+database once, when it first shows the station, and then only on Test or Reload, never on
+an edit. It reads away from the window, which goes on answering (D46): the preview shows a
+made-up product and says why until the list is read, or that it could not be. A list or a
+facts table on another computer's share is read the same way. The preview and the column
+choices show what was read. Its `odbc` section has:
 - **`connection`**, the ODBC connection string: a data source set up on the station
   (`DSN=Register`), or a driver and its settings
   (`Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes`).
@@ -158,8 +160,10 @@ preview and column choices show what was read. Its `odbc` section has:
   connect as a database user that can only read all the same, since a check of the text
   is not a lock.
 - **`timeoutSeconds`**, from 1 to 600, default 15: how long connecting, and then the
-  query, may take. A station starting or reloading with the database down waits that
-  long, then prints from its copy.
+  query, may take. A driver may take longer to give up on a server that is not there: the
+  SQL Server driver that comes with Windows took 22 s, set to 5 or to 15. A station starting
+  or reloading with the database down says it is reading for that long, then prints from its
+  copy.
 
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
 which a design's price format prints as `8.49`. A file a computer's Settings named in an

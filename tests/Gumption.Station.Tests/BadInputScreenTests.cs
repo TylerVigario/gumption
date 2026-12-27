@@ -111,14 +111,14 @@ public sealed class BadInputScreenTests
         // The facts go, and the copy of them this computer keeps passes the 7 days the site allows.
         File.Move(Path.Combine(site, "facts", "products.csv"), Path.Combine(site, "facts", "products-away.csv"));
         station.Clock.Now += TimeSpan.FromDays(8);
-        station.View.ReloadCommand.Execute(null);
+        station.View.ReloadCommand.ExecuteAndWait();
         Assert.All(station.Session.Products, p => Assert.NotEmpty(p.Holds));
 
         var settings = new SettingsViewModel(station.Session);
-        settings.PrintTestPatternCommand.Execute(null);
+        settings.PrintTestPatternCommand.ExecuteAndWait();
         Assert.StartsWith("Test pattern: ", settings.Status, StringComparison.Ordinal);
 
-        settings.PrintTestLabelCommand.Execute(null);
+        settings.PrintTestLabelCommand.ExecuteAndWait();
         Assert.StartsWith("Not printed: ", settings.Status, StringComparison.Ordinal);
         Assert.Contains("7 days", settings.Status, StringComparison.Ordinal);
     }
@@ -139,10 +139,10 @@ public sealed class BadInputScreenTests
         Assert.False(station.Session.Station?.Products.HasList ?? true);
 
         var settings = new SettingsViewModel(station.Session);
-        settings.PrintTestPatternCommand.Execute(null);
+        settings.PrintTestPatternCommand.ExecuteAndWait();
         Assert.StartsWith("Test pattern: ", settings.Status, StringComparison.Ordinal);
 
-        settings.PrintTestLabelCommand.Execute(null);
+        settings.PrintTestLabelCommand.ExecuteAndWait();
         Assert.Equal("Not printed: this station has no product list yet, so there is no product to print; a test pattern prints without one.", settings.Status);
     }
 }

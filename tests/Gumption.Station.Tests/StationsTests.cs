@@ -348,7 +348,7 @@ public sealed class StationsTests
     /// here is one no computer has, which ODBC refuses at once.
     /// </summary>
     [Fact]
-    public async Task ADatabaseIsSetUpHereAndReadOnlyOnTest()
+    public void ADatabaseIsSetUpHereAndReadOnlyOnTest() => OneThread.Run(async () =>
     {
         using var temp = new TempFolder();
         string site = Copy(TwoStores, temp.File("site"));
@@ -421,7 +421,7 @@ public sealed class StationsTests
         // What a Test said is the station's: another station does not show it.
         design.SelectedStation = design.Stations.Single(s => s.Id == "south");
         Assert.Null(design.ListTest);
-    }
+    });
 
     /// <summary>
     /// Test reads this computer's own station with the database password its Settings keep.
@@ -429,7 +429,7 @@ public sealed class StationsTests
     /// here, for this computer's station, or on the station's own computer for another.
     /// </summary>
     [Fact]
-    public async Task TestSaysWhichComputerKeepsADatabaseUsersPassword()
+    public void TestSaysWhichComputerKeepsADatabaseUsersPassword() => OneThread.Run(async () =>
     {
         using var temp = new TempFolder();
         string configFile = Path.Combine(Copy(TwoStores, temp.File("site")), "gumption.jsonc");
@@ -462,11 +462,11 @@ public sealed class StationsTests
         kept.ProductsQuery = "SELECT code FROM Inventory";
         await kept.TestListCommand.ExecuteAsync(null);
         Assert.EndsWith("(SQLSTATE IM002)", kept.ListTest, StringComparison.Ordinal);
-    }
+    });
 
     /// <summary>Test reads a real database, and what it read is the preview's and the column choices'.</summary>
     [Fact]
-    public async Task TestReadsTheDatabaseForThePreviewAndTheColumns()
+    public void TestReadsTheDatabaseForThePreviewAndTheColumns() => OneThread.Run(async () =>
     {
         using var database = new TestDatabase();
         database.Run(
@@ -499,10 +499,12 @@ public sealed class StationsTests
         design.SelectedStation = design.Stations.Single(s => s.Id == "south");
         design.SelectedStation = design.Stations.Single(s => s.Id == "north");
         Assert.Equal("Roasted Almonds", design.Products[0].Name);
-        design.ReloadCommand.Execute(null);
+        design.Reload();
         Assert.Equal("north", design.SelectedStation!.Id);
+        Assert.NotNull(design.ProductsNote);
+        await Waiting.Until(() => design.ProductsNote is null);
         Assert.Equal("Salted Almonds", design.Products[0].Name);
-    }
+    });
 
     private static string Copy(string from, string to)
     {
