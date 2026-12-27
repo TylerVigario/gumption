@@ -46,8 +46,7 @@ public sealed class TagTests
         Assert.Equal(4, check.Unknown.Count);
 
         // Two facings of one, by printing them; the rest by staff's word.
-        view.StartRun();
-        view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == "100002");
+        view.Tick(view.VisibleProducts.Single(p => p.Code == "100002"));
         view.SelectedTemplate = Tag(station);
         view.Quantity = "2";
         for (int i = 0; i < 200 && !view.LabelPrintable; i++)
@@ -55,7 +54,6 @@ public sealed class TagTests
             await Task.Delay(25, TestContext.Current.CancellationToken);
         }
 
-        view.AddToRunCommand.Execute(null);
         await view.PrintRunAsync(view.RunRoll);
         check = await view.CheckTagsAsync(Tag(station));
         Assert.Equal(3, check.Unknown.Count);
@@ -78,7 +76,7 @@ public sealed class TagTests
         view.AddTagsToRun(Tag(station), check.Changed); // Pressed twice, added once.
         Assert.Equal(["2 x Trail Mix", "1 x Gift Box"], view.Run.Select(l => l.What));
         await view.PrintRunAsync(view.RunRoll);
-        Assert.False(view.IsMakingRun, view.RunNote);
+        Assert.False(view.HasRun, view.RunNote);
         check = await view.CheckTagsAsync(Tag(station));
         Assert.Empty(check.Changed);
         Assert.Empty(check.Unknown);

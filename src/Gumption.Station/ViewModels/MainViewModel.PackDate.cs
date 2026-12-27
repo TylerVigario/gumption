@@ -44,6 +44,9 @@ public sealed partial class MainViewModel
     private DateOnly _today;
     private bool _showingDays;
 
+    /// <summary>The day staff chose for the batch. A label of the run shows its own while it is on the screen, and the next product is dated this again.</summary>
+    private DateOnly? _batchDay;
+
     /// <summary>The days staff may choose, in order.</summary>
     public ObservableCollection<PackDay> PackDays { get; } = [];
 
@@ -74,8 +77,21 @@ public sealed partial class MainViewModel
             return;
         }
 
+        _batchDay = value?.Date;
         SayPackDay();
         _ = RefreshPreviewAsync();
+    }
+
+    /// <summary>Goes back to the batch's day after a label of the run showed its own.</summary>
+    private void KeepBatchDay()
+    {
+        if (_session.Ready && SelectedPackDay is { } day && day.Date != _batchDay && PackDays.FirstOrDefault(d => d.Date == _batchDay) is { } batch)
+        {
+            _showingDays = true; // The label is about to be shown again as it is.
+            SelectedPackDay = batch;
+            _showingDays = false;
+            SayPackDay();
+        }
     }
 
     /// <summary>Offers the days the station allows, with <paramref name="keep"/> chosen if it is one of them, and today if not.</summary>
@@ -98,6 +114,7 @@ public sealed partial class MainViewModel
 
         SelectedPackDay = days.FirstOrDefault(d => d.Date == keep) ?? days.Single(d => d.IsToday);
         _showingDays = false;
+        _batchDay = SelectedPackDay.Date;
         AsksPackDay = days.Length > 1;
         SayPackDay();
     }
@@ -120,8 +137,16 @@ public sealed partial class MainViewModel
             return true;
         }
 
+        RunLine? shown = _shown;
+        _shown = null; // A label in the run keeps the day it was dated.
         PackDay? chosen = SelectedPackDay;
         ShowPackDays(keep: null);
+        if (shown is not null && ShowLine(shown))
+        {
+            StatusMessage = PackDayIsNotToday && PrintsDay(SelectedTemplate!) ? $"It is a new day, and {shown.Name} is still dated {SelectedPackDay!.Day}" : "It is a new day";
+            return true;
+        }
+
         bool cleared = ClearEntries();
         _ = RefreshPreviewAsync();
         bool redated = chosen is { IsToday: false } && chosen.Date != Today;

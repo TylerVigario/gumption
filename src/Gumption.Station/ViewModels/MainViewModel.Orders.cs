@@ -35,7 +35,6 @@ public sealed partial class MainViewModel
 {
     private readonly System.Windows.Threading.DispatcherTimer _ordersCheck = new() { Interval = TimeSpan.FromSeconds(15) };
     private bool _checkingOrders;
-    private (string Code, OrderRow From)? _changing;
 
     /// <summary>Whether this station takes orders.</summary>
     [ObservableProperty]
@@ -111,7 +110,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// Puts what an order still waits for in the run, beginning one if there is none, and
+    /// Ticks what an order still waits for, beside any product ticked already, and
     /// prints nothing. The file is read again, since it may have been written again. What
     /// cannot be made is left out, and said, and the order then stays until it is put away.
     /// Returns why nothing was opened, or null.
@@ -141,7 +140,7 @@ public sealed partial class MainViewModel
         int there = 0;
         foreach (OrderLine line in order.Waiting)
         {
-            if (Run.Select(l => l.From).Append(_changing?.From).Any(f => f is not null && f.Row == line.Row && f.Order.Name == order.Name && f.Order.Hash == order.Hash))
+            if (Run.Any(l => l.From is { } from && from.Row == line.Row && from.Order.Name == order.Name && from.Order.Hash == order.Hash))
             {
                 there++;
                 continue;
@@ -172,7 +171,6 @@ public sealed partial class MainViewModel
             return there > 0 ? $"{name} is in the run already. {leftOut}".TrimEnd() : $"Nothing in it can print. {leftOut}";
         }
 
-        StartRun();
         RunName = string.Empty; // Added to, it is no longer the run saved under a name.
         lines.ForEach(Insert);
         ShowRun();
@@ -181,7 +179,7 @@ public sealed partial class MainViewModel
             RunNote = $"{leftOut} {RunNote}";
         }
 
-        StatusMessage = $"Opened {name}: {Counted.Of(lines.Count, "product")} added to the run" + (left.Count > 0 ? $", {left.Count} left out" : string.Empty);
+        StatusMessage = $"Opened {name}: {Counted.Of(lines.Count, "product")} ticked" + (left.Count > 0 ? $", {left.Count} left out" : string.Empty);
         _logger.LogInformation("Opened the order {Name}: {Count} products, {Left} left out", name, lines.Count, left.Count);
         return null;
     }

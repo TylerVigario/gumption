@@ -8,7 +8,7 @@ products, so they show nobody's data, and taken again when a screen they show ch
 | `station.png` | the station screen, with Trail Mix picked | 1280 x 800 |
 | `design.png` | the Design screen, on the 4 x 6 product label with its net weight line selected | 1440 x 900 |
 
-`station.png` was taken on 2026-12-18 and `design.png` on 2026-12-24, at 100% display
+`station.png` was taken on 2026-12-27 and `design.png` on 2026-12-24, at 100% display
 scaling, like this:
 
 1. **Copy `config/` to a scratch folder**, and answer its setup in its station's file:

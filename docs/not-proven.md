@@ -108,6 +108,8 @@ README's *Status* says it in short.
     the result has not been seen;
   - whether the Windows touch keyboard also comes up over Gumption's own when a finger
     touches a field;
+  - whether a finger hits a product's tick box, 48 wide and the row's full height, and not
+    the row beside it (D52);
   - that a finger panning a list past its end no longer drags the whole window.
 - **No screen reader has read Gumption.** On 2026-12-10, every screen passed Microsoft's
   automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)

@@ -30,7 +30,7 @@ public partial class SavedRunsWindow : Window
             IReadOnlyList<SavedRunRow> runs = _vm.SavedRuns();
             Runs.ItemsSource = runs;
             Note.Text = !_vm.IsReady ? "The station is not ready to print. Close this to see why."
-                : runs.Count == 0 ? "No run is saved yet. Make one with Print several products, and press Save the run in it."
+                : runs.Count == 0 ? "No run is saved yet. Tick the products, press Review, and press Save the run there."
                 : "Opening one puts its products in the run, dated today. Nothing prints until you press Print there.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)

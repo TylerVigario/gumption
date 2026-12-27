@@ -37,6 +37,16 @@ public sealed partial class ProductRow(Product product) : ObservableObject
     [ObservableProperty]
     public partial string? StatusDetail { get; set; }
 
+    /// <summary>How many labels of it the run prints (D52); null when it is not ticked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTicked))]
+    [NotifyPropertyChangedFor(nameof(ToPrintText))]
+    public partial int? ToPrint { get; set; }
+
+    public bool IsTicked => ToPrint is not null;
+
+    public string ToPrintText => ToPrint is { } labels ? $"x {labels.ToString(CultureInfo.InvariantCulture)}" : string.Empty;
+
     public bool Matches(string search) =>
         search.Length == 0 ||
         Code.StartsWith(search, StringComparison.OrdinalIgnoreCase) ||
@@ -179,7 +189,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
-    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     public partial string Quantity { get; set; } = "1";
 
     [ObservableProperty]
@@ -197,12 +206,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
-    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     public partial bool LabelPrintable { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
-    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloseGumptionCommand))]
     public partial bool IsBusy { get; set; }
 
@@ -330,7 +337,6 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoaded))]
     [NotifyCanExecuteChangedFor(nameof(PrintCommand))]
-    [NotifyCanExecuteChangedFor(nameof(AddToRunCommand))]
     public partial bool IsLoading { get; set; }
 
     /// <summary>What the menu opens is of the station as loaded, so it waits while that is read.</summary>
@@ -343,6 +349,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Show whatever the session holds now -- after a reload, or after settings were saved.</summary>
     public void ShowSession()
     {
+        _shown = null; // What is on the screen is about to be emptied, and the run is not.
         LoadErrors.Clear();
         foreach (ConfigIssue issue in _session.Issues.Where(i => i.Severity == IssueSeverity.Error))
         {
@@ -414,7 +421,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         // A list read again in the middle of a batch does not change the day the batch is dated.
-        ShowPackDays(SelectedPackDay is { IsToday: false } chosen && Today == _today ? chosen.Date : null);
+        ShowPackDays(Today == _today ? _batchDay : null);
         _dayCheck.Start();
 
         KeepRun();
@@ -475,6 +482,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         string search = SearchText.Trim();
         ProductRow? keep = SelectedProduct;
+        RunLine? shown = _shown;
         VisibleProducts.Clear();
         foreach (ProductRow row in _all.Where(r => r.Matches(search)))
         {
@@ -482,11 +490,34 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SelectedProduct = keep is not null && VisibleProducts.Contains(keep) ? keep : null;
+
+        // Emptied, the list on the screen chose nothing, and the product chosen again shows the last of its labels.
+        if (shown is not null && SelectedProduct is not null && _shown != shown)
+        {
+            ShowLine(shown);
+        }
     }
 
     partial void OnSelectedProductChanged(ProductRow? value)
     {
+        _shown = null;
+        if (!_filling)
+        {
+            KeepBatchDay();
+            if (value is { IsTicked: true } && _session.Ready)
+            {
+                RunLine line = Run.Last(l => l.Code == value.Code);
+                if (ShowLine(line))
+                {
+                    return;
+                }
+
+                StatusMessage = $"{value.Name} cannot print as it was ticked: {line.Problem}. Untick it, then tick it again to print it as shown here";
+            }
+        }
+
         Quantity = "1";
+        _untyped = true;
         ClearEntries(); // One product's lot is not another's.
         if (value is not null && _session.Ready)
         {
@@ -509,6 +540,7 @@ public sealed partial class MainViewModel : ObservableObject
         Problems.Clear();
         LabelPrintable = false;
         ShowQuestions();
+        KeepShown();
 
         if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
         {
@@ -558,6 +590,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         LabelPrintable = render.Printable && passed is null && !choose;
+        if (_shown is { } line)
+        {
+            line.Problem = LabelPrintable ? null : Problems.FirstOrDefault();
+        }
     }
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineCopies.Age(_session.Clock.GetUtcNow() - confirmed);
@@ -605,6 +641,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- quantity keypad ----
 
+    /// <summary>Whether the quantity is one the screen put there: the first digit typed then replaces it, so that 1, 2 is 12 and not 112.</summary>
+    private bool _untyped = true;
+
     [RelayCommand]
     private void Digit(string digit)
     {
@@ -613,10 +652,11 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        string next = Quantity == "0" ? digit : Quantity + digit;
+        string next = _untyped || Quantity == "0" ? digit : Quantity + digit;
         if (int.TryParse(next, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= MostAtOnce)
         {
             Quantity = n.ToString(CultureInfo.InvariantCulture);
+            _untyped = false;
         }
     }
 
@@ -626,6 +666,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!KeyWeight(w => w / 10))
         {
             Quantity = Quantity.Length > 1 ? Quantity[..^1] : "0";
+            _untyped = false;
         }
     }
 
@@ -701,12 +742,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- print ----
 
-    private bool CanPrint() => !IsBusy && !IsLoading && LabelPrintable && ParsedQuantity is >= 1 and <= MaxQuantity;
+    private bool CanPrint() => !HasRun && !IsBusy && !IsLoading && LabelPrintable && ParsedQuantity is >= 1 and <= MaxQuantity;
 
     [RelayCommand(CanExecute = nameof(CanPrint))]
     private async Task PrintAsync()
     {
-        if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
+        if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready || HasRun)
         {
             return;
         }

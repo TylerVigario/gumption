@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
 
-  <!-- Several products to print together (D28), as they were added on the station screen. -->
+  <!-- Several products to print together (D28), as they were ticked on the station screen. -->
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
@@ -23,9 +23,12 @@
     <WrapPanel DockPanel.Dock="Bottom" Margin="13,4,13,0">
       <Button x:Name="Only" Style="{StaticResource KeyButton}" Content="Print only this" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnPrintOnly" />
       <Button x:Name="Change" Style="{StaticResource KeyButton}" Content="Change" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnChange" />
+      <Button x:Name="Another" Style="{StaticResource KeyButton}" Content="Add another" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnAddAnother"
+              AutomationProperties.HelpText="A second label of the product, for another lot, day, package or set" />
       <Button x:Name="Remove" Style="{StaticResource KeyButton}" Content="Remove" FontSize="17" Padding="18,0" IsEnabled="False" Click="OnRemove" />
       <Button x:Name="Save" Style="{StaticResource KeyButton}" Content="Save the run..." FontSize="17" Padding="18,0" Click="OnSave" />
-      <Button x:Name="Cancel" Style="{StaticResource KeyButton}" Content="Cancel the run" FontSize="17" Padding="18,0" Click="OnCancelRun" />
+      <Button x:Name="Clear" Style="{StaticResource KeyButton}" Content="Clear" FontSize="17" Padding="18,0" Click="OnClear"
+              AutomationProperties.HelpText="Untick every product" />
     </WrapPanel>
     <ListBox x:Name="Lines" ItemsSource="{Binding Run}" AutomationProperties.Name="Products in the run" Margin="16,0" BorderBrush="{StaticResource Line}" Background="{StaticResource Panel}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" SelectionChanged="OnChosen">

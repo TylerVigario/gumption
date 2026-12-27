@@ -41,10 +41,11 @@ public partial class RunWindow : Window
         bool one = Chosen is not null && !_vm.IsBusy;
         Only.IsEnabled = one;
         Change.IsEnabled = one;
+        Another.IsEnabled = one;
         Remove.IsEnabled = one;
         PrintRun.IsEnabled = _vm.Run.Count > 0 && !_vm.IsBusy;
         Save.IsEnabled = _vm.Run.Count > 0 && !_vm.IsBusy;
-        Cancel.IsEnabled = _vm.IsMakingRun && !_vm.IsBusy;
+        Clear.IsEnabled = _vm.HasRun && !_vm.IsBusy;
     }
 
     private async void OnPrint(object sender, RoutedEventArgs e) => await _vm.PrintRunAsync(_vm.RunRoll);
@@ -73,11 +74,19 @@ public partial class RunWindow : Window
         }
     }
 
-    private void OnCancelRun(object sender, RoutedEventArgs e)
+    private void OnAddAnother(object sender, RoutedEventArgs e)
     {
-        if (_vm.Run.Count == 0 || ConfirmWindow.Ask(this, "Cancel the run? What is still in it will not print.", "Cancel the run", "Keep it"))
+        if (Chosen is { } line && _vm.AddAnother(line))
         {
-            _vm.EndRun();
+            Close();
+        }
+    }
+
+    private void OnClear(object sender, RoutedEventArgs e)
+    {
+        if (ConfirmWindow.Ask(this, _vm.ClearQuestion, "Untick everything", "Keep them"))
+        {
+            _vm.ClearRun();
             Close();
         }
     }

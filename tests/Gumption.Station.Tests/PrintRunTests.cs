@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Gumption.Station.Tests;
 
-/// <summary>Printing several products in one run (D28).</summary>
+/// <summary>Printing several products in one run (D28), ticked in the list (D52).</summary>
 public sealed class PrintRunTests
 {
     /// <summary>A printer that keeps what it was sent, and refuses one product when told to.</summary>
@@ -45,9 +45,28 @@ public sealed class PrintRunTests
         return (station, printer);
     }
 
+    private static ProductRow Row(MainViewModel view, string code) => view.VisibleProducts.Single(p => p.Code == code);
+
+    private static async Task Settled(MainViewModel view)
+    {
+        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
+        {
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>Ticks a product, or adds another label of one ticked already, and fills in the rest on the screen.</summary>
     private static async Task Add(MainViewModel view, string code, int quantity, string? design = null, string lot = "")
     {
-        view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == code);
+        if (Row(view, code).IsTicked)
+        {
+            Assert.True(view.AddAnother(view.Run.Last(l => l.Code == code)));
+        }
+        else
+        {
+            view.Tick(Row(view, code));
+        }
+
         if (design is not null)
         {
             view.SelectedTemplate = view.Templates.Single(t => t.Id == design);
@@ -58,14 +77,13 @@ public sealed class PrintRunTests
             view.Entries[0].Text = lot;
         }
 
-        view.Quantity = quantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
+        foreach (char digit in quantity.ToString(System.Globalization.CultureInfo.InvariantCulture))
         {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
+            view.DigitCommand.Execute(digit.ToString());
         }
 
-        Assert.True(view.AddToRunCommand.CanExecute(null), string.Join(Environment.NewLine, view.Problems));
-        view.AddToRunCommand.Execute(null);
+        await Settled(view);
+        Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
     }
 
     [Fact]
@@ -74,31 +92,208 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, Printer printer) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
-        await Add(view, "100001", 12, lot: "A17");
+        await Add(view, "100001", 20, lot: "A17");
         await Add(view, "100002", 3, "shelf-2x1");
-        await Add(view, "100002", 5);
-        await Add(view, "100001", 8, lot: "A17"); // More of the same label.
+        await Add(view, "100002", 5, "product-4x6");
         await Add(view, "100001", 1, lot: "B2"); // Another lot is another label.
         Assert.Empty(printer.Sent);
-        Assert.Null(view.SelectedProduct);
+        Assert.Equal("2 products, 29 labels", view.RunSummary);
+        Assert.Equal(["x 21", "x 8", "", ""], view.VisibleProducts.Select(p => p.ToPrintText));
 
-        // Those for one roll are together, whenever they were added.
-        Assert.Equal(["20 x Roasted Salted Almonds", "5 x Trail Mix", "1 x Roasted Salted Almonds", "3 x Trail Mix"], view.Run.Select(l => l.What));
+        // Those for one roll are together, whenever they were ticked.
+        Assert.Equal(["20 x Roasted Salted Almonds", "1 x Roasted Salted Almonds", "5 x Trail Mix", "3 x Trail Mix"], view.Run.Select(l => l.What));
         Assert.Equal("Print 26 labels on 4 x 6 in label", view.RunPrintText);
         Assert.Contains("2 sizes of label", view.RunNote, StringComparison.Ordinal);
 
         await view.PrintRunAsync(view.RunRoll);
-        Assert.Equal(["100001 x20 product-4x6 12-24", "100002 x5 product-4x6 12-24", "100001 x1 product-4x6 12-24"], printer.Sent);
+        Assert.Equal(["100001 x20 product-4x6 12-24", "100001 x1 product-4x6 12-24", "100002 x5 product-4x6 12-24"], printer.Sent);
         Assert.Equal("26 labels of 3 products sent to the printer. Now put in the 2 x 1 in label roll.", view.RunNote);
-        Assert.True(view.IsMakingRun);
+        Assert.Equal([false, true, false, false], view.VisibleProducts.Select(p => p.IsTicked));
 
         await view.PrintRunAsync(view.RunRoll);
         Assert.Equal("100002 x3 shelf-2x1 12-24", printer.Sent[^1]);
-        Assert.False(view.IsMakingRun);
+        Assert.False(view.HasRun);
         Assert.Empty(view.Run);
         string log = station.Session.Config!.ResolveRuntimePath(station.Session.Station!.PrintLog!);
         Assert.Equal(5, File.ReadAllLines(log).Length); // The header, and a row for each product.
+    }
+
+    /// <summary>Looking at a label is not asking for it, and one ticked shows as it was left.</summary>
+    [Fact]
+    public async Task LookingAtOtherProductsChangesNothingTicked()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, _) = Start(temp);
+        MainViewModel view = station.View;
+        await Add(view, "100001", 12, lot: "A17");
+        view.SelectedPackDay = view.PackDays.Single(d => d.FromToday == -1);
+
+        view.SelectedProduct = Row(view, "100002");
+        Assert.Equal(("1", string.Empty, -1), (view.Quantity, view.Entries[0].Text, view.SelectedPackDay!.FromToday)); // The batch's day stays.
+        view.Quantity = "7";
+        view.Entries[0].Text = "ZZ";
+        view.SelectedPackDay = view.PackDays.Single(d => d.IsToday);
+        Assert.Equal("12 x Roasted Salted Almonds. 4 x 6 in label. Packed Wed, Dec 23, 2026; Lot code: A17", Assert.Single(view.Run).ToString());
+        Assert.False(Row(view, "100002").IsTicked);
+
+        view.SelectedProduct = Row(view, "100001");
+        Assert.Equal(("12", "A17", -1), (view.Quantity, view.Entries[0].Text, view.SelectedPackDay!.FromToday));
+        view.SelectedProduct = Row(view, "100004");
+        Assert.True(view.SelectedPackDay!.IsToday); // One label's day is not the next product's.
+        view.SelectedProduct = Row(view, "100001");
+        view.IncrementCommand.Execute(null);
+        view.Entries[0].Text = "B2";
+        Assert.Equal("13 x Roasted Salted Almonds. 4 x 6 in label. Packed Wed, Dec 23, 2026; Lot code: B2", Assert.Single(view.Run).ToString());
+        Assert.Equal("x 13", Row(view, "100001").ToPrintText);
+    }
+
+    /// <summary>One product could be on the screen and another ticked, so Print there would print one or the other.</summary>
+    [Fact]
+    public async Task NothingPrintsFromTheScreenWhileAnyIsTicked()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, Printer printer) = Start(temp);
+        MainViewModel view = station.View;
+        view.SelectedProduct = Row(view, "100002");
+        await Settled(view);
+        Assert.True(view.PrintCommand.CanExecute(null));
+        view.Tick(Row(view, "100001"));
+        view.SelectedProduct = Row(view, "100002");
+        await Settled(view);
+        Assert.True(view.LabelPrintable);
+        Assert.False(view.PrintCommand.CanExecute(null));
+        await view.PrintCommand.ExecuteAsync(null);
+        Assert.Empty(printer.Sent);
+
+        view.Untick(Row(view, "100001"));
+        Assert.True(view.PrintCommand.CanExecute(null));
+        await view.PrintCommand.ExecuteAsync(null);
+        Assert.Equal(["100002 x1 product-4x6 12-24"], printer.Sent);
+    }
+
+    /// <summary>Entered first and ticked after is the same as ticked first.</summary>
+    [Fact]
+    public async Task TickingTheProductOnTheScreenKeepsWhatIsEnteredAndUntickingLeavesItThere()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, _) = Start(temp);
+        MainViewModel view = station.View;
+        view.SelectedProduct = Row(view, "100001");
+        view.Quantity = "6";
+        view.Entries[0].Text = "A17";
+        view.Tick(Row(view, "100001"));
+        Assert.Equal("6 x Roasted Salted Almonds", Assert.Single(view.Run).What);
+        Assert.Contains("Lot code: A17", view.Run[0].Details, StringComparison.Ordinal);
+
+        Assert.Null(view.UntickQuestion(Row(view, "100001")));
+        view.Untick(Row(view, "100001"));
+        Assert.Empty(view.Run);
+        Assert.Equal(("6", "A17"), (view.Quantity, view.Entries[0].Text));
+        view.Quantity = "8";
+        Assert.Empty(view.Run);
+
+        await Add(view, "100001", 2, lot: "A17");
+        await Add(view, "100001", 3, lot: "B2");
+        Assert.Contains("2 different labels", view.UntickQuestion(Row(view, "100001")), StringComparison.Ordinal);
+        await Add(view, "100002", 1);
+        Assert.Equal("Untick everything? 2 products, 6 labels will not print.", view.ClearQuestion);
+        view.ClearRun();
+        Assert.False(view.HasRun);
+        Assert.Null(view.SelectedProduct);
+        Assert.DoesNotContain(view.VisibleProducts, p => p.IsTicked);
+    }
+
+    [Fact]
+    public async Task ASearchHidesWhatIsTickedAndForgetsNothing()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, _) = Start(temp);
+        MainViewModel view = station.View;
+        await Add(view, "100001", 12, lot: "A17");
+        await Add(view, "100001", 4, lot: "B2");
+        view.ChangeInRun(view.Run[0]);
+        view.SearchText = "Trail";
+        Assert.Null(view.SelectedProduct);
+        view.Tick(Assert.Single(view.VisibleProducts));
+        Assert.Equal("Trail", view.SearchText);
+        Assert.Equal("2 products, 17 labels", view.RunSummary);
+        view.ClearSearchCommand.Execute(null);
+        Assert.Equal("100002", view.SelectedProduct!.Code);
+        Assert.Equal(["Lot code: A17", "Lot code: B2"], view.Run.Take(2).Select(l => l.Entered));
+
+        Assert.True(view.ChangeInRun(view.Run[0])); // The first lot, not the last.
+        view.Quantity = "13";
+        Assert.Equal([13, 4, 1], view.Run.Select(l => l.Quantity));
+    }
+
+    /// <summary>1 stands there until something is typed: typed after it, 1 and 2 would be 112 labels.</summary>
+    [Fact]
+    public void TheFirstDigitReplacesTheOneTheScreenPutThere()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, _) = Start(temp);
+        MainViewModel view = station.View;
+        view.SelectedProduct = Row(view, "100001");
+        view.DigitCommand.Execute("1");
+        view.DigitCommand.Execute("2");
+        Assert.Equal("12", view.Quantity);
+        view.BackspaceCommand.Execute(null);
+        view.DigitCommand.Execute("5");
+        Assert.Equal("15", view.Quantity);
+    }
+
+    /// <summary>The day turning clears what was entered for a label not in the run, and must not for one that is.</summary>
+    [Fact]
+    public async Task ATickedLabelOnTheScreenAsTheDayTurnsKeepsItsDayAndLot()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, _) = Start(temp);
+        MainViewModel view = station.View;
+        await Add(view, "100001", 12, lot: "A17");
+        station.Clock.Now = new DateTime(2026, 12, 25, 0, 5, 0, DateTimeKind.Local);
+        Assert.True(view.CheckDay());
+        Assert.Equal(("12", "A17", -1), (view.Quantity, view.Entries[0].Text, view.SelectedPackDay!.FromToday));
+        Assert.Equal("12 x Roasted Salted Almonds. 4 x 6 in label. Packed Thu, Dec 24, 2026; Lot code: A17", Assert.Single(view.Run).ToString());
+        Assert.StartsWith("It is a new day, and Roasted Salted Almonds is still dated", view.StatusMessage, StringComparison.Ordinal);
+
+        view.Tick(Row(view, "100002")); // The next is today's.
+        Assert.StartsWith("Packed Fri, Dec 25, 2026", view.Run[1].Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HowManyLeftEmptyIsRefusedBeforeAnyPrints()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, Printer printer) = Start(temp);
+        MainViewModel view = station.View;
+        await Add(view, "100001", 1);
+        await Add(view, "100002", 1);
+        view.ClearQuantityCommand.Execute(null);
+        Assert.Equal("x 0", Row(view, "100002").ToPrintText);
+        await view.PrintRunAsync(view.RunRoll);
+        Assert.Empty(printer.Sent);
+        Assert.Equal([null, "How many to print is not entered"], view.Run.Select(l => l.Problem));
+    }
+
+    /// <summary>A label printed again joins what is ticked as a label of its own, and changes none of them.</summary>
+    [Fact]
+    public async Task PrintingAgainWhileOthersAreTickedAddsToThem()
+    {
+        using var temp = new TempFolder();
+        (TestStation station, Printer printer) = Start(temp);
+        MainViewModel view = station.View;
+        view.SelectedProduct = Row(view, "100001");
+        view.Entries[0].Text = "A17";
+        await Settled(view);
+        await view.PrintCommand.ExecuteAsync(null);
+        await Add(view, "100001", 12, lot: "B2");
+        Assert.True(view.PrintAgain((await view.PrintedLabelsAsync())[0]));
+        Assert.EndsWith("it is ticked with the others", view.StatusMessage, StringComparison.Ordinal);
+        Assert.Equal([(12, "Lot code: B2"), (1, "Lot code: A17")], view.Run.Select(l => (l.Quantity, l.Entered)));
+        printer.Sent.Clear();
+        await view.PrintRunAsync(view.RunRoll);
+        Assert.Equal(2, printer.Sent.Count);
+        Assert.Null(view.SelectedProduct); // Left there, it would look as if it were still to print.
     }
 
     [Fact]
@@ -107,7 +302,6 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, Printer printer) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 1);
         await Add(view, "100002", 2);
         await Add(view, "100004", 3);
@@ -131,7 +325,6 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, Printer printer) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 1);
         await Add(view, "100004", 3);
         string products = Path.Combine(temp.File("site"), "sample", "products.csv");
@@ -160,12 +353,11 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, Printer printer) = Start(temp, back);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 1);
         station.Clock.Now = new DateTime(2026, 12, 25, 0, 5, 0, DateTimeKind.Local);
         await view.PrintRunAsync(view.RunRoll);
         Assert.Equal(prints ? ["100001 x1 product-4x6 12-24"] : [], printer.Sent);
-        Assert.Equal(!prints, view.IsMakingRun);
+        Assert.Equal(!prints, view.HasRun);
     }
 
     [Fact]
@@ -174,29 +366,15 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, Printer printer) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 40, lot: "A17");
         await Add(view, "100002", 2);
         await view.PrintRunAsync([view.Run[1]]);
         Assert.Equal(["100002 x2 product-4x6 12-24"], printer.Sent);
 
         Assert.True(view.ChangeInRun(view.Run[0]));
-        Assert.Empty(view.Run);
-        Assert.True(view.IsMakingRun);
         Assert.Equal(("100001", "40", "A17"), (view.SelectedProduct!.Code, view.Quantity, view.Entries[0].Text));
-    }
-
-    [Fact]
-    public async Task TheMostOfOneLabelHoldsInARunToo()
-    {
-        using var temp = new TempFolder();
-        (TestStation station, _) = Start(temp);
-        MainViewModel view = station.View;
-        view.StartRun();
-        await Add(view, "100001", 999);
-        await Add(view, "100001", 1);
-        Assert.StartsWith("NOT ADDED", view.StatusMessage, StringComparison.Ordinal);
-        Assert.Equal(999, Assert.Single(view.Run).Quantity);
+        view.Quantity = "41";
+        Assert.Equal(41, Assert.Single(view.Run).Quantity);
     }
 
     /// <summary>Yesterday's lot or day on today's food would be wrong, so neither is kept (D40).</summary>
@@ -206,7 +384,6 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, Printer printer) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 12, lot: "A17");
         await Add(view, "100001", 8, lot: "B2");
         await Add(view, "100002", 3, "shelf-2x1");
@@ -214,7 +391,7 @@ public sealed class PrintRunTests
         Assert.StartsWith("Saved as Morning: 2 products", view.RunNote, StringComparison.Ordinal);
         await view.PrintRunAsync(view.RunRoll);
         await view.PrintRunAsync(view.RunRoll);
-        Assert.False(view.IsMakingRun);
+        Assert.False(view.HasRun);
         Assert.Empty(view.RunName);
         printer.Sent.Clear();
 
@@ -241,11 +418,10 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, _) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 1);
         await Add(view, "100004", 3);
         view.SaveRun("Morning");
-        view.EndRun();
+        view.ClearRun();
         string products = Path.Combine(temp.File("site"), "sample", "products.csv");
         File.WriteAllLines(products, File.ReadAllLines(products).Where(l => !l.StartsWith("100004", StringComparison.Ordinal)));
         view.ReloadCommand.ExecuteAndWait();
@@ -263,10 +439,9 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, Printer printer) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 5, lot: "A17");
         view.SaveRun("Morning");
-        view.EndRun();
+        view.ClearRun();
         Sites.Edit(Path.Combine(temp.File("site"), "designs", "templates", "product-4x6.json"), "Lot code (optional)", "Lot code");
         view.ReloadCommand.ExecuteAndWait();
         station.Session.Sink = printer;
@@ -285,11 +460,9 @@ public sealed class PrintRunTests
         using var temp = new TempFolder();
         (TestStation station, _) = Start(temp);
         MainViewModel view = station.View;
-        view.StartRun();
         await Add(view, "100001", 1);
         view.SaveRun("Morning");
-        view.EndRun();
-        view.StartRun();
+        view.ClearRun();
         await Add(view, "100002", 2);
         view.OpenRun(view.SavedRuns().Single().Run);
         Assert.Equal(2, view.Run.Count);
