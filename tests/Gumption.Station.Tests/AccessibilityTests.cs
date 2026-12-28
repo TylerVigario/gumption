@@ -128,7 +128,7 @@ public sealed class AccessibilityTests
     [Fact]
     public void EveryMessageOnAScreenIsAnnounced()
     {
-        string[] messages = ["Status", "StatusMessage", "Problem", "Waiting", "Note", "RunNote", "PictureNote", "SiteStatus", "PreflightSummary", "RenderSummary", "LoadErrorTitle", "StationError", "ListTest", "PinStatus"];
+        string[] messages = ["Status", "StatusMessage", "Problem", "Waiting", "Note", "RunNote", "PictureNote", "SiteStatus", "PreflightSummary", "PreflightNote", "RenderSummary", "LoadErrorTitle", "StationError", "ListTest", "PinStatus"];
         string[] named = ["Note", "Message", "Prompt", "Dots"];
         var said = Screens()
             .SelectMany(s => s.Xaml.Descendants()

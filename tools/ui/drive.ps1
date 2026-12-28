@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)] [int] $ProcessId,
-    # Steps, in order: invoke:<name>, select:<list item>, toggle:<name>, set:<name>=<value>,
+    # Steps, in order: invoke:<name>, select:<list item>, toggle:<name>, open:<name>, set:<name>=<value>,
     # put:<name>=<value>, scroll:<name>, text:<part of a text shown>, wait:<ms>, windows.
     # A name ending in * is any name that starts so.
     [Parameter(Mandatory)] [string[]] $Steps,
@@ -85,6 +85,11 @@ foreach ($step in $Steps) {
         'toggle' {
             $toggle = [System.Windows.Automation.TogglePattern]::Pattern
             (Find-Named $root $arg -pattern $toggle).GetCurrentPattern($toggle).Toggle()
+        }
+        'open' {
+            $opens = [System.Windows.Automation.ExpandCollapsePattern]::Pattern
+            $it = (Find-Named $root $arg -pattern $opens).GetCurrentPattern($opens)
+            if ($it.Current.ExpandCollapseState -eq 'Expanded') { $it.Collapse() } else { $it.Expand() }
         }
         'select' {
             $cond = New-Object System.Windows.Automation.PropertyCondition($ae::ControlTypeProperty, $CT::ListItem)

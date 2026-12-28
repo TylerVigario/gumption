@@ -45,6 +45,34 @@ public sealed class ButtonKeysTests
     });
 
     /// <summary>Held on Print, each repeat would be another print.</summary>
+    /// <summary>
+    /// A disabled button's keyboard goes to the nearest thing around it that can have it: the
+    /// window, or the tabs that the Design screen's Checks are on, where Narrator was heard to
+    /// lose it on 2026-12-27 (D58). Anywhere else, someone put it there, and it stays.
+    /// </summary>
+    [Fact]
+    public void AButtonDisabledAsItWorksGetsTheKeyboardBackFromWhatIsAroundIt() => OneThread.Run(() =>
+    {
+        var button = new Button();
+        var beside = new TextBox();
+        var around = new StackPanel { Children = { button, beside } };
+        Assert.True(ButtonKeys.IsLeftNear(button, null));
+        Assert.True(ButtonKeys.IsLeftNear(button, new Border { Child = around }));
+        Assert.True(ButtonKeys.IsLeftNear(button, around));
+        Assert.False(ButtonKeys.IsLeftNear(button, beside));
+        Assert.False(ButtonKeys.IsLeftNear(button, button));
+        return Task.CompletedTask;
+    });
+
+    /// <summary>The Design screen's own buttons, two of which are switched off while they work, get the keyboard back.</summary>
+    [Fact]
+    public void TheDesignScreensButtonsGetTheKeyboardBack()
+    {
+        XElement design = XDocument.Load(Path.Combine(Repo.Root, "src", "Gumption.Station", "DesignWindow.xaml")).Root!;
+        XElement style = design.Descendants().Single(e => e.Name.LocalName == "Style" && (string?)e.Attribute("TargetType") == "Button" && e.Attribute("BasedOn") is null);
+        Assert.Contains(style.Elements(), s => (string?)s.Attribute("Property") == "local:ButtonKeys.GetsFocusBack" && (string?)s.Attribute("Value") == "True");
+    }
+
     [Fact]
     public void AnEnterHeldDownPressesOnce() => OneThread.Run(() =>
     {

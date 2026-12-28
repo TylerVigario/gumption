@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Gumption.Station;
@@ -20,6 +21,13 @@ public static class ButtonKeys
     public static readonly DependencyProperty TapLeavesFocusProperty = DependencyProperty.RegisterAttached(
         "TapLeavesFocus", typeof(bool), typeof(ButtonKeys), new PropertyMetadata(false, OnChanged));
 
+    /// <summary>
+    /// That a button disabled while it works gets the keyboard back, set by a button's style
+    /// where a tap may take it: a field on the Design screen is read as the keyboard leaves it.
+    /// </summary>
+    public static readonly DependencyProperty GetsFocusBackProperty = DependencyProperty.RegisterAttached(
+        "GetsFocusBack", typeof(bool), typeof(ButtonKeys), new PropertyMetadata(false, OnGetsBackChanged));
+
     /// <summary>That the button had the keyboard when it was disabled, as Print is while it prints.</summary>
     private static readonly DependencyProperty HadFocusProperty = DependencyProperty.RegisterAttached(
         "HadFocus", typeof(bool), typeof(ButtonKeys), new PropertyMetadata(false));
@@ -27,6 +35,22 @@ public static class ButtonKeys
     public static bool GetTapLeavesFocus(DependencyObject button) => (bool)button.GetValue(TapLeavesFocusProperty);
 
     public static void SetTapLeavesFocus(DependencyObject button, bool value) => button.SetValue(TapLeavesFocusProperty, value);
+
+    public static bool GetGetsFocusBack(DependencyObject button) => (bool)button.GetValue(GetsFocusBackProperty);
+
+    public static void SetGetsFocusBack(DependencyObject button, bool value) => button.SetValue(GetsFocusBackProperty, value);
+
+    private static void OnGetsBackChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is ButtonBase button)
+        {
+            button.IsEnabledChanged -= OnEnabled;
+            if ((bool)e.NewValue || GetTapLeavesFocus(button))
+            {
+                button.IsEnabledChanged += OnEnabled;
+            }
+        }
+    }
 
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -38,11 +62,15 @@ public static class ButtonKeys
         button.PreviewMouseLeftButtonDown -= OnPress;
         button.PreviewKeyDown -= OnKey;
         button.IsEnabledChanged -= OnEnabled;
+        if ((bool)e.NewValue || GetGetsFocusBack(button))
+        {
+            button.IsEnabledChanged += OnEnabled;
+        }
+
         if ((bool)e.NewValue)
         {
             button.PreviewMouseLeftButtonDown += OnPress;
             button.PreviewKeyDown += OnKey;
-            button.IsEnabledChanged += OnEnabled;
         }
     }
 
@@ -87,11 +115,19 @@ public static class ButtonKeys
             button.SetValue(HadFocusProperty, false);
             button.Dispatcher.BeginInvoke(() =>
             {
-                if (Keyboard.FocusedElement is null or Window)
+                if (IsLeftNear(button, Keyboard.FocusedElement))
                 {
                     button.Focus();
                 }
             }, DispatcherPriority.Input);
         }
     }
+
+    /// <summary>
+    /// Whether the keyboard is where WPF puts it when a button is disabled, and so has gone
+    /// nowhere since: the nearest thing around the button that can have it, such as its
+    /// window, or the tabs of the Design screen's Checks.
+    /// </summary>
+    internal static bool IsLeftNear(ButtonBase button, IInputElement? focused) =>
+        focused is null || (focused is Visual around && !ReferenceEquals(around, button) && around.IsAncestorOf(button));
 }

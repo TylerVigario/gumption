@@ -151,7 +151,7 @@ public sealed class TextFitter
                 floor,
                 atFloor,
                 boxHeight,
-                $"{text.Length} characters need {atFloor.ToInches():0.000}\" at the " +
+                $"does not fit; {text.Length} characters need {atFloor.ToInches():0.000}\" at the " +
                 $"compliant floor of {floor}, but the box is " +
                 $"{boxHeight.ToInches():0.000}\". Shrinking further would breach " +
                 "21 CFR 101.2(c).");

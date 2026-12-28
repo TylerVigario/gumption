@@ -44,6 +44,8 @@
 
     <!-- Touch: every target at least 48 px. -->
     <Style TargetType="Button">
+      <!-- Test print and the check of every product switch their own button off while they work. -->
+      <Setter Property="local:ButtonKeys.GetsFocusBack" Value="True" />
       <Setter Property="Padding" Value="12,0" />
       <Setter Property="Margin" Value="3" />
       <Setter Property="MinHeight" Value="48" />
@@ -124,6 +126,91 @@
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Face" Property="Opacity" Value="0.4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- A list in a page that scrolls: no scroll viewer of its own, so a finger or a wheel over it scrolls the page. -->
+    <Style TargetType="ListBox" x:Key="ListInPage">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBox">
+            <ItemsPresenter />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <!-- Of no size when it is empty, a screen reader would still be told that it is there. -->
+        <Trigger Property="HasItems" Value="False">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- What is said under a row, taking no room when there is nothing to say. -->
+    <Style TargetType="TextBlock" x:Key="WhenSaid">
+      <Setter Property="FontSize" Value="{DynamicResource Text13}" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Style.Triggers>
+        <Trigger Property="Text" Value="">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+        <Trigger Property="Text" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!--
+      A reason in the Checks, which opens to the products it is said of. Its button is named
+      HeaderSite, as WPF's own is: by that name the Expander says whether it is open to a
+      screen reader, where a button alone would be pressed or not.
+    -->
+    <Style TargetType="Expander" x:Key="ReasonExpander">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Expander">
+            <Border BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,0,1">
+              <DockPanel>
+                <ToggleButton x:Name="HeaderSite" DockPanel.Dock="Top" AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" MinHeight="48" HorizontalContentAlignment="Stretch" Foreground="{DynamicResource Ink}"
+                              Content="{TemplateBinding Header}" IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <Border x:Name="Face" Background="Transparent" Padding="8,6">
+                        <DockPanel>
+                          <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M 1,1 L 7,7 L 13,1" Width="14" Height="8" Margin="8,0,4,0" VerticalAlignment="Center"
+                                Stroke="{DynamicResource Muted}" StrokeThickness="2" RenderTransformOrigin="0.5,0.5" />
+                          <ContentPresenter VerticalAlignment="Center" />
+                        </DockPanel>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                          <Setter TargetName="Chevron" Property="RenderTransform">
+                            <Setter.Value>
+                              <ScaleTransform ScaleY="-1" />
+                            </Setter.Value>
+                          </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                          <Setter TargetName="Face" Property="Background" Value="{DynamicResource Selected}" />
+                          <Setter TargetName="Face" Property="local:Palette.Ground" Value="Highlight" />
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" />
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1061,34 +1148,75 @@
             </TabItem>
 
             <TabItem Header="Checks">
-              <DockPanel Margin="4">
-                <StackPanel DockPanel.Dock="Top">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False">
+                <StackPanel Margin="4">
                   <Button Content="Check every product against this design" Command="{Binding RunPreflightCommand}" HorizontalAlignment="Stretch" Margin="0,3" />
                   <TextBlock Text="{Binding PreflightSummary}" local:Announce.Changes="Polite" TextWrapping="Wrap" Margin="0,6" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding PreflightNote}" local:Announce.Changes="Polite" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Caution}">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                          <Trigger Property="Text" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </Trigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <!-- By reason (D58): a reason opens to its products, and a product is shown in the preview. -->
+                  <ItemsControl ItemsSource="{Binding PreflightReasons}" Focusable="False" AutomationProperties.Name="What the check found, by reason">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:ReasonRow}">
+                        <Expander Style="{StaticResource ReasonExpander}" AutomationProperties.Name="{Binding}">
+                          <Expander.Header>
+                            <DockPanel>
+                              <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{Binding Status}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                              <StackPanel>
+                                <TextBlock Text="{Binding Brief}" TextWrapping="Wrap" FontSize="{DynamicResource Text14}" />
+                                <TextBlock Text="{Binding Count}" Style="{StaticResource WhenSaid}" />
+                              </StackPanel>
+                            </DockPanel>
+                          </Expander.Header>
+                          <StackPanel Margin="24,0,0,8">
+                            <TextBlock Text="{Binding InFull}" Style="{StaticResource WhenSaid}" Margin="13,0,0,4" />
+                            <ListBox Style="{StaticResource ListInPage}" ItemsSource="{Binding Products}" SelectedItem="{Binding Shown}" AutomationProperties.Name="Products to show in the preview">
+                              <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:FoundProduct}">
+                                  <StackPanel>
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="{DynamicResource Text14}" />
+                                    <TextBlock Text="{Binding Finding}" Style="{StaticResource WhenSaid}" />
+                                  </StackPanel>
+                                </DataTemplate>
+                              </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Text="{Binding More}" Style="{StaticResource WhenSaid}" Margin="13,4,0,0" />
+                          </StackPanel>
+                        </Expander>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock x:Name="ValidationLabel" Style="{StaticResource SectionHeader}" Text="Validation (design, stock, stations)" TextWrapping="Wrap" />
+                  <TextBlock Text="Nothing found.">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource WhenSaid}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Issues.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <ListBox Style="{StaticResource ListInPage}" ItemsSource="{Binding Issues}" AutomationProperties.LabeledBy="{Binding ElementName=ValidationLabel}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource Text13}" />
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
                 </StackPanel>
-                <Grid>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                  </Grid.RowDefinitions>
-                  <ListBox ItemsSource="{Binding PreflightLines}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" AutomationProperties.Name="Every product against this design">
-                    <ListBox.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource Text13}" />
-                      </DataTemplate>
-                    </ListBox.ItemTemplate>
-                  </ListBox>
-                  <TextBlock x:Name="ValidationLabel" Grid.Row="1" Style="{StaticResource SectionHeader}" Text="Validation (design, stock, stations)" TextWrapping="Wrap" />
-                  <ListBox Grid.Row="2" ItemsSource="{Binding Issues}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" AutomationProperties.LabeledBy="{Binding ElementName=ValidationLabel}">
-                    <ListBox.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource Text13}" />
-                      </DataTemplate>
-                    </ListBox.ItemTemplate>
-                  </ListBox>
-                </Grid>
-              </DockPanel>
+              </ScrollViewer>
             </TabItem>
           </TabControl>
         </DockPanel>

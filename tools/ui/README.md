@@ -13,7 +13,7 @@ checked here.
 | Script | What it does |
 |---|---|
 | `desktop.ps1 -Script <ps1> [-Arguments <arg>,...] [-TimeoutSeconds <s>]` | Runs a check script on a desktop of its own, never shown, and prints what it said when it ends: see below. |
-| `drive.ps1 -ProcessId <id> -Steps <step>,...` | Acts on controls by the names they show. Steps: `invoke:<name>`, `select:<list item>`, `toggle:<name>`, `tab:<name>`, `set:<name>=<value>`, `put:<name>=<value>`, `scroll:<name>`, `text:<part of a text>`, `wait:<ms>`, `windows`. A name ending in `*` is any that starts so, for a card or row named by all it shows, such as `scroll:Example 1*`. `scroll:` scrolls the page or list holding the element until its top is at the top of what the page shows, without focusing anything; a page that shows all of itself is left as it is. `set:` focuses the field first, so one that takes its value when it loses focus takes it at the next step; focusing brings Gumption's window to the front, and keys typed on the desktop meanwhile go to it. `put:` does not focus, for a field that takes a change as it is typed. Of elements sharing a name, such as a field and the label it is named by, a step acts on the one that can do it. A step that cannot be done stops the script, and `text:` fails when no text shown has its words. `-Window <title>` picks a window, such as a dialog. |
+| `drive.ps1 -ProcessId <id> -Steps <step>,...` | Acts on controls by the names they show. Steps: `invoke:<name>`, `select:<list item>`, `toggle:<name>`, `open:<name>` (what opens and closes, such as a reason in the Checks), `tab:<name>`, `set:<name>=<value>`, `put:<name>=<value>`, `scroll:<name>`, `text:<part of a text>`, `wait:<ms>`, `windows`. A name ending in `*` is any that starts so, for a card or row named by all it shows, such as `scroll:Example 1*`. `scroll:` scrolls the page or list holding the element until its top is at the top of what the page shows, without focusing anything; a page that shows all of itself is left as it is. `set:` focuses the field first, so one that takes its value when it loses focus takes it at the next step; focusing brings Gumption's window to the front, and keys typed on the desktop meanwhile go to it. `put:` does not focus, for a field that takes a change as it is typed. Of elements sharing a name, such as a field and the label it is named by, a step acts on the one that can do it. A step that cannot be done stops the script, and `text:` fails when no text shown has its words. `-Window <title>` picks a window, such as a dialog. |
 | `texts.ps1 -ProcessId <id> [-Match <regex>]` | Lists the texts and list items a window shows. |
 | `shot.ps1 -ProcessId <id> -Out <png> [-Width <px>] [-Height <px>]` | Resizes the window, without bringing it to the front, and saves it as a PNG. It captures the window alone, so nothing else on the desktop gets in. |
 | `audit.ps1 -ProcessId <id> -Window <title> -View <name> -Screens <WxH>,... -OutDir <folder>` | A touch audit of one window across screen sizes: see below. |
@@ -163,6 +163,13 @@ Design screen had four findings that its opening size did not show:
 |---|---|
 | `BoundingRectangleSizeReasonable` | The tag over each element on the label, its id, a few pixels tall on a label zoomed out to fit. The element's own name already says it to a screen reader, so the tag is now drawn for the eye alone (`DrawnText`). |
 | `BoundingRectangleNotNull` | The Designs panel's two lists, with no height left at 800 x 552. Each now keeps two rows, and the panel scrolls (D9). |
+
+On 2026-12-27 the Design screen's Checks had two more while its list by reason was made:
+
+| Rule | What it found, and the fix |
+|---|---|
+| `NameNotNull` | The button that opens a reason: an `Expander`'s name does not reach the button in its template, which now takes it. |
+| `BoundingRectangleNotNull` | The empty Validation list, again of no size: now collapsed while it is empty. |
 
 What a rule cannot check is listed under Limits.
 

@@ -254,6 +254,15 @@ design folder. **Restore this version** puts that one design back, and leaves th
 they are. It is a change like any other: look at it, undo it, or save it, and stations print
 it only once it is saved. A deleted design is in the list too, and so is a renamed one,
 under the id it had. Stocks and stations have no earlier versions here.
+**Checks** judges a design by every product of the station chosen for the preview (D58).
+**Check every product against this design** counts the labels that print, need a look and
+cannot print, then gives each reason once, with how many products it is said of: what stops
+a label first, then what is worth a look in one that prints. A reason opens to the rule and
+to its products, up to 100 of them, and a tap on one shows its label, with the element at
+fault chosen. A label that cannot print is under what stops it alone, so check again once
+that is mended. Changing the design, its stock or the station afterwards is said above the
+list, until it is checked again. Below is **Validation**: what is wrong in the files
+themselves, whatever the product, kept up as they are changed.
 An element's font family is found as it is typed: the list under the field narrows to
 the families with every word typed in their names, "sans" or "cond" anywhere in them,
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;

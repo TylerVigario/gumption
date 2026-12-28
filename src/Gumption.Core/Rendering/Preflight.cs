@@ -22,7 +22,19 @@ public sealed record PreflightRow(
     Product Product,
     TemplateSpec Template,
     PreflightStatus Status,
-    IReadOnlyList<string> Findings);
+    IReadOnlyList<string> Findings)
+{
+    /// <summary>What stops the label, which come first among the findings. None for one that prints.</summary>
+    public IReadOnlyList<string> Stops { get; init; } = [];
+}
+
+/// <summary>One reason that labels need a look or cannot print, and each product it is said of, in the list's order.</summary>
+/// <param name="Brief">What is wrong, as every one of its products has it.</param>
+/// <param name="Products">Each product once, with the finding in full, which may have figures of the product's own.</param>
+public sealed record PreflightReason(
+    PreflightStatus Status,
+    string Brief,
+    IReadOnlyList<(Product Product, string Finding)> Products);
 
 /// <summary>
 /// Every product against its template, before anyone is at the counter.
@@ -234,23 +246,37 @@ public static class Preflight
             TemplateSpec template = onlyTemplate ?? TemplateSelection.For(config, station, product);
             LabelRender render = renderer.Render(station, template, product, date, rasterize: false);
 
-            var findings = new List<string>(product.Holds);
-            foreach (ZoneOutcome problem in render.Problems)
-            {
-                findings.Add($"{problem.ZoneId}: {problem.Detail}");
-            }
-
+            string[] stops = [.. product.Holds, .. render.Problems.Select(problem => $"{problem.ZoneId}: {problem.Detail}")];
+            var findings = new List<string>(stops);
             findings.AddRange(Findings(station, template, product, date, render, ownDesign: onlyTemplate is null));
 
             PreflightStatus status = !render.Printable
                 ? PreflightStatus.Blocked
                 : findings.Count > 0 ? PreflightStatus.Review : PreflightStatus.Ok;
 
-            rows.Add(new PreflightRow(product, template, status, findings));
+            rows.Add(new PreflightRow(product, template, status, findings) { Stops = stops });
         }
 
         return rows;
     }
+
+    /// <summary>
+    /// The findings by reason (D58): what stops labels first, then what is worth a look in
+    /// one that prints, each with the most products first. A label that cannot print is
+    /// under what stops it and nothing else, as it is at the station (D53).
+    /// </summary>
+    public static IReadOnlyList<PreflightReason> ByReason(IEnumerable<PreflightRow> rows) =>
+    [
+        .. rows
+            .Where(row => row.Status != PreflightStatus.Ok)
+            .SelectMany(row => (row.Status == PreflightStatus.Blocked ? row.Stops : row.Findings)
+                .Select(finding => (row.Status, Brief: Brief(finding), row.Product, Finding: finding))
+                .DistinctBy(said => said.Brief))
+            .GroupBy(said => (said.Status, said.Brief))
+            .Select(group => new PreflightReason(group.Key.Status, group.Key.Brief, [.. group.Select(said => (said.Product, said.Finding))]))
+            .OrderByDescending(reason => reason.Status == PreflightStatus.Blocked)
+            .ThenByDescending(reason => reason.Products.Count),
+    ];
 
     public static string ToCsv(IEnumerable<PreflightRow> rows)
     {
