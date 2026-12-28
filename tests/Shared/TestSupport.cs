@@ -185,6 +185,13 @@ internal sealed class TestDatabase : IDisposable
         return builder.ConnectionString;
     }
 
+    /// <summary>Gives the login made by <see cref="Reader"/> another password, and ends the connections ODBC keeps for it, which would go on being used.</summary>
+    public void ChangePassword(string password)
+    {
+        Execute(_server, $"ALTER LOGIN [{_login}] WITH PASSWORD = N'{password.Replace("'", "''", StringComparison.Ordinal)}'");
+        OdbcConnection.ReleaseObjectPool();
+    }
+
     public void Dispose()
     {
         // ODBC keeps connections in its pool; this ends them, so the drops can happen.

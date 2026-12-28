@@ -428,8 +428,9 @@ public sealed class SqlServerOdbcTests
         foreach (string? other in new[] { "p}a", null })
         {
             spec.ProtectedPassword = other is null ? null : SecretStore.Protect(other, SecretUse.Database);
-            IOException refused = Assert.Throws<IOException>(() => new OdbcItemSource(spec).Load());
+            DatabaseSignInException refused = Assert.Throws<DatabaseSignInException>(() => new OdbcItemSource(spec).Load());
             Assert.Contains("Login failed", refused.Message, StringComparison.Ordinal);
+            Assert.Equal(other is null ? DatabaseSignIn.NoPassword : DatabaseSignIn.Refused, refused.Problem);
         }
     }
 
@@ -461,7 +462,7 @@ public sealed class SqlServerOdbcTests
         }
 
         LabelConfig asConfigured = Configured();
-        IOException refused = Assert.Throws<IOException>(() => ProductSources.Items(asConfigured, asConfigured.FindStation("north")!.Products).Load());
+        IOException refused = Assert.Throws<DatabaseSignInException>(() => ProductSources.Items(asConfigured, asConfigured.FindStation("north")!.Products).Load());
         Assert.Contains("Login failed", refused.Message, StringComparison.Ordinal);
 
         LabelConfig asPrinted = Configured();

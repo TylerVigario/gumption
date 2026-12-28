@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Gumption.Station.ViewModels;
 using Microsoft.Win32;
 
@@ -26,18 +27,43 @@ public partial class ProductListPanel : UserControl
             {
                 after.PropertyChanged += OnViewModelChanged;
             }
+
+            ShowPassword();
         };
     }
 
-    /// <summary>
-    /// A password box cannot be bound, so the view model's password is emptied here: after
-    /// Save keeps it, after Forget, and when another station is shown.
-    /// </summary>
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(DesignerViewModel.NewDatabasePassword) && sender is DesignerViewModel { NewDatabasePassword.Length: 0 } && PasswordBox.Password.Length > 0)
+        switch (e.PropertyName)
         {
-            PasswordBox.Clear();
+            case nameof(DesignerViewModel.NewDatabasePassword):
+                ShowPassword();
+                break;
+
+            // The keyboard was in the field or on a button that is gone now: it goes to what took its place.
+            case nameof(DesignerViewModel.TypesDatabasePassword) when PasswordPart.IsKeyboardFocusWithin && sender is DesignerViewModel vm:
+                bool types = vm.TypesDatabasePassword;
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                {
+                    if ((types ? PasswordBox : (Control)ChangePassword) is { IsVisible: true } now && !(types ? ChangePassword : (Control)PasswordBox).IsVisible)
+                    {
+                        now.Focus();
+                    }
+                });
+                break;
+        }
+    }
+
+    /// <summary>
+    /// A password box cannot be bound, so it is given the view model's password here: none
+    /// once it is kept, and what was typed before when Stations is opened again.
+    /// </summary>
+    private void ShowPassword()
+    {
+        string typed = (DataContext as DesignerViewModel)?.NewDatabasePassword ?? string.Empty;
+        if (PasswordBox.Password != typed)
+        {
+            PasswordBox.Password = typed;
         }
     }
 

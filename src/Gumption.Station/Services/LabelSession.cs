@@ -94,6 +94,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <summary>Whether the items came from this station's offline copy, because their source could not be read, or what it held was not a whole list.</summary>
     public bool ItemsFromCopy => _now.Items?.FromCopy ?? false;
 
+    /// <summary>What stopped this computer signing in to its station's database, when that is why the items came from the copy; null otherwise.</summary>
+    public DatabaseSignIn? ItemsSignIn => _now.Items?.SignIn;
+
     /// <summary>
     /// When the facts this station prints from were last confirmed current, as for the
     /// items. Null when there is no facts source.
@@ -160,10 +163,13 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     {
         /// <summary>When it was last confirmed current; a check that finds it unchanged moves this on.</summary>
         public required DateTimeOffset Confirmed { get; set; }
+
+        /// <summary>What stopped the sign-in to a database, when that is why it came from the copy.</summary>
+        public DatabaseSignIn? SignIn { get; init; }
     }
 
     /// <summary>What a check read: whether from the copy and why, and the content's hash.</summary>
-    private sealed record CheckRead(DateTimeOffset? CopyConfirmed, bool NotTaken, string? Why, string Hash);
+    private sealed record CheckRead(DateTimeOffset? CopyConfirmed, bool NotTaken, string? Why, string Hash, DatabaseSignIn? SignIn = null);
 
     public LabelRenderer? Renderer => _now.Renderer;
 
@@ -340,7 +346,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             ? CheckAsync(items, () =>
             {
                 ItemsLoad read = OfflineItems(config, station).Load();
-                return new CheckRead(read.CopyConfirmed, read.NotTaken is not null, read.Problems.FirstOrDefault(), OfflineCopies.Hash(read.Items.ToJson()));
+                return new CheckRead(read.CopyConfirmed, read.NotTaken is not null, read.Problems.FirstOrDefault(), OfflineCopies.Hash(read.Items.ToJson()), read.SignIn);
             })
             : Task.FromResult(SourceCheck.NotChecked);
 
@@ -378,7 +384,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         {
             // From the copy still, and for the same reason: nothing to say anew.
             logger.LogWarning("{Name} check: {Problem}", kept.Name, read.Why);
-            bool same = kept.FromCopy && read.NotTaken == kept.NotTaken;
+            bool same = kept.FromCopy && read.NotTaken == kept.NotTaken && read.SignIn == kept.SignIn;
             return read.NotTaken
                 ? same ? SourceCheck.StillNotTaken : SourceCheck.NotTaken
                 : same ? SourceCheck.StillUnreachable : SourceCheck.Unreachable;
@@ -615,7 +621,11 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            now.Issues = [.. now.Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", ex.Message)];
+            // With no copy the sign-in's failure is inside the one that says so.
+            string why = (ex as DatabaseSignInException ?? ex.InnerException as DatabaseSignInException) is { Problem: not DatabaseSignIn.Unreadable } signIn // whose own words say where to enter it
+                ? $"{DatabaseSignInException.Say(signIn.Problem)}: enter the password {SecretUse.Database.EnteredOn}. {ex.Message}"
+                : ex.Message;
+            now.Issues = [.. now.Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", why)];
             logger.LogError(ex, "Products could not be loaded");
 
             // The configuration loaded; only the list could not be read, and there is no copy.
@@ -632,7 +642,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         now.DataProblems = products.Problems;
         if (products.Items is { } items)
         {
-            now.Items = Track("Items", items.CopyConfirmed, items.Hold, items.NotTaken, items.Problems, items.Items.ToJson());
+            now.Items = Track("Items", items.CopyConfirmed, items.Hold, items.NotTaken, items.Problems, items.Items.ToJson()) with { SignIn = items.SignIn };
         }
 
         if (products.Facts is { } facts)

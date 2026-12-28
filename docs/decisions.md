@@ -4465,3 +4465,76 @@ Ruled out:
   name, whose own button is beside it.
 - **Reopen when:** someone who sets up a station by keyboard finds the way from a heading to
   Next too long on a page they have nothing to change on.
+
+## D61. A database password is kept at once, never lost without asking, and a refused one is said
+
+*Built 2026-12-27. Tyler Vigario said that the password for the database connection is
+forgetful, and asked whether warnings would help. It had never been gone after a Save.*
+
+A password that was saved did stay in the computer's settings. Five things made it look
+forgotten, or lost it before it was saved:
+
+- typed, and then lost with no question by closing, by reading again, and by looking at
+  another station;
+- kept only by the window's Save, which on a computer following a shared setup says
+  Publish, as if the password were going to every station;
+- once saved, asked for by an empty field, with a small line under it;
+- saved, and not used: the station went on with the password it had loaded with, until it
+  was reloaded or restarted, unless something else was saved with it;
+- refused by the database, and the station said only that its items came from its copy.
+
+So:
+
+- **Keep password, beside the field, keeps it at once,** in this computer's settings and
+  nowhere else, whatever else on the window is not saved. Enter in the field does the same.
+  Forget password forgets it at once too, after asking, since it cannot be brought back.
+  Save, and Next in the guided setup, still keep one that is typed.
+- **One that is kept is shown as kept, with no field.** Change password brings the field;
+  until another is kept, the station goes on with the one it has.
+- **What is typed stays** while another station is looked at and when everything is read
+  again. Closing, opening the setup, and installing an update ask or wait, as they do for
+  any change not saved. So does a computer's own file dropped with "Use the station's list",
+  which was lost in the same way.
+- **A Test that reads the list with a password not kept says so.**
+- **The station loads again when Stations closes,** if a password was kept there.
+- **A sign-in that fails is said on the station, above its status bar, while it lasts:**
+  what is wrong, the time its products and prices are from, and where the password is
+  entered. A database that is only out of reach is not said there. That passes by itself,
+  and nobody at the counter can do anything about it. Nor is a Windows sign-in that is
+  refused, which no password kept here would put right.
+  It is short, and the status bar then leaves out that the items are from the copy: at
+  Windows' largest text on the smallest window, a longer one left no room for the products.
+- **It does not say that the password is wrong.** SQL Server does not tell. It says that
+  the user name or password was refused.
+
+Read directly on 2026-12-27:
+- [Grafana's field for a secret](https://github.com/grafana/grafana/tree/main/packages/grafana-ui/src/components/SecretInput),
+  its source and guide: one that is kept shows "configured" in a field that is switched
+  off, with a Reset button beside it.
+- [Microsoft on ODBC's SQLDriverConnect](https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqldriverconnect-function):
+  SQLSTATE 28000 is a user, a password or both that the database refuses.
+- [Microsoft on SQL Server's error 18456](https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-18456-database-engine-error):
+  "the error message that is returned to the client deliberately hides the nature of the
+  authentication error".
+- [PostgreSQL's error codes](https://www.postgresql.org/docs/current/errcodes-appendix.html):
+  class 28, with 28P01 for a password. The source of
+  [its ODBC driver](https://github.com/postgresql-interfaces/psqlodbc/blob/main/connection.c)
+  gives any connection that fails 08001, a server not reached, so with it a refused
+  password is not told apart.
+- [Microsoft on confirmations](https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-confirm):
+  a question before closing is for changes that matter. A password someone went to fetch is
+  one.
+
+Our own judgement: the wording, that the station says it above the status bar, and that
+Forget does not wait for Save.
+
+Ruled out:
+- **a warning alone,** beside a field that still loses what is typed in it;
+- **Test keeping a password that works:** a Test changes nothing, and people test one they
+  do not mean to keep;
+- **dots in the field for one that is kept:** they read as something typed, of that length;
+- **reading a driver's words for "password" or "login":** they are in the database's
+  language, and change between versions.
+
+- **Reopen when:** a site's database is one whose driver does not give class 28, or a
+  computer runs as stations whose databases need different passwords. It keeps one.

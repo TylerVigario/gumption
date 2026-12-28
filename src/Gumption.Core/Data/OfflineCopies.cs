@@ -205,7 +205,8 @@ internal sealed record CopyNames(string Prefix, string Copy, string Source, stri
 /// <param name="Hold">When set, no label prints, and this says why.</param>
 /// <param name="CopyConfirmed">When the content is the copy: when it was last confirmed current. Null when the read was taken.</param>
 /// <param name="NotTaken">When the source was read but not taken, since it is not whole: its faults.</param>
-internal sealed record Kept<T>(T Copy, IReadOnlyList<string> Problems, string? Hold = null, DateTimeOffset? CopyConfirmed = null, IReadOnlyList<string>? NotTaken = null);
+/// <param name="Unread">When the source could not be read: why.</param>
+internal sealed record Kept<T>(T Copy, IReadOnlyList<string> Problems, string? Hold = null, DateTimeOffset? CopyConfirmed = null, IReadOnlyList<string>? NotTaken = null, Exception? Unread = null);
 
 /// <summary>
 /// A source behind an offline copy: every read is kept, and when the source cannot be
@@ -281,7 +282,7 @@ internal sealed class OfflineCopy<T>(CopyStore<T> store, OfflineSpec policy, Tim
             throw new IOException($"{unreachable.Message}; and this station's offline copy is of {copy.Source}, not of {source}", unreachable);
         }
 
-        return FromCopy(copy, state, $"{copy.Source} could not be read ({unreachable.Message})", []);
+        return FromCopy(copy, state, $"{copy.Source} could not be read ({unreachable.Message})", []) with { Unread = unreachable };
     }
 
     /// <summary>The current copy when it is of this source and known to be whole; null when there is none, it cannot be used, or it is not.</summary>
@@ -364,7 +365,7 @@ public sealed class OfflineItemSource(IItemSource source, ProductSourceSpec spec
     {
         Kept<ItemList> kept = _copy.Load(source.Load, list => [.. list.Faults, .. ProductLoader.ColumnFaults(list, spec)]);
         return kept.CopyConfirmed is not null
-            ? new ItemsLoad(kept.Copy, [.. kept.Problems, .. kept.Copy.Problems], kept.Hold, kept.CopyConfirmed, kept.NotTaken)
+            ? new ItemsLoad(kept.Copy, [.. kept.Problems, .. kept.Copy.Problems], kept.Hold, kept.CopyConfirmed, kept.NotTaken, (kept.Unread as DatabaseSignInException)?.Problem)
             : new ItemsLoad(kept.Copy, [.. kept.Copy.Problems, .. kept.Problems]);
     }
 

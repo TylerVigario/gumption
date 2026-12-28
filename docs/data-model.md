@@ -424,9 +424,10 @@ whole list, rather than a connector for each grocery register:
     the reasons D8 gives for a shared site's. It reaches the source in memory only,
     added to the connection as `PWD` in braces with each `}` doubled, so a `;` in it
     stays the password's. A password that cannot be decrypted is a database that cannot
-    be read, so the station prints from its copy. A station whose list cannot be read,
-    with no copy, is a load error, as D15 has it, and its guided setup, from the menu,
-    says why on its products step and takes the password or another list there.
+    be read, so the station prints from its copy, and says the password is why (D61). A
+    station whose list cannot be read, with no copy, is a load error, as D15 has it, and
+    its guided setup, from the menu, says why on its products step and takes the
+    password or another list there.
     - *Ruled out:* the password in the station's file, encrypted. The file is shared by
       every station, and Windows encrypts for one computer, so a shared site would need
       a key of its own to hand out, which is a password again. The whole connection

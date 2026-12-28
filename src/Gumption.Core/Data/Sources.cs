@@ -67,12 +67,14 @@ public sealed record FactsLoad(
 /// <param name="Hold">When set, no label prints, and this says why, e.g. the offline copy is too old.</param>
 /// <param name="CopyConfirmed">When the items came from the offline copy: when that copy was last confirmed current. Null when the source was read.</param>
 /// <param name="NotTaken">When the source was read but what it held was not taken, since it is not a whole list: its faults. The items are then the offline copy's. Null otherwise.</param>
+/// <param name="SignIn">When the items came from the offline copy because this computer could not sign in to their database: what stopped it. Null otherwise.</param>
 public sealed record ItemsLoad(
     ItemList Items,
     IReadOnlyList<string> Problems,
     string? Hold = null,
     DateTimeOffset? CopyConfirmed = null,
-    IReadOnlyList<string>? NotTaken = null)
+    IReadOnlyList<string>? NotTaken = null,
+    DatabaseSignIn? SignIn = null)
 {
     public static ItemsLoad Read(ItemList items) => new(items, items.Problems);
 }

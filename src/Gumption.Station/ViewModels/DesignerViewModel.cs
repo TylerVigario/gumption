@@ -368,12 +368,15 @@ public sealed partial class DesignerViewModel : ObservableObject
     public void Reopen()
     {
         IsDirty = false;
+        _localEdited = false;
+        NewDatabasePassword = string.Empty; // The setup asks for it too.
         Reload();
     }
 
     /// <summary>Why Gumption cannot close to install an update now, in a sentence; null when it can.</summary>
     public string? KeepsOpen =>
-        IsDirty ? "There are changes not yet saved. Save or undo them, then install: installing closes Gumption."
+        IsDirty || _localEdited ? "There are changes not yet saved. Save or undo them, then install: installing closes Gumption."
+        : NewDatabasePassword.Length > 0 ? "The database password typed on Stations is not kept yet. Keep it there, then install: installing closes Gumption."
         : IsPrinting ? "Gumption is printing. Install once the print has finished."
         : IsPublishing ? "Gumption is publishing. Install once it has finished."
         : null;
@@ -416,6 +419,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         IsDirty = false;
+        _localEdited = false;
         string? notFetched = await FetchPublishedAsync();
         if (MayDiscard())
         {
@@ -432,7 +436,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
     }
 
-    private bool MayDiscard() => !IsDirty || Confirm("Discard unsaved changes and reload from disk?");
+    private bool MayDiscard() => !(IsDirty || _localEdited) || Confirm("Discard unsaved changes and reload from disk?");
 
     /// <param name="notFetched">Why what was published last could not be asked for, or null.</param>
     private void Open(string? notFetched)
@@ -447,8 +451,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             _local = LocalSettings.Load(_options.SettingsPath, out string? localError);
-            _localEdited = false;
-            NewDatabasePassword = string.Empty;
+            _localEdited = false; // What is typed as the database password stays: it is this computer's, and nothing read again is.
             if (localError is not null)
             {
                 _logger.LogWarning("{Error}", localError);
@@ -586,7 +589,6 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         ListTest = null;
-        NewDatabasePassword = string.Empty;
         StationListOpen = false;
         _productWanted = null;
         ForgetPreflight();
@@ -1151,9 +1153,14 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         if (!IsDirty && HasLocalChanges)
         {
-            Status = SaveLocal() is { } failed
-                ? $"Not saved: {failed}"
-                : $"Saved this computer's own settings in {_options.SettingsPath}.";
+            if (SaveLocal() is { } failed)
+            {
+                Status = $"Not saved: {failed}";
+                return;
+            }
+
+            Status = $"Saved this computer's own settings in {_options.SettingsPath}.";
+            SavedAny = true; // The station loaded with the settings as they were.
             return;
         }
 
@@ -1188,6 +1195,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        string? localNotSaved = null;
         try
         {
             // One save, so a design renamed, or deleted and its name given to another, never
@@ -1210,9 +1218,8 @@ public sealed partial class DesignerViewModel : ObservableObject
             Status = $"Saved {Counted.Of(files, "file")}{(removed > 0 ? $", removed {removed}" : string.Empty)} in {Config.BaseDirectory}";
             if (HasLocalChanges)
             {
-                Status += SaveLocal() is { } failed
-                    ? $". This computer's own settings were not saved: {failed}"
-                    : ", and this computer's own settings";
+                localNotSaved = SaveLocal() is { } failed ? $"This computer's own settings were not saved: {failed}" : null;
+                Status += localNotSaved is null ? ", and this computer's own settings" : $". {localNotSaved}";
             }
 
             ForgetStatuses();
@@ -1234,6 +1241,10 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             _shared = shared with { Status = shared.Status with { HasChanges = true } };
             await PublishAsync(replaceTheirs: false);
+            if (localNotSaved is not null)
+            {
+                Status += $" {localNotSaved}"; // What publishing says took its place.
+            }
         }
     }
 
@@ -1337,15 +1348,17 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
     }
 
-    public bool ConfirmClose()
-    {
-        if (!IsDirty)
-        {
-            return true;
-        }
+    public bool ConfirmClose() => MayLeave("Close");
 
-        return Confirm("There are unsaved changes. Close without saving?");
-    }
+    /// <summary>Whether what is not saved here may be given up, asked only when there is something: changes, or a database password typed and not kept.</summary>
+    /// <param name="what">What is about to happen, as the question's start: "Close".</param>
+    public bool MayLeave(string what) => (IsDirty || _localEdited, NewDatabasePassword.Length > 0) switch
+    {
+        (true, true) => Confirm($"There are unsaved changes, and the database password you typed is not kept yet. {what} without saving?"),
+        (true, false) => Confirm($"There are unsaved changes. {what} without saving?"),
+        (false, true) => Confirm($"The database password you typed is not kept yet. {what} without keeping it?"),
+        _ => true,
+    };
 
     // ---- test print ----
 
