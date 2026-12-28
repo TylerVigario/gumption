@@ -131,7 +131,8 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     public ObservableCollection<string> Issues { get; } = [];
 
-    public ObservableCollection<string> PreflightLines { get; } = [];
+    /// <summary>What the last check of every product found, by reason (D58).</summary>
+    public ObservableCollection<ReasonRow> PreflightReasons { get; } = [];
 
     // ---- choices for the property panel ----
 
@@ -236,6 +237,13 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string PreflightSummary { get; set; } = string.Empty;
+
+    /// <summary>Says that what was checked has been changed since, so what was found may no longer be so.</summary>
+    [ObservableProperty]
+    public partial string PreflightNote { get; set; } = string.Empty;
+
+    /// <summary>The design, its stock and the station as they were checked, as written; null while nothing is checked.</summary>
+    private string? _checked;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunPreflightCommand))]
@@ -494,8 +502,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             Stations.Clear();
             ForgetStatuses();
             Zones.Clear();
-            PreflightLines.Clear();
-            PreflightSummary = string.Empty;
+            ForgetPreflight();
 
             if (Config is null)
             {
@@ -582,6 +589,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         NewDatabasePassword = string.Empty;
         StationListOpen = false;
         _productWanted = null;
+        ForgetPreflight();
         ShowProducts(value);
         SelectedProduct = Products.FirstOrDefault();
         ShowStation();
@@ -652,7 +660,19 @@ public sealed partial class DesignerViewModel : ObservableObject
         ["allergens"] = "Contains Milk, Soy.",
     });
 
-    partial void OnSelectedProductChanged(Product? value) => ScheduleRefresh();
+    partial void OnSelectedProductChanged(Product? value)
+    {
+        foreach (ReasonRow reason in PreflightReasons)
+        {
+            // Chosen under one reason, or in the preview's own list, it is no longer the one chosen under another.
+            if (reason.Shown is { } shown && !ReferenceEquals(shown.Product, value))
+            {
+                reason.Shown = null;
+            }
+        }
+
+        ScheduleRefresh();
+    }
 
     partial void OnSelectedTemplateChanged(TemplateSpec? value)
     {
@@ -671,8 +691,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
         }
 
-        PreflightLines.Clear();
-        PreflightSummary = string.Empty;
+        ForgetPreflight();
         OnTemplatePropertiesChanged();
         Refresh();
     }
@@ -1460,6 +1479,7 @@ public sealed partial class DesignerViewModel : ObservableObject
     private void Refresh()
     {
         Validate();
+        PreflightNote = _checked is null || _checked == Checked() ? string.Empty : "Changed since this check. Check again to see it as it is now.";
 
         RenderOk = false;
         if (Config is null || SelectedTemplate is not { } t)
@@ -1586,13 +1606,17 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         IsPreflightRunning = true;
-        PreflightLines.Clear();
+        ForgetPreflight();
 
         // A snapshot, so editing can carry on while it runs.
         TemplateSpec snapshot = DesignStore.Clone(t);
         snapshot.Stock = t.Stock;
         StationProfile preview = PreviewStation(t);
         LabelConfig config = Config;
+        string asChecked = Checked();
+
+        // Another design or station chosen meanwhile, or everything opened again: what comes of this is not about it.
+        bool Left() => !ReferenceEquals(config, Config) || !ReferenceEquals(t, SelectedTemplate) || !ReferenceEquals(station, SelectedStation);
 
         try
         {
@@ -1601,9 +1625,9 @@ public sealed partial class DesignerViewModel : ObservableObject
             {
                 PreflightSummary = "Reading the product list...";
                 await ReadElsewhereAsync(list);
-                if (!ReferenceEquals(config, Config))
+                if (Left())
                 {
-                    PreflightSummary = string.Empty; // opened again meanwhile
+                    ForgetPreflight();
                     return;
                 }
             }
@@ -1611,19 +1635,49 @@ public sealed partial class DesignerViewModel : ObservableObject
             PreflightSummary = "Checking every product...";
             IReadOnlyList<Product> products = ProductsFor(station);
             IReadOnlyList<PreflightRow> rows = await Task.Run(() => Preflight.Run(config, preview, products, snapshot));
+            if (Left())
+            {
+                ForgetPreflight();
+                return;
+            }
+
             int ok = rows.Count(r => r.Status == PreflightStatus.Ok);
             int review = rows.Count(r => r.Status == PreflightStatus.Review);
             int blocked = rows.Count(r => r.Status == PreflightStatus.Blocked);
             PreflightSummary = $"{station.Name}: {ok} ok, {review} to review, {blocked} cannot print -- of {rows.Count}";
-
-            foreach (PreflightRow r in rows.Where(r => r.Status == PreflightStatus.Blocked).Take(200))
+            foreach (PreflightReason reason in Preflight.ByReason(rows))
             {
-                PreflightLines.Add($"{r.Product.Code}  {r.Product.Name}: {r.Findings.FirstOrDefault()}");
+                PreflightReasons.Add(new ReasonRow(reason, ShowFound));
             }
+
+            _checked = asChecked;
+            Refresh(); // Which says so if anything was changed while it ran.
         }
         finally
         {
             IsPreflightRunning = false;
+        }
+    }
+
+    private void ForgetPreflight()
+    {
+        PreflightReasons.Clear();
+        PreflightSummary = string.Empty;
+        PreflightNote = string.Empty;
+        _checked = null;
+    }
+
+    private string Checked() =>
+        string.Join('\n', new object?[] { SelectedTemplate, SelectedTemplate?.Stock is { IsMissing: false } stock ? stock : null, SelectedStation }
+            .OfType<object>().Select(Written));
+
+    /// <summary>Shows a product a reason is said of, with the element it is about chosen, so what is wrong can be seen where it is.</summary>
+    private void ShowFound(ReasonRow reason, FoundProduct found)
+    {
+        SelectedProduct = found.Product;
+        if (Zones.FirstOrDefault(z => reason.Brief.StartsWith($"{z.Zone.Id}: ", StringComparison.Ordinal)) is { } zone)
+        {
+            SelectedZone = zone;
         }
     }
 

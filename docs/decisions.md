@@ -4064,7 +4064,8 @@ did not have the fault.
 - **An Enter held down presses once.** WPF's button clicks at every repeat, which on Print
   would be a print each.
 - **A button disabled while it works gets the keyboard back** once it is enabled, as Print
-  does, unless it has gone elsewhere.
+  does, unless it has gone elsewhere. WPF puts it on the nearest thing around the button
+  meanwhile, which is not always the window (D58).
 - **Each screen is gone through as it is read**: what it is about, what is done with it,
   then the header's Save and Close. On the station, Print comes after the quantity.
 - **The number pad is one stop.** The arrow keys go from key to key, and a number typed
@@ -4284,3 +4285,71 @@ Ruled out:
 - **a text size of Gumption's own**: Windows has one that every program shares.
 - **Reopen when:** someone who uses larger text finds something cut or out of reach, or
   Windows moves the setting.
+
+## D58. Checks says what is wrong once, with the products it is wrong of
+
+*Built 2026-12-27. Found in the review Tyler Vigario asked for (D54 to D57): the Design
+screen's Checks said "4 to review" and listed nothing.*
+
+It listed only the labels that cannot print, a line for each, with the first thing that
+stopped it. What needed a look was counted and never said, though the station says it for a
+product at a time (D53). Listed the same way, a design that leaves out one statement would
+give the same line for every product.
+
+- **A reason is given once,** with its mark and how many products it is said of. A design is
+  changed for a reason, not for a product.
+- **What stops a label comes first,** then what is worth a look, each with the most products
+  first.
+- **Findings are one reason when their first clause is the same,** which is what the station
+  shows in brief (D53). So what differs from product to product comes after it: `does not
+  fit; 1833 characters need 4.549"` and `does not fit; 1852 characters need 4.706"` are one
+  reason, and each product has its own figures beside it.
+- **A reason opens to the rule and its products, and a product is shown** in the preview,
+  with the element at fault chosen on the label.
+- **A label that cannot print is under what stops it alone,** as at the station.
+- **A hundred products are listed under a reason, and the rest counted.** A few show what is
+  wrong, and the preview's own list has every product.
+- **What was found is of the design as it was checked.** Once the design, its stock or the
+  station is changed, the list says so; the check is not run again by itself. Another design
+  or station chosen clears it, also while a check runs, whose result was shown under
+  whichever design was then on the screen.
+- **The keyboard is on the button again once the check ends,** so the Tab key goes on to what
+  was found. Heard with Narrator on 2026-12-27: it had been left on the tabs, and Tab started
+  from the first of them.
+- **The tab is one page that scrolls,** as the others are. Its two lists shared what room
+  there was, which at 800 x 552 was one row each.
+
+Read directly on 2026-12-27:
+- [Google Search Console](https://support.google.com/webmasters/answer/7440203) lists why
+  pages are not indexed, a row for each reason, apart from what "didn't prevent page
+  indexing, but we recommend that you fix"; a row opens the pages it affects, "limited to
+  1,000 rows".
+- [Accessibility Insights](https://accessibilityinsights.io/docs/web/getstarted/fastpass/)
+  gives the failures of each rule as a number, "a rule can be expanded to show information
+  about its failed instances", and choosing one highlights it in the page.
+- [Google Merchant Center](https://support.google.com/merchants/answer/12153802), on a shop's
+  whole product list: products that need attention are filtered by what needs it, and an
+  issue's page has examples of the products and the steps to resolve it.
+- [Visual Studio](https://learn.microsoft.com/en-us/visualstudio/ide/reference/error-list-window):
+  opening an entry goes to where the error is.
+- [W3C's accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/): the heading
+  is a button, worked by Enter or Space, that says whether its part is open. WPF's `Expander`
+  says it to a screen reader; a button that is pressed or not does not.
+- [Microsoft on list views](https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-list-views):
+  "avoid presenting empty list views". Validation says when it has nothing.
+
+Second-hand, from a search's summary, since Adobe refuses the page: InDesign's Preflight
+panel sorts errors by category, and its page number goes to the item.
+
+Our own judgement: the hundred; choosing the element as well as the product; and saying that
+a check is old rather than running it again.
+
+Ruled out:
+- **a line for each product**, with all that is said of it: the same words down the list, and
+  what is wrong of one product only is lost among them;
+- **checking again after every change**: at a site with hundreds of products each letter
+  typed would start hundreds of labels;
+- **three lists, for reasons, products and validation**: there is no room for a third on a
+  small screen.
+- **Reopen when:** a design has so many reasons that the list needs a filter, or two
+  different faults are found under one.

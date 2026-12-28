@@ -537,7 +537,7 @@ public sealed class LabelRenderer
 
     private static ZoneOutcome OverLimit(ZoneSpec zone, string text, Points size, Points limit) =>
         new(zone.Id, zone.Type, ZoneStatus.Refused,
-            $"the ingredients would print at {size} or more and the \"Contains\" statement at {limit}, and it may not be the smaller " +
+            $"the \"Contains\" statement would be smaller than the ingredients, which it may not be; they would print at {size} or more and it at {limit} " +
             $"({AllergenRules.Us.TypeSize.Cite}): give the statement more room or larger type, or print both in one element",
             text, size, Regulated: zone.Regulated);
 

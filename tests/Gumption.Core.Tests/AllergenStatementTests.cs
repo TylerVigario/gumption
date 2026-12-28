@@ -175,7 +175,7 @@ public sealed class AllergenStatementTests
         }, "Contains peanuts.");
         ZoneOutcome list = Of(label, "ingredients");
         Assert.Equal(ZoneStatus.Refused, list.Status);
-        Assert.Contains("the \"Contains\" statement at", list.Detail, StringComparison.Ordinal);
+        Assert.StartsWith("the \"Contains\" statement would be smaller than the ingredients, which it may not be; they would print at 12 pt or more", list.Detail, StringComparison.Ordinal);
         Assert.Contains("21 U.S.C. 343(w)(1)(A)", list.Detail, StringComparison.Ordinal);
         Assert.False(label.Printable);
     }
