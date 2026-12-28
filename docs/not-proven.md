@@ -155,6 +155,10 @@ README's *Status* says it in short.
   account made, as is what it logs when it may not give them. That Windows' default
   would have locked a second account out comes from reading ProgramData's permissions
   on this development machine, not from meeting it.
+- **No computer's power has been cut while Gumption saved (D62).** That its files are then
+  the old ones or the new ones, whole, rests on what Microsoft says of putting a file on the
+  disk before renaming it. What Gumption does with a damaged settings file is tested on
+  files damaged on purpose: empty, all zeros, cut short, and with a slip in them.
 - **Two computers have not both published to one shared site.**
   - One has followed what another published: a label station, on another network, over S3,
     in December 2026. That is from the station's log, read by someone else and passed on.

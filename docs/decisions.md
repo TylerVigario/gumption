@@ -4538,3 +4538,79 @@ Ruled out:
 
 - **Reopen when:** a site's database is one whose driver does not give class 28, or a
   computer runs as stations whose databases need different passwords. It keeps one.
+
+## D62. A computer's settings are kept twice, and lost ones are never guessed at
+
+*Built 2026-12-28. Tyler Vigario agreed to it after D61, which had found that Settings,
+saved over a file it could not read, dropped the database password without a word.*
+
+It was worse than that. A station whose `settings.json` was damaged became the site's
+default station: a second store's computer was ready to print the first store's products and
+prices, with its PIN gone. The only sign was "1 warning in the preflight tool". One that
+followed a shared setup would have gone back to a setup of its own, however old. And a file
+that another program held open stopped the load with an error nothing caught.
+
+- **What Gumption saves is on the disk before it takes the old file's place.** It was
+  written beside and renamed, which keeps a program that stops from leaving half a file.
+  The power is another matter: Windows holds what is written in memory for a while, so the
+  new name can be on the disk before what the file holds. The settings, stations, designs,
+  offline copies, saved runs, what has printed of the orders and the copy of a shared setup
+  are all written so now. Files only copied from place to place are not: fonts as they are
+  added, the starter on a first run, and a design kept for Earlier versions. Nor is a
+  publish, whose readers check its hash.
+- **A copy of the settings is kept,** written with each save. A damaged or missing file is
+  put back from it and the status bar says so, once. It is the last save, not the one
+  before: an older one may name another station.
+- **A damaged file is put aside, not written over.** It may be one written by hand with a
+  comma missing.
+- **With neither to read, nothing prints.** The station says what is not known. No save
+  takes the place of settings nobody could read, and Set up this computer again begins them
+  again, on purpose. Until the setup has asked which station it is, the site's default is
+  not taken for it, even if the setup is closed half way.
+- **No PIN is asked for that.** Which one it was is lost too, and whoever can use the
+  computer can already change the folder the settings are in. A PIN the site sets for all
+  its computers still guards the setup itself.
+- **The Design screen says what stopped it.** Opened alone, it does not know whose designs
+  to open, and Set up there begins the settings again too. What was wrong with any setup
+  that would not load had been listed there and wiped a moment later. It stays listed now.
+- **A file that only cannot be opened is not damaged.** Its copy is read, and nothing is
+  changed. With no copy the station waits for it, and Reload tries again.
+- **A missing file is put back too,** though someone may have deleted it to start again. A
+  disk check or a virus scanner takes a file the same way, and a wrong store's label costs
+  more than deleting a folder as well. The status bar and the guide say which.
+- **The copy and the damaged files are in a folder of their own, `settings-kept`.** A
+  computer's own setup can be the folder its settings are in, and publishing it leaves the
+  machine's files out by name. A copy under a name of its own would have been published to
+  every station, with the password in it.
+
+Read directly on 2026-12-28:
+- [Chromium's writer for its settings](https://github.com/chromium/chromium/blob/main/base/files/important_file_writer.h):
+  "create, flush, rename", and it "is not a valid substitute for file integrity checks and
+  recovery codepaths for malformed files".
+- [Chromium's reader of them](https://github.com/chromium/chromium/blob/main/components/prefs/json_pref_store.cc):
+  a file that cannot be read is moved aside, with `.bad` for its ending.
+- [Firefox's](https://github.com/mozilla-firefox/firefox/blob/main/modules/libpref/Preferences.cpp):
+  a file that cannot be read is copied to `Invalidprefs.js`; a note there says the person
+  should be told.
+- [Microsoft on what Windows holds in memory](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching),
+  [on .NET's Flush](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush),
+  which can clear "all intermediate file buffers", and
+  [Raymond Chen, 2017](https://devblogs.microsoft.com/oldnewthing/20170510-00/?p=95505):
+  "you can rely on FlushFileBuffers committing your changes to physical disk".
+
+Second-hand, from a search: people on Subversion's developers' list found files of zeros
+after a power cut, written and renamed with no flush. Both browsers go on with empty
+settings. That suits a browser, and not a label printer. Keeping a copy, and refusing to
+print with neither, are our own judgement.
+
+Ruled out:
+- **going on with the site's settings and a clearer warning:** the labels are wrong all the
+  same, and staff at a counter print past a warning;
+- **only refusing to save over a damaged file:** it keeps the password from being lost, and
+  leaves the station printing as another;
+- **several older copies to choose from:** nobody at a station could say which was right;
+- **a copy of the settings on the shared site:** they are the computer's own, and its
+  secrets are encrypted for it alone.
+
+- **Reopen when:** a station's settings are lost in use, copy and all, or a save is slow
+  enough on a store's computer to be noticed.

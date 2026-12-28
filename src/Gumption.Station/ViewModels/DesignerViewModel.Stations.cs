@@ -839,14 +839,7 @@ public sealed partial class DesignerViewModel
     {
         try
         {
-            LocalSettings saved = LocalSettings.Load(_options.SettingsPath, out string? error);
-            if (error is not null)
-            {
-                _passwordProblem = $"this computer's settings cannot be read, so they were not changed: {error}";
-                OnDatabasePasswordChanged();
-                return;
-            }
-
+            LocalSettings saved = LocalSettings.Load(_options.SettingsPath, out _);
             saved.DatabasePassword = password();
             saved.Save(_options.SettingsPath);
             _local.DatabasePassword = saved.DatabasePassword;
@@ -885,12 +878,7 @@ public sealed partial class DesignerViewModel
     {
         try
         {
-            LocalSettings saved = LocalSettings.Load(_options.SettingsPath, out string? error);
-            if (error is not null)
-            {
-                return $"this computer's settings cannot be read, so they were not changed: {error}";
-            }
-
+            LocalSettings saved = LocalSettings.Load(_options.SettingsPath, out _);
             if (NewDatabasePassword.Length > 0)
             {
                 _local.DatabasePassword = SecretStore.Protect(NewDatabasePassword, SecretUse.Database);

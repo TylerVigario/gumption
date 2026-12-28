@@ -563,14 +563,27 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Text="{Binding LoadErrorTitle}" local:Announce.Changes="Assertive" AutomationProperties.HeadingLevel="Level2"
                      FontSize="{DynamicResource Text22}" FontWeight="SemiBold" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
-          <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Foreground="{DynamicResource Muted}"
-                     Margin="0,6,0,12" TextWrapping="Wrap" />
+          <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Style="{StaticResource GoneWhenEmpty}" Foreground="{DynamicResource Muted}"
+                     Margin="0,6,0,0" TextWrapping="Wrap" />
           <WrapPanel DockPanel.Dock="Bottom">
+            <!-- This computer's own settings are lost (D62): the setup asks them again. -->
+            <Button Style="{StaticResource KeyButton}" Content="Set up this computer again" Padding="24,0" Margin="3,3,12,3" Click="OnSetUp"
+                    Visibility="{Binding CanStartSettingsAgain, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource KeyButton}" Content="Reload" Padding="24,0" Command="{Binding ReloadCommand}" />
-            <Button Style="{StaticResource KeyButton}" Content="Sharing..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
-                    ToolTip="Where this computer's setup comes from, behind the settings PIN" />
+            <Button Content="Sharing..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
+                    ToolTip="Where this computer's setup comes from, behind the settings PIN">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource KeyButton}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding SettingsLost}" Value="True">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
           </WrapPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Margin="0,12,0,0">
             <ItemsControl ItemsSource="{Binding LoadErrors}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>

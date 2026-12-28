@@ -403,6 +403,15 @@
       </Setter>
     </Style>
 
+    <!-- A line with nothing to say takes no room, and a screen reader does not come to it. -->
+    <Style TargetType="TextBlock" x:Key="GoneWhenEmpty">
+      <Style.Triggers>
+        <Trigger Property="Text" Value="">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
     <Style TargetType="TextBlock" x:Key="SettingLabel">
       <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="FontWeight" Value="SemiBold" />

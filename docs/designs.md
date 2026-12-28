@@ -220,7 +220,9 @@ the site's first or default station's design, and asks for the PIN too if that c
 one; `Gumption.exe --design` does the same on any computer. There, **Set up** changes what
 the computer is for, where its designs come from, its printer and its PIN, and the screen
 fetches the designs published last each time it opens, or on **Reload**, since no station is
-running to do it. **Preview for station** draws the label for any station in the
+running to do it. If that computer's settings are lost
+([Settings](station.md#settings)), the screen opens nothing and says so, and **Set up** asks
+for them again. **Preview for station** draws the label for any station in the
 configuration: its products, its values such as the packer line, and its printer's dpi;
 **Stations...** beside it changes the stations ([Stations](sites-and-stations.md#stations)).
 This machine's station is drawn as it prints, with its own Settings' printer, and a

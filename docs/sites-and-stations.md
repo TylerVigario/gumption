@@ -16,8 +16,8 @@ What Gumption is told is kept at three levels, each changed in one place:
 - **Each computer** keeps its own: whether it prints labels or designs them (D45), which
   station it is, its printer and how labels sit
   in it, its PIN, the shared site it follows, and the password of its station's database
-  user, encrypted so that only it can read it. They are in its `settings.json`, which no
-  other computer has: written by **Settings**, and the password by the product list
+  user, encrypted so that only it can read it. They are in its `settings.json`, and a copy
+  kept beside it ([Settings](station.md#settings)), which no other computer has: written by **Settings**, and the password by the product list
   panel, where the rest of the list is set.
 
 A shop with one computer has all three on it; they part once a second computer, or a

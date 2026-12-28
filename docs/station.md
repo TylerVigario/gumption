@@ -310,6 +310,15 @@ who has the file. These settings are the machine's own: kept in
 `C:\ProgramData\Gumption\settings.json`, apart from the site's configuration and
 outside the program folder, so an update or a new design never loses them.
 
+A copy of that file is kept beside it, in `settings-kept` (D62). When the file is damaged or
+gone, as after a power cut, Gumption reads the copy, puts the file back from it, and says so
+once in the status bar. The damaged file is kept in the same folder. If the copy cannot be
+read either, **nothing prints**: which station the computer is, the shared setup it follows
+and its PIN are not known, and the site's default station may be another store's. The screen
+says so, and **Set up this computer again** opens the guided setup, which asks for each. To
+start a computer's settings again on purpose, delete `settings.json` and `settings-kept`
+both.
+
 ## About
 
 **About** in the station's menu, and the Design screen's **About** button,

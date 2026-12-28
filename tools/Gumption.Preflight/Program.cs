@@ -72,6 +72,11 @@ internal static class Program
                 return 2;
             }
 
+            if (local.Fault is { } fault)
+            {
+                Console.WriteLine($"{fault.Why}. The copy kept of it was read instead.");
+            }
+
             if (local.ApplyTo(config, stationId) is not { } asPrinted)
             {
                 Console.WriteLine($"{Path.GetFullPath(settingsPath)} runs as a station this configuration does not have; nothing was checked.");

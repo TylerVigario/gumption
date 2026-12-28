@@ -232,8 +232,6 @@ public sealed class OrderFolder(OrderSpec spec, string folder, string statePath)
     private void Write(IReadOnlyList<PartPrinted> orders)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(statePath)!);
-        string temp = statePath + ".tmp";
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new Kept(CurrentFormat, orders), Json));
-        File.Move(temp, statePath, overwrite: true);
+        SafeFile.Write(statePath, JsonSerializer.SerializeToUtf8Bytes(new Kept(CurrentFormat, orders), Json));
     }
 }

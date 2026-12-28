@@ -487,6 +487,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             DatabasePassword = onDisk.DatabasePassword,
             SettingsPin = _pin,
             Shared = onDisk.Shared,
+            SetUpAgain = onDisk.SetUpAgain,
         };
 
         try

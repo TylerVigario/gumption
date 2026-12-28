@@ -148,12 +148,7 @@ public class CopyStore<T>(string folder, string prefix)
     }
 
     // Written beside the target and moved over it, so a reader never sees half a file.
-    private static void WriteReplacing(string path, byte[] bytes)
-    {
-        string temp = path + ".tmp";
-        File.WriteAllBytes(temp, bytes);
-        File.Move(temp, path, overwrite: true);
-    }
+    private static void WriteReplacing(string path, byte[] bytes) => SafeFile.Write(path, bytes);
 }
 
 /// <summary>A station's offline copies of its facts.</summary>

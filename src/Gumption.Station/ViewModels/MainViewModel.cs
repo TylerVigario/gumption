@@ -310,6 +310,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string LoadErrorTitle { get; set; } = string.Empty;
 
+    /// <summary>Whether this computer's own settings could not be read, nor the copy kept of them (D62).</summary>
+    [ObservableProperty]
+    public partial bool SettingsLost { get; set; }
+
+    /// <summary>Whether they can be begun again: not while another program holds the file, which may be sound.</summary>
+    [ObservableProperty]
+    public partial bool CanStartSettingsAgain { get; set; }
+
     /// <summary>
     /// Between prints, read the item list and the facts again
     /// (<see cref="OfflineSpec.CheckMinutes"/>). What is unchanged is confirmed current. The
@@ -426,7 +434,10 @@ public sealed partial class MainViewModel : ObservableObject
             LoadErrors.Add(char.ToUpperInvariant(held[0]) + held[1..]);
         }
 
-        LoadErrorTitle = _session.Held is not null
+        (SettingsLost, CanStartSettingsAgain) = _session.Settings;
+        LoadErrorTitle = CanStartSettingsAgain ? "This computer's settings are lost. Nothing can print until it is set up again."
+            : SettingsLost ? "This computer's settings cannot be opened. Nothing can print until they can."
+            : _session.Held is not null
             ? "Labels are held: this computer cannot confirm its designs are current."
             : "The configuration has errors. Nothing can print until they are fixed.";
         HasLoadErrors = !_session.Ready && !_session.NeedsSetup;
@@ -464,8 +475,11 @@ public sealed partial class MainViewModel : ObservableObject
         {
             StationTitle = _session.Held is not null ? "Gumption: labels held"
                 : _session.NeedsSetup ? "Gumption: not set up yet"
+                : CanStartSettingsAgain ? "Gumption: settings lost"
+                : SettingsLost ? "Gumption: settings not opened"
                 : "Gumption: configuration needs attention";
-            SinkDescription = _session.Held is not null && _session.Following is { } following
+            SinkDescription = SettingsLost ? string.Empty // The files are named in what is wrong with them.
+                : _session.Held is not null && _session.Following is { } following
                 ? $"Designs from {following.Location}"
                 : _session.ConfigPath;
             VisibleProducts.Clear();
@@ -510,7 +524,7 @@ public sealed partial class MainViewModel : ObservableObject
             _session.FactsFromCopy && _session.FactsConfirmed is { } facts ? $"; facts from this station's copy, confirmed {OfflineAge(facts)} ago" : string.Empty);
         StatusMessage = _session.RouteWarnings.Count > 0
             ? $"Printer: {_session.RouteWarnings[0]}"
-            : $"{_all.Count} products loaded{copies}" + (warnings > 0 ? $", {Counted.Of(warnings, "warning")} in the preflight tool" : string.Empty);
+            : $"{_all.Count} products loaded{copies}" + (_session.SettingsNote is { } note ? $"; {note}" : string.Empty) + (warnings > 0 ? $", {Counted.Of(warnings, "warning")} in the preflight tool" : string.Empty);
 
         ApplyFilter();
         _ = RunPreflightAsync();

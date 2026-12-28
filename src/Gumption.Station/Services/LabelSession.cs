@@ -118,6 +118,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     {
         public LabelConfig? Config { get; set; }
 
+        /// <summary>What to say once of the machine's settings, or null (<see cref="LabelSession.SettingsNote"/>).</summary>
+        public string? SettingsNote { get; init; }
+
         public StationProfile? Station { get; set; }
 
         public IReadOnlyList<Product> Products { get; set; } = [];
@@ -255,9 +258,22 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     public static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder, TimeProvider? clock = null) =>
         Locate(explicitPath, local, machineFolder, make: true, clock);
 
+    /// <summary>What a computer whose settings are lost says, and what to do about it.</summary>
+    private static string LostText(SettingsFault lost) => lost.Damaged
+        ? "This computer no longer knows what it is for, the shared setup it follows, which station it is, its printer and alignment, its PIN or its database password. "
+            + $"The guided setup asks for each again. The damaged files are not thrown away: they are kept in {LocalSettings.KeptFolder}."
+        : "Another program may have the file open, or this account may not be allowed to read it. Reload tries again.";
+
     /// <param name="make">Whether to make this machine's site from the starter when nothing else is found, or only say where it would be.</param>
     private static ConfigLocation Locate(string? explicitPath, LocalSettings local, string machineFolder, bool make, TimeProvider? clock = null)
     {
+        // Which setup this computer uses is in its settings, and so is which station it is (D62):
+        // its own setup, or the site's default station, may be another store's.
+        if (local.Fault is { Lost: true } lost)
+        {
+            return new ConfigLocation(Path.Combine(machineFolder, SiteFolder.ConfigFileName), LostText(lost));
+        }
+
         if (!string.IsNullOrWhiteSpace(explicitPath))
         {
             return new ConfigLocation(Path.GetFullPath(explicitPath), null);
@@ -515,20 +531,48 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// </summary>
     private Task<Loaded> ReadAsync(bool refresh)
     {
-        LocalSettings local = LocalSettings.Load(LocalSettingsPath, out string? localError);
-        return Task.Run(() => Read(local, localError, refresh));
+        LocalSettings local = ReadLocal(LocalSettingsPath, logger, out string? note);
+        return Task.Run(() => Read(local, note, refresh));
     }
 
-    private Loaded Read(LocalSettings local, string? localError, bool refresh)
+    /// <summary>
+    /// This machine's settings, with the file and the copy kept of it made to agree (D62), and
+    /// what a person should hear of it, or null: that they came from the copy.
+    /// </summary>
+    public static LocalSettings ReadLocal(string path, ILogger logger, out string? note)
     {
-        // This machine's settings first: they say whether the site is a shared one.
-        var now = new Loaded { Local = local };
-        IReadOnlyList<ConfigIssue> early = localError is null ? [] : [new ConfigIssue(IssueSeverity.Warning, "settings", localError)];
-        if (localError is not null)
+        LocalSettings local = LocalSettings.Load(path, out _);
+        note = null;
+        if (local.Fault is { } fault)
         {
-            logger.LogWarning("{Error}", localError);
+            logger.LogWarning("This computer's settings: {Why}", fault.All);
         }
 
+        bool putBack = false;
+        try
+        {
+            putBack = local.KeepBoth(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "The copy kept of this computer's settings, and the file, could not be made to agree");
+        }
+
+        if (local.Fault is { Lost: false } read)
+        {
+            note = putBack ? "this computer's settings were damaged, and are put back from their copy"
+                : read.Damaged ? "this computer's settings are damaged and could not be put back, so their copy is used"
+                : "this computer's settings could not be opened, so their copy is used";
+            logger.LogWarning("Settings: {Note}", note);
+        }
+
+        return local;
+    }
+
+    private Loaded Read(LocalSettings local, string? note, bool refresh)
+    {
+        // This machine's settings first: they say whether the site is a shared one.
+        var now = new Loaded { Local = local, SettingsNote = note };
         if (refresh && !ConfigNamed && now.Local.Shared is { } shared)
         {
             var follower = new SiteFollower(MachineFolder, shared.Read, clock: clock);
@@ -541,7 +585,9 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         now.Following = where.Following;
         if (where.Problem is { } problem)
         {
-            now.Issues = [.. early, new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
+            now.Issues = local.Fault is { Lost: true } lost
+                ? [.. new[] { problem, $"{lost.Why}.", $"{lost.Copy}." }.Select(m => new ConfigIssue(IssueSeverity.Error, "settings", m))]
+                : [new ConfigIssue(IssueSeverity.Error, "configuration", problem)];
             now.SiteStatus = now.Following is null ? string.Empty : problem;
             now.SiteNeedsAttention = now.Following is not null;
             return now;
@@ -550,7 +596,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         logger.LogInformation("Loading configuration from {Path}", now.ConfigPath);
 
         LoadResult result = ConfigLoader.Load(now.ConfigPath, now.Following is null ? null : MachineFolder);
-        now.Issues = [.. early, .. result.Issues];
+        now.Issues = result.Issues;
         if (!result.Ok)
         {
             return now;
@@ -568,6 +614,15 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
                 logger.LogWarning("Labels held: {Hold}", hold);
                 return now;
             }
+        }
+
+        // Begun again after its settings were lost (D62): the site's default station is not taken
+        // for this computer's until its setup has asked. One for designing is no station.
+        if (now.Local is { SetUpAgain: true, Use: not ComputerUse.Design })
+        {
+            now.Config = config;
+            now.SetupGaps = [new SetupGap(SetupStep.Use, "This computer's settings were lost. The setup asks again what it is for, where its setup comes from and which station it is.")];
+            return now;
         }
 
         // This machine's settings, applied to a copy of its station: which station it is,
@@ -722,6 +777,19 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     public OrderFolder? Orders => Station is { Orders: { } orders } && Config is { } config
         ? new OrderFolder(orders, config.ResolveRuntimePath(orders.Folder), Path.Combine(MachineFolder, "orders-printed", $"{Station.Id}.json"))
         : null;
+
+    /// <summary>Whether this machine's settings were lost, so nothing is loaded; and whether they can be begun again, as they cannot while another program holds the file.</summary>
+    public (bool Lost, bool CanStartAgain) Settings => Local.Fault is { Lost: true } lost ? (true, lost.Damaged) : (false, false);
+
+    /// <summary>What to say once of this machine's settings, as that they were put back from their copy, or null.</summary>
+    public string? SettingsNote => _now.SettingsNote;
+
+    /// <summary>Begin this machine's lost settings again, for its guided setup to ask them (D62). Loading again is its caller's next step.</summary>
+    public void StartSettingsAgain()
+    {
+        LocalSettings.StartAgain(LocalSettingsPath);
+        logger.LogWarning("This machine's settings were lost and are begun again in {Path}", LocalSettingsPath);
+    }
 
     /// <summary>Save this machine's settings. The station has what it had until it loads again, which is its caller's next step (<see cref="LoadAsync"/>).</summary>
     public void SaveLocal(LocalSettings settings)

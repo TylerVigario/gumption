@@ -70,8 +70,6 @@ public sealed class SavedRunStore(string path)
     private void Write(IReadOnlyList<SavedRun> runs)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        string temp = path + ".tmp";
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new Kept(CurrentFormat, runs), Json));
-        File.Move(temp, path, overwrite: true);
+        Configuration.SafeFile.Write(path, JsonSerializer.SerializeToUtf8Bytes(new Kept(CurrentFormat, runs), Json));
     }
 }
