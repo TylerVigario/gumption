@@ -177,7 +177,8 @@ What a rule cannot check is listed under Limits.
 
 - **Axe.Windows checks what a program can.** That each control has a name, a size and a
   place: not that a name makes sense read aloud, nor the order the Tab key moves in, nor
-  what Narrator or NVDA make of a screen. Those need a person with a screen reader.
+  what Narrator or NVDA make of a screen. Those need a screen reader, and best a person who
+  uses one: Narrator read a message three times over that these rules had passed (D59).
 
 - **They see what UI Automation sees.** A control missing from the automation tree is
   neither measured nor reported. The Design screen's Properties panel was missing until

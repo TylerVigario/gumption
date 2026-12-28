@@ -184,7 +184,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Why the selected label cannot print, zone by zone.</summary>
     public ObservableCollection<string> Problems { get; } = [];
 
-    /// <summary>The same in one line, which is what a screen reader says when a label will not print (D55).</summary>
+    /// <summary>The same in brief and in one line, which is what a screen reader says when a label will not print (D55, D59).</summary>
     [ObservableProperty]
     public partial string ProblemsText { get; set; } = string.Empty;
 
@@ -220,6 +220,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
+
+    /// <summary>How many products the search found, which a screen reader says once the typing stops (D59).</summary>
+    [ObservableProperty]
+    public partial string FoundText { get; set; } = string.Empty;
+
+    /// <summary>Said in the empty list's place when the search finds nothing; empty when it finds something.</summary>
+    [ObservableProperty]
+    public partial string NothingFound { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial ProductRow? SelectedProduct { get; set; }
@@ -450,6 +458,7 @@ public sealed partial class MainViewModel : ObservableObject
                 ? $"Designs from {following.Location}"
                 : _session.ConfigPath;
             VisibleProducts.Clear();
+            NothingFound = string.Empty;
             StatusMessage = _session.Held is not null ? "Nothing prints: see above"
                 : _session.NeedsSetup ? "Nothing prints until the station is set up"
                 : "Nothing loaded: see above";
@@ -523,33 +532,49 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        ApplyFilter();
+        string search = value.Trim();
+
+        // The search is in it, so that a letter which leaves as many is answered too.
+        FoundText = search.Length == 0 ? $"All {Counted.Of(_all.Count, "product")}"
+            : NothingFound.Length > 0 ? NothingFound
+            : $"{VisibleProducts.Count} of {Counted.Of(_all.Count, "product")} for \"{search}\"";
+    }
 
     // A print is the only thing that makes the station busy.
     partial void OnIsBusyChanged(bool value) => _session.Printing = value;
+
+    private bool _filtering;
 
     private void ApplyFilter()
     {
         string search = SearchText.Trim();
         ProductRow? keep = SelectedProduct;
-        RunLine? shown = _shown;
+        _filtering = true;
         VisibleProducts.Clear();
         foreach (ProductRow row in _all.Where(r => r.Matches(search)))
         {
             VisibleProducts.Add(row);
         }
 
+        NothingFound = search.Length > 0 && VisibleProducts.Count == 0 ? $"No product matches \"{search}\"." : string.Empty;
         SelectedProduct = keep is not null && VisibleProducts.Contains(keep) ? keep : null;
-
-        // Emptied, the list on the screen chose nothing, and the product chosen again shows the last of its labels.
-        if (shown is not null && SelectedProduct is not null && _shown != shown)
+        _filtering = false;
+        if (SelectedProduct != keep)
         {
-            ShowLine(shown);
+            OnSelectedProductChanged(SelectedProduct);
         }
     }
 
     partial void OnSelectedProductChanged(ProductRow? value)
     {
+        if (_filtering)
+        {
+            return; // Emptied, the list on the screen chooses nothing for a moment. A product still in it keeps its quantity, lot and label (D59).
+        }
+
         _shown = null;
         ProblemsText = string.Empty; // Said again for the next product, though its problem is the same.
         ShowsAllChecks = false;
@@ -650,7 +675,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         LabelPrintable = render.Printable && passed is null && !choose;
-        ProblemsText = Problems.Count == 0 ? string.Empty : $"Will not print: {string.Join("; ", Problems)}";
+        ProblemsText = Problems.Count == 0 ? string.Empty : $"Will not print: {string.Join("; ", Problems.Select(Preflight.Brief))}";
         ShowChecks(LabelPrintable ? checks : []); // What stops a label is what to act on first, and is said in red.
         if (_shown is { } line)
         {

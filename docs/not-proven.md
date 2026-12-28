@@ -114,15 +114,20 @@ README's *Status* says it in short.
 - **No one at a counter has read the marks and notes of D53.** That the amber is told from
   the red was worked out from the two colors, not tried on a store's screen or by someone
   who is color-blind.
-- **No screen reader has read Gumption.** On 2026-12-10, every screen passed Microsoft's
-  automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
+- **No one who uses a screen reader has tried Gumption.** On 2026-12-10, every screen passed
+  Microsoft's automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
   with no findings, after fixes to each: fields and lists with no name, which a screen
   reader would have called only "edit" or "list". Those rules check that each control
-  has a name and a place. They cannot check that the name makes sense read aloud, or what
-  Narrator or NVDA make of a screen. Neither has been tried. On 2026-12-27 another program,
-  listening as a screen reader does, received the station's messages, its headings and the
-  label's words (D55), on a desktop of its own; what Narrator or NVDA say on receiving them
-  is not known.
+  has a name and a place. They cannot check that the name makes sense read aloud.
+  - On 2026-12-27 Windows 11's Narrator (build 26300) was run with it, worked by a program
+    from the keyboard, and its list of what it had said was read (D59): choosing, searching,
+    ticking and printing a product, the quantity, the menu, the run, the Design screen's
+    Checks, Settings' Printer, Alignment and Station, and Stations. What it said wrong at the
+    station was put right and heard again.
+  - Not heard: a message that interrupts, such as "NOT PRINTED" or a wrong PIN; the guided
+    setup; Settings' Sharing and PIN; Orders, Changed prices, Printed labels, Saved runs and
+    About; the rest of the Design screen; the label's own words; and Narrator on Windows 10.
+  - NVDA and JAWS have not been run with it. What NVDA does was read in its source.
 - **No contrast theme has been turned on in Windows with Gumption open.** On 2026-12-27 its
   screens, all but Earlier versions and the setup's later pages, were each looked at in the
   colors of one or two of Windows 11's four themes, given to Gumption with `--contrast`, and

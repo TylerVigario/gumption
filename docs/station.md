@@ -377,7 +377,8 @@ A tap on a button leaves the keyboard where it was, so a field being typed in ke
 
 Gumption says what a person looking at the screen would see happen: that a label printed or
 why it did not, why a label will not print, what is being read or checked, a changed
-quantity. "NOT PRINTED" interrupts what is being said; the rest wait their turn.
+quantity, how many products a search found. "NOT PRINTED" interrupts what is being said;
+the rest wait their turn.
 
 The label's preview is described by the words on the label, from the top down, with a
 barcode's data and each line of a Nutrition Facts panel. It is there to be read before

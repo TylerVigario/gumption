@@ -4160,7 +4160,8 @@ Our own judgement: which messages interrupt, and that a number alone is not news
 
 Ruled out:
 - **the newer notification event**, which says words that need not be on the screen: these
-  all are, and an on-screen text can be found again;
+  all are, and an on-screen text can be found again. Corrected by D59: a list or a button
+  needs it, since Narrator reads all there is in one that has changed;
 - **moving the keyboard to a message**: it takes whoever is typing away from their field;
 - **a message box for a failed print**: it has to be closed at every one.
 - **Reopen when:** someone who uses a screen reader finds the station too talkative or too
@@ -4353,3 +4354,65 @@ Ruled out:
   small screen.
 - **Reopen when:** a design has so many reasons that the list needs a filter, or two
   different faults are found under one.
+
+## D59. Each message is said once, and a search says what it found
+
+*Built 2026-12-27. Heard in Windows 11's Narrator, which Tyler Vigario let run on his
+computer while he was away from it: the last part of the review he asked for (D54 to D58).*
+
+D55 was built from what the guidance and the sources say, and tried with a program that
+listens as a screen reader does. Narrator read most of it as meant. It read three things
+wrong: why a label will not print was said three times over, with "list of 1, scroll bar at
+0%, disabled"; what is worth a look and the run's button were each said twice; and a search
+said nothing, so that whoever typed it had to go and count.
+
+- **Only a text is announced as a change to itself.** Narrator answers that by reading the
+  element and all there is in it: for a text its words, for a list each of its rows and its
+  scroll bars. A list or a button sends a notification instead, which has the words to say.
+- **"Will not print" is said in brief,** as what is worth a look was (D53). The measurements
+  and the rule stay on the screen, to be read.
+- **A search says how many it found, once the typing has stopped for a second:** `3 of 11
+  products for "mix"`. The search is in it, so that a letter which leaves as many is
+  answered too. Cleared, it says how many there are.
+- **A search that finds nothing says so on the screen as well,** where there was an empty
+  list.
+- **A search leaves the chosen product as it was.** Clearing the search said again what the
+  product needed, and that led to a fault anyone could meet: the list is emptied to be filled
+  again, so the product was chosen anew, its quantity back at 1 and its lot gone. Someone who
+  chose a product, entered 12 and cleared the search printed one.
+- **A button with a sign beside its word is named by the word:** "Designs", not the sign and
+  the word. A test had held only those with a sign alone to it.
+
+Left as it was:
+- **The run's first line is heard twice as it opens.** Gumption says it once, and Narrator
+  reads a window that opens by itself. NVDA's source does so for a window marked as a
+  dialog, which the run is not, so without ours it might not be heard there.
+- **A key of the number pad is "1, button",** with nothing to say which pad it is of: the
+  quantity it makes is said as it is pressed.
+
+Read directly on 2026-12-27:
+- WCAG's [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
+  (4.1.3) gives a search's "5 results returned" as an example of what is to be announced; the
+  list of results itself is not.
+- [Microsoft on the notification event](https://learn.microsoft.com/en-us/archive/blogs/winuiautomation/can-your-desktop-app-leverage-the-new-uia-notification-event-in-order-to-have-narrator-say-exactly-what-your-customers-need):
+  it has Narrator say given words, and used too often it is soon "irritating". It is there
+  [from Windows 10 1709](https://learn.microsoft.com/en-us/windows/win32/api/uiautomationcoreapi/nf-uiautomationcoreapi-uiaraisenotificationevent);
+  before it nothing listens for one, and these messages are not said.
+- [Its order](https://learn.microsoft.com/en-us/dotnet/api/system.windows.automation.automationnotificationprocessing?view=windowsdesktop-10.0):
+  "Don't interrupt the current notification", and of several from one source keep "the most
+  recent".
+- [NVDA's source](https://github.com/nvaccess/nvda/blob/master/source/NVDAObjects/UIA/__init__.py):
+  it says a notification's words, for the program in front.
+- [GOV.UK's autocomplete](https://github.com/alphagov/accessible-autocomplete/blob/main/src/status.js)
+  announces its number of results 1.4 seconds after the last letter.
+
+Our own judgement: one second, and what to say.
+
+Ruled out:
+- **a hidden text for each message**, announced as a change to itself: a screen reader finds
+  it when it reads the screen, beside the same words in what it is a copy of;
+- **a count of what is found on the screen**: the list shows it to who can see it, and at
+  800 x 552 a line for it is a product fewer;
+- **saying the count at each letter**: it is spoken over the letters being typed.
+- **Reopen when:** someone who uses a screen reader finds the count too late or too often, or
+  NVDA is heard to say one of these otherwise.
