@@ -6,9 +6,13 @@
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              ShutdownMode="OnMainWindowClose">
   <Application.Resources><ResourceDictionary>
-    <!-- Its colors (D56): Palette puts a site's accent, or a Windows contrast theme's colors, over them. -->
+    <!--
+      Its colors (D56), which Palette puts a site's accent or a Windows contrast theme's colors
+      over, and the sizes of its text (D57), which TextSize puts larger ones over.
+    -->
     <ResourceDictionary.MergedDictionaries>
       <ResourceDictionary Source="Palette.xaml" />
+      <ResourceDictionary Source="TextSizes.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!-- Sized for a 1024x768 touchscreen: every target at least 48 px. -->
@@ -62,13 +66,20 @@
       <Setter Property="MinHeight" Value="56" />
       <Setter Property="MinWidth" Value="88" />
       <Setter Property="Margin" Value="0,0,8,8" />
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
       <Setter Property="Foreground" Value="{DynamicResource OnKey}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Border x:Name="Face" Background="{DynamicResource Key}" BorderBrush="{DynamicResource KeyLine}" BorderThickness="1" CornerRadius="8" Padding="18,0">
-              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="TextAlignment" Value="Center" />
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True">
@@ -225,7 +236,13 @@
                                 Content="{TemplateBinding SelectionBoxItem}"
                                 ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                 ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" />
+                                ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}">
+                <ContentPresenter.Resources>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
               <!-- Named as the drop-down is, so a screen reader that lands in its text says what it is for. -->
               <TextBox x:Name="PART_EditableTextBox" Style="{StaticResource DropDownText}" Visibility="Collapsed" Margin="12,0,48,0"
                        IsReadOnly="{TemplateBinding IsReadOnly}"
@@ -387,14 +404,15 @@
     </Style>
 
     <Style TargetType="TextBlock" x:Key="SettingLabel">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,14,0,2" />
     </Style>
 
     <!-- What a part of a screen is about, which a screen reader can go to (D55). A label beside a field is not one. -->
     <Style TargetType="TextBlock" x:Key="SettingHeading" BasedOn="{StaticResource SettingLabel}">
-      <Setter Property="FontSize" Value="19" />
+      <Setter Property="FontSize" Value="{DynamicResource Text19}" />
       <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
     </Style>
 
@@ -405,14 +423,14 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FieldLine}" />
       <Setter Property="Template" Value="{StaticResource FieldFace}" />
       <Setter Property="MinHeight" Value="48" />
-      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontSize" Value="{DynamicResource Text18}" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
 
     <Style TargetType="TextBlock" x:Key="SettingHelp">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource Text13}" />
       <Setter Property="Foreground" Value="{DynamicResource Muted}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,0,0,4" />
@@ -423,13 +441,20 @@
       <Setter Property="MinHeight" Value="52" />
       <Setter Property="MinWidth" Value="64" />
       <Setter Property="Margin" Value="0,0,8,8" />
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource Text16}" />
       <Setter Property="Foreground" Value="{DynamicResource OnKey}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
             <Border x:Name="Face" Background="{DynamicResource Key}" BorderBrush="{DynamicResource KeyLine}" BorderThickness="1" CornerRadius="8" Padding="14,0">
-              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="TextAlignment" Value="Center" />
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
@@ -447,7 +472,7 @@
       <Setter Property="MinHeight" Value="52" />
       <Setter Property="MinWidth" Value="52" />
       <Setter Property="Margin" Value="3" />
-      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontSize" Value="{DynamicResource Text22}" />
       <Setter Property="Foreground" Value="{DynamicResource OnKey}" />
       <Setter Property="Background" Value="{DynamicResource Key}" />
       <Setter Property="BorderBrush" Value="{DynamicResource KeyLine}" />
@@ -457,7 +482,15 @@
           <ControlTemplate TargetType="Button">
             <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="1" CornerRadius="6">
-              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <!-- Words too long for the button take a second line, as larger text needs (D57). -->
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="TextAlignment" Value="Center" />
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
@@ -478,7 +511,7 @@
       <Setter Property="Background" Value="{DynamicResource GoFill}" />
       <Setter Property="Foreground" Value="{DynamicResource OnFill}" />
       <Setter Property="BorderBrush" Value="{DynamicResource GoPressed}" />
-      <Setter Property="FontSize" Value="28" />
+      <Setter Property="FontSize" Value="{DynamicResource Text28}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="MinHeight" Value="72" />
     </Style>
@@ -491,7 +524,7 @@
     </Style>
 
     <Style TargetType="Button" x:Key="HeaderButton" BasedOn="{StaticResource KeyButton}">
-      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontSize" Value="{DynamicResource Text16}" />
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="MinWidth" Value="96" />
       <Setter Property="Padding" Value="14,0" />
@@ -509,7 +542,7 @@
             <Border x:Name="Face" local:Palette.Ground="Highlight" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentLine}"
                     BorderThickness="1,0,0,0" Padding="{TemplateBinding Padding}">
               <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center"
-                         FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
+                         FontSize="{DynamicResource Text14}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
@@ -533,19 +566,19 @@
     <Style TargetType="Button" x:Key="Stepper" BasedOn="{StaticResource KeyButton}">
       <Setter Property="Width" Value="64" />
       <Setter Property="MinHeight" Value="56" />
-      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontSize" Value="{DynamicResource Text24}" />
     </Style>
 
     <Style TargetType="Button" x:Key="Arrow" BasedOn="{StaticResource KeyButton}">
       <Setter Property="Width" Value="88" />
       <Setter Property="Height" Value="88" />
-      <Setter Property="FontSize" Value="34" />
+      <Setter Property="FontSize" Value="{DynamicResource Text34}" />
     </Style>
 
     <Style TargetType="Button" x:Key="Wide" BasedOn="{StaticResource KeyButton}">
       <Setter Property="MinHeight" Value="60" />
       <Setter Property="Padding" Value="22,0" />
-      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontSize" Value="{DynamicResource Text18}" />
     </Style>
 
     <!--
@@ -561,13 +594,13 @@
           <ControlTemplate TargetType="Button">
             <Border x:Name="Face" Background="Transparent" Padding="16,6,20,6">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Width="40" FontSize="22" VerticalAlignment="Center" TextAlignment="Center"
+                <TextBlock DockPanel.Dock="Left" MinWidth="40" FontSize="{DynamicResource Text22}" VerticalAlignment="Center" TextAlignment="Center"
                            Margin="0,0,12,0" Foreground="{DynamicResource Muted}"
                            Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
                 <StackPanel VerticalAlignment="Center">
-                  <TextBlock FontSize="18" FontWeight="SemiBold"
+                  <TextBlock FontSize="{DynamicResource Text18}" FontWeight="SemiBold" TextWrapping="Wrap"
                              Text="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
-                  <TextBlock FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+                  <TextBlock FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                              Text="{Binding (AutomationProperties.HelpText), RelativeSource={RelativeSource TemplatedParent}}" />
                 </StackPanel>
               </DockPanel>

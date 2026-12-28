@@ -20,7 +20,7 @@
 
       <TextBlock Style="{StaticResource SettingLabel}" Text="Move the print" AutomationProperties.HeadingLevel="Level2" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="Print the test pattern. Its ruler along the top belongs on the label's top edge, over any pre-printed art, and the numbers down the side count inches from there. If the printing sits to the right of where it should be, press ◀; if it is too low, press ▲. Then print again to check. If it lands on another part of the label altogether, the printer has lost its place on the roll, and the arrows cannot fix that: print the pattern again, and print no labels until it lands right." />
-      <TextBlock Text="{Binding OffsetText}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding OffsetText}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="{DynamicResource Text20}" FontWeight="SemiBold" Margin="0,8,0,4" TextWrapping="Wrap" />
       <TextBlock x:Name="StepLabel" Style="{StaticResource SettingLabel}" Text="Each press moves" />
       <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Steps}" AutomationProperties.LabeledBy="{Binding ElementName=StepLabel}"
                DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Step}" />
@@ -41,7 +41,7 @@
       </Grid.ColumnDefinitions>
       <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource Arrow}" Content="▲" Command="{Binding NudgeCommand}" CommandParameter="up" AutomationProperties.Name="Move the print up" />
       <Button Grid.Row="1" Grid.Column="0" Style="{StaticResource Arrow}" Content="◀" Command="{Binding NudgeCommand}" CommandParameter="left" AutomationProperties.Name="Move the print left" />
-      <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource Arrow}" Content="Reset" FontSize="16" Command="{Binding ResetAlignmentCommand}" />
+      <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource Arrow}" Content="Reset" FontSize="{DynamicResource Text16}" Command="{Binding ResetAlignmentCommand}" />
       <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource Arrow}" Content="▶" Command="{Binding NudgeCommand}" CommandParameter="right" AutomationProperties.Name="Move the print right" />
       <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource Arrow}" Content="▼" Command="{Binding NudgeCommand}" CommandParameter="down" AutomationProperties.Name="Move the print down" />
     </Grid>

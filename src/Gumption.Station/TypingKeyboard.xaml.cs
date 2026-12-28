@@ -99,7 +99,6 @@ public partial class TypingKeyboard : UserControl
             MinWidth = 0,
             MinHeight = 48,
             Margin = new Thickness(2),
-            FontSize = 18,
             Focusable = false,
         };
         if (Names.TryGetValue(key, out string? name))
@@ -108,6 +107,7 @@ public partial class TypingKeyboard : UserControl
         }
 
         button.SetResourceReference(StyleProperty, "KeyButton");
+        button.SetResourceReference(FontSizeProperty, "Text18");
         button.Click += OnKey;
         if (key.Length == 1 && char.IsLetter(key[0]))
         {

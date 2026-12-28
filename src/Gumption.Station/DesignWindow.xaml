@@ -7,9 +7,9 @@
         xmlns:local="clr-namespace:Gumption.Station"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
-        Title="{Binding Title}" Width="1440" Height="900" MinWidth="720" MinHeight="520"
+        Title="{Binding Title}" Width="1440" Height="900" MinWidth="480" MinHeight="400"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="15" Foreground="{DynamicResource Ink}"
+        Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="{DynamicResource Text15}" Foreground="{DynamicResource Ink}"
         TextOptions.TextFormattingMode="Display"
         PreviewKeyDown="OnPreviewKeyDown" PreviewTouchUp="OnPreviewTouchUp" Closing="OnClosing" SizeChanged="OnSizeChanged">
 
@@ -30,14 +30,14 @@
 
     <Style TargetType="TextBlock" x:Key="FieldLabel">
       <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource Text13}" />
       <Setter Property="Margin" Value="0,10,0,3" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style TargetType="TextBlock" x:Key="SectionHeader">
       <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="0,16,0,2" />
     </Style>
@@ -55,7 +55,7 @@
       <Setter Property="Margin" Value="3" />
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="MinWidth" Value="48" />
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
       <Setter Property="Delay" Value="400" />
       <Setter Property="Interval" Value="80" />
     </Style>
@@ -170,7 +170,7 @@
 
     <Style TargetType="TabItem">
       <Setter Property="MinHeight" Value="48" />
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="Foreground" Value="{DynamicResource Muted}" />
       <Setter Property="FocusVisualStyle" Value="{StaticResource TabFocus}" />
       <Setter Property="Template">
@@ -203,13 +203,20 @@
     <Style TargetType="ListBoxItem" x:Key="ChoiceItem">
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="Margin" Value="0,0,4,0" />
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="{DynamicResource Text14}" />
       <Setter Property="Foreground" Value="{DynamicResource OnKey}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
             <Border x:Name="Face" Background="{DynamicResource Key}" BorderBrush="{DynamicResource KeyLine}" BorderThickness="1" CornerRadius="6" Padding="6,0">
-              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ContentPresenter.Resources>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="TextAlignment" Value="Center" />
+                  </Style>
+                </ContentPresenter.Resources>
+              </ContentPresenter>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True">
@@ -289,7 +296,7 @@
           <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Weights}" SelectedItem="{Binding Weight}" ToolTip="{Binding WeightLabel}" AutomationProperties.Name="{Binding WeightLabel}" />
           <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:DesignerViewModel.FontStretches}" SelectedItem="{Binding Stretch}" ToolTip="{Binding StretchLabel}" AutomationProperties.Name="{Binding StretchLabel}" />
         </Grid>
-        <TextBlock Text="{Binding Resolution}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Resolution}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text12}" Margin="0,2,0,0" TextWrapping="Wrap" />
         <!-- A Windows font's file and version when the design was made: a computer
              that differs is warned, never refused (D16). -->
         <StackPanel Visibility="{Binding IsWindowsFont, Converter={StaticResource BoolToVisibility}}">
@@ -323,7 +330,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel x:Name="LeftTools" Orientation="Horizontal">
+        <WrapPanel x:Name="LeftTools">
           <ToggleButton x:Name="DesignsToggle" Content="☰  Designs" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
                         ToolTip="Designs, their elements, and the product in the preview" />
           <TextBlock Text="Add" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="10,0,4,0" />
@@ -335,9 +342,9 @@
                screen reader, the name beginning with the words shown. -->
           <Button Content="Nutrition" AutomationProperties.Name="Nutrition Facts" Command="{Binding AddElementCommand}" CommandParameter="NutritionFacts"
                   ToolTip="A Nutrition Facts panel, drawn from the product's finished panel" />
-        </StackPanel>
+        </WrapPanel>
 
-        <StackPanel x:Name="RightTools" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+        <WrapPanel x:Name="RightTools" Grid.Column="2" HorizontalAlignment="Right">
           <Button Content="Test print" Command="{Binding TestPrintCommand}"
                   ToolTip="One label of this design as it stands, saved or not, as this machine's station prints it" />
           <Button Command="{Binding SaveCommand}" ToolTip="Ctrl+S">
@@ -366,7 +373,7 @@
           <Button Content="Close" Click="OnCloseClick" />
           <ToggleButton x:Name="PropertiesToggle" Content="Properties  ☰" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
                         ToolTip="The selected element, the design, its stock, and the checks" />
-        </StackPanel>
+        </WrapPanel>
       </Grid>
     </Border>
 
@@ -381,7 +388,7 @@
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SiteNote}" FontSize="14" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding SiteNote}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
     </Border>
 
     <!-- On-screen keyboard: shown by a finger on a field, or by the Keyboard button. -->
@@ -394,7 +401,7 @@
         <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-6,-10,-6" MinHeight="48" Padding="14,0"
                 Click="OnAboutClick" Visibility="Collapsed"
                 Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" local:Announce.Changes="Polite" />
-        <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" TextWrapping="Wrap" MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.Holding}, ConverterParameter=3}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" />
       </DockPanel>
     </Border>
 
@@ -564,9 +571,9 @@
                 </Style>
               </Button.Style>
             </Button>
-            <Button Content="−" FontSize="20" Click="OnZoomOut" AutomationProperties.Name="Zoom out" ToolTip="Zoom out" />
+            <Button Content="−" FontSize="{DynamicResource Text20}" Click="OnZoomOut" AutomationProperties.Name="Zoom out" ToolTip="Zoom out" />
             <Button Content="Fit" Click="OnZoomFit" ToolTip="The whole label in view" />
-            <Button Content="+" FontSize="20" Click="OnZoomIn" AutomationProperties.Name="Zoom in" ToolTip="Zoom in" />
+            <Button Content="+" FontSize="{DynamicResource Text20}" Click="OnZoomIn" AutomationProperties.Name="Zoom in" ToolTip="Zoom in" />
             <ToggleButton Content="Outlines" IsChecked="{Binding ShowOutlines}" ToolTip="Show where each element is" />
             <StackPanel Orientation="Horizontal" Margin="10,0,0,0"
                         Visibility="{Binding HasSelectedZone, Converter={StaticResource BoolToVisibility}}">
@@ -597,7 +604,7 @@
                 <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
               </DockPanel>
               <!-- Shown only while the preview is for another station than this machine's. -->
-              <TextBlock Text="{Binding TestPrintNote}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+              <TextBlock Text="{Binding TestPrintNote}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,4,0,0">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -613,13 +620,13 @@
                         TextSearch.TextPath="Name">
                 <ComboBox.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Code, Mode=OneWay}" Foreground="{DynamicResource Muted}" />  <Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
+                    <TextBlock TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}"><Run Text="{Binding Code, Mode=OneWay}" Foreground="{DynamicResource Muted}" />  <Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <!-- Shown only while a made-up product stands in for the station's (D46). -->
-              <TextBlock Text="{Binding ProductsNote}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                         MaxHeight="72" TextTrimming="CharacterEllipsis" local:Announce.Changes="Polite">
+              <TextBlock Text="{Binding ProductsNote}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,4,0,0"
+                         MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.Holding}, ConverterParameter=4}" TextTrimming="CharacterEllipsis" local:Announce.Changes="Polite">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -653,8 +660,8 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate>
                     <StackPanel Margin="0,2">
-                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Id, Mode=OneWay}" /> · <Run Text="{Binding Stock.Display, Mode=OneWay}" /></TextBlock>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
+                      <TextBlock FontSize="{DynamicResource Text12}" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}"><Run Text="{Binding Id, Mode=OneWay}" /> · <Run Text="{Binding Stock.Display, Mode=OneWay}" /></TextBlock>
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -665,7 +672,7 @@
                 <Button Content="Delete" Padding="4,0" Command="{Binding DeleteTemplateCommand}" ToolTip="Delete this design; its file goes when you save" />
                 <Button Content="Reload" Padding="4,0" Command="{Binding ReloadCommand}" ToolTip="Read the designs from disk again" />
               </UniformGrid>
-              <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+              <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,4,0,0" />
               <TextBlock x:Name="ElementsLabel" Grid.Row="4" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
               <ListBox x:Name="ElementsList" Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.LabeledBy="{Binding ElementName=ElementsLabel}"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
@@ -678,7 +685,7 @@
                   <DataTemplate DataType="{x:Type vm:ZoneViewModel}">
                     <StackPanel>
                       <TextBlock Text="{Binding Label}" />
-                      <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource Danger}" FontSize="12" TextWrapping="Wrap" MaxWidth="240">
+                      <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource Danger}" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" MaxWidth="240">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock">
                             <Style.Triggers>
@@ -822,7 +829,7 @@
                              bold face to remove. Never set without asking. -->
                         <StackPanel Visibility="{Binding ShowsBoldFace, Converter={StaticResource BoolToVisibility}}">
                           <TextBlock Style="{StaticResource SectionHeader}" Text="Bold face" />
-                          <TextBlock Text="{Binding BoldFaceNote}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap"
+                          <TextBlock Text="{Binding BoldFaceNote}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text12}" TextWrapping="Wrap"
                                      Visibility="{Binding HasBoldFaceNote, Converter={StaticResource BoolToVisibility}}" />
                           <Button Content="Set the bold face" Margin="0,4,0,0" HorizontalAlignment="Left" ToolTip="The face above at weight Bold, to change as needed"
                                   Command="{Binding UseBoldFaceCommand}" Visibility="{Binding LacksBoldFace, Converter={StaticResource BoolToVisibility}}" />
@@ -906,7 +913,7 @@
                             </Style>
                           </TextBox.Style>
                         </TextBox>
-                        <TextBlock Visibility="{Binding IsGs1, Converter={StaticResource BoolToVisibility}}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
+                        <TextBlock Visibility="{Binding IsGs1, Converter={StaticResource BoolToVisibility}}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,6,0,0"
                                    Text="(01) is the item number, (13) the day packed, (15) best by, (10) the lot, (3202) the pounds. Any but the item number, on a line of its own, is left out for a product with nothing to put there." />
                         <Grid>
                           <Grid.ColumnDefinitions>
@@ -929,7 +936,7 @@
                             <TextBox Text="{Binding QuietZoneText}" ToolTip="Modules each side; empty = the symbology's minimum" AutomationProperties.LabeledBy="{Binding ElementName=QuietZoneLabel}" />
                           </StackPanel>
                         </Grid>
-                        <TextBlock Text="{Binding BarSize}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding BarSize}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,6,0,0" />
                         <TextBlock Text="{Binding BarcodeAdvice}" Style="{StaticResource Advice}" />
                       </StackPanel>
 
@@ -957,19 +964,19 @@
                       <StackPanel Visibility="{Binding IsNutritionFacts, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Nutrition Facts" />
                         <TextBlock Text="Drawn from the product's finished panel at the law's type sizes or larger, from the top of the element and across the whole width. A panel that does not fit is refused, never shrunk."
-                                   Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                                   Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" />
                         <TextBlock x:Name="PanelFieldLabel" Style="{StaticResource FieldLabel}" Text="Product field holding the panel (e.g. facts.panel)" />
                         <TextBox Text="{Binding Panel}" AutomationProperties.LabeledBy="{Binding ElementName=PanelFieldLabel}" />
                         <TextBlock x:Name="PanelGraphicsLabel" Style="{StaticResource FieldLabel}" Text="Bars, hairlines and box" />
                         <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.PanelGraphicsChoices}" SelectedValuePath="Value" SelectedValue="{Binding PanelGraphics}"
                                  DisplayMemberPath="Label" AutomationProperties.LabeledBy="{Binding ElementName=PanelGraphicsLabel}" />
-                        <TextBlock Text="{Binding PanelGraphicsNote}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                        <TextBlock Text="{Binding PanelGraphicsNote}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Visibility="{Binding HasPanelGraphicsNote, Converter={StaticResource BoolToVisibility}}" />
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Face" />
                         <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceFields}" Focusable="False" IsTabStop="False" />
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Bold face" />
-                        <TextBlock Text="{Binding BoldFaceNote}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding BoldFaceNote}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text12}" TextWrapping="Wrap"
                                    Visibility="{Binding HasBoldFaceNote, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="Set the bold face" Margin="0,4,0,0" HorizontalAlignment="Left" ToolTip="The face above at weight Bold, to change as needed"
                                 Command="{Binding UseBoldFaceCommand}" Visibility="{Binding LacksBoldFace, Converter={StaticResource BoolToVisibility}}" />
@@ -1040,7 +1047,7 @@
                       <TextBox Text="{Binding StockHeight}" AutomationProperties.LabeledBy="{Binding ElementName=StockHeightLabel}" />
                     </StackPanel>
                   </Grid>
-                  <TextBlock Text="{Binding StockDots}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,0" />
+                  <TextBlock Text="{Binding StockDots}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text12}" Margin="0,2,0,0" />
                   <TextBlock x:Name="StockArtworkLabel" Style="{StaticResource FieldLabel}" Text="Pre-printed artwork (preview only; never printed)" />
                   <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseStockBackground" Margin="4,0,0,0" />
@@ -1068,7 +1075,7 @@
                   <ListBox ItemsSource="{Binding PreflightLines}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" AutomationProperties.Name="Every product against this design">
                     <ListBox.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" />
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource Text13}" />
                       </DataTemplate>
                     </ListBox.ItemTemplate>
                   </ListBox>
@@ -1076,7 +1083,7 @@
                   <ListBox Grid.Row="2" ItemsSource="{Binding Issues}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" AutomationProperties.LabeledBy="{Binding ElementName=ValidationLabel}">
                     <ListBox.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" />
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource Text13}" />
                       </DataTemplate>
                     </ListBox.ItemTemplate>
                   </ListBox>

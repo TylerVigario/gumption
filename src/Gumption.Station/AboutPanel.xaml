@@ -29,7 +29,7 @@
   -->
   <ScrollViewer Style="{StaticResource Page}" HorizontalScrollBarVisibility="Disabled">
     <StackPanel>
-      <TextBlock Text="{Binding Build}" AutomationProperties.HeadingLevel="Level2" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,2" />
+      <TextBlock Text="{Binding Build}" AutomationProperties.HeadingLevel="Level2" FontSize="{DynamicResource Text20}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,2" />
       <!-- Gumption's updates (D11): what it found, and the buttons beside it. -->
       <Border Visibility="{Binding OffersUpdates, Converter={StaticResource BoolToVisibility}}" Margin="0,2,0,8">
         <DockPanel DataContext="{Binding Updates}">
@@ -39,11 +39,11 @@
             <Button Style="{StaticResource Wide}" Content="Look now" Command="{Binding CheckCommand}" />
           </WrapPanel>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+            <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text17}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                        Text="Installing closes Gumption, replaces it and opens it again, on this computer's settings and setup. It asks for the settings PIN, where one is set."
                        Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock Text="{Binding Where}" FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap">
+            <TextBlock Text="{Binding Where}" FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Style.Triggers>
@@ -58,8 +58,8 @@
         </DockPanel>
       </Border>
       <TextBlock Text="{Binding Copyright}" TextWrapping="Wrap" />
-      <TextBlock Text="{Binding Statement}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,4" />
-      <TextBlock Text="{Binding Source}" FontSize="15" TextWrapping="Wrap" Margin="0,0,0,6" />
+      <TextBlock Text="{Binding Statement}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" Margin="0,8,0,4" />
+      <TextBlock Text="{Binding Source}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" Margin="0,0,0,6" />
       <ListBox Style="{StaticResource Segmented}" ItemContainerStyle="{StaticResource ChoiceItem}" ItemsSource="{Binding Texts}"
                DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Shown}"
                AutomationProperties.Name="Text to read" />

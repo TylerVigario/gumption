@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
@@ -20,7 +21,11 @@ public partial class SettingsWindow : Window
         _session = session;
         DataContext = viewModel;
         Keys.Serve(this);
+        SizeChanged += (_, _) => Arrange();
+        TextSize.Rearranges(this, Arrange);
     }
+
+    private void Arrange() => DockPanel.SetDock(Build, TextSize.BesideOrUnder(ActualWidth));
 
     private void OnToggleKeyboard(object sender, RoutedEventArgs e) => Keys.Toggle(this);
 

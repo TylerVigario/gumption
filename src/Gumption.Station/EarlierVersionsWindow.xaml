@@ -3,21 +3,23 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Gumption.Station"
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
-        Title="Earlier versions" Width="1100" Height="820" MinWidth="640" MinHeight="480"
+        Title="Earlier versions" Width="1100" Height="820" MinWidth="480" MinHeight="400"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{DynamicResource Ink}">
+        Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="{DynamicResource Text16}" Foreground="{DynamicResource Ink}">
 
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="{DynamicResource Header}" BorderBrush="{DynamicResource HeaderLine}" BorderThickness="0,0,0,1" Height="64">
-      <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Earlier versions" AutomationProperties.HeadingLevel="Level1" Foreground="{DynamicResource OnHeader}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-        <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Close" Width="130" MinHeight="48" FontSize="18"
-                IsCancel="True" Click="OnClose" />
-      </DockPanel>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Header}" BorderBrush="{DynamicResource HeaderLine}" BorderThickness="0,0,0,1" MinHeight="64">
+      <Grid Margin="16,0" ColumnDefinitions="*,Auto">
+        <TextBlock Text="Earlier versions" AutomationProperties.HeadingLevel="Level1" Foreground="{DynamicResource OnHeader}" FontSize="{DynamicResource Text22}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <DockPanel Grid.Column="1" LastChildFill="False">
+          <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Close" Width="130" MinHeight="48" FontSize="{DynamicResource Text18}"
+                  IsCancel="True" Click="OnClose" />
+        </DockPanel>
+      </Grid>
     </Border>
     <!-- The designs as they were published or saved before (D44). -->
     <TextBlock DockPanel.Dock="Top" Text="{Binding Note}" local:Announce.Changes="Polite" Margin="16,10,16,4" TextWrapping="Wrap" />
-    <Button DockPanel.Dock="Bottom" TabIndex="2" Style="{StaticResource AccentButton}" FontSize="22" Margin="16,4,16,12" MinHeight="56"
+    <Button DockPanel.Dock="Bottom" TabIndex="2" Style="{StaticResource AccentButton}" FontSize="{DynamicResource Text22}" Margin="16,4,16,12" MinHeight="56"
             Content="Restore this version" Command="{Binding RestoreCommand}" />
     <Grid Margin="16,0" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
       <Grid.ColumnDefinitions>
@@ -36,7 +38,7 @@
             </Style>
           </ComboBox.ItemContainerStyle>
         </ComboBox>
-        <Button DockPanel.Dock="Bottom" Style="{StaticResource KeyButton}" Content="Look further back" FontSize="17" Margin="0,4" Command="{Binding ReadMoreCommand}"
+        <Button DockPanel.Dock="Bottom" Style="{StaticResource KeyButton}" Content="Look further back" FontSize="{DynamicResource Text17}" Margin="0,4" Command="{Binding ReadMoreCommand}"
                 Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock x:Name="VersionsLabel" DockPanel.Dock="Top" Text="Versions" Foreground="{DynamicResource Muted}" Margin="0,8,0,4" />
         <ListBox ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}"
@@ -74,15 +76,15 @@
           <ListBox.ItemTemplate>
             <DataTemplate DataType="{x:Type vm:EarlierVersion}">
               <StackPanel>
-                <TextBlock Text="{Binding When}" FontSize="17" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" FontSize="15" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding When}" FontSize="{DynamicResource Text17}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Details}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" />
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </DockPanel>
       <DockPanel Grid.Column="2">
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding PictureNote}" local:Announce.Changes="Polite" FontSize="15" TextWrapping="Wrap" Margin="0,6,0,4" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding PictureNote}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" Margin="0,6,0,4" />
         <Border Background="{DynamicResource Desk}" Padding="12" Margin="0,4,0,0">
           <!-- White as the label's paper, at the label's shape, whatever the space. -->
           <Viewbox Stretch="Uniform" StretchDirection="Both">

@@ -9,10 +9,10 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="{Binding StationTitle}"
-        Width="1024" Height="768" MinWidth="720" MinHeight="480"
+        Width="1024" Height="768" MinWidth="480" MinHeight="400"
         WindowState="Maximized"
         Background="{DynamicResource Surface}"
-        FontFamily="Segoe UI" FontSize="16" Foreground="{DynamicResource Ink}"
+        FontFamily="Segoe UI" FontSize="{DynamicResource Text16}" Foreground="{DynamicResource Ink}"
         TextOptions.TextFormattingMode="Display">
 
   <!--
@@ -23,7 +23,7 @@
   -->
   <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="64" />
+      <RowDefinition Height="Auto" MinHeight="64" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -44,7 +44,7 @@
         <Border DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,4" CornerRadius="4" VerticalAlignment="Center"
                 Background="{DynamicResource CautionFill}"
                 Visibility="{Binding IsTestSink, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Text="NOT PRINTING" Foreground="{DynamicResource OnFill}" FontWeight="Bold" FontSize="14" />
+          <TextBlock Text="NOT PRINTING" Foreground="{DynamicResource OnFill}" FontWeight="Bold" FontSize="{DynamicResource Text14}" />
         </Border>
         <!-- Orders other programs left (D42), while any wait. -->
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="{Binding OrdersText}" AutomationProperties.Name="{Binding OrdersText}" local:Announce.Changes="Polite" Margin="12,3,0,3" Click="OnOrders"
@@ -52,22 +52,25 @@
                 Visibility="{Binding HasOrders, Converter={StaticResource BoolToVisibility}}" />
         <Image DockPanel.Dock="Left" Source="{Binding Logo}" AutomationProperties.Name="{Binding LogoName}" MaxHeight="44" MaxWidth="160" Margin="0,0,12,0"
                VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-        <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" AutomationProperties.HeadingLevel="Level1" Foreground="{DynamicResource OnHeader}" FontSize="22"
+        <TextBlock DockPanel.Dock="Left" Text="{Binding StationTitle}" AutomationProperties.HeadingLevel="Level1" Foreground="{DynamicResource OnHeader}" FontSize="{DynamicResource Text22}"
                    FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        <TextBlock x:Name="SinkText" Text="{Binding SinkDescription}" Foreground="{DynamicResource OnHeaderSoft}" FontSize="13" Margin="16,0,0,0"
-                   MaxHeight="38" HorizontalAlignment="Right" VerticalAlignment="Center" TextAlignment="Right"
+        <TextBlock x:Name="SinkText" Text="{Binding SinkDescription}" Foreground="{DynamicResource OnHeaderSoft}" FontSize="{DynamicResource Text13}" Margin="16,0,0,0"
+                   MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.High}, ConverterParameter=2}" HorizontalAlignment="Right" VerticalAlignment="Center" TextAlignment="Right"
                    TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
 
     <!-- Where each pane goes, and how wide the preview is, is set by Arrange for the screen. -->
-    <Grid x:Name="Work" Grid.Row="1" Margin="10" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" SizeChanged="OnWorkSizeChanged">
+    <!-- It scrolls only once the quantity's keys have no more height to give, as with much larger text on a small screen (D57). -->
+    <ScrollViewer x:Name="WorkScroll" Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" SizeChanged="OnWorkSizeChanged"
+                  KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
+    <Grid x:Name="Work" Margin="10" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" SizeChanged="OnWorkSizeChanged">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="10" />
         <ColumnDefinition x:Name="PreviewColumn" Width="232" />
         <ColumnDefinition x:Name="PreviewGap" Width="10" />
-        <ColumnDefinition Width="232" />
+        <ColumnDefinition x:Name="QuantityColumn" Width="232" />
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="*" />
@@ -85,7 +88,7 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <TextBox x:Name="Search" Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search products"
-                   FontSize="22" Height="52" VerticalContentAlignment="Center" Padding="8,0"
+                   FontSize="{DynamicResource Text22}" MinHeight="52" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="8,0"
                    GotKeyboardFocus="OnSearchFocused" ToolTip="Search by item number or name" />
           <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌨" Width="56"
                   Command="{Binding ToggleKeyboardCommand}" AutomationProperties.Name="On-screen keyboard" ToolTip="On-screen keyboard" />
@@ -165,7 +168,7 @@
                 <Grid VerticalAlignment="Center">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="22" />
-                    <ColumnDefinition x:Name="CodeColumn" Width="92" />
+                    <ColumnDefinition x:Name="CodeColumn" Width="{DynamicResource CodeWidth}" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -177,13 +180,19 @@
                   <ContentControl x:Name="Mark" Grid.RowSpan="2" Style="{StaticResource StatusMark}" Content="{Binding Status}"
                                   HorizontalAlignment="Left" VerticalAlignment="Center" />
                   <TextBlock x:Name="Code" Grid.Column="1" Grid.RowSpan="2" Text="{Binding Code}" Foreground="{DynamicResource Muted}"
-                             FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ProductName" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Name}" FontSize="19"
-                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ToPrint" Grid.Column="3" Grid.RowSpan="2" Text="{Binding ToPrintText}" FontSize="19" FontWeight="SemiBold"
+                             FontSize="{DynamicResource Text17}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="ProductName" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Name}" FontSize="{DynamicResource Text19}"
+                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
+                  <TextBlock x:Name="ToPrint" Grid.Column="3" Grid.RowSpan="2" Text="{Binding ToPrintText}" FontSize="{DynamicResource Text19}" FontWeight="SemiBold"
                              VerticalAlignment="Center" Margin="8,0,0,0" />
-                  <TextBlock x:Name="Price" Grid.Column="4" Grid.RowSpan="2" Text="{Binding PriceText}" FontSize="17" MinWidth="78" TextAlignment="Right"
+                  <TextBlock x:Name="Price" Grid.Column="4" Grid.RowSpan="2" Text="{Binding PriceText}" FontSize="{DynamicResource Text17}" MinWidth="70" Margin="8,0,0,0" TextAlignment="Right"
                              VerticalAlignment="Center" />
+                  <!-- For a narrow list: what is beside the name on a wide one, the price on a line of its own if it must be. -->
+                  <WrapPanel x:Name="Under" Grid.Row="1" Grid.ColumnSpan="3" Visibility="Collapsed">
+                    <ContentControl Style="{StaticResource StatusMark}" Content="{Binding Status}" Width="22" HorizontalContentAlignment="Left" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Code}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding PriceText}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" />
+                  </WrapPanel>
                 </Grid>
               </DockPanel>
               <DataTemplate.Triggers>
@@ -196,18 +205,10 @@
                   <Setter TargetName="ProductName" Property="Grid.Column" Value="0" />
                   <Setter TargetName="ProductName" Property="Grid.ColumnSpan" Value="3" />
                   <Setter TargetName="ProductName" Property="Grid.RowSpan" Value="1" />
-                  <Setter TargetName="Mark" Property="Grid.Row" Value="1" />
-                  <Setter TargetName="Mark" Property="Grid.RowSpan" Value="1" />
-                  <Setter TargetName="Code" Property="Grid.Row" Value="1" />
-                  <Setter TargetName="Code" Property="Grid.RowSpan" Value="1" />
-                  <Setter TargetName="Code" Property="FontSize" Value="14" />
-                  <Setter TargetName="Price" Property="Grid.Column" Value="2" />
-                  <Setter TargetName="Price" Property="Grid.Row" Value="1" />
-                  <Setter TargetName="Price" Property="Grid.RowSpan" Value="1" />
-                  <Setter TargetName="Price" Property="FontSize" Value="14" />
-                  <Setter TargetName="Price" Property="MinWidth" Value="0" />
-                  <Setter TargetName="Price" Property="HorizontalAlignment" Value="Left" />
-                  <Setter TargetName="Price" Property="Margin" Value="12,0,0,0" />
+                  <Setter TargetName="Mark" Property="Visibility" Value="Collapsed" />
+                  <Setter TargetName="Code" Property="Visibility" Value="Collapsed" />
+                  <Setter TargetName="Price" Property="Visibility" Value="Collapsed" />
+                  <Setter TargetName="Under" Property="Visibility" Value="Visible" />
                 </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>
@@ -238,8 +239,17 @@
             <ItemsControl Grid.Column="0" ItemsSource="{x:Static local:KeyboardRows.Bottom}" ItemTemplate="{DynamicResource KeyTemplate}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             </ItemsControl>
+            <!-- Larger text has this word shrink to its key, which is no wider than a letter's (D57). -->
             <Button Grid.Column="1" Style="{StaticResource KeyButton}" Focusable="False" Content="space" Margin="1.5"
-                    Command="{Binding KeyCommand}" CommandParameter=" " FontSize="16" />
+                    Command="{Binding KeyCommand}" CommandParameter=" " FontSize="{DynamicResource Text16}">
+              <Button.ContentTemplate>
+                <DataTemplate>
+                  <Viewbox StretchDirection="DownOnly" MaxHeight="{DynamicResource Text24}" Margin="3,0">
+                    <TextBlock Text="{Binding}" />
+                  </Viewbox>
+                </DataTemplate>
+              </Button.ContentTemplate>
+            </Button>
             <Button Grid.Column="2" Style="{StaticResource KeyButton}" Focusable="False" Content="⌫" Margin="1.5"
                     Command="{Binding KeyBackspaceCommand}" AutomationProperties.Name="Backspace" />
           </Grid>
@@ -249,18 +259,18 @@
       <!-- Preview: the stock artwork (never printed) under exactly what will print, framed at the label's own shape. -->
       <DockPanel x:Name="PreviewPane" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" Grid.Column="2">
         <ComboBox x:Name="TemplatePicker" DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
-                  DisplayMemberPath="Name" Height="52" FontSize="16" VerticalContentAlignment="Center"
+                  DisplayMemberPath="Name" MinHeight="52" FontSize="{DynamicResource Text16}" VerticalContentAlignment="Center"
                   Margin="0,0,0,8" AutomationProperties.Name="Template" ToolTip="Template: the product's own by default">
           <ComboBox.ItemContainerStyle>
             <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
               <Setter Property="MinHeight" Value="56" />
-              <Setter Property="FontSize" Value="17" />
+              <Setter Property="FontSize" Value="{DynamicResource Text17}" />
             </Style>
           </ComboBox.ItemContainerStyle>
         </ComboBox>
         <!-- The day the label says its food was packed (D25), where the station lets staff choose one: marked while it is not today. -->
         <ComboBox x:Name="PackDayPicker" DockPanel.Dock="Top" ItemsSource="{Binding PackDays}" SelectedItem="{Binding SelectedPackDay}"
-                  Height="52" FontSize="15" VerticalContentAlignment="Center" Margin="0,0,0,8" AutomationProperties.Name="Pack date"
+MinHeight="52" FontSize="{DynamicResource Text15}" VerticalContentAlignment="Center" Margin="0,0,0,8" AutomationProperties.Name="Pack date"
                   ToolTip="Pack date: the day the label says its food was packed">
           <ComboBox.Style>
             <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
@@ -275,7 +285,7 @@
           <ComboBox.ItemContainerStyle>
             <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
               <Setter Property="MinHeight" Value="56" />
-              <Setter Property="FontSize" Value="17" />
+              <Setter Property="FontSize" Value="{DynamicResource Text17}" />
             </Style>
           </ComboBox.ItemContainerStyle>
           <ComboBox.ItemTemplate>
@@ -291,9 +301,9 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:CounterEntry}">
                 <StackPanel Margin="0,0,0,8">
-                  <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Muted}" FontSize="13" Margin="2,0,0,2" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" Margin="2,0,0,2" TextTrimming="CharacterEllipsis" />
                   <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" MaxLength="200"
-                           Height="48" FontSize="20" VerticalContentAlignment="Center" Padding="8,0"
+MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Center" Padding="8,0"
                            GotKeyboardFocus="OnQuestionFocused" PreviewTouchUp="OnQuestionTouched">
                     <TextBox.Style>
                       <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
@@ -317,7 +327,7 @@
           <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" FontSize="13"
+                <TextBlock Text="{Binding}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" FontSize="{DynamicResource Text13}"
                            Margin="0,0,0,6" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -349,7 +359,7 @@
             <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{x:Static rendering:PreflightStatus.Review}"
                             VerticalAlignment="Top" Margin="0,2,8,0" />
             <Grid>
-              <TextBlock Text="{Binding ChecksText}" FontSize="13" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="54">
+              <TextBlock Text="{Binding ChecksText}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.High}, ConverterParameter=3}">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -363,11 +373,11 @@
               <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False"
                             Visibility="{Binding ShowsAllChecks, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                  <TextBlock Text="Prints, but:" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="Prints, but:" FontSize="{DynamicResource Text13}" FontWeight="SemiBold" Margin="0,0,0,4" />
                   <ItemsControl ItemsSource="{Binding Checks}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <TextBlock Text="{Binding}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,0,0,6" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -418,11 +428,11 @@
                   IsEnabled="{Binding IsLoaded}" Click="OnReview" AutomationProperties.Name="{Binding RunSummary, StringFormat='Review {0}'}" local:Announce.Changes="Polite"
                   AutomationProperties.HelpText="Look at what is ticked, and print it">
             <StackPanel>
-              <TextBlock Text="Review" FontSize="24" HorizontalAlignment="Center" />
-              <TextBlock Text="{Binding RunSummary}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center" Margin="0,-2,0,2" />
+              <TextBlock Text="Review" FontSize="{DynamicResource Text24}" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding RunSummary}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,-2,0,2" />
             </StackPanel>
           </Button>
-          <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="Clear" FontSize="17" Padding="8,0" MinWidth="64"
+          <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="Clear" FontSize="{DynamicResource Text17}" Padding="8,0" MinWidth="64"
                   Click="OnClear" AutomationProperties.HelpText="Untick every product" />
         </Grid>
         <Button DockPanel.Dock="Bottom" Command="{Binding PrintCommand}" Margin="3,8,3,3">
@@ -443,7 +453,7 @@
           </Button.Style>
           <StackPanel>
             <TextBlock Text="Print" HorizontalAlignment="Center" />
-            <TextBlock Text="{Binding PackDayNote}" FontSize="15" HorizontalAlignment="Center" Margin="0,-4,0,2"
+            <TextBlock Text="{Binding PackDayNote}" FontSize="{DynamicResource Text15}" HorizontalAlignment="Center" Margin="0,-4,0,2"
                        Visibility="{Binding PackDayIsNotToday, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
         </Button>
@@ -464,7 +474,7 @@
             <Button Style="{StaticResource KeyButton}" Content="−" Command="{Binding DecrementCommand}" AutomationProperties.Name="One fewer" />
             <Border Grid.Column="1" Margin="3" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
                     CornerRadius="6">
-              <TextBlock Text="{Binding Quantity}" AutomationProperties.Name="{Binding Quantity, StringFormat='Quantity {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
+              <TextBlock Text="{Binding Quantity}" AutomationProperties.Name="{Binding Quantity, StringFormat='Quantity {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="{DynamicResource Text34}" FontWeight="SemiBold" HorizontalAlignment="Center"
                          VerticalAlignment="Center" />
             </Border>
             <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="+" Command="{Binding IncrementCommand}" AutomationProperties.Name="One more" />
@@ -502,17 +512,17 @@
               BorderThickness="2" CornerRadius="6" Padding="20"
               Visibility="{Binding NeedsSetup, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="This station is not set up yet." AutomationProperties.HeadingLevel="Level2" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock DockPanel.Dock="Top" Text="This station is not set up yet." AutomationProperties.HeadingLevel="Level2" FontSize="{DynamicResource Text22}" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="Nothing prints until it is. The setup asks for what it still needs:"
                      Foreground="{DynamicResource Muted}" Margin="0,6,0,12" TextWrapping="Wrap" />
           <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <Button Style="{StaticResource PrintButton}" Content="Set up this station" Padding="28,0" FontSize="22" Click="OnSetUp" />
+            <Button Style="{StaticResource PrintButton}" Content="Set up this station" Padding="28,0" FontSize="{DynamicResource Text22}" Click="OnSetUp" />
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
             <ItemsControl ItemsSource="{Binding SetupGaps}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="16" Margin="0,0,0,8" />
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource Text16}" Margin="0,0,0,8" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -525,10 +535,10 @@
               BorderThickness="1" CornerRadius="6" Padding="20"
               Visibility="{Binding ShowsLoading, Converter={StaticResource BoolToVisibility}}">
         <StackPanel VerticalAlignment="Center" MaxWidth="560">
-          <TextBlock Text="Reading the setup and the product list..." AutomationProperties.HeadingLevel="Level2" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+          <TextBlock Text="Reading the setup and the product list..." AutomationProperties.HeadingLevel="Level2" FontSize="{DynamicResource Text22}" FontWeight="SemiBold" TextWrapping="Wrap"
                      local:Announce.Changes="Polite" local:Announce.WhenShown="True" />
           <ProgressBar IsIndeterminate="True" Height="8" Margin="0,16" AutomationProperties.Name="Reading" />
-          <TextBlock Foreground="{DynamicResource Muted}" FontSize="15" TextWrapping="Wrap"
+          <TextBlock Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap"
                      Text="The station waits for its database or shared folder to answer. If it does not, the station prints from its own copy, when it has one." />
         </StackPanel>
       </Border>
@@ -539,7 +549,7 @@
               Visibility="{Binding HasLoadErrors, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Text="{Binding LoadErrorTitle}" local:Announce.Changes="Assertive" AutomationProperties.HeadingLevel="Level2"
-                     FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
+                     FontSize="{DynamicResource Text22}" FontWeight="SemiBold" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Foreground="{DynamicResource Muted}"
                      Margin="0,6,0,12" TextWrapping="Wrap" />
           <WrapPanel DockPanel.Dock="Bottom">
@@ -551,7 +561,7 @@
             <ItemsControl ItemsSource="{Binding LoadErrors}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="15" Margin="0,0,0,8" />
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="{DynamicResource Text15}" Margin="0,0,0,8" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -559,6 +569,7 @@
         </DockPanel>
       </Border>
     </Grid>
+    </ScrollViewer>
 
     <!--
       Who published the designs this station prints (D8); in caution colours when its copy
@@ -578,7 +589,7 @@
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SiteStatus}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding SiteStatus}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
     </Border>
 
     <Border Grid.Row="3" MinHeight="34" Padding="12,5" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
@@ -597,20 +608,20 @@
                 Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" local:Announce.Changes="Polite"
                 Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />
         <!-- How many products have each mark, which also says what the marks in the list mean (D53). -->
-        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding StatusCounts}" VerticalAlignment="Center" Margin="16,0,0,0">
+        <ItemsControl x:Name="Counts" DockPanel.Dock="Right" HorizontalAlignment="Right" ItemsSource="{Binding StatusCounts}" VerticalAlignment="Center" Margin="16,0,0,0">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="{x:Type vm:StatusCount}">
               <StackPanel Orientation="Horizontal" Margin="14,0,0,0">
                 <ContentControl Style="{StaticResource StatusMark}" Content="{Binding Status}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Muted}" FontSize="14" VerticalAlignment="Center" local:Announce.Changes="Polite" />
+                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" local:Announce.Changes="Polite" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <!-- Gone while there is no summary, as when nothing is loaded: an empty line on screen has no size, which UI Automation counts a fault. -->
         <TextBlock DockPanel.Dock="Right" Text="{Binding PreflightSummary}" local:Announce.Changes="Polite" Foreground="{DynamicResource Muted}"
-                   VerticalAlignment="Center" FontSize="14" Margin="16,0,0,0">
+                   VerticalAlignment="Center" FontSize="{DynamicResource Text14}" Margin="16,0,0,0">
           <TextBlock.Style>
             <Style TargetType="TextBlock">
               <Style.Triggers>
@@ -621,7 +632,7 @@
             </Style>
           </TextBlock.Style>
         </TextBlock>
-        <TextBlock Text="{Binding StatusMessage}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding StatusMessage}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
 

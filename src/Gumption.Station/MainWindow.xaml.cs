@@ -42,13 +42,17 @@ public partial class MainWindow : Window
             {
                 Arrange();
             }
+            else if (e.PropertyName is nameof(MainViewModel.RunSummary) or nameof(MainViewModel.PackDayNote))
+            {
+                ArrangeSoon();
+            }
             else if (e.PropertyName is nameof(MainViewModel.IsMenuOpen))
             {
                 MenuTakesKeyboard();
             }
             else if (e.PropertyName is nameof(MainViewModel.ShowKeyboard))
             {
-                Arrange();
+                ArrangeSoon();
                 if (TypingKeyboard.FocusedField(this) is TextBox typing)
                 {
                     Dispatcher.BeginInvoke(() => typing.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
@@ -60,6 +64,7 @@ public partial class MainWindow : Window
             }
         };
         HideUnderErrors();
+        TextSize.Rearranges(this, Arrange);
 
         // The menu's Close Gumption: closing the main window ends the program.
         viewModel.CloseRequested += (_, _) => Close();
@@ -318,11 +323,16 @@ public partial class MainWindow : Window
     // ---- layout for the screen's size and shape ----
 
     private const double Gap = 10;
-    private const double QuantityWidth = 232;
     private const double MinPreviewWidth = 200;
     private const double MinProductsWidth = 320;
 
-    /// <summary>Narrower than this, a product's row puts its item number under its name.</summary>
+    /// <summary>What the quantity's keys and Print are wide, and a little more for larger text.</summary>
+    private static double QuantityWidth => 232 + (16 * (TextSize.Factor - 1));
+
+    /// <summary>Narrower than this, a landscape screen has no room for three panes side by side.</summary>
+    private const double StackedBelow = 700;
+
+    /// <summary>With less room than this, a product's row puts its item number under its name.</summary>
     private const double CompactRowsBelow = 460;
 
     /// <summary>Shorter than this, the "Quantity" caption gives its line to the keys.</summary>
@@ -331,10 +341,14 @@ public partial class MainWindow : Window
     /// <summary>Shorter than this, the on-screen keyboard and what a design asks take the preview's room between them.</summary>
     private const double TypingOnlyBelow = 560;
 
-    /// <summary>Narrower than this, where prints go leaves the header; Settings shows it in full.</summary>
+    /// <summary>Narrower than this, or with less room than the next, where prints go leaves the header; Settings shows it in full.</summary>
     private const double SinkInHeaderFrom = 800;
+    private const double SinkInHeaderRoom = 500;
 
     private void OnWorkSizeChanged(object sender, SizeChangedEventArgs e) => Arrange();
+
+    /// <summary>Once what has just changed has been laid out, for a change in what the panes hold.</summary>
+    private void ArrangeSoon() => Dispatcher.BeginInvoke(() => Arrange(), System.Windows.Threading.DispatcherPriority.Loaded);
 
     /// <summary>
     /// Lays the station out for its screen, which may be any size and either way up. On a
@@ -343,21 +357,36 @@ public partial class MainWindow : Window
     /// large label. On a portrait screen the products take the top and the preview and the
     /// quantity sit beneath them. The keyboard goes under the products either way.
     /// </summary>
+    /// <remarks>
+    /// Where the screen is too short for the quantity's keys at the height of their numbers,
+    /// as with Windows' largest text on a small screen, it is laid out as tall as they need
+    /// and scrolls (D57).
+    /// </remarks>
     private void Arrange()
     {
-        double width = Work.ActualWidth, height = Work.ActualHeight;
-        if (width <= 0 || height <= 0)
+        double width = Work.ActualWidth, room = WorkScroll.ActualHeight - Work.Margin.Top - Work.Margin.Bottom;
+        if (width <= 0 || room <= 0)
         {
             return;
         }
 
-        double products;
-        if (height > width)
+        bool stacked = room > width || width < StackedBelow;
+        double bottom = Math.Clamp(room * 0.42, 420, 640);
+        QuantityLabel.Visibility = (stacked ? bottom : room) < CaptionBelow ? Visibility.Collapsed : Visibility.Visible;
+        QuantityColumn.Width = new GridLength(QuantityWidth);
+        QuantityPane.Measure(new Size(QuantityWidth, double.PositiveInfinity));
+        double keys = QuantityPane.DesiredSize.Height;
+        double row = ((TextSize.Of(19) + TextSize.Of(14)) * 1.35) + 16;
+        double typing = _vm.ShowKeyboard ? KeyboardPane.DesiredSize.Height : 0;
+        double products, height;
+        if (stacked)
         {
+            bottom = Math.Max(bottom, keys);
+            height = Math.Max(room, Search.ActualHeight + Gap + (2 * row) + typing + Gap + bottom);
             PreviewColumn.Width = new GridLength(0);
             PreviewGap.Width = new GridLength(0);
             StackGap.Height = new GridLength(Gap);
-            BottomRow.Height = new GridLength(Math.Clamp(height * 0.42, 420, 640));
+            BottomRow.Height = new GridLength(bottom);
             Place(ProductsPane, 0, 0, 1, 5);
             Place(KeyboardPane, 1, 0, 1, 5);
             Place(PreviewPane, 3, 0, 1, 1);
@@ -366,6 +395,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            height = Math.Max(room, Math.Max(keys, typing > 0 ? Search.ActualHeight + Gap + row + typing : 0));
             double aspect = _vm.PreviewWidth > 0 && _vm.PreviewHeight > 0 ? _vm.PreviewWidth / _vm.PreviewHeight : 2.0 / 3;
             // Under the template picker, the pack date's, and up to two of what the design asks.
             double labelHeight = height - (_vm.AsksPackDay ? 124 : 64) - (76 * Math.Min(_vm.EntryCount, 2));
@@ -382,18 +412,20 @@ public partial class MainWindow : Window
             products = width - preview - QuantityWidth - 2 * Gap;
         }
 
-        // On a short screen the keyboard leaves no room for the questions it types into, so the
-        // pickers and the preview give theirs until it goes; Print still says a changed day.
-        bool typingOnly = _vm.ShowKeyboard && _vm.EntryCount > 0 && width >= height && height < TypingOnlyBelow;
+        Work.Height = height;
+
+        // On a short screen the keyboard leaves no room for the questions it types into, or for
+        // the pickers' own words, so the pickers and the preview give theirs until it goes;
+        // Print still says a changed day.
+        bool typingOnly = typing > 0 && !stacked
+            && ((_vm.EntryCount > 0 && height < TypingOnlyBelow) || height - typing < (TextSize.Of(16) * 1.35 * 5) + 40);
         TemplatePicker.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
         PackDayPicker.Visibility = typingOnly || !_vm.AsksPackDay ? Visibility.Collapsed : Visibility.Visible;
         PreviewFrame.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
 
-        Products.Tag = products < CompactRowsBelow ? "compact" : null;
-        QuantityLabel.Visibility = (height > width ? BottomRow.Height.Value : height) < CaptionBelow
-            ? Visibility.Collapsed
-            : Visibility.Visible;
-        SinkText.Visibility = ActualWidth < SinkInHeaderFrom ? Visibility.Collapsed : Visibility.Visible;
+        Products.Tag = TextSize.Room(products) < CompactRowsBelow ? "compact" : null;
+        DockPanel.SetDock(Counts, TextSize.BesideOrUnder(ActualWidth));
+        SinkText.Visibility = ActualWidth < SinkInHeaderFrom || TextSize.Room(ActualWidth) < SinkInHeaderRoom ? Visibility.Collapsed : Visibility.Visible;
     }
 
     // The on-screen keyboard types into whichever was last gone to: its keys take no focus.

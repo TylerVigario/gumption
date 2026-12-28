@@ -63,6 +63,13 @@ colors (D56), without turning the theme on for the whole computer. Windows 11's 
 (Dusk) and `hc2` (Night sky). Windows' own buttons, on the Design screen, and its scroll bars
 keep some of their usual look this way; with the theme on, WPF draws them in its colors.
 
+## With larger text
+
+Start Gumption with `--textSize <percent>`, 100 to 225, to see a screen as Windows' text size
+setting would have it (D57), without setting it for the whole computer. The hardest case is
+225 at 800x600. Look for words that are cut, for a line of one word after another, and for keys
+too short for their numbers.
+
 ## Checking a dialog, on a desktop of its own
 
 A modal window, such as Stations, Settings, Sharing between stations or the guided setup,

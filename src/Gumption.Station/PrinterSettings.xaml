@@ -21,11 +21,11 @@
         </Style>
       </Border.Style>
       <StackPanel>
-        <TextBlock Text="{Binding RouteDescription}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding RouteDescription}" FontSize="{DynamicResource Text17}" FontWeight="SemiBold" TextWrapping="Wrap" />
         <ItemsControl ItemsSource="{Binding Warnings}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding}" Foreground="{DynamicResource Caution}" TextWrapping="Wrap" FontSize="14" Margin="0,4,0,0" />
+              <TextBlock Text="{Binding}" Foreground="{DynamicResource Caution}" TextWrapping="Wrap" FontSize="{DynamicResource Text14}" Margin="0,4,0,0" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -41,8 +41,8 @@
       <ListBox.ItemTemplate>
         <DataTemplate DataType="{x:Type vm:PrinterRow}">
           <StackPanel>
-            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Detail}" FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Name}" FontSize="{DynamicResource Text18}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
           </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>
@@ -56,14 +56,14 @@
     <StackPanel Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="HostLabel" Style="{StaticResource SettingLabel}" Text="Network printer address" />
       <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.LabeledBy="{Binding ElementName=HostLabel}"
-               FontSize="22" MinHeight="56" Padding="8,0" VerticalContentAlignment="Center" Margin="3" />
+               FontSize="{DynamicResource Text22}" MinHeight="56" Padding="8,0" VerticalContentAlignment="Center" Margin="3" />
       <TextBlock Style="{StaticResource SettingLabel}" Text="Port" />
-      <StackPanel Orientation="Horizontal">
+      <WrapPanel>
         <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding PortCommand}" CommandParameter="-" AutomationProperties.Name="Port down" />
-        <TextBlock Text="{Binding PortText}" AutomationProperties.Name="{Binding PortText, StringFormat='Port: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="22" Width="100" TextAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding PortText}" AutomationProperties.Name="{Binding PortText, StringFormat='Port: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="{DynamicResource Text22}" MinWidth="100" TextAlignment="Center" VerticalAlignment="Center" />
         <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding PortCommand}" CommandParameter="+" AutomationProperties.Name="Port up" />
         <Button Style="{StaticResource Wide}" Content="9100" MinHeight="56" Command="{Binding PortCommand}" CommandParameter="reset" AutomationProperties.Name="Port 9100" Margin="12,3,3,3" />
-      </StackPanel>
+      </WrapPanel>
     </StackPanel>
 
     <TextBlock x:Name="LanguageLabel" Style="{StaticResource SettingLabel}" Text="Printer language" />
@@ -95,21 +95,21 @@
     <WrapPanel Margin="0,4,0,0">
       <StackPanel Margin="0,0,32,0">
         <TextBlock Style="{StaticResource SettingLabel}" Text="Darkness" />
-        <StackPanel Orientation="Horizontal">
+        <WrapPanel>
           <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding DarknessCommand}" CommandParameter="-" AutomationProperties.Name="Darkness down" />
-          <TextBlock Text="{Binding DarknessText}" AutomationProperties.Name="{Binding DarknessText, StringFormat='Darkness: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding DarknessText}" AutomationProperties.Name="{Binding DarknessText, StringFormat='Darkness: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="{DynamicResource Text18}" MinWidth="130" TextAlignment="Center" VerticalAlignment="Center" />
           <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding DarknessCommand}" CommandParameter="+" AutomationProperties.Name="Darkness up" />
           <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding DarknessCommand}" CommandParameter="clear" AutomationProperties.Name="Leave darkness to the printer" ToolTip="Leave it to the printer" />
-        </StackPanel>
+        </WrapPanel>
       </StackPanel>
       <StackPanel>
         <TextBlock Style="{StaticResource SettingLabel}" Text="Speed" />
-        <StackPanel Orientation="Horizontal">
+        <WrapPanel>
           <Button Style="{StaticResource Stepper}" Content="−" Command="{Binding SpeedCommand}" CommandParameter="-" AutomationProperties.Name="Speed down" />
-          <TextBlock Text="{Binding SpeedText}" AutomationProperties.Name="{Binding SpeedText, StringFormat='Speed: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="18" Width="130" TextAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding SpeedText}" AutomationProperties.Name="{Binding SpeedText, StringFormat='Speed: {0}'}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" FontSize="{DynamicResource Text18}" MinWidth="130" TextAlignment="Center" VerticalAlignment="Center" />
           <Button Style="{StaticResource Stepper}" Content="+" Command="{Binding SpeedCommand}" CommandParameter="+" AutomationProperties.Name="Speed up" />
           <Button Style="{StaticResource Stepper}" Content="↺" Command="{Binding SpeedCommand}" CommandParameter="clear" AutomationProperties.Name="Leave speed to the printer" ToolTip="Leave it to the printer" />
-        </StackPanel>
+        </WrapPanel>
       </StackPanel>
     </WrapPanel>
     <TextBlock Style="{StaticResource SettingHelp}" Text="Leave both to the printer unless labels print too light or too dark. Some printers keep these settings after they are switched off." Margin="0,6,0,0" />

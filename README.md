@@ -64,8 +64,8 @@ Gumption runs end to end. Outside its tests:
   - the MSI installed, or the installer and updater on Windows 10;
   - a shared site followed from two computers;
   - a database other than SQL Server LocalDB, or a workbook while Excel has it open;
-  - a screen reader, a contrast theme turned on in Windows, display scaling above 100%, and
-    the Design screen used with a finger.
+  - a screen reader, a contrast theme or a larger text size set in Windows, display scaling
+    above 100%, and the Design screen used with a finger.
 - **Not settled:** on stock die-cut in two parts per label, one test pattern started at
   the gap inside a label. Print the test pattern first on such stock.
 

@@ -393,12 +393,20 @@ told by its mark's shape and its words. The label stays black on white, as it pr
 A site's `branding.accent` in `gumption.jsonc` can be any color. Words on it are white or
 black, whichever can be read, and a pale one is darkened where it marks an edge.
 
+## Text size (D57)
+
+Gumption's text is as large as Windows' setting asks (Settings, Accessibility, Text size; in
+Windows 10, Ease of Access, Display, "Make text bigger"), up to 225%, and follows it when it
+is changed. Words take more lines rather than being cut, and screens change to their narrower
+layouts sooner. On a small screen with much larger text the station scrolls once the keypad
+can give up no more height. The label does not change: its text is the design's.
+
 ## Any display (D9)
 
 Every screen lays itself out for the window it has, from 800 x 552
 DIPs (an 800x600 screen less its taskbar) up, landscape or portrait. On the station
-screen the label preview grows with the screen, and on a portrait screen the preview and
-the keypad sit under the products.
+screen the label preview grows with the screen, and on a portrait or narrow screen the
+preview and the keypad sit under the products.
 
 ## Test printing from the command line
 

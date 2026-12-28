@@ -129,6 +129,14 @@ README's *Status* says it in short.
   with WPF made to draw its own controls as it does in one (D56). Going from one theme to
   another and back was tried the same way. That Gumption hears of it from Windows was not,
   nor has anyone who uses a contrast theme looked at it.
+- **Windows' text size has not been changed with Gumption open.** On 2026-12-27 its screens,
+  all but Earlier versions and the setup's later pages, were looked at with text at 225%,
+  given to Gumption with `--textSize`, at 800 x 552, and the station also at 150% and on
+  larger, upright and smaller windows (D57). Going from 100% to 225% and back while it ran was
+  tried the same way. That Gumption hears of a change from Windows was not, nor was the setting
+  read on Windows 10, nor has anyone who uses larger text looked at it.
+- **No display scaled above 100% has shown Gumption.** Windows of the sizes such scaling
+  leaves were looked at instead (D9).
 - **No one who works by keyboard has used Gumption.** On 2026-12-27 the Tab key was sent
   through the station and its menu, the run and its windows, Settings, Stations, the
   Design screen and the guided setup's first page, and reached what they show in order.

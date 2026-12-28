@@ -3,20 +3,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Gumption.Station"
         Title="Settings PIN" Width="380" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
-        WindowStyle="ToolWindow" Background="{DynamicResource Surface}" FontFamily="Segoe UI" Foreground="{DynamicResource Ink}"
+        WindowStyle="ToolWindow" Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="{DynamicResource Text12}" Foreground="{DynamicResource Ink}"
         PreviewTextInput="OnTyped" PreviewKeyDown="OnKey">
   <!-- A keyboard types into the window, wherever its focus is, as soon as it opens; the
        keypad is for touch. Typed or tapped, the digits go to one PinEntry. -->
   <DockPanel Margin="16">
-    <TextBlock x:Name="Prompt" local:Announce.Changes="Polite" DockPanel.Dock="Top" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+    <TextBlock x:Name="Prompt" local:Announce.Changes="Polite" DockPanel.Dock="Top" FontSize="{DynamicResource Text19}" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
     <Border DockPanel.Dock="Top" Background="{DynamicResource FieldFill}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8"
             Margin="0,12,0,4" Height="64">
-      <TextBlock x:Name="Dots" local:Announce.Changes="Polite" FontSize="34" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <TextBlock x:Name="Dots" local:Announce.Changes="Polite" FontSize="{DynamicResource Text34}" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
-    <TextBlock x:Name="Message" local:Announce.Changes="Assertive" DockPanel.Dock="Top" Foreground="{DynamicResource Danger}" HorizontalAlignment="Center" FontSize="15" Height="22" />
+    <TextBlock x:Name="Message" local:Announce.Changes="Assertive" DockPanel.Dock="Top" Foreground="{DynamicResource Danger}" HorizontalAlignment="Center" FontSize="{DynamicResource Text15}" MinHeight="22" TextWrapping="Wrap" TextAlignment="Center" />
     <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
-      <Button Style="{StaticResource KeyButton}" Content="Cancel" MinHeight="60" FontSize="18" Click="OnCancel" />
-      <Button Style="{StaticResource PrintButton}" Content="OK" MinHeight="60" FontSize="20" Click="OnOk" />
+      <Button Style="{StaticResource KeyButton}" Content="Cancel" MinHeight="60" FontSize="{DynamicResource Text18}" Click="OnCancel" />
+      <Button Style="{StaticResource PrintButton}" Content="OK" MinHeight="60" FontSize="{DynamicResource Text20}" Click="OnOk" />
     </UniformGrid>
     <UniformGrid Columns="3" Margin="0,6,0,0">
       <Button Style="{StaticResource KeyButton}" Focusable="False" Content="1" Click="OnDigit" />

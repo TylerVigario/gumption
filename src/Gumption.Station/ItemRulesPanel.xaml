@@ -18,7 +18,7 @@
   -->
   <UserControl.Resources>
     <Style TargetType="TextBox" x:Key="Field" BasedOn="{StaticResource {x:Type TextBox}}">
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
       <Setter Property="MinHeight" Value="52" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -27,7 +27,7 @@
 
     <!-- What was read or noted: taking no room when there is nothing to say. -->
     <Style TargetType="TextBlock" x:Key="Said">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,4,0,0" />
       <Style.Triggers>
@@ -42,7 +42,7 @@
 
     <!-- Beside the drop-down it removes, the same height, rather than at the far side of the page. -->
     <Style TargetType="Button" x:Key="RowAction" BasedOn="{StaticResource KeyButton}">
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
       <Setter Property="Padding" Value="18,0" />
       <Setter Property="Margin" Value="12,0,0,0" />
     </Style>
@@ -51,13 +51,13 @@
     <DataTemplate x:Key="FilterRow" DataType="{x:Type vm:RowFilter}">
       <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,4" Margin="0,4,0,4">
         <StackPanel>
-          <TextBlock x:Name="ColumnLabel" Text="Column" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,0,0,2" />
+          <TextBlock x:Name="ColumnLabel" Text="Column" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,0,0,2" />
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="17"
+            <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
                       ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=UserControl}}"
                       AutomationProperties.LabeledBy="{Binding ElementName=ColumnLabel}" />
             <Button Grid.Column="1" Style="{StaticResource RowAction}" Content="Remove"
@@ -81,7 +81,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Visibility="{Binding Typed, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock x:Name="PatternLabel" Text="Pattern the values match" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,6,0,1" />
+            <TextBlock x:Name="PatternLabel" Text="Pattern the values match" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,6,0,1" />
             <TextBox Style="{StaticResource Field}" Text="{Binding PatternText, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
                      AutomationProperties.LabeledBy="{Binding ElementName=PatternLabel}" />
           </StackPanel>
@@ -92,7 +92,7 @@
 
     <!-- A card's own buttons: a finger's size, beside each other, wrapping on a narrow page. -->
     <Style TargetType="Button" x:Key="CardAction" BasedOn="{StaticResource KeyButton}">
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
       <Setter Property="Padding" Value="18,0" />
       <Setter Property="Margin" Value="0,0,8,4" />
     </Style>
@@ -101,7 +101,7 @@
     <DataTemplate x:Key="RuleCardTemplate" DataType="{x:Type vm:RuleCard}">
       <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,8" Margin="0,4,0,4">
         <StackPanel>
-          <TextBlock Text="{Binding Summary}" FontSize="16" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Summary}" FontSize="{DynamicResource Text16}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Problems}" local:Announce.Changes="Polite" Style="{StaticResource Said}" Foreground="{DynamicResource Caution}" />
           <TextBlock Text="{Binding Preview}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
           <TextBlock Text="{Binding EditedElsewhere}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
@@ -130,7 +130,7 @@
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
               </Grid.ColumnDefinitions>
-              <ComboBox IsEditable="True" Text="{Binding From, UpdateSourceTrigger=LostFocus}" FontSize="17"
+              <ComboBox IsEditable="True" Text="{Binding From, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
                         ItemsSource="{Binding DataContext.RuleFields, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         AutomationProperties.LabeledBy="{Binding ElementName=RuleFromLabel}" />
             </Grid>
@@ -157,7 +157,7 @@
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
                 </Grid.ColumnDefinitions>
-                <ComboBox IsEditable="True" Text="{Binding Into, UpdateSourceTrigger=LostFocus}" FontSize="17"
+                <ComboBox IsEditable="True" Text="{Binding Into, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
                           ItemsSource="{Binding DataContext.RuleFields, RelativeSource={RelativeSource AncestorType=UserControl}}"
                           AutomationProperties.LabeledBy="{Binding ElementName=RuleIntoLabel}" />
               </Grid>
@@ -215,7 +215,7 @@
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <ComboBox IsEditable="True" Text="{Binding Field, UpdateSourceTrigger=LostFocus}" FontSize="17" Margin="0,3,6,3"
+        <ComboBox IsEditable="True" Text="{Binding Field, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}" Margin="0,3,6,3"
                   ItemsSource="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                   AutomationProperties.Name="Field" />
         <TextBox Grid.Column="1" Style="{StaticResource Field}" Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
@@ -229,10 +229,10 @@
     <DataTemplate x:Key="ExampleCardTemplate" DataType="{x:Type vm:ExampleCard}">
       <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,8" Margin="0,4,0,4">
         <StackPanel>
-          <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding GivenLine}" FontSize="16" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding ExpectLine}" FontSize="16" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Verdict}" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,0">
+          <TextBlock Text="{Binding Title}" FontSize="{DynamicResource Text16}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding GivenLine}" FontSize="{DynamicResource Text16}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ExpectLine}" FontSize="{DynamicResource Text16}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Verdict}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" Margin="0,4,0,0">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource Caution}" />
@@ -301,7 +301,7 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
         </Grid.ColumnDefinitions>
-        <ComboBox IsEditable="True" Text="{Binding WeightFrom, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding RuleFields}" FontSize="17"
+        <ComboBox IsEditable="True" Text="{Binding WeightFrom, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding RuleFields}" FontSize="{DynamicResource Text17}"
                   AutomationProperties.LabeledBy="{Binding ElementName=WeightFromLabel}" />
       </Grid>
 

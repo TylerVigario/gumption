@@ -103,6 +103,7 @@ public partial class App : Application
         }
 
         Palette.Follow(this, contrast);
+        TextSize.Follow(this, options.TextSize / 100.0);
         bool design = LocalSettings.Load(options.SettingsPath, out _).OpensDesign(options.Design);
         _logger.LogInformation(
             "{Build} starting on Windows {Windows}{Design}; settings {Settings}",

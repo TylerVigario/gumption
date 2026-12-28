@@ -17,7 +17,7 @@
   <UserControl.Resources>
     <!-- What was read or noted: taking no room when there is nothing to say. -->
     <Style TargetType="TextBlock" x:Key="Said">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,4,0,0" />
       <Style.Triggers>
@@ -38,7 +38,7 @@
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Template">
@@ -99,22 +99,22 @@
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
                   </DockPanel>
-                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
+                  <TextBlock Margin="110,2,0,0" FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                              Visibility="{Binding HasBefore, Converter={StaticResource BoolToVisibility}}">
                     <Run Text="In the list: " /><Run Text="{Binding Before, Mode=OneWay}" />
                   </TextBlock>
-                  <TextBlock Margin="110,2,0,0" FontSize="13" Text="{Binding Reason}" TextWrapping="Wrap"
+                  <TextBlock Margin="110,2,0,0" FontSize="{DynamicResource Text13}" Text="{Binding Reason}" TextWrapping="Wrap"
                              Visibility="{Binding HasReason, Converter={StaticResource BoolToVisibility}}" />
-                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{DynamicResource Muted}" Text="An example the rules must agree with"
+                  <TextBlock Margin="110,2,0,0" FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" Text="An example the rules must agree with"
                              Visibility="{Binding Kept, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
               </ToggleButton>
               <StackPanel Margin="114,4,0,6" Visibility="{Binding IsChecked, ElementName=Row, Converter={StaticResource BoolToVisibility}}">
-                <Button Style="{StaticResource KeyButton}" FontSize="15" Padding="14,0" HorizontalAlignment="Left"
+                <Button Style="{StaticResource KeyButton}" FontSize="{DynamicResource Text15}" Padding="14,0" HorizontalAlignment="Left"
                         Content="Keep as an example" AutomationProperties.Name="{Binding KeepName}"
                         Command="{Binding DataContext.KeepExampleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Code}"
                         Visibility="{Binding CanKeep, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Text="The example is under Rules, with the others."
+                <TextBlock FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Text="The example is under Rules, with the others."
                            Visibility="{Binding Kept, Converter={StaticResource BoolToVisibility}}" />
               </StackPanel>
             </StackPanel>

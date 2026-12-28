@@ -399,13 +399,15 @@ device-independent pixels, which already count the display's scaling: a 1920x108
 display at 150% is 1280 x 720 DIPs. The smallest size laid out for is **800 x 552**, an
 800x600 screen less its taskbar; a 1024x600 panel is the same height. At that size and
 above, landscape or portrait, every target is on screen and at least 48 px. Below it a
-screen still fits, with the quantity keys under a finger's size.
+screen still fits, with the quantity keys under a finger's size, down to windows of
+480 x 400, where the station scrolls. Windows' larger text needs more room than this, and
+D57 says what gives way.
 
 - **The station screen.** On a landscape screen the products, the label preview and the
   quantity sit side by side. The preview is as wide as the label's shape and the height
   allow, so a large monitor shows a large label. On a portrait screen the products take
-  the top, and the preview and the quantity sit beneath them. The quantity keys give up
-  height before Print leaves the screen.
+  the top, and the preview and the quantity sit beneath them, as they do in any window
+  narrower than 700. The quantity keys give up height before Print leaves the screen.
 - **The Design screen.** Its panels sit beside the label from 1200 wide and slide over it
   below that (D6). The toolbar takes a second row when one is too narrow, and the tools
   over the label wrap beside an open panel. The Designs panel's two lists share the
@@ -437,7 +439,10 @@ screen still fits, with the quantity keys under a finger's size.
 - **What follows:**
   - New UI is checked with UI automation and screenshots at several sizes before it is
     called done: at least 800 x 552, 1024 x 720, a portrait size, and a large monitor.
-  - Scaling other than 100% has been measured in DIPs but not seen on such a display.
+  - Scaling other than 100% has been looked at as the window it leaves, but not on such a
+    display. On 2026-12-27 the station was looked at in 960 x 492, 911 x 464 and 614 x 1044,
+    the last an upright 1080-wide display at 175%, and the Design screen in the last. Their
+    windows had refused to be narrower than 720, so there part of each was off the edge.
 - **Reopen when:**
   - a site's station runs below 800 x 552;
   - a screen needs a different arrangement, not only different sizes, such as a very
@@ -4215,3 +4220,67 @@ Ruled out:
 - **Windows' text size** in the same change: every screen's layout has to make room for it.
 - **Reopen when:** someone who uses a contrast theme finds something that cannot be told
   apart, or a site finds its accent changed too far.
+
+## D57. Text is as large as Windows' text size setting asks
+
+*Built 2026-12-27. The last part of the review Tyler Vigario asked for, after D54 to D56.*
+
+Windows has a setting that makes only text larger, from 100% to 225%. WPF gives it to text
+with no size of its own, and nearly all of Gumption's has one, so someone who turned it up
+got the same small text here. The screens also had no room for more: a picker 52 px high cut
+its second line, and the quantity's keys shrank to slivers to keep Print in view.
+
+- **Every size of text is in one file,** `TextSizes.xaml`, and a screen names it there. A
+  test fails for a size written into a screen, and for a height in pixels on anything with
+  words, which fits today's text and cuts larger text.
+- **Larger text grows by a smaller share.** At 225%, 14 becomes 27.5 and 34 becomes 44.5:
+  WinUI's own curve for the same setting. Sizes keep their order, so a heading still looks
+  like one.
+- **Words wrap rather than being cut:** pickers, buttons, headings and product names. A
+  product's name keeps to one line at 100%, for a list that shows more, and takes as many as
+  it needs above that. What was limited to a few lines at 100% still holds as many words. The
+  station's caution keeps three lines, since a tap opens it in full.
+- **A screen arranges itself by how much text fits,** not by its width alone, so the layouts
+  for a narrow screen come sooner with larger text.
+- **The station scrolls as a last resort.** Its keys keep the height of their numbers, and
+  where that no longer fits, as at 225% on an 800x600 screen with products ticked, the
+  working area scrolls rather than crushing them.
+- **At 100% nothing moved.** Pictures of the screens before and after, at 800 x 552, are the
+  same pixel for pixel but for the station's, whose letters are smoothed a little
+  differently since it is now in a scroll viewer.
+- **It is followed while Gumption runs,** as contrast themes are (D56).
+- **The label does not change:** its sizes are the design's, and the law's.
+- **`--textSize <percent>` shows the screens at a size without setting it in Windows,** for
+  checking a screen (`tools/ui`).
+
+Read directly on 2026-12-27:
+- WCAG on [resizing text](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)
+  (1.4.4): up to 200% without losing content or function. For software that is not a web page,
+  [WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/) reads it as up to what the platform's own
+  setting does where that falls short of 200%, and accepts headings that grow by less.
+- [Microsoft on text scaling](https://learn.microsoft.com/en-us/windows/apps/design/input/text-scaling):
+  100% to 225%; wrap text, give controls no absolute size, and do not scale symbols that are
+  drawn as letters.
+- [Microsoft on the factor](https://learn.microsoft.com/en-us/uwp/api/windows.ui.viewmanagement.uisettings.textscalefactor):
+  "the larger text is, the less it's affected by scaling". The curve is from
+  [WinUI's source](https://github.com/microsoft/microsoft-ui-xaml), `GetScaledFontSize` in
+  `TextFormatting.cpp`.
+- [Windows Forms' source](https://github.com/dotnet/winforms/blob/release/10.0/src/System.Windows.Forms.Primitives/src/System/Windows/Forms/Internals/ScaleHelper.cs):
+  it reads the setting from the registry, where Gumption reads it too.
+
+Second-hand: that WPF has no way to give a size that follows the setting, and why text with
+no size does, from [its open issue](https://github.com/dotnet/wpf/issues/3701).
+
+Our own judgement: that symbols on keys do grow, since here they are the key's only word;
+where each layout changes over; and that the station's scrolling is better than smaller keys.
+
+Ruled out:
+- **enlarging the whole window**, as display scaling does: at 225% a 1024x768 screen has the
+  room of 455 x 341, and Windows offers that separately;
+- **one multiplier for every size**: headings and the quantity would take the room the small
+  text needs;
+- **the documented Windows Runtime class** for the setting: every Gumption would carry the
+  Windows SDK's projection to read one number;
+- **a text size of Gumption's own**: Windows has one that every program shares.
+- **Reopen when:** someone who uses larger text finds something cut or out of reach, or
+  Windows moves the setting.

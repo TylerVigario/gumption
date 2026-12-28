@@ -10,8 +10,9 @@ namespace Gumption.Station.Services;
 
 /// <summary>
 /// Command-line options: <c>--config &lt;path&gt;</c>, <c>--station &lt;id&gt;</c>,
-/// <c>--settings &lt;path&gt;</c>, <c>--design</c> for the Design screen alone, and
-/// <c>--contrast &lt;theme file&gt;</c> to see the screens in a contrast theme's colors.
+/// <c>--settings &lt;path&gt;</c>, <c>--design</c> for the Design screen alone, and to see
+/// the screens as another person's Windows has them, <c>--contrast &lt;theme file&gt;</c> for
+/// a contrast theme's colors and <c>--textSize &lt;percent&gt;</c> for larger text.
 /// </summary>
 public sealed class LabelAppOptions
 {
@@ -31,6 +32,12 @@ public sealed class LabelAppOptions
     /// changes the whole computer.
     /// </summary>
     public string? Contrast { get; set; }
+
+    /// <summary>
+    /// Windows' text size, 100 to 225, to show Gumption's screens at whatever it is set to
+    /// (D57): for checking a screen, as <see cref="Contrast"/> is.
+    /// </summary>
+    public int? TextSize { get; set; }
 
     /// <summary>
     /// What Gumption is started with again once its guided setup changed what this computer
