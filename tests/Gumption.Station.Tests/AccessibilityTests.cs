@@ -173,6 +173,8 @@ public sealed class AccessibilityTests
     /// A button that shows a sign, such as − or ⌫, has a name in words: a screen reader says
     /// the sign's own name, or nothing, and Settings has a − and a + for each of three
     /// things. Axe.Windows found those on 2026-12-27, once the Tab key reached them (D54).
+    /// So has one with a sign beside its word: the sign is in what a screen reader is given
+    /// as the button's name, and in what a person using their voice would have to say (D59).
     /// </summary>
     [Fact]
     public void EveryButtonThatShowsASignIsNamed()
@@ -181,7 +183,7 @@ public sealed class AccessibilityTests
             .SelectMany(s => s.Xaml.Descendants()
                 .Where(e => e.Name.LocalName is "Button" or "ToggleButton" or "RepeatButton")
                 .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Content: (string?)e.Attribute("Content") ?? string.Empty, Element: e)))
-            .Where(b => b.Content.Length > 0 && !b.Content.StartsWith('{') && !b.Content.All(char.IsAsciiDigit) && b.Content.Count(char.IsAsciiLetter) < 2)
+            .Where(b => b.Content.Length > 0 && !b.Content.StartsWith('{') && !b.Content.All(char.IsAsciiDigit) && (b.Content.Count(char.IsAsciiLetter) < 2 || b.Content.Any(c => c > 127 && char.IsSymbol(c))))
             .ToList();
 
         Assert.True(signs.Count > 30, $"only {signs.Count} found: is the search looking in the right place?");

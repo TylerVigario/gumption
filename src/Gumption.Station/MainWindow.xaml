@@ -96,7 +96,20 @@
                   Command="{Binding ClearSearchCommand}" AutomationProperties.Name="Clear search" ToolTip="Clear search" />
         </Grid>
 
+        <TextBlock DockPanel.Dock="Top" Text="{Binding NothingFound}" FontSize="{DynamicResource Text15}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="4,4,4,8">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+
         <ListBox x:Name="Products" ItemsSource="{Binding VisibleProducts}" SelectedItem="{Binding SelectedProduct}" AutomationProperties.Name="Products"
+                 local:Announce.Changes="Polite" local:Announce.Words="{Binding FoundText}" local:Announce.After="1000"
                  BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.PanningMode="VerticalOnly"

@@ -19,11 +19,12 @@ public sealed class AnnounceTests
         var message = new TextBlock();
         source.RootVisual = new Grid { Children = { message } };
         var said = new List<string>();
-        void Saying(FrameworkElement element)
+        void Saying(FrameworkElement element, string words)
         {
             if (ReferenceEquals(element, message)) // Tests of other screens may be running.
             {
-                said.Add(message.Text);
+                Assert.Equal(message.Text, words);
+                said.Add(words);
             }
         }
 
@@ -78,7 +79,7 @@ public sealed class AnnounceTests
         Announce.Saying -= Saying;
         Assert.Equal(["keyboard", "said"], order);
 
-        void Saying(FrameworkElement element)
+        void Saying(FrameworkElement element, string words)
         {
             if (ReferenceEquals(element, message))
             {
@@ -141,6 +142,79 @@ public sealed class AnnounceTests
         message.Visibility = Visibility.Visible;
         Assert.Equal(["Reading the setup"], await said());
     });
+
+    /// <summary>
+    /// A list says what became of it, not its name, once the typing stops; and it is not a live
+    /// region, of which Narrator reads all that is in it (D59).
+    /// </summary>
+    [Fact]
+    public void AListSaysItsWordsOnceTheTypingStops() => OneThread.Run(async () =>
+    {
+        using var source = new HwndSource(new HwndSourceParameters("found") { Width = 100, Height = 100 });
+        var list = new ListBox { Name = "Products" };
+        AutomationProperties.SetName(list, "Products");
+        source.RootVisual = new Grid { Children = { list } };
+        var said = new List<string>();
+        void Saying(FrameworkElement element, string words)
+        {
+            if (ReferenceEquals(element, list))
+            {
+                said.Add(words);
+            }
+        }
+
+        Announce.Saying += Saying;
+        try
+        {
+            Announce.SetChanges(list, AutomationLiveSetting.Polite);
+            Announce.SetWords(list, string.Empty);
+            Announce.SetAfter(list, 150);
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(list));
+
+            Announce.SetWords(list, "9 of 11 products for \"a\"");
+            Announce.SetWords(list, "3 of 11 products for \"al\"");
+            await list.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.Empty(said);
+            await Waiting.Until(() => said.Count > 0);
+            Assert.Equal(["3 of 11 products for \"al\""], said);
+
+            // Taken away before the typing stopped, it is not said.
+            Announce.SetWords(list, "1 of 11 products for \"alm\"");
+            Announce.SetWords(list, string.Empty);
+            await Task.Delay(400);
+            Assert.Single(said);
+        }
+        finally
+        {
+            Announce.Saying -= Saying;
+        }
+    });
+
+    [Fact]
+    public void ASearchSaysHowManyItFound()
+    {
+        using var temp = new TempFolder();
+        MainViewModel view = TestStation.Starter(temp.File("station"), temp.File("site")).View;
+        view.Initialize();
+        int all = view.VisibleProducts.Count;
+        Assert.True(all > 1);
+        Assert.Empty(view.FoundText); // Nobody has searched.
+
+        string code = view.VisibleProducts[0].Code;
+        view.SearchText = code;
+        Assert.Equal($"{view.VisibleProducts.Count} of {all} products for \"{code}\"", view.FoundText);
+        Assert.Empty(view.NothingFound);
+
+        view.SearchText = "no such thing ";
+        Assert.Empty(view.VisibleProducts);
+        Assert.Equal("No product matches \"no such thing\".", view.NothingFound);
+        Assert.Equal(view.NothingFound, view.FoundText);
+
+        view.ClearSearchCommand.Execute(null);
+        Assert.Equal($"All {all} products", view.FoundText);
+        Assert.Empty(view.NothingFound);
+        Assert.Equal(all, view.VisibleProducts.Count);
+    }
 
     /// <summary>The label is a picture, and this is what it says to someone who cannot see it.</summary>
     [Fact]

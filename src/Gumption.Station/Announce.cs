@@ -14,13 +14,19 @@ namespace Gumption.Station;
 /// <remarks>
 /// WPF's AutomationProperties.LiveSetting only says how urgent a change would be. The program
 /// has to raise the event for each change itself, or nothing is said.
+/// <para>
+/// Told that a text changed, Narrator reads the text. Told that a button or a list changed, it
+/// reads all there is in it, its scroll bars included, so why a label will not print was heard
+/// three times over (D59). For anything but a text the event is a notification, which has the
+/// very words to say.
+/// </para>
 /// </remarks>
 public static class Announce
 {
     /// <summary>
     /// That a change is said, and how: Polite waits for what is being said to finish, and
     /// Assertive interrupts it. Of a TextBlock, its text is watched; of anything else, its
-    /// AutomationProperties.Name.
+    /// AutomationProperties.Name, or its Words if it is given any.
     /// </summary>
     public static readonly DependencyProperty ChangesProperty = DependencyProperty.RegisterAttached(
         "Changes", typeof(AutomationLiveSetting), typeof(Announce), new PropertyMetadata(AutomationLiveSetting.Off, OnChanges));
@@ -40,6 +46,17 @@ public static class Announce
     public static readonly DependencyProperty ExceptFirstProperty = DependencyProperty.RegisterAttached(
         "ExceptFirst", typeof(bool), typeof(Announce), new PropertyMetadata(false));
 
+    /// <summary>What is said in place of an element's text or name: of a list, what has become of it.</summary>
+    public static readonly DependencyProperty WordsProperty = DependencyProperty.RegisterAttached(
+        "Words", typeof(string), typeof(Announce), new PropertyMetadata(null, OnMessage));
+
+    /// <summary>
+    /// How many milliseconds without another change before it is said: for what changes with each
+    /// letter typed, which is worth hearing once the typing stops.
+    /// </summary>
+    public static readonly DependencyProperty AfterProperty = DependencyProperty.RegisterAttached(
+        "After", typeof(int), typeof(Announce), new PropertyMetadata(0));
+
     /// <summary>Whether it is said each time it comes on the screen as well, for a message whose words never change.</summary>
     public static readonly DependencyProperty WhenShownProperty = DependencyProperty.RegisterAttached(
         "WhenShown", typeof(bool), typeof(Announce), new PropertyMetadata(false, OnWhenShown));
@@ -50,8 +67,11 @@ public static class Announce
     private static readonly DependencyProperty WaitingProperty = DependencyProperty.RegisterAttached(
         "Waiting", typeof(bool), typeof(Announce), new PropertyMetadata(false));
 
-    /// <summary>For the tests: an element whose message is being said.</summary>
-    internal static event Action<FrameworkElement>? Saying;
+    private static readonly DependencyProperty PauseProperty = DependencyProperty.RegisterAttached(
+        "Pause", typeof(DispatcherTimer), typeof(Announce), new PropertyMetadata(null));
+
+    /// <summary>For the tests: an element whose message is being said, and the words.</summary>
+    internal static event Action<FrameworkElement, string>? Saying;
 
     public static AutomationLiveSetting GetChanges(DependencyObject element) => (AutomationLiveSetting)element.GetValue(ChangesProperty);
 
@@ -69,6 +89,14 @@ public static class Announce
 
     public static void SetExceptFirst(DependencyObject element, bool value) => element.SetValue(ExceptFirstProperty, value);
 
+    public static string? GetWords(DependencyObject element) => (string?)element.GetValue(WordsProperty);
+
+    public static void SetWords(DependencyObject element, string? value) => element.SetValue(WordsProperty, value);
+
+    public static int GetAfter(DependencyObject element) => (int)element.GetValue(AfterProperty);
+
+    public static void SetAfter(DependencyObject element, int value) => element.SetValue(AfterProperty, value);
+
     public static bool GetWhenShown(DependencyObject element) => (bool)element.GetValue(WhenShownProperty);
 
     public static void SetWhenShown(DependencyObject element, bool value) => element.SetValue(WhenShownProperty, value);
@@ -76,7 +104,11 @@ public static class Announce
     private static void OnChanges(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var setting = (AutomationLiveSetting)e.NewValue;
-        AutomationProperties.SetLiveSetting(d, setting);
+        if (d is TextBlock)
+        {
+            AutomationProperties.SetLiveSetting(d, setting);
+        }
+
         if (setting == AutomationLiveSetting.Off)
         {
             BindingOperations.ClearBinding(d, MessageProperty);
@@ -114,8 +146,14 @@ public static class Announce
 
     private static void OnMessage(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not FrameworkElement element || string.IsNullOrWhiteSpace((string?)e.NewValue))
+        if (d is not FrameworkElement element || (e.Property == MessageProperty && GetWords(d) is not null))
         {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace((string?)e.NewValue))
+        {
+            (element.GetValue(PauseProperty) as DispatcherTimer)?.Stop();
             return; // A message taken away is not one.
         }
 
@@ -125,14 +163,39 @@ public static class Announce
             return;
         }
 
-        if (GetUrgentWhen(element) is { } urgent)
+        if (element is TextBlock && GetUrgentWhen(element) is { } urgent)
         {
             AutomationProperties.SetLiveSetting(element, ((string)e.NewValue).StartsWith(urgent, StringComparison.Ordinal)
                 ? AutomationLiveSetting.Assertive
                 : GetChanges(element));
         }
 
-        SaySoon(element);
+        if (GetAfter(element) is > 0 and var wait)
+        {
+            SayAfter(element, TimeSpan.FromMilliseconds(wait));
+        }
+        else
+        {
+            SaySoon(element);
+        }
+    }
+
+    private static void SayAfter(FrameworkElement element, TimeSpan wait)
+    {
+        if (element.GetValue(PauseProperty) is not DispatcherTimer pause)
+        {
+            pause = new DispatcherTimer(DispatcherPriority.Background, element.Dispatcher);
+            pause.Tick += (_, _) =>
+            {
+                pause.Stop();
+                SaySoon(element);
+            };
+            element.SetValue(PauseProperty, pause);
+        }
+
+        pause.Stop();
+        pause.Interval = wait;
+        pause.Start();
     }
 
     private static string WithoutNumbers(object? message) => string.Concat(((string?)message ?? string.Empty).Where(c => !char.IsDigit(c)));
@@ -149,19 +212,38 @@ public static class Announce
             return;
         }
 
+        bool named = GetWords(element) is null;
         element.SetValue(WaitingProperty, true);
         element.Dispatcher.BeginInvoke(() =>
         {
             element.SetValue(WaitingProperty, false);
-            if (!element.IsVisible)
+            string words = GetWords(element) ?? (string)element.GetValue(MessageProperty);
+            if (!element.IsVisible || string.IsNullOrWhiteSpace(words))
             {
                 return;
             }
 
-            Saying?.Invoke(element);
-            if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+            if (named && GetWords(element) is not null && GetAfter(element) > 0)
             {
-                UIElementAutomationPeer.CreatePeerForElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+                return; // Its name, from before it was given its words, which wait for their pause.
+            }
+
+            Saying?.Invoke(element, words);
+            if (element is TextBlock)
+            {
+                if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+                {
+                    UIElementAutomationPeer.CreatePeerForElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+                }
+            }
+            else if (AutomationPeer.ListenerExists(AutomationEvents.Notification))
+            {
+                // Said after what is being said, and only the last of several from one place.
+                UIElementAutomationPeer.CreatePeerForElement(element)?.RaiseNotificationEvent(
+                    AutomationNotificationKind.Other,
+                    GetChanges(element) == AutomationLiveSetting.Assertive ? AutomationNotificationProcessing.ImportantMostRecent : AutomationNotificationProcessing.CurrentThenMostRecent,
+                    words,
+                    $"Gumption.{(element.Name.Length > 0 ? element.Name : element.GetType().Name)}");
             }
         }, DispatcherPriority.ContextIdle);
     }

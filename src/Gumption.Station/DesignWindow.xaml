@@ -418,7 +418,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <WrapPanel x:Name="LeftTools">
-          <ToggleButton x:Name="DesignsToggle" Content="☰  Designs" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
+          <ToggleButton x:Name="DesignsToggle" Content="☰  Designs" AutomationProperties.Name="Designs" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
                         ToolTip="Designs, their elements, and the product in the preview" />
           <TextBlock Text="Add" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="10,0,4,0" />
           <Button Content="Text" Command="{Binding AddElementCommand}" CommandParameter="Text" />
@@ -458,7 +458,7 @@
           <!-- Gumption's copyright, licence and notices, as the AGPL asks: here for the Design screen alone at a desk, which has no Settings. -->
           <Button Content="About" Click="OnAboutClick" ToolTip="Gumption's version, copyright, licence and notices" />
           <Button Content="Close" Click="OnCloseClick" />
-          <ToggleButton x:Name="PropertiesToggle" Content="Properties  ☰" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
+          <ToggleButton x:Name="PropertiesToggle" Content="Properties  ☰" AutomationProperties.Name="Properties" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
                         ToolTip="The selected element, the design, its stock, and the checks" />
         </WrapPanel>
       </Grid>
@@ -797,7 +797,7 @@
         <DockPanel>
           <!-- Not focusable, so the field being edited keeps the focus the keyboard types into.
                Out of the way while the keyboard is up, whose Hide key does what it would. -->
-          <Button x:Name="KeyboardButton" DockPanel.Dock="Bottom" Content="⌨  Keyboard" local:ButtonKeys.TapLeavesFocus="True" Click="OnToggleKeyboard" Margin="6"
+          <Button x:Name="KeyboardButton" DockPanel.Dock="Bottom" Content="⌨  Keyboard" AutomationProperties.Name="Keyboard" local:ButtonKeys.TapLeavesFocus="True" Click="OnToggleKeyboard" Margin="6"
                   ToolTip="An on-screen keyboard for the field being edited" />
           <TabControl Margin="6,6,6,0">
 
