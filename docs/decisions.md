@@ -4159,3 +4159,59 @@ Ruled out:
 - **a message box for a failed print**: it has to be closed at every one.
 - **Reopen when:** someone who uses a screen reader finds the station too talkative or too
   quiet, or the label's words out of order.
+
+## D56. The screens follow Windows' contrast themes, and any site's accent can be read
+
+*Built 2026-12-27. The third part of the review Tyler Vigario asked for, after D54 and D55.*
+
+Three things were wrong. A text field's edge, all there is to find an empty field by, was
+Windows' own pale gray, 2.2:1 against white. A site could set an accent such as yellow, and
+the white words on it were 1.6:1. And every color was fixed, so someone who turns on one of
+Windows' contrast themes, because they cannot read a screen without it, got the same screen.
+
+- **Every color is in one file,** `Palette.xaml`, and a screen names it there. A test fails
+  for a color written into a screen or a fill whose words are not given their own color, and
+  holds words to 4.5:1 and edges and marks to 3:1 on what each is drawn on.
+- **A text field is drawn as a drop-down is:** the same rounded edge, 3.1:1 or more on every
+  background it is on, and thicker in the accent with the keyboard.
+- **A site's accent stays the site's.** What is on it changes: its words are white where that
+  is 4.5:1, or else black; as an edge or a bar it is darkened until it is 3:1; a chosen row's
+  tint is paled until the row's words can be read.
+- **With a contrast theme on, the theme's colors are used, and only in its own pairs:** the
+  page, buttons, and what is chosen each have a color and the color for words on it. A chosen
+  row turns all of its words and marks with it, and a button that is on is filled. Gumption
+  follows a theme turned on, off or changed while it runs.
+- **In a contrast theme, red, amber and green are gone,** and the shapes and words of D53
+  say it alone.
+- **The label stays black on white.** It is a picture of what will print.
+- **`--contrast <theme file>` shows the screens in a theme's colors without turning it on,**
+  since turning one on changes the whole computer. It is for checking a screen (`tools/ui`).
+
+Read directly on 2026-12-27:
+- WCAG on [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+  (1.4.11): 3:1 for what is needed to find a control, against the color beside it. A button
+  whose words show it is one needs no edge. An edge that is Windows' own and not changed is
+  exempt, so the old fields may have passed by the letter; they were still hard to see.
+- [Microsoft on contrast themes](https://learn.microsoft.com/en-us/windows/apps/design/accessibility/high-contrast-themes):
+  "Do not mix incompatible foreground/background pairs"; do not use the gray of disabled text
+  for secondary text; and a list row whose words set their own color is a common failure,
+  since they do not turn with the row.
+- [WinUI's styles](https://github.com/microsoft/microsoft-ui-xaml/tree/main/controls/dev/CommonStyles):
+  in a contrast theme a chosen row and the main button take the highlight pair.
+- [WPF's source](https://github.com/dotnet/wpf/blob/release/10.0/src/Microsoft.DotNet.Wpf/src/PresentationFramework/MS/Win32/UxThemeWrapper.cs):
+  in a contrast theme it draws its own controls in its Classic style, which takes Windows'
+  colors, so scroll bars and check boxes follow without help.
+- The four themes' colors, from the files Windows 11 keeps them in.
+
+Our own judgement: that an accent is adapted rather than refused, and that a disabled button
+is dimmed in a contrast theme as it is without one.
+
+Ruled out:
+- **refusing or warning of a pale accent**: it is the business's color, and what is on it can
+  give way instead;
+- **a dark mode or a contrast setting of Gumption's own**: Windows has one that every program
+  shares;
+- **taking the colors once, at the start**: a theme can be turned on by a key press, mid-day;
+- **Windows' text size** in the same change: every screen's layout has to make room for it.
+- **Reopen when:** someone who uses a contrast theme finds something that cannot be told
+  apart, or a site finds its accent changed too far.

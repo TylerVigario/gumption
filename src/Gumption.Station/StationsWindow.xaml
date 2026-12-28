@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
         Title="Stations" Width="1024" Height="768" MinWidth="560" MinHeight="480" WindowState="Maximized"
-        ShowInTaskbar="False" Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
+        ShowInTaskbar="False" Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{DynamicResource Ink}">
   <!--
     Stations (D14, D18): each station of the setup, whichever computer this is. The stations
     are listed beside the one shown, as Settings lists its sections. What a station is lies
@@ -31,13 +31,16 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Face" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" Padding="6,6,6,4">
+            <Border x:Name="Face" Background="{DynamicResource Key}" BorderBrush="{DynamicResource KeyLine}" BorderThickness="1,1,1,0" CornerRadius="8,8,0,0" Padding="6,6,6,4"
+                    local:Palette.Ground="Key" TextElement.Foreground="{DynamicResource Ink}">
               <ContentPresenter VerticalAlignment="Center" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
-                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                <Setter TargetName="Face" Property="local:Palette.Ground" Value="Highlight" />
+                <Setter TargetName="Face" Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentLine}" />
                 <Setter TargetName="Face" Property="BorderThickness" Value="1,1,1,4" />
               </Trigger>
             </ControlTemplate.Triggers>
@@ -50,13 +53,13 @@
     <Style TargetType="TextBlock" x:Key="SectionStatus">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding NoteKind}" Value="Problem">
-          <Setter Property="Foreground" Value="{StaticResource Danger}" />
+          <Setter Property="Foreground" Value="{DynamicResource Danger}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding NoteKind}" Value="Caution">
-          <Setter Property="Foreground" Value="{StaticResource Caution}" />
+          <Setter Property="Foreground" Value="{DynamicResource Caution}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Status}" Value="">
           <Setter Property="Visibility" Value="Collapsed" />
@@ -69,21 +72,23 @@
       <Setter Property="MinHeight" Value="56" />
       <Setter Property="Margin" Value="0,3" />
       <Setter Property="FontSize" Value="16" />
-      <Setter Property="Background" Value="White" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="local:Palette.Ground" Value="Key" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,6">
+            <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource KeyLine}" BorderThickness="1" CornerRadius="6" Padding="12,6">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Text="›" FontSize="26" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <TextBlock DockPanel.Dock="Right" Text="›" FontSize="26" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
                 <ContentPresenter VerticalAlignment="Center" />
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{StaticResource Selected}" />
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Selected}" />
+                <Setter Property="local:Palette.Ground" Value="Highlight" />
+                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -96,14 +101,14 @@
       <Button Style="{StaticResource OpenRow}" AutomationProperties.Name="{Binding}"
               Command="{Binding DataContext.OpenSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
         <StackPanel>
-          <TextBlock Text="{Binding Section}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{Binding Section}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" />
           <TextBlock Text="{Binding Text}" TextWrapping="Wrap">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{StaticResource Caution}" />
+                <Setter Property="Foreground" Value="{DynamicResource Caution}" />
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding Blocks}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Danger}" />
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
@@ -118,10 +123,10 @@
       <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="15" Margin="0,3">
         <TextBlock.Style>
           <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Caution}" />
+            <Setter Property="Foreground" Value="{DynamicResource Caution}" />
             <Style.Triggers>
               <DataTrigger Binding="{Binding Blocks}" Value="True">
-                <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                <Setter Property="Foreground" Value="{DynamicResource Danger}" />
               </DataTrigger>
             </Style.Triggers>
           </Style>
@@ -132,8 +137,8 @@
     <!-- The station list: beside the page, or the whole width when the window is narrow. -->
     <Style TargetType="Border" x:Key="StationListPane">
       <Setter Property="Width" Value="230" />
-      <Setter Property="Background" Value="{StaticResource Panel}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
       <Setter Property="BorderThickness" Value="0,0,1,0" />
       <Setter Property="Visibility" Value="{Binding ShowsStationList, Converter={StaticResource BoolToVisibility}}" />
       <Style.Triggers>
@@ -168,9 +173,9 @@
     <local:StationStatusText x:Key="StationStatusText" />
   </Window.Resources>
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Header}" BorderBrush="{DynamicResource HeaderLine}" BorderThickness="0,0,0,1" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Stations" AutomationProperties.HeadingLevel="Level1" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="Stations" AutomationProperties.HeadingLevel="Level1" Foreground="{DynamicResource OnHeader}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Close" MinWidth="110" Click="OnClose" />
         <Button DockPanel.Dock="Right" MinWidth="130" MinHeight="48" FontSize="20" Margin="0,0,8,0" Click="OnSave" ToolTip="Ctrl+S">
           <Button.Style>
@@ -190,7 +195,7 @@
     </Border>
 
     <!-- What Save does on a computer following a shared setup (D8). -->
-    <Border DockPanel.Dock="Top" Background="#EEF2F7" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,6">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Info}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="12,6">
       <Border.Style>
         <Style TargetType="Border">
           <Style.Triggers>
@@ -206,7 +211,7 @@
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" Visibility="Collapsed" />
 
     <!-- What Save did: wrapped, not cut, because what a publish did has to be read in full. -->
-    <Border DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,6">
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="12,6">
       <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" FontSize="14" />
     </Border>
 
@@ -261,7 +266,7 @@
       <!-- The station shown, in five sections (D18). -->
       <DockPanel Style="{StaticResource StationPagePane}">
         <!-- The sections, each saying its problems and changes; on a narrow window, the way back to the stations. -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,8,6,0">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="12,8,6,0">
           <DockPanel>
             <Button DockPanel.Dock="Left" Style="{StaticResource Wide}" Content="‹ Stations" MinHeight="64" FontSize="16" Padding="12,0" Margin="0,0,8,0"
                     Command="{Binding OpenStationListCommand}" AutomationProperties.Name="Back to the stations"
@@ -298,10 +303,10 @@
         </Border>
 
         <!-- There is a problem: which sections have one, each opening its section, where it is said in full. Not on Station, which lists them all. -->
-        <Border DockPanel.Dock="Top" Background="#FBEAEA" BorderBrush="{StaticResource Danger}" BorderThickness="0,0,0,2" Padding="16,4"
+        <Border DockPanel.Dock="Top" Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}" BorderThickness="0,0,0,2" Padding="16,4"
                 Visibility="{Binding ShowsBar, Converter={StaticResource BoolToVisibility}}">
           <WrapPanel>
-            <TextBlock x:Name="BarHeadingText" Text="{Binding BarHeading}" Foreground="{StaticResource Danger}" FontSize="17" FontWeight="SemiBold"
+            <TextBlock x:Name="BarHeadingText" Text="{Binding BarHeading}" Foreground="{DynamicResource Danger}" FontSize="17" FontWeight="SemiBold"
                        VerticalAlignment="Center" Margin="0,0,12,0" Focusable="True" local:Announce.Changes="Polite" />
             <ItemsControl ItemsSource="{Binding BarSections}" Focusable="False">
               <ItemsControl.ItemsPanel>
@@ -328,7 +333,7 @@
               <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Station" />
             </ScrollViewer.Visibility>
             <StackPanel>
-              <TextBlock Text="{Binding StationError}" local:Announce.Changes="Polite" Foreground="{StaticResource Danger}" FontSize="15" TextWrapping="Wrap">
+              <TextBlock Text="{Binding StationError}" local:Announce.Changes="Polite" Foreground="{DynamicResource Danger}" FontSize="15" TextWrapping="Wrap">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -353,7 +358,7 @@
                             Command="{Binding DataContext.OpenSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                       <StackPanel>
                         <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Summary}" FontSize="14" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Summary}" FontSize="14" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Status}" Style="{StaticResource SectionStatus}" FontSize="14" />
                       </StackPanel>
                     </Button>
@@ -400,7 +405,7 @@
               <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
               <local:ItemRulesPanel />
               <TextBlock Style="{StaticResource SettingHeading}" Text="Products as the rules read them" Margin="0,18,0,0" />
-              <TextBlock Style="{StaticResource Note}" Text="{Binding RulesSummary}" local:Announce.Changes="Polite" FontSize="15" Foreground="{StaticResource Ink}" />
+              <TextBlock Style="{StaticResource Note}" Text="{Binding RulesSummary}" local:Announce.Changes="Polite" FontSize="15" Foreground="{DynamicResource Ink}" />
               <Button Style="{StaticResource Wide}" Content="Review products" HorizontalAlignment="Left" Margin="0,8,0,0"
                       Command="{Binding OpenSectionCommand}" CommandParameter="Review" />
             </StackPanel>
@@ -433,7 +438,7 @@
                   <DataTemplate DataType="{x:Type vm:StationValue}">
                     <StackPanel Margin="0,4">
                       <TextBlock x:Name="ValueKey" Style="{StaticResource SettingLabel}" Text="{Binding Key}" />
-                      <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{StaticResource Caution}" FontSize="13"
+                      <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{DynamicResource Caution}" FontSize="13"
                                  Visibility="{Binding Regulated, Converter={StaticResource BoolToVisibility}}" />
                       <TextBox Text="{Binding Value}" FontSize="18" MinHeight="52" VerticalContentAlignment="Center" Padding="8,4" TextWrapping="Wrap"
                                AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
@@ -475,7 +480,7 @@
                            AutomationProperties.LabeledBy="{Binding ElementName=PackDaysAheadLabel}" />
                 </StackPanel>
               </WrapPanel>
-              <TextBlock Text="{Binding PackDaysNote}" local:Announce.Changes="Polite" Foreground="{StaticResource Caution}" FontSize="14" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding PackDaysNote}" local:Announce.Changes="Polite" Foreground="{DynamicResource Caution}" FontSize="14" TextWrapping="Wrap" />
 
               <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
               <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingHeading}" Text="Design for a product that names none" Margin="0,18,0,2" />
@@ -512,7 +517,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:StationDesignCode}">
                     <StackPanel Margin="0,4">
-                      <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
+                      <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />

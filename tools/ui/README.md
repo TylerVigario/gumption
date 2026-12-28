@@ -55,6 +55,14 @@ checked here.
 4. **Read `findings.csv` and look at the pictures.** The audit measures where targets
    are. It cannot tell whether a screen reads well.
 
+## In a contrast theme
+
+Start Gumption with `--contrast <theme file>` to see a screen in a Windows contrast theme's
+colors (D56), without turning the theme on for the whole computer. Windows 11's four are in
+`C:\Windows\Resources\Ease of Access Themes`: `hcblack` (Aquatic), `hcwhite` (Desert), `hc1`
+(Dusk) and `hc2` (Night sky). Windows' own buttons, on the Design screen, and its scroll bars
+keep some of their usual look this way; with the theme on, WPF draws them in its colors.
+
 ## Checking a dialog, on a desktop of its own
 
 A modal window, such as Stations, Settings, Sharing between stations or the guided setup,

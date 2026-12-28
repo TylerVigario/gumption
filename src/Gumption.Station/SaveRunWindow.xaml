@@ -5,26 +5,26 @@
         xmlns:local="clr-namespace:Gumption.Station"
         Title="Save the run" Width="900" Height="620" MinWidth="480" MinHeight="400"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
+        Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{DynamicResource Ink}">
 
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Header}" BorderBrush="{DynamicResource HeaderLine}" BorderThickness="0,0,0,1" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Save the run" AutomationProperties.HeadingLevel="Level1" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="Save the run" AutomationProperties.HeadingLevel="Level1" Foreground="{DynamicResource OnHeader}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48" FontSize="18"
                 IsCancel="True" Click="OnClose" />
       </DockPanel>
     </Border>
     <!-- The name a run is kept by (D40), with a keyboard for a station that has none. -->
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" />
-    <Button x:Name="Save" TabIndex="2" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="22" Margin="16,4,16,8" IsDefault="True"
-            Background="{StaticResource Accent}" BorderBrush="{StaticResource Accent}" Content="Save" IsEnabled="False" Click="OnSave" />
+    <Button x:Name="Save" TabIndex="2" DockPanel.Dock="Bottom" Style="{StaticResource AccentButton}" FontSize="22" Margin="16,4,16,8" IsDefault="True"
+            Content="Save" IsEnabled="False" Click="OnSave" />
     <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
       <StackPanel Margin="16,12">
         <TextBlock x:Name="NameLabel" Text="Run name" FontSize="17" />
         <TextBox x:Name="RunName" TabIndex="1" Height="52" FontSize="20" VerticalContentAlignment="Center" Padding="10,0" Margin="0,4,0,8"
                  AutomationProperties.LabeledBy="{Binding ElementName=NameLabel}" TextChanged="OnTyped" />
-        <TextBlock x:Name="Note" local:Announce.Changes="Polite" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+        <TextBlock x:Name="Note" local:Announce.Changes="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
                    Text="Keeps the products, their designs and how many labels of each. The day, and anything entered such as a lot, are not kept." />
       </StackPanel>
     </ScrollViewer>

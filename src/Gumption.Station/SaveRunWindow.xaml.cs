@@ -48,7 +48,7 @@ public partial class SaveRunWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Note.Text = $"Not saved: {ex.Message}";
-            Note.Foreground = (Brush)FindResource("Danger");
+            Note.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
             Note.BringIntoView(); // On a short screen the keyboard leaves room for the name alone.
         }
     }

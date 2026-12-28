@@ -150,7 +150,7 @@ public sealed class AccessibilityTests
     public void EveryScreensTitleIsItsFirstHeading()
     {
         var titled = Screens()
-            .Where(s => s.Xaml.Root!.Name.LocalName == "Window" && s.Xaml.Descendants().Any(e => (string?)e.Attribute("Background") == "{StaticResource Header}"))
+            .Where(s => s.Xaml.Root!.Name.LocalName == "Window" && s.Xaml.Descendants().Any(e => (string?)e.Attribute("Background") == "{DynamicResource Header}"))
             .ToList();
 
         Assert.True(titled.Count > 10, $"only {titled.Count} found: is the search looking in the right place?");

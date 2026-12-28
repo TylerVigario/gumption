@@ -119,10 +119,16 @@ README's *Status* says it in short.
   with no findings, after fixes to each: fields and lists with no name, which a screen
   reader would have called only "edit" or "list". Those rules check that each control
   has a name and a place. They cannot check that the name makes sense read aloud, or what
-  Narrator or NVDA make of a screen. Neither has been tried, and neither has High
-  Contrast: the screens' colours are fixed. On 2026-12-27 another program, listening as a
-  screen reader does, received the station's messages, its headings and the label's words
-  (D55), on a desktop of its own; what Narrator or NVDA say on receiving them is not known.
+  Narrator or NVDA make of a screen. Neither has been tried. On 2026-12-27 another program,
+  listening as a screen reader does, received the station's messages, its headings and the
+  label's words (D55), on a desktop of its own; what Narrator or NVDA say on receiving them
+  is not known.
+- **No contrast theme has been turned on in Windows with Gumption open.** On 2026-12-27 its
+  screens, all but Earlier versions and the setup's later pages, were each looked at in the
+  colors of one or two of Windows 11's four themes, given to Gumption with `--contrast`, and
+  with WPF made to draw its own controls as it does in one (D56). Going from one theme to
+  another and back was tried the same way. That Gumption hears of it from Windows was not,
+  nor has anyone who uses a contrast theme looked at it.
 - **No one who works by keyboard has used Gumption.** On 2026-12-27 the Tab key was sent
   through the station and its menu, the run and its windows, Settings, Stations, the
   Design screen and the guided setup's first page, and reached what they show in order.

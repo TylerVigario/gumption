@@ -38,7 +38,7 @@ public partial class TagsWindow : Window
         Note.Text = "Reading the product list...";
         ListRead read = await _vm.ReadListAsync();
         AsOf.Text = read.Text;
-        AsOf.Foreground = (Brush)FindResource(read.Current ? "Muted" : "Caution");
+        AsOf.SetResourceReference(TextBlock.ForegroundProperty, read.Current ? "Muted" : "Caution");
         AsOf.Visibility = Visibility.Visible;
 
         IReadOnlyList<TemplateSpec> designs = _vm.TagDesigns;

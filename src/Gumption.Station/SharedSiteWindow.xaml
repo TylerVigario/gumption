@@ -8,11 +8,11 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SharedSiteViewModel}"
         Title="Sharing between stations" Width="1024" Height="768" WindowState="Maximized"
-        Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{StaticResource Ink}">
+        Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="16" Foreground="{DynamicResource Ink}">
 
   <!-- Where this computer's setup comes from (D8), laid out for a finger on a 1024x768 touchscreen. -->
   <Window.Resources>
-    <Style TargetType="TextBox" x:Key="Field">
+    <Style TargetType="TextBox" x:Key="Field" BasedOn="{StaticResource {x:Type TextBox}}">
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="FontSize" Value="18" />
       <Setter Property="Padding" Value="8,0" />
@@ -32,7 +32,7 @@
       <StackPanel>
         <TextBox Style="{StaticResource Field}" Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}"
                  AutomationProperties.Name="Location" />
-        <TextBlock Text="{Binding Problem}" local:Announce.Changes="Polite" Foreground="{StaticResource Caution}" TextWrapping="Wrap" FontSize="14" Margin="0,4,0,0"
+        <TextBlock Text="{Binding Problem}" local:Announce.Changes="Polite" Foreground="{DynamicResource Caution}" TextWrapping="Wrap" FontSize="14" Margin="0,4,0,0"
                    Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
 
         <Grid Visibility="{Binding IsAddress, Converter={StaticResource BoolToVisibility}}">
@@ -48,7 +48,7 @@
           <StackPanel Grid.Column="2">
             <TextBlock Style="{StaticResource SettingLabel}" Text="Password" />
             <PasswordBox Style="{StaticResource Secret}" PasswordChanged="OnPasswordChanged" AutomationProperties.Name="Password" />
-            <TextBlock Text="{Binding PasswordHint}" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,2,0,0" />
+            <TextBlock Text="{Binding PasswordHint}" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,2,0,0" />
           </StackPanel>
         </Grid>
 
@@ -94,9 +94,9 @@
   </Window.Resources>
 
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="{StaticResource Header}" Height="64">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Header}" BorderBrush="{DynamicResource HeaderLine}" BorderThickness="0,0,0,1" Height="64">
       <DockPanel Margin="16,0" LastChildFill="False">
-        <TextBlock DockPanel.Dock="Left" Text="Sharing between stations" AutomationProperties.HeadingLevel="Level1" Foreground="White" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock DockPanel.Dock="Left" Text="Sharing between stations" AutomationProperties.HeadingLevel="Level1" Foreground="{DynamicResource OnHeader}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
         <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="Save" Width="150" MinHeight="48" FontSize="20" Margin="8,0,0,0"
                 Click="OnSave" />
         <Button DockPanel.Dock="Right" Style="{StaticResource HeaderButton}" Content="Cancel" Width="130" MinHeight="48" FontSize="18" Click="OnCancel" />
@@ -108,7 +108,7 @@
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" Visibility="Collapsed" />
 
     <!-- What Try it or Save found; no band at all until there is something to say. -->
-    <Border DockPanel.Dock="Bottom" Background="#E4E7EB" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="16,10">
       <Border.Style>
         <Style TargetType="Border">
           <Style.Triggers>
@@ -126,7 +126,7 @@
 
     <ScrollViewer x:Name="Page" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="20,8,20,20">
       <StackPanel>
-        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,8,0,4">
+        <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,8,0,4">
           <TextBlock Text="{Binding Current}" FontSize="16" TextWrapping="Wrap" />
         </Border>
 

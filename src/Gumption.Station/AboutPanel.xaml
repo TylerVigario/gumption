@@ -40,10 +40,10 @@
           </WrapPanel>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+            <TextBlock FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                        Text="Installing closes Gumption, replaces it and opens it again, on this computer's settings and setup. It asks for the settings PIN, where one is set."
                        Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock Text="{Binding Where}" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap">
+            <TextBlock Text="{Binding Where}" FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Style.Triggers>
@@ -64,7 +64,7 @@
                DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Shown}"
                AutomationProperties.Name="Text to read" />
       <!-- Its own scrolling off, so it takes its full height and the page scrolls it. -->
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0">
         <FlowDocumentScrollViewer IsSelectionEnabled="False" IsToolBarVisible="False"
                                   VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
                                   AutomationProperties.Name="Licence and notices">
