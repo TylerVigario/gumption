@@ -407,9 +407,10 @@ public sealed partial class SetupViewModel : ObservableObject
                 if (Designer.SelectedStation is { } chosen)
                 {
                     LocalSettings local = LocalSettings.Load(_session.LocalSettingsPath, out _);
-                    if (!string.Equals(local.Station, chosen.Id, StringComparison.OrdinalIgnoreCase))
+                    if (local.SetUpAgain is true || !string.Equals(local.Station, chosen.Id, StringComparison.OrdinalIgnoreCase))
                     {
                         local.Station = chosen.Id;
+                        local.SetUpAgain = null; // What it is for, where its setup comes from and which station it is have been asked.
                         if (!Saved(() => _session.SaveLocal(local)))
                         {
                             return false;

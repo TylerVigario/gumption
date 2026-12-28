@@ -44,7 +44,7 @@ public partial class MainWindow : Window
             {
                 Arrange();
             }
-            else if (e.PropertyName is nameof(MainViewModel.RunSummary) or nameof(MainViewModel.PackDayNote))
+            else if (e.PropertyName is nameof(MainViewModel.RunSummary) or nameof(MainViewModel.PackDayNote) or nameof(MainViewModel.SinkDescription))
             {
                 ArrangeSoon();
             }
@@ -163,9 +163,19 @@ public partial class MainWindow : Window
     /// PIN when one is set. The station loads again after it, and shows what it holds: ready,
     /// or what the setup still needs.
     /// </summary>
-    private void OpenSetup()
+    private async void OpenSetup()
     {
         _vm.IsMenuOpen = false;
+        if (_vm.CanStartSettingsAgain)
+        {
+            bool begun = SetupWindow.BeginSettingsAgain(this, _session);
+            await _vm.LoadAsync(); // which says what stands now, when they could not be
+            if (!begun)
+            {
+                return;
+            }
+        }
+
         if (_session.Config is not { } config)
         {
             MessageBox.Show(this, "The configuration has to load before this station can be set up.", "Set up this station");
@@ -444,7 +454,9 @@ public partial class MainWindow : Window
 
         Products.Tag = TextSize.Room(products) < CompactRowsBelow ? "compact" : null;
         DockPanel.SetDock(Counts, TextSize.BesideOrUnder(ActualWidth));
-        SinkText.Visibility = ActualWidth < SinkInHeaderFrom || TextSize.Room(ActualWidth) < SinkInHeaderRoom ? Visibility.Collapsed : Visibility.Visible;
+        SinkText.Visibility = _vm.SinkDescription.Length == 0 || ActualWidth < SinkInHeaderFrom || TextSize.Room(ActualWidth) < SinkInHeaderRoom
+            ? Visibility.Collapsed
+            : Visibility.Visible;
     }
 
     // The on-screen keyboard types into whichever was last gone to: its keys take no focus.

@@ -92,9 +92,7 @@ public static class StationStore
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         // Write beside, then replace: a failed write never leaves a half-written station.
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, Serialize(station));
-        File.Move(temp, path, overwrite: true);
+        SafeFile.Write(path, Serialize(station));
 
         station.SourceFile = path;
         return path;
@@ -123,8 +121,8 @@ public static class StationStore
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string stationTemp = path + ".tmp", configTemp = configFile + ".tmp";
-        File.WriteAllText(stationTemp, Serialize(station));
-        File.WriteAllBytes(configTemp, without);
+        SafeFile.WriteThrough(stationTemp, System.Text.Encoding.UTF8.GetBytes(Serialize(station)));
+        SafeFile.WriteThrough(configTemp, without);
         File.Move(stationTemp, path);
         try
         {

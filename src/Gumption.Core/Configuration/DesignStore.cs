@@ -207,9 +207,7 @@ public static class DesignStore
         {
             // Write beside, then replace: a failed write never leaves a half-written design.
             Directory.CreateDirectory(Path.GetDirectoryName(p.Path)!);
-            string temp = p.Path + ".tmp";
-            File.WriteAllText(temp, p.Text());
-            File.Move(temp, p.Path, overwrite: true);
+            SafeFile.Write(p.Path, p.Text());
             p.SetSource(p.Path);
         }
 

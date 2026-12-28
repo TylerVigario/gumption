@@ -71,6 +71,7 @@ public sealed partial class DesignerViewModel : ObservableObject
     private readonly Dictionary<string, string> _productsFailed = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ImageSource?> _art = new(StringComparer.OrdinalIgnoreCase);
     private LocalSettings _local = new();
+    private string? _settingsNote;
     private DesignContext? _context;
     private bool _loading;
 
@@ -358,7 +359,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
-        Open(notFetched);
+        Open(notFetched, _settingsNote); // Said a moment ago, as the screen came up.
     }
 
     /// <summary>Whether this screen asks a shared site for what was published last, as no station here does.</summary>
@@ -439,7 +440,8 @@ public sealed partial class DesignerViewModel : ObservableObject
     private bool MayDiscard() => !(IsDirty || _localEdited) || Confirm("Discard unsaved changes and reload from disk?");
 
     /// <param name="notFetched">Why what was published last could not be asked for, or null.</param>
-    private void Open(string? notFetched)
+    /// <param name="settingsNote">What an opening just before this one found to say of this computer's settings, to be said again.</param>
+    private void Open(string? notFetched, string? settingsNote = null)
     {
 
         // What was on screen, so a reload comes back to it.
@@ -450,13 +452,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         _loading = true;
         try
         {
-            _local = LocalSettings.Load(_options.SettingsPath, out string? localError);
+            _local = LabelSession.ReadLocal(_options.SettingsPath, _logger, out string? note);
+            _settingsNote = note ?? settingsNote;
             _localEdited = false; // What is typed as the database password stays: it is this computer's, and nothing read again is.
-            if (localError is not null)
-            {
-                _logger.LogWarning("{Error}", localError);
-            }
-
             string machineFolder = Path.GetDirectoryName(_options.SettingsPath)!;
             ConfigLocation where = LabelSession.Locate(_options.Config, _local, machineFolder);
             ConfigPath = where.Path;
@@ -482,7 +480,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
 
             IsShared = _shared is not null;
-            LoadResult result = ConfigLoader.Load(ConfigPath, _shared is null ? null : machineFolder);
+            LoadResult result = _local.Fault is { Lost: true } ? new LoadResult(null, []) : ConfigLoader.Load(ConfigPath, _shared is null ? null : machineFolder);
             Config = result.Config;
 
             _dirty.Clear();
@@ -513,6 +511,11 @@ public sealed partial class DesignerViewModel : ObservableObject
                 if (where.Problem is { } problem)
                 {
                     Issues.Add(problem);
+                    if (_local.Fault is { Lost: true } lost)
+                    {
+                        Issues.Add($"{lost.Why}.");
+                        Issues.Add($"{lost.Copy}.");
+                    }
                 }
 
                 foreach (ConfigIssue issue in result.Issues)
@@ -520,7 +523,9 @@ public sealed partial class DesignerViewModel : ObservableObject
                     Issues.Add(issue.ToString());
                 }
 
-                Status = $"Could not load {ConfigPath}";
+                Status = _local.Fault is not { Lost: true } fault ? $"Could not load {ConfigPath}"
+                    : fault.Damaged ? "This computer's settings are lost, so it does not know which designs to open. Set up asks for them again."
+                    : "This computer's settings could not be opened, so it does not know which designs to open. Reload tries again.";
                 return;
             }
 
@@ -568,7 +573,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
 
             IsDirty = false;
-            Status = $"Loaded {Counted.Of(Templates.Count, "design")} and {Counted.Of(Stocks.Count, "stock")} from {Config.DesignFolderPath ?? ConfigPath}";
+            Status = $"Loaded {Counted.Of(Templates.Count, "design")} and {Counted.Of(Stocks.Count, "stock")} from {Config.DesignFolderPath ?? ConfigPath}" + (_settingsNote is null ? string.Empty : $"; {_settingsNote}");
         }
         finally
         {
@@ -1580,12 +1585,12 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private void Validate()
     {
-        Issues.Clear();
         if (Config is null)
         {
-            return;
+            return; // Why it did not load, which Open listed, stays listed.
         }
 
+        Issues.Clear();
         string? template = SelectedTemplate is { } t ? $"templates[{t.Id}]" : null;
         string? stock = SelectedStock is { } s ? $"stocks[{s.Id}]" : null;
         foreach (ConfigIssue issue in ConfigLoader.Validate(Config))

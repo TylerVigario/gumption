@@ -36,7 +36,13 @@ public sealed class MachineNamesTests
         Directory.CreateDirectory(Path.GetDirectoryName(shared)!);
         File.WriteAllText(shared, "{}");
 
-        string[] machineFiles = [station.SettingsPath, log, shared, .. Directory.EnumerateFiles(Path.Combine(machine, "facts"), "*", SearchOption.AllDirectories)];
+        // The copy kept of the settings, and a damaged file put aside (D62), hold what the settings do.
+        File.WriteAllText(station.SettingsPath, "{ damaged");
+        station.View.ReloadCommand.ExecuteAndWait();
+        string[] kept = Directory.GetFiles(Path.Combine(machine, LocalSettings.KeptFolder));
+        Assert.Equal(2, kept.Length);
+
+        string[] machineFiles = [station.SettingsPath, .. kept, log, shared, .. Directory.EnumerateFiles(Path.Combine(machine, "facts"), "*", SearchOption.AllDirectories)];
         Assert.All(machineFiles, f => Assert.True(File.Exists(f), f));
 
         IReadOnlyList<SnapshotFile> site = SiteSnapshot.Scan(machine, station.Session.Config);

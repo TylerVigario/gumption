@@ -32,9 +32,7 @@ public static class ConfigFileEdit
         byte[] after = RemoveStation(before, id);
 
         // Write beside, then replace: a failed write never leaves half a configuration.
-        string temp = path + ".tmp";
-        File.WriteAllBytes(temp, after);
-        File.Move(temp, path, overwrite: true);
+        SafeFile.Write(path, after);
     }
 
     /// <summary>The configuration <paramref name="file"/> without the station <paramref name="id"/>.</summary>

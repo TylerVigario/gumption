@@ -21,6 +21,25 @@ public partial class SetupWindow : Window
     /// <summary>Set while leaving is saving, so a second tap on Finish later, or on the window's close, waits for the first.</summary>
     private bool _leaving;
 
+    /// <summary>
+    /// Begins this computer's settings again once they are lost (D62), for the setup to ask
+    /// them; false, having said why, when they could not be. Its caller then loads again. No
+    /// PIN is asked first: which one it was is lost too.
+    /// </summary>
+    internal static bool BeginSettingsAgain(Window owner, LabelSession session)
+    {
+        try
+        {
+            session.StartSettingsAgain();
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            MessageBox.Show(owner, $"The settings could not be begun again: {ex.Message}", "Set up this computer");
+            return false;
+        }
+    }
+
     public SetupWindow(SetupViewModel viewModel, LabelSession session)
     {
         InitializeComponent();

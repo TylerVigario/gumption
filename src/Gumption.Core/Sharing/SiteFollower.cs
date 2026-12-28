@@ -330,9 +330,7 @@ public sealed class SiteFollower
     private void Write(FollowerState state)
     {
         Directory.CreateDirectory(SharedFolder);
-        string temp = $"{StatePath}.{Guid.NewGuid():N}.tmp";
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(state, SiteSnapshot.Json));
-        File.Move(temp, StatePath, overwrite: true);
+        SafeFile.Write(StatePath, JsonSerializer.SerializeToUtf8Bytes(state, SiteSnapshot.Json), $"{StatePath}.{Guid.NewGuid():N}.tmp");
     }
 
     /// <summary>One installer at a time on this machine: the station and a Design screen may both be open.</summary>
@@ -449,6 +447,6 @@ public sealed class SiteWork(string sharedFolder)
     private void Write(State state)
     {
         Directory.CreateDirectory(sharedFolder);
-        File.WriteAllBytes(StatePath, JsonSerializer.SerializeToUtf8Bytes(state, SiteSnapshot.Json));
+        SafeFile.Write(StatePath, JsonSerializer.SerializeToUtf8Bytes(state, SiteSnapshot.Json));
     }
 }

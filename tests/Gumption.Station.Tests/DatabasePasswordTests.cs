@@ -308,8 +308,9 @@ public sealed class DatabasePasswordTests
         stations.LeaveDatabasePasswordCommand.Execute(null);
         Assert.Equal(("correct horse", "Kept on this computer.", string.Empty, false), (Kept(), stations.DatabasePasswordHint, stations.NewDatabasePassword, stations.TypesDatabasePassword));
 
-        // Settings that cannot be read are left as they are, and what was typed stays.
+        // Settings that are lost, their copy too, are left as they are, and what was typed stays.
         File.WriteAllText(station.SettingsPath, "{ damaged");
+        File.Delete(LocalSettings.CopyOf(station.SettingsPath));
         stations.NewDatabasePassword = "battery";
         stations.KeepDatabasePasswordCommand.Execute(null);
         Assert.StartsWith("Not done: this computer's settings cannot be read, so they were not changed", stations.DatabasePasswordHint, StringComparison.Ordinal);

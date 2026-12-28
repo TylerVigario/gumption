@@ -522,6 +522,17 @@ public partial class DesignWindow : Window
 
         _vm.Status = "Reading the setup...";
         await session.LoadAsync(refresh: false);
+        if (IsVisible && session.Settings.CanStartAgain)
+        {
+            if (!SetupWindow.BeginSettingsAgain(this, session))
+            {
+                _vm.Reopen(); // which says what stands now
+                return;
+            }
+
+            await session.LoadAsync(refresh: false);
+        }
+
         if (!IsVisible)
         {
             return; // closed while it was read

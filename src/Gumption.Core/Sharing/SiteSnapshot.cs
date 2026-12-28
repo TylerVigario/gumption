@@ -94,8 +94,8 @@ public sealed partial record SitePointer(string Format, string Snapshot, string 
 /// <remarks>
 /// <para>
 /// A site is the folder of its <c>gumption.jsonc</c> (D7). Left out: what belongs to the
-/// machine rather than the site (<c>settings.json</c>, and the <c>facts</c>, <c>shared</c>
-/// and <c>logs</c> folders beside it in ProgramData), what a station writes (each station's
+/// machine rather than the site (<c>settings.json</c>, and the <c>settings-kept</c>,
+/// <c>facts</c>, <c>shared</c> and <c>logs</c> folders beside it in ProgramData), what a station writes (each station's
 /// picture folder, print log and offline copies, where the configuration puts them inside
 /// the site), hidden folders such as <c>.git</c>, and half-written <c>.tmp</c> files.
 /// </para>
@@ -119,7 +119,7 @@ public static class SiteSnapshot
     /// machine's. Gumption's log names the computer, its accounts and its folders, and is
     /// no business of another station's.
     /// </summary>
-    public static readonly IReadOnlySet<string> MachineNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "settings.json", "facts", "shared", "logs" };
+    public static readonly IReadOnlySet<string> MachineNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "settings.json", LocalSettings.KeptFolder, "facts", "shared", "logs" };
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -297,7 +297,7 @@ public static class SiteSnapshot
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path, bytes);
+            SafeFile.WriteThrough(path, bytes); // before anything says this copy is the one to use
         }
 
         return manifest;
