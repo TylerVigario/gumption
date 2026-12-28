@@ -11,9 +11,11 @@
     <TextBlock x:Name="Prompt" local:Announce.Changes="Polite" DockPanel.Dock="Top" FontSize="{DynamicResource Text19}" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
     <Border DockPanel.Dock="Top" Background="{DynamicResource FieldFill}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8"
             Margin="0,12,0,4" Height="64">
-      <TextBlock x:Name="Dots" local:Announce.Changes="Polite" FontSize="{DynamicResource Text34}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <TextBlock x:Name="Dots" Style="{StaticResource GoneWhenEmpty}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text34}" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
-    <TextBlock x:Name="Message" local:Announce.Changes="Assertive" DockPanel.Dock="Top" Foreground="{DynamicResource Danger}" HorizontalAlignment="Center" FontSize="{DynamicResource Text15}" MinHeight="22" TextWrapping="Wrap" TextAlignment="Center" />
+    <Grid DockPanel.Dock="Top" MinHeight="24">
+      <local:Notice x:Name="Message" Said="Assertive" TextElement.FontSize="{DynamicResource Text15}" HorizontalAlignment="Center" />
+    </Grid>
     <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
       <Button Style="{StaticResource KeyButton}" Content="Cancel" MinHeight="60" FontSize="{DynamicResource Text18}" Click="OnCancel" />
       <Button Style="{StaticResource PrintButton}" Content="OK" MinHeight="60" FontSize="{DynamicResource Text20}" Click="OnOk" />

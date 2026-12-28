@@ -112,6 +112,7 @@
       <DockPanel>
         <TextBlock x:Name="Build" DockPanel.Dock="Right" HorizontalAlignment="Right" Text="{Binding Build}" FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}"
                    VerticalAlignment="Center" Margin="16,0,0,0" />
+        <ContentControl Style="{StaticResource FailedMark}" Content="{Binding Status, Converter={x:Static local:OutcomeMark.Of}}" />
         <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" />
       </DockPanel>
     </Border>

@@ -28,7 +28,7 @@ public partial class PaletteTests
     [
         (["Ink", "Muted"], ["Surface", "Panel", "Bar", "Tray", "Info", "AccentSoft", "CautionSoft"]),
         (["Danger"], ["Surface", "Panel", "Bar", "DangerSoft", "AccentSoft"]),
-        (["Caution"], ["Surface", "Panel", "CautionSoft", "AccentSoft"]),
+        (["Caution"], ["Surface", "Panel", "CautionSoft", "GoSoft", "AccentSoft"]),
         (["Go"], ["Surface", "Panel", "GoSoft", "AccentSoft"]),
         (["Ink"], ["Selected", "GoSoft", "DangerSoft", "FieldFill", "Key"]),
         (["OnHeader", "OnHeaderSoft"], ["Header"]),
@@ -44,7 +44,10 @@ public partial class PaletteTests
     [
         (["FieldLine"], ["Surface", "Panel", "Bar", "Tray", "Info", "AccentSoft"]),
         (["AccentLine"], ["Surface", "Panel", "AccentSoft"]),
-        (["Go", "Amber", "Danger"], ["Panel", "Bar", "AccentSoft"]),
+        (["Go", "Amber", "Danger"], ["Surface", "Panel", "Bar", "AccentSoft"]),
+        (["Go", "Amber"], ["GoSoft"]),
+        (["Amber"], ["CautionSoft"]),
+        (["Danger"], ["DangerSoft"]),
         (["MarkSign"], ["Go", "Amber", "Danger"]),
         (["Caution"], ["Surface", "CautionSoft"]),
     ];

@@ -102,7 +102,7 @@
       <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,8" Margin="0,4,0,4">
         <StackPanel>
           <TextBlock Text="{Binding Summary}" FontSize="{DynamicResource Text16}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Problems}" local:Announce.Changes="Polite" Style="{StaticResource Said}" Foreground="{DynamicResource Caution}" />
+          <local:Notice Text="{Binding Problems}" Kind="{Binding ProblemsKind}" TextElement.FontSize="{DynamicResource Text15}" Margin="0,4,0,0" />
           <TextBlock Text="{Binding Preview}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
           <TextBlock Text="{Binding EditedElsewhere}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
           <WrapPanel Margin="0,8,0,0">
@@ -232,18 +232,7 @@
           <TextBlock Text="{Binding Title}" FontSize="{DynamicResource Text16}" FontWeight="SemiBold" />
           <TextBlock Text="{Binding GivenLine}" FontSize="{DynamicResource Text16}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding ExpectLine}" FontSize="{DynamicResource Text16}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Verdict}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" Margin="0,4,0,0">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{DynamicResource Caution}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding Agrees}" Value="True">
-                    <Setter Property="Foreground" Value="{DynamicResource Go}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
+          <local:Notice Text="{Binding Verdict}" Kind="{Binding VerdictKind}" Said="Off" TextElement.FontSize="{DynamicResource Text15}" Margin="0,4,0,0" />
           <WrapPanel Margin="0,8,0,0">
             <Button Style="{StaticResource CardAction}" Content="{Binding OpenWords}" Command="{Binding OpenCommand}"
                     AutomationProperties.Name="{Binding OpenName}" />
@@ -333,7 +322,7 @@
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.WeightScopes}" SelectedItem="{Binding WeightScope}"
                AutomationProperties.LabeledBy="{Binding ElementName=WeightScopeLabel}" />
       <ItemsControl ItemsSource="{Binding WeightWhere}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
-      <TextBlock Text="{Binding WeightNote}" local:Announce.Changes="Polite" Style="{StaticResource Said}" Foreground="{DynamicResource Caution}" />
+      <local:Notice Text="{Binding WeightNote}" TextElement.FontSize="{DynamicResource Text15}" Margin="0,4,0,0" />
     </StackPanel>
 
     <!-- The rules, in their order -->

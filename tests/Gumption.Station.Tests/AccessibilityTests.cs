@@ -133,16 +133,71 @@ public sealed class AccessibilityTests
         var said = Screens()
             .SelectMany(s => s.Xaml.Descendants()
                 .Where(e => e.Name.LocalName == "TextBlock")
-                // In a list, it is read with its row; in the Design screen's form, its style announces it.
-                .Where(e => !e.Ancestors().Any(a => a.Name.LocalName == "DataTemplate" && (string?)a.Attribute(Xaml + "Key") != "RemoteEditor")
-                    && (string?)e.Attribute("Style") != "{StaticResource Refusal}")
+                // In a list, it is read with its row; a Notice announces itself.
+                .Where(e => !e.Ancestors().Any(a => a.Name.LocalName == "DataTemplate" && (string?)a.Attribute(Xaml + "Key") != "RemoteEditor"))
                 .Where(e => messages.Contains(((string?)e.Attribute("Text") ?? string.Empty).Replace("{Binding ", string.Empty, StringComparison.Ordinal).TrimEnd('}'))
                     || named.Contains((string?)e.Attribute(Xaml + "Name")))
                 .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Element: e)))
             .ToList();
 
-        Assert.True(said.Count > 25, $"only {said.Count} found: is the search looking in the right place?");
+        Assert.True(said.Count > 15, $"only {said.Count} found: is the search looking in the right place?");
         Assert.All(said, m => Assert.True(m.Element.Attributes().Any(a => a.Name.LocalName == "Announce.Changes"), $"{m.File}:{m.Line}: a message nothing announces"));
+    }
+
+    /// <summary>
+    /// What stops something, or is worth a look, has its mark beside it on every screen
+    /// (D63): words in red or amber alone are told from the others by color only. A Notice
+    /// draws both; a heading in red has the mark drawn before it.
+    /// </summary>
+    [Fact]
+    public void NoWordsAreInAColorOfTroubleWithoutAMark()
+    {
+        string[] trouble = ["{DynamicResource Danger}", "{DynamicResource Caution}"];
+        var colored = Screens()
+            .SelectMany(s => s.Xaml.Descendants()
+                .Where(e => (e.Name.LocalName == "TextBlock" && trouble.Contains((string?)e.Attribute("Foreground")))
+                    || (e.Name.LocalName == "Setter" && (string?)e.Attribute("Property") == "Foreground" && trouble.Contains((string?)e.Attribute("Value"))))
+                .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Element: e)))
+            .ToList();
+
+        Assert.NotEmpty(colored);
+        Assert.All(colored, c =>
+        {
+            // A style of its own is held to it where it is used.
+            string? key = (string?)c.Element.Ancestors().FirstOrDefault(a => a.Name.LocalName == "Style")?.Attribute(Xaml + "Key");
+            XElement[] words = key is not null
+                ? [.. c.Element.Document!.Descendants().Where(e => (string?)e.Attribute("Style") == $"{{StaticResource {key}}}")]
+                : [c.Element.AncestorsAndSelf().First(a => a.Name.LocalName == "TextBlock")];
+            Assert.NotEmpty(words);
+            Assert.True(words.All(w => w.ElementsBeforeSelf().Concat(w.Descendants()).Any(b => b.Name.LocalName == "ContentControl")),
+                $"{c.File}:{c.Line}: words in the color of trouble with no mark beside them: use a Notice");
+        });
+    }
+
+    /// <summary>A Notice nothing announces is one a row, or the text beside it, is read with.</summary>
+    [Fact]
+    public void ANoticeIsSaidUnlessItsRowIs()
+    {
+        var notices = Screens().SelectMany(s => s.Xaml.Descendants().Where(e => e.Name.LocalName == "Notice")
+            .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Element: e))).ToList();
+
+        Assert.True(notices.Count > 20, $"only {notices.Count} found: is the search looking in the right place?");
+        Assert.All(notices.Where(n => (string?)n.Element.Attribute("Said") == "Off" && (string?)n.Element.Attribute("Text") != "{Binding ListSummary}"), n =>
+            Assert.True(n.Element.Ancestors().Any(a => a.Name.LocalName == "DataTemplate"), $"{n.File}:{n.Line}: a message nothing announces"));
+    }
+
+    /// <summary>A line that says what an action did has the mark of trouble when it did not do it.</summary>
+    [Fact]
+    public void EveryLineOfOutcomesMarksAFailure()
+    {
+        string[] outcomes = ["{Binding Status}", "{Binding StatusMessage}", "{Binding RunNote}"];
+        var lines = Screens().SelectMany(s => s.Xaml.Descendants()
+            .Where(e => e.Name.LocalName == "TextBlock" && outcomes.Contains((string?)e.Attribute("Text")))
+            .Select(e => (s.File, Line: ((System.Xml.IXmlLineInfo)e).LineNumber, Element: e))).ToList();
+
+        Assert.True(lines.Count >= 6, $"only {lines.Count} found: is the search looking in the right place?");
+        Assert.All(lines, l => Assert.True(l.Element.ElementsBeforeSelf().Any(b => (string?)b.Attribute("Style") == "{StaticResource FailedMark}"),
+            $"{l.File}:{l.Line}: what an action did, with no mark for when it did not"));
     }
 
     /// <summary>Each screen has one title, which a screen reader can go to as a heading (D55).</summary>

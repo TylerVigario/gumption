@@ -79,23 +79,21 @@
                 <StackPanel>
                   <DockPanel>
                     <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{DynamicResource Muted}" />
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Width="90" TextAlignment="Right" FontWeight="SemiBold">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock">
+                    <local:Notice DockPanel.Dock="Right" Text="{Binding Status}" Said="Off" TextElement.FontWeight="SemiBold" MinWidth="90" Margin="8,0,0,0" VerticalAlignment="Top">
+                      <local:Notice.Style>
+                        <Style TargetType="local:Notice">
+                          <Setter Property="Kind" Value="Good" />
                           <Style.Triggers>
                             <DataTrigger Binding="{Binding Status}" Value="Held">
-                              <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+                              <Setter Property="Kind" Value="Problem" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="To check">
-                              <Setter Property="Foreground" Value="{DynamicResource Caution}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Status}" Value="Read">
-                              <Setter Property="Foreground" Value="{DynamicResource Go}" />
+                              <Setter Property="Kind" Value="Caution" />
                             </DataTrigger>
                           </Style.Triggers>
                         </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
+                      </local:Notice.Style>
+                    </local:Notice>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
                   </DockPanel>

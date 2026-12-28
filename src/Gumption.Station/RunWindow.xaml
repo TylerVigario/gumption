@@ -18,7 +18,10 @@
         </DockPanel>
       </Grid>
     </Border>
-    <TextBlock DockPanel.Dock="Top" Text="{Binding RunNote}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text17}" Margin="16,12,16,8" TextWrapping="Wrap" />
+    <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+      <ContentControl Style="{StaticResource FailedMark}" Content="{Binding RunNote, Converter={x:Static local:OutcomeMark.Of}}" />
+      <TextBlock Text="{Binding RunNote}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text17}" TextWrapping="Wrap" />
+    </DockPanel>
     <Button x:Name="PrintRun" TabIndex="4" DockPanel.Dock="Bottom" Style="{StaticResource PrintButton}" FontSize="{DynamicResource Text22}" Margin="16,4,16,16" Click="OnPrint"
             AutomationProperties.Name="{Binding RunPrintText}">
       <TextBlock Text="{Binding RunPrintText}" TextWrapping="Wrap" TextAlignment="Center" />
@@ -42,15 +45,12 @@
             <StackPanel>
               <TextBlock Text="{Binding What}" FontSize="{DynamicResource Text18}" TextWrapping="Wrap" />
               <TextBlock x:Name="Details" Text="{Binding Details}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
-              <TextBlock x:Name="Problem" Text="{Binding Problem}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
+              <local:Notice Text="{Binding Problem}" Said="Off" />
             </StackPanel>
           </DockPanel>
           <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Details}" Value="">
               <Setter TargetName="Details" Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
-              <Setter TargetName="Problem" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
           </DataTemplate.Triggers>
         </DataTemplate>

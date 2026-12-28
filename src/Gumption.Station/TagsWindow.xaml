@@ -26,9 +26,9 @@
         </Style>
       </ComboBox.ItemContainerStyle>
     </ComboBox>
-    <TextBlock x:Name="Note" local:Announce.Changes="Polite" DockPanel.Dock="Top" FontSize="{DynamicResource Text17}" Margin="16,12,16,0" TextWrapping="Wrap" />
-    <!-- How current the prices are: in caution colour when they are not the list's of now. -->
-    <TextBlock x:Name="AsOf" DockPanel.Dock="Top" Margin="16,4,16,0" TextWrapping="Wrap" Visibility="Collapsed" />
+    <local:Notice x:Name="Note" Kind="None" DockPanel.Dock="Top" TextElement.FontSize="{DynamicResource Text17}" Margin="16,12,16,0" />
+    <!-- How current the prices are: worth a look when they are not the list's of now. -->
+    <local:Notice x:Name="AsOf" DockPanel.Dock="Top" Kind="None" TextElement.Foreground="{DynamicResource Muted}" Margin="16,4,16,0" />
     <Button x:Name="AddAll" TabIndex="4" DockPanel.Dock="Bottom" Style="{StaticResource AccentButton}" FontSize="{DynamicResource Text22}" Margin="16,4,16,16"
             Content="Add all to a run" IsEnabled="False" Click="OnAddAll" />
     <WrapPanel DockPanel.Dock="Bottom" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3" Margin="13,4,13,0">

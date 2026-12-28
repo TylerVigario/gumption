@@ -232,9 +232,9 @@ public sealed class AnnounceTests
 
         Assert.StartsWith("Label preview: ", view.PreviewText, StringComparison.Ordinal);
         Assert.Contains(view.SelectedProduct.Name, view.PreviewText, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(view.Problems.Count > 0, view.ProblemsText.StartsWith("Will not print: ", StringComparison.Ordinal));
+        Assert.Equal(view.Problems.Count > 0, view.NoteSaid.StartsWith("Will not print: ", StringComparison.Ordinal));
         view.SelectedProduct = null;
         Assert.Empty(view.PreviewText);
-        Assert.Empty(view.ProblemsText);
+        Assert.Empty(view.NoteSaid);
     }
 }

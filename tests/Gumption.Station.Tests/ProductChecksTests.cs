@@ -38,38 +38,97 @@ public sealed class ProductChecksTests
         });
         await Show(view, "900001");
         Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
-        Assert.Contains("no ingredients", view.Checks);
-        Assert.StartsWith("Prints, but: no ingredients; no allergens; no net weight or count", view.ChecksText, StringComparison.Ordinal);
-        Assert.Contains(Preflight.NoNetQuantity, view.Checks); // In full, with the rule.
-        Assert.False(view.ShowsAllChecks);
-        view.ToggleChecksCommand.Execute(null);
-        Assert.True(view.ShowsAllChecks);
+        Assert.Contains("no ingredients", view.NoteLines);
+        Assert.StartsWith("Prints, but: no ingredients; no allergens; no net weight or count", view.NoteText, StringComparison.Ordinal);
+        Assert.Contains(Preflight.NoNetQuantity, view.NoteLines); // In full, with the rule.
+        Assert.False(view.ShowsWholeNote);
+        view.ToggleNoteCommand.Execute(null);
+        Assert.True(view.ShowsWholeNote);
 
         view.SelectedProduct = null;
-        Assert.Empty(view.Checks);
-        Assert.Empty(view.ChecksText);
-        Assert.False(view.ShowsAllChecks);
+        Assert.Empty(view.NoteLines);
+        Assert.Empty(view.NoteText);
+        Assert.False(view.ShowsWholeNote);
     }
 
-    /// <summary>What stops a label is said in red and is what to act on; the rest would only bury it.</summary>
+    /// <summary>
+    /// What stops a label is a note as what is worth a look is, in brief until it is tapped,
+    /// and says first what is wrong and then what staff have yet to enter (D63).
+    /// </summary>
+    [Fact]
+    public async Task WhatStopsALabelIsANoteInBriefAndInFull()
+    {
+        using var temp = new TempFolder();
+        MainViewModel view = Start(temp, site =>
+        {
+            string path = Path.Combine(site, "sample", "products.csv");
+            string header = File.ReadLines(path).First();
+            string ingredients = $"\"{string.Join(", ", Enumerable.Repeat("almonds roasted in oil", 400))}\"";
+            File.WriteAllLines(path, [header, .. new[] { "900001", "900002" }.Select(code => string.Join(',', header.Split(',').Select(c => c switch { "itemNumber" => code, "name" => "Long List", "price" => "4.99", "ingredients" => ingredients, _ => string.Empty })))]);
+            Sites.Edit(Path.Combine(site, "designs", "templates", "product-4x6.json"), "Packed {packDate:MM/dd/yyyy}", "{packDate:MM/dd/yy} {ask:Lot code}");
+        });
+        var said = new List<string>();
+        view.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(view.NoteSaid) && view.NoteSaid.Length > 0)
+            {
+                said.Add(view.NoteSaid);
+            }
+        };
+        await Show(view, "900001");
+        Assert.Equal((NoticeKind.Problem, "Will not print:"), (view.NoteKind, view.NoteOpening));
+        Assert.Equal(view.Problems, view.NoteLines);
+        Assert.StartsWith("ingredients: ", view.Problems[0], StringComparison.Ordinal);
+        Assert.Equal("Lot code is not entered", view.Problems[^1]);
+        Assert.Equal($"Will not print: {view.NoteBrief}", view.NoteText);
+        Assert.True(view.NoteBrief.Length < view.Problems.Sum(p => p.Length), view.NoteBrief);
+        view.ToggleNoteCommand.Execute(null);
+        Assert.True(view.ShowsWholeNote);
+
+        // Entered, it is no longer said; what is wrong still is, and the note stays open.
+        view.Entries[0].Text = "A17";
+        for (int i = 0; i < 200 && view.NoteLines.Contains("Lot code is not entered"); i++)
+        {
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        Assert.DoesNotContain("Lot code is not entered", view.NoteLines);
+        Assert.Equal(NoticeKind.Problem, view.NoteKind);
+        Assert.True(view.ShowsWholeNote);
+
+        // The next product has the same note: in brief again, and said again.
+        said.Clear();
+        await Show(view, "900002");
+        for (int i = 0; i < 200 && view.NoteSaid.Length == 0; i++)
+        {
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        Assert.False(view.ShowsWholeNote);
+        Assert.Equal(view.NoteText, Assert.Single(said));
+        view.SelectedProduct = null;
+        Assert.Equal((NoticeKind.None, string.Empty, string.Empty), (view.NoteKind, view.NoteText, view.NoteSaid));
+    }
+
+    /// <summary>What stops a label is what to act on; the rest would only bury it.</summary>
     [Fact]
     public async Task ALabelThatCannotPrintSaysOnlyWhatStopsIt()
     {
         using var temp = new TempFolder();
         MainViewModel view = Start(temp);
         await Show(view, "100001");
-        Assert.NotEmpty(view.Checks);
+        Assert.NotEmpty(view.NoteLines);
         Sites.Edit(Path.Combine(temp.File("site"), "designs", "templates", "product-4x6.json"), "Packed {packDate:MM/dd/yyyy}", "{packDate:MM/dd/yy} {ask:Lot code}");
         view.ReloadCommand.ExecuteAndWait();
         await Show(view, "100001");
         Assert.False(view.LabelPrintable);
         Assert.NotEmpty(view.Problems);
-        Assert.Empty(view.Checks);
+        Assert.Equal(view.Problems, view.NoteLines);
 
         view.Entries[0].Text = "A17";
         await Show(view, "100001");
         Assert.True(view.LabelPrintable);
-        Assert.NotEmpty(view.Checks);
+        Assert.NotEmpty(view.NoteLines);
     }
 
     /// <summary>The marks are shapes to look at, so each has words as well.</summary>

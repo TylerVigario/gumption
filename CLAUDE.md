@@ -55,13 +55,15 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   it with `AutomationProperties.LabeledBy`, or a `Name` when it has none, as a test
   requires. Word a label, heading or button as what it is ("Station name", "Other
   rules"), never with "its": each is read alone, by a person scanning and by a screen
-  reader, and a test holds them to it. A message that comes up is said with
-  `Announce.Changes`, a picture has a `Name`, and a screen's title and parts are headings
-  (D55). A color is named from `Palette.xaml` with `DynamicResource`, never written into a
-  screen, so that contrast themes and a site's accent reach it (D56). A size of text is named
-  from `TextSizes.xaml` the same way, and what holds words has a least height, never a fixed
-  one, so that Windows' text size reaches it: look at a new screen with `--textSize 225` at
-  800 x 552 (D57). Scan a new screen with `tools/Gumption.Accessibility` (Axe.Windows).
+  reader, and a test holds them to it. What stops something or needs a look is a `Notice`,
+  which draws the mark that goes with its color and says itself; in a box where it stands
+  alone (D63). Any other message that comes up is said with `Announce.Changes`, a picture
+  has a `Name`, and a screen's title and parts are headings (D55). A color is named from
+  `Palette.xaml` with `DynamicResource`, never written into a screen, so that contrast
+  themes and a site's accent reach it (D56). A size of text is named from `TextSizes.xaml`
+  the same way, and what holds words has a least height, never a fixed one, so that Windows'
+  text size reaches it: look at a new screen with `--textSize 225` at 800 x 552 (D57). Scan
+  a new screen with `tools/Gumption.Accessibility` (Axe.Windows).
 - **What a screen decides is tested without it.** The station's session and view models
   are tested headless in `tests/Gumption.Station.Tests`, with a clock the test sets; a
   behaviour seen only by running the app belongs there as a test.

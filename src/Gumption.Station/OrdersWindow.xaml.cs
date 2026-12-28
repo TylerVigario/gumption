@@ -28,6 +28,7 @@ public partial class OrdersWindow : Window
     private async Task ShowOrdersAsync(string? first = null)
     {
         Again.IsEnabled = false;
+        Note.Kind = NoticeKind.None;
         Note.Text = "Reading the orders...";
         try
         {
@@ -40,6 +41,7 @@ public partial class OrdersWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Orders.ItemsSource = null;
+            Note.Kind = NoticeKind.Problem;
             Note.Text = $"The orders cannot be read: {ex.Message}";
         }
 
@@ -99,6 +101,7 @@ public partial class OrdersWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
+            Note.Kind = NoticeKind.Problem;
             Note.Text = $"{row.Name} could not be put away: {ex.Message}";
         }
     }

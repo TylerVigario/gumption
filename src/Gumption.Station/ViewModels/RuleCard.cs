@@ -105,6 +105,10 @@ public sealed partial class RuleCard : ObservableObject
     [ObservableProperty]
     public partial string Problems { get; set; } = string.Empty;
 
+    /// <summary>How its problems are shown: one that stops the station makes them all what to put right.</summary>
+    [ObservableProperty]
+    public partial NoticeKind ProblemsKind { get; set; }
+
     /// <summary>What the rule did to the list as read: how many products it changed, such as which, and how many it held.</summary>
     [ObservableProperty]
     public partial string Preview { get; set; } = string.Empty;
@@ -285,10 +289,10 @@ public sealed partial class RuleCard : ObservableObject
     }
 
     /// <summary>Said again after any change to the station: its line, its problems and what it did to the list.</summary>
-    internal void Show(string summary, string problems, string preview)
+    internal void Show(string summary, string problems, NoticeKind kind, string preview)
     {
         Summary = summary;
-        Problems = problems;
+        (Problems, ProblemsKind) = (problems, kind);
         Preview = preview;
         OnPropertyChanged(nameof(Gives));
         OnPropertyChanged(nameof(FailureNote));

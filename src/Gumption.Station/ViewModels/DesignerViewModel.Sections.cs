@@ -26,14 +26,6 @@ public enum StationSection
     Labels,
 }
 
-/// <summary>Whether a section's note says it has problems, or something to look at, or neither.</summary>
-public enum SectionNoteKind
-{
-    None,
-    Caution,
-    Problem,
-}
-
 /// <summary>
 /// Something to put right in a station, and the section it is in. One that blocks is an
 /// error the configuration would refuse to load (<paramref name="Refused"/>), which Save
@@ -42,6 +34,9 @@ public enum SectionNoteKind
 /// </summary>
 public sealed record StationProblem(StationSection Section, string Text, bool Blocks, bool Refused = false)
 {
+    /// <summary>How it is shown: as what stops the station, or as worth a look.</summary>
+    public NoticeKind Kind => Blocks ? NoticeKind.Problem : NoticeKind.Caution;
+
     /// <summary>What a list shows, and so what UI Automation, and a screen reader, names it.</summary>
     public override string ToString() => $"{Section}: {Text}";
 }
@@ -58,7 +53,7 @@ public sealed partial class SectionEntry(StationSection section) : ObservableObj
     public partial string Note { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial SectionNoteKind NoteKind { get; set; }
+    public partial NoticeKind NoteKind { get; set; }
 
     /// <summary>Whether it holds changes not yet saved.</summary>
     [ObservableProperty]
@@ -232,7 +227,7 @@ public sealed partial class DesignerViewModel
             ShowSectionProblems();
             foreach (SectionEntry entry in Sections)
             {
-                (entry.Note, entry.NoteKind, entry.Changed, entry.Summary) = (string.Empty, SectionNoteKind.None, false, string.Empty);
+                (entry.Note, entry.NoteKind, entry.Changed, entry.Summary) = (string.Empty, NoticeKind.None, false, string.Empty);
             }
 
             return;
@@ -266,11 +261,11 @@ public sealed partial class DesignerViewModel
             int notes = Problems.Count(p => p.Section == entry.Section && !p.Blocks);
             (entry.Note, entry.NoteKind) = (entry.Section, blocking, notes) switch
             {
-                (_, > 0, _) => (Counted.Of(blocking, "problem"), SectionNoteKind.Problem),
-                (StationSection.Review, _, _) when held > 0 => ($"{held} held", SectionNoteKind.Caution),
-                (StationSection.Review, _, _) when check > 0 => ($"{check} to check", SectionNoteKind.Caution),
-                (_, _, > 0) => ($"{notes} to check", SectionNoteKind.Caution),
-                _ => (string.Empty, SectionNoteKind.None),
+                (_, > 0, _) => (Counted.Of(blocking, "problem"), NoticeKind.Problem),
+                (StationSection.Review, _, _) when held > 0 => ($"{held} held", NoticeKind.Caution),
+                (StationSection.Review, _, _) when check > 0 => ($"{check} to check", NoticeKind.Caution),
+                (_, _, > 0) => ($"{notes} to check", NoticeKind.Caution),
+                _ => (string.Empty, NoticeKind.None),
             };
             entry.Changed = changed.Contains(entry.Section);
             entry.Summary = SummaryOf(entry.Section, s, held, check);

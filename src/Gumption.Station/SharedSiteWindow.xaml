@@ -32,8 +32,8 @@
       <StackPanel>
         <TextBox Style="{StaticResource Field}" Text="{Binding Location, UpdateSourceTrigger=PropertyChanged}"
                  AutomationProperties.Name="Location" />
-        <TextBlock Text="{Binding Problem}" local:Announce.Changes="Polite" Foreground="{DynamicResource Caution}" TextWrapping="Wrap" FontSize="{DynamicResource Text14}" Margin="0,4,0,0"
-                   Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
+        <!-- Read at every key, so not an error until Try it or Save finds it so (D63). -->
+        <local:Notice Text="{Binding Problem}" Kind="Waiting" TextElement.FontSize="{DynamicResource Text14}" Margin="0,4,0,0" />
 
         <Grid Visibility="{Binding IsAddress, Converter={StaticResource BoolToVisibility}}">
           <Grid.ColumnDefinitions>
@@ -123,7 +123,10 @@
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" />
+      <DockPanel>
+        <ContentControl Style="{StaticResource FailedMark}" Content="{Binding Status, Converter={x:Static local:OutcomeMark.Of}}" />
+        <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" />
+      </DockPanel>
     </Border>
 
     <ScrollViewer x:Name="Page" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="20,8,20,20">

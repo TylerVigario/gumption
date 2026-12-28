@@ -83,10 +83,20 @@ public sealed class WeighedStationTests
         Assert.True(view.Entries[0].IsMissing);
         Assert.False(view.PrintCommand.CanExecute(null));
 
+        // Said once, though the weight, the total and the barcode all wait for it, and not as a fault (D63).
+        Assert.Equal((NoticeKind.Waiting, "Not ready to print: Net weight (lb) is not entered"), (view.NoteKind, view.NoteText));
+
         // Not yet as the scale shows it: still marked, and nothing prints.
         await Weigh(view, "153");
         Assert.True(view.Entries[0].IsMissing);
         Assert.False(view.PrintCommand.CanExecute(null));
+        for (int i = 0; i < 200 && !view.NoteText.Contains("\"153\"", StringComparison.Ordinal); i++)
+        {
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(NoticeKind.Waiting, view.NoteKind);
+        Assert.StartsWith("Not ready to print: Net weight (lb): enter \"153\" as the scale shows it", view.NoteText, StringComparison.Ordinal);
 
         view.Entries[1].Text = "A17";
         await Weigh(view, "1.53");

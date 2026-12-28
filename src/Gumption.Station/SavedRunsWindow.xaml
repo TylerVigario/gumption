@@ -18,7 +18,7 @@
       </Grid>
     </Border>
     <!-- Runs kept by name (D40), to open and print. -->
-    <TextBlock x:Name="Note" local:Announce.Changes="Polite" DockPanel.Dock="Top" FontSize="{DynamicResource Text17}" Margin="16,12,16,8" TextWrapping="Wrap" />
+    <local:Notice x:Name="Note" Kind="None" DockPanel.Dock="Top" TextElement.FontSize="{DynamicResource Text17}" Margin="16,12,16,8" />
     <Button x:Name="Open" TabIndex="4" DockPanel.Dock="Bottom" Style="{StaticResource AccentButton}" FontSize="{DynamicResource Text22}" Margin="16,4,16,16"
             Content="Open the run" IsEnabled="False" Click="OnOpen" />
     <WrapPanel DockPanel.Dock="Bottom" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3" Margin="13,4,13,0">

@@ -62,14 +62,22 @@ Each product is checked as the list loads, on its own design:
 | red octagon with a cross | its label cannot print |
 | gray ring | not checked yet |
 
-The status bar counts each. Pick a product to see why it has its mark. Under its label, an
-amber note says what needs a look, in brief; tap it for all of it, and again for less. In
-red is what stops the label, and while anything does, only that is shown. Both are about the
-label on the screen, so with another design or day chosen they can differ from the mark in
-the list.
+The status bar counts each. Pick a product to see why it has its mark. A note under its
+label says so in brief; tap it for all of it, and again for less (D53, D63):
 
-The note does not stop anything printing. What it names is put right in the product list,
-the facts or the design: see [Product data](product-data.md).
+| Note | What it means |
+|---|---|
+| **Prints, but:** amber, with the triangle | what needs a look. It does not stop anything printing |
+| **Will not print:** red, with the octagon | what stops the label, and only that |
+| **Not ready to print:** plain, with the ring | the label waits for something to be entered, such as a lot code. Nothing is wrong |
+
+The note is about the label on the screen, so with another design or day chosen it can
+differ from the mark in the list. What an amber or a red one names is put right in the
+product list, the facts or the design: see [Product data](product-data.md).
+
+The two marks mean the same on every screen. An octagon is beside whatever stops something,
+such as a label that was not printed or a setup that was not saved, and a triangle beside
+what only needs a look.
 
 ## The day a label is dated (D25)
 
@@ -94,8 +102,8 @@ design prints one.
 
 A design may ask staff for something as its label is printed, such as a lot code
 ([Designs](designs.md)). Each question is a field over the preview, which shows the answer
-as it will print. One the label waits for is marked, and Print stays off until it is
-entered.
+as it will print. One the label waits for is marked, the note under the label
+names it, and Print stays off until it is entered.
 
 An answer is for the product it was entered for. It stays from print to print, and is
 cleared when another product is picked, the list is read again or the day turns, so that

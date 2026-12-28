@@ -29,6 +29,7 @@ public partial class SavedRunsWindow : Window
         {
             IReadOnlyList<SavedRunRow> runs = _vm.SavedRuns();
             Runs.ItemsSource = runs;
+            Note.Kind = NoticeKind.None;
             Note.Text = !_vm.IsReady ? "The station is not ready to print. Close this to see why."
                 : runs.Count == 0 ? "No run is saved yet. Tick the products, press Review, and press Save the run there."
                 : "Opening one puts its products in the run, dated today. Nothing prints until you press Print there.";
@@ -36,6 +37,7 @@ public partial class SavedRunsWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Runs.ItemsSource = null;
+            Note.Kind = NoticeKind.Problem;
             Note.Text = $"The saved runs cannot be read: {ex.Message}";
         }
     }
@@ -66,6 +68,7 @@ public partial class SavedRunsWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
+            Note.Kind = NoticeKind.Problem;
             Note.Text = $"{row.Name} could not be deleted: {ex.Message}";
         }
     }

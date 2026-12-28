@@ -403,6 +403,18 @@
       </Setter>
     </Style>
 
+    <!-- Before a line that says what an action did, when it did not do it (OutcomeMark). -->
+    <Style TargetType="ContentControl" x:Key="FailedMark" BasedOn="{StaticResource StatusMark}">
+      <Setter Property="DockPanel.Dock" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Style.Triggers>
+        <Trigger Property="Content" Value="{x:Null}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
     <!-- A line with nothing to say takes no room, and a screen reader does not come to it. -->
     <Style TargetType="TextBlock" x:Key="GoneWhenEmpty">
       <Style.Triggers>

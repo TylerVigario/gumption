@@ -450,7 +450,17 @@ public sealed partial class DesignerViewModel
 
     /// <summary>Whether no product could be read from the station's list: the guided setup's Next stays until one can.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ListKind))]
     public partial bool ListUnread { get; set; }
+
+    /// <summary>
+    /// How <see cref="ListSummary"/> is shown. A list this computer cannot read is worth a
+    /// look and no more, since the station's own may read it: the guided setup, which needs
+    /// it read, says itself that it will not go on.
+    /// </summary>
+    public NoticeKind ListKind => !ListUnread ? NoticeKind.None : _listAwaited ? NoticeKind.Waiting : NoticeKind.Caution;
+
+    private bool _listAwaited;
 
     /// <summary>Whether the site has Gumption's made-up sample products to offer, as one copied from the starter does.</summary>
     public bool CanUseSample => Config is { } config && SampleProducts.In(config);
@@ -506,6 +516,7 @@ public sealed partial class DesignerViewModel
     {
         ListProducts.Clear();
         _listRead = [];
+        _listAwaited = false;
         ListUnread = false;
         ListSummary = string.Empty;
         if (Config is not { } config || SelectedStation is not { } station || !station.Products.HasList)
@@ -517,14 +528,14 @@ public sealed partial class DesignerViewModel
         string key = ListKey(spec);
         if (spec.Kind == ProductSourceKind.Odbc && !_lists.ContainsKey(key))
         {
-            ListUnread = true;
+            (_listAwaited, ListUnread) = (true, true);
             ListSummary = IsReading(spec) ? ReadingList : "Not read with these settings yet: press Test.";
             return;
         }
 
         if (IsUnread(spec))
         {
-            ListUnread = true;
+            (_listAwaited, ListUnread) = (true, true);
             ListSummary = ReadingList;
             _ = ReadElsewhereAsync(spec);
             return;

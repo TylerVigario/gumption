@@ -105,6 +105,7 @@ public sealed class NumberedLabelTests
         Assert.False(view.PrintCommand.CanExecute(null)); // Not all twelve, nor 1 of 1.
         Assert.True(numbers.IsMissing);
         Assert.Contains("enter which of the 12", Assert.Single(view.Problems), StringComparison.Ordinal);
+        Assert.Equal(NoticeKind.Waiting, view.NoteKind);
 
         view.TypeInto(numbers);
         view.KeyCommand.Execute("7");

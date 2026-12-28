@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
         xmlns:local="clr-namespace:Gumption.Station"
+        xmlns:rendering="clr-namespace:Gumption.Rendering;assembly=Gumption.Core"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
         Title="{Binding Title}" Width="1440" Height="900" MinWidth="480" MinHeight="400"
@@ -336,27 +337,6 @@
       </Setter>
     </Style>
 
-    <!-- Why something was refused: in red, and taking no room when there is nothing to say. -->
-    <Style TargetType="TextBlock" x:Key="Refusal">
-      <Setter Property="local:Announce.Changes" Value="Polite" />
-      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-      <Style.Triggers>
-        <Trigger Property="Text" Value="">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-        <Trigger Property="Text" Value="{x:Null}">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
-
-    <!-- Worth changing, though the label prints. -->
-    <Style TargetType="TextBlock" x:Key="Advice" BasedOn="{StaticResource Refusal}">
-      <Setter Property="Foreground" Value="{DynamicResource Caution}" />
-    </Style>
-
     <Style TargetType="Border" x:Key="SlidingPanel">
       <Setter Property="Background" Value="{DynamicResource Panel}" />
       <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
@@ -488,6 +468,7 @@
         <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-6,-10,-6" MinHeight="48" Padding="14,0"
                 Click="OnAboutClick" Visibility="Collapsed"
                 Content="{Binding Notice}" AutomationProperties.Name="{Binding Notice}" local:Announce.Changes="Polite" />
+        <ContentControl Style="{StaticResource FailedMark}" Content="{Binding Status, Converter={x:Static local:OutcomeMark.Of}}" />
         <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" TextWrapping="Wrap" MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.Holding}, ConverterParameter=3}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" />
       </DockPanel>
     </Border>
@@ -516,6 +497,19 @@
                 </Style.Triggers>
               </Style>
             </Border.Style>
+            <DockPanel HorizontalAlignment="Center">
+              <ContentControl DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+                <ContentControl.Style>
+                  <Style TargetType="ContentControl" BasedOn="{StaticResource StatusMark}">
+                    <Setter Property="Content" Value="{x:Static rendering:PreflightStatus.Blocked}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding RenderOk}" Value="True">
+                        <Setter Property="Content" Value="{x:Static rendering:PreflightStatus.Ok}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </ContentControl.Style>
+              </ContentControl>
             <TextBlock Text="{Binding RenderSummary}" local:Announce.Changes="Polite" TextWrapping="Wrap" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
@@ -528,6 +522,7 @@
                 </Style>
               </TextBlock.Style>
             </TextBlock>
+            </DockPanel>
           </Border>
 
           <!-- It takes the keyboard, as a press on it or the Tab key gives it, for the arrow
@@ -772,17 +767,7 @@
                   <DataTemplate DataType="{x:Type vm:ZoneViewModel}">
                     <StackPanel>
                       <TextBlock Text="{Binding Label}" />
-                      <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource Danger}" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" MaxWidth="240">
-                        <TextBlock.Style>
-                          <Style TargetType="TextBlock">
-                            <Style.Triggers>
-                              <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                              </DataTrigger>
-                            </Style.Triggers>
-                          </Style>
-                        </TextBlock.Style>
-                      </TextBlock>
+                      <local:Notice Text="{Binding Problem}" Said="Off" TextElement.FontSize="{DynamicResource Text12}" MaxWidth="240" HorizontalAlignment="Left" />
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -834,8 +819,8 @@
                           </Style.Triggers>
                         </Style>
                       </StackPanel.Style>
-                      <TextBlock Text="{Binding Error}" Style="{StaticResource Refusal}" />
-                      <TextBlock Text="{Binding Problem}" Style="{StaticResource Refusal}" />
+                      <local:Notice Text="{Binding Error}" Margin="0,4,0,0" />
+                      <local:Notice Text="{Binding Problem}" Margin="0,4,0,0" />
 
                       <TextBlock x:Name="ElementIdLabel" Style="{StaticResource FieldLabel}" Text="Id" />
                       <TextBox Text="{Binding Id}" AutomationProperties.LabeledBy="{Binding ElementName=ElementIdLabel}" />
@@ -1024,7 +1009,7 @@
                           </StackPanel>
                         </Grid>
                         <TextBlock Text="{Binding BarSize}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        <TextBlock Text="{Binding BarcodeAdvice}" Style="{StaticResource Advice}" />
+                        <local:Notice Text="{Binding BarcodeAdvice}" Kind="Caution" Margin="0,4,0,0" />
                       </StackPanel>
 
                       <!-- Image -->
@@ -1114,7 +1099,7 @@
                     <Button Content="New stock" Command="{Binding NewStockCommand}" />
                     <Button Content="Delete stock" Command="{Binding DeleteStockCommand}" />
                   </UniformGrid>
-                  <TextBlock Text="{Binding StockError}" Style="{StaticResource Refusal}" />
+                  <local:Notice Text="{Binding StockError}" Margin="0,4,0,0" />
                   <TextBlock x:Name="StockNameLabel" Style="{StaticResource FieldLabel}" Text="Name" />
                   <TextBox Text="{Binding StockName}" AutomationProperties.LabeledBy="{Binding ElementName=StockNameLabel}" />
                   <TextBlock x:Name="StockIdLabel" Style="{StaticResource FieldLabel}" Text="Id" />
@@ -1152,17 +1137,7 @@
                 <StackPanel Margin="4">
                   <Button Content="Check every product against this design" Command="{Binding RunPreflightCommand}" HorizontalAlignment="Stretch" Margin="0,3" />
                   <TextBlock Text="{Binding PreflightSummary}" local:Announce.Changes="Polite" TextWrapping="Wrap" Margin="0,6" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding PreflightNote}" local:Announce.Changes="Polite" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Caution}">
-                    <TextBlock.Style>
-                      <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                          <Trigger Property="Text" Value="">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                          </Trigger>
-                        </Style.Triggers>
-                      </Style>
-                    </TextBlock.Style>
-                  </TextBlock>
+                  <local:Notice Text="{Binding PreflightNote}" Kind="Caution" Margin="0,0,0,6" />
                   <!-- By reason (D58): a reason opens to its products, and a product is shown in the preview. -->
                   <ItemsControl ItemsSource="{Binding PreflightReasons}" Focusable="False" AutomationProperties.Name="What the check found, by reason">
                     <ItemsControl.ItemTemplate>

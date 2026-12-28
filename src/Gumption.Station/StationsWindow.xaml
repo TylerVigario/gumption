@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Gumption.Station"
+        xmlns:rendering="clr-namespace:Gumption.Rendering;assembly=Gumption.Core"
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
@@ -49,10 +50,12 @@
       </Setter>
     </Style>
 
-    <!-- A section's problems and changes: red for a problem, amber for something to look at. -->
-    <Style TargetType="TextBlock" x:Key="SectionStatus">
+    <!-- A section's problems and changes, on its tab. -->
+    <Style TargetType="TextBlock" x:Key="TabStatus">
       <Setter Property="FontSize" Value="{DynamicResource Text13}" />
       <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{DynamicResource Muted}" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding NoteKind}" Value="Problem">
@@ -62,6 +65,14 @@
           <Setter Property="Foreground" Value="{DynamicResource Caution}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding Status}" Value="">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="ContentControl" x:Key="TabMark" BasedOn="{StaticResource StatusMark}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding NoteKind}" Value="None">
           <Setter Property="Visibility" Value="Collapsed" />
         </DataTrigger>
       </Style.Triggers>
@@ -102,36 +113,14 @@
               Command="{Binding DataContext.OpenSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
         <StackPanel>
           <TextBlock Text="{Binding Section}" FontSize="{DynamicResource Text13}" FontWeight="SemiBold" Foreground="{DynamicResource Muted}" />
-          <TextBlock Text="{Binding Text}" TextWrapping="Wrap">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{DynamicResource Caution}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding Blocks}" Value="True">
-                    <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
+          <local:Notice Text="{Binding Text}" Kind="{Binding Kind}" Said="Off" />
         </StackPanel>
       </Button>
     </DataTemplate>
 
     <!-- A section's own problems, at the top of its page: said, not a button, since they are here. -->
     <DataTemplate x:Key="SectionProblem" DataType="{x:Type vm:StationProblem}">
-      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="{DynamicResource Text15}" Margin="0,3">
-        <TextBlock.Style>
-          <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Caution}" />
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding Blocks}" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-              </DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </TextBlock.Style>
-      </TextBlock>
+      <local:Notice Text="{Binding Text}" Kind="{Binding Kind}" Said="Off" IsBoxed="True" TextElement.FontSize="{DynamicResource Text15}" Margin="0,3" />
     </DataTemplate>
 
     <!-- The station list: beside the page, or the whole width when the window is narrow. -->
@@ -214,7 +203,10 @@
 
     <!-- What Save did: wrapped, not cut, because what a publish did has to be read in full. -->
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="12,6">
-      <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" TextWrapping="Wrap" MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.Holding}, ConverterParameter=3}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource Text14}" />
+      <DockPanel>
+        <ContentControl Style="{StaticResource FailedMark}" Content="{Binding Status, Converter={x:Static local:OutcomeMark.Of}}" />
+        <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" TextWrapping="Wrap" MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.Holding}, ConverterParameter=3}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource Text14}" />
+      </DockPanel>
     </Border>
 
     <Grid KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
@@ -295,7 +287,13 @@
                   <DataTemplate DataType="{x:Type vm:SectionEntry}">
                     <StackPanel HorizontalAlignment="Center">
                       <TextBlock Text="{Binding Name}" FontSize="{DynamicResource Text17}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                      <TextBlock Text="{Binding Status}" Style="{StaticResource SectionStatus}" TextAlignment="Center" HorizontalAlignment="Center" />
+                      <!-- Its mark runs on with its words: beside them, it would leave a narrow tab too little room for a word at a large size of text. -->
+                      <TextBlock Style="{StaticResource TabStatus}">
+                        <InlineUIContainer BaselineAlignment="Center">
+                          <ContentControl Style="{StaticResource TabMark}" Content="{Binding NoteKind, Converter={x:Static local:NoticeMark.Of}}" />
+                        </InlineUIContainer>
+                        <Run Text="{Binding Status, Mode=OneWay}" />
+                      </TextBlock>
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -308,6 +306,7 @@
         <Border DockPanel.Dock="Top" Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}" BorderThickness="0,0,0,2" Padding="16,4"
                 Visibility="{Binding ShowsBar, Converter={StaticResource BoolToVisibility}}">
           <WrapPanel>
+            <ContentControl Style="{StaticResource StatusMark}" Content="{x:Static rendering:PreflightStatus.Blocked}" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBlock x:Name="BarHeadingText" Text="{Binding BarHeading}" Foreground="{DynamicResource Danger}" FontSize="{DynamicResource Text17}" FontWeight="SemiBold"
                        VerticalAlignment="Center" Margin="0,0,12,0" Focusable="True" local:Announce.Changes="Polite" />
             <ItemsControl ItemsSource="{Binding BarSections}" Focusable="False">
@@ -335,17 +334,7 @@
               <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Station" />
             </ScrollViewer.Visibility>
             <StackPanel>
-              <TextBlock Text="{Binding StationError}" local:Announce.Changes="Polite" Foreground="{DynamicResource Danger}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap">
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock">
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding StationError}" Value="{x:Null}">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </TextBlock.Style>
-              </TextBlock>
+              <local:Notice Text="{Binding StationError}" IsBoxed="True" TextElement.FontSize="{DynamicResource Text15}" Margin="0,8,0,0" />
 
               <TextBlock x:Name="StationNameLabel" Style="{StaticResource SettingLabel}" Text="Station name" />
               <TextBox Text="{Binding StationName}" FontSize="{DynamicResource Text20}" MinHeight="52" VerticalContentAlignment="Center" Padding="8,0"
@@ -361,7 +350,7 @@
                       <StackPanel>
                         <TextBlock Text="{Binding Name}" FontSize="{DynamicResource Text17}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Summary}" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Status}" Style="{StaticResource SectionStatus}" FontSize="{DynamicResource Text14}" />
+                        <local:Notice Text="{Binding Status}" Kind="{Binding NoteKind}" Said="Off" TextElement.FontSize="{DynamicResource Text14}" TextElement.Foreground="{DynamicResource Muted}" />
                       </StackPanel>
                     </Button>
                   </DataTemplate>
@@ -440,7 +429,7 @@
                   <DataTemplate DataType="{x:Type vm:StationValue}">
                     <StackPanel Margin="0,4">
                       <TextBlock x:Name="ValueKey" Style="{StaticResource SettingLabel}" Text="{Binding Key}" />
-                      <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{DynamicResource Caution}" FontSize="{DynamicResource Text13}"
+                      <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}"
                                  Visibility="{Binding Regulated, Converter={StaticResource BoolToVisibility}}" />
                       <TextBox Text="{Binding Value}" FontSize="{DynamicResource Text18}" MinHeight="52" VerticalContentAlignment="Center" Padding="8,4" TextWrapping="Wrap"
                                AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
@@ -482,7 +471,7 @@
                            AutomationProperties.LabeledBy="{Binding ElementName=PackDaysAheadLabel}" />
                 </StackPanel>
               </WrapPanel>
-              <TextBlock Text="{Binding PackDaysNote}" local:Announce.Changes="Polite" Foreground="{DynamicResource Caution}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+              <local:Notice Text="{Binding PackDaysNote}" TextElement.FontSize="{DynamicResource Text14}" />
 
               <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
               <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingHeading}" Text="Design for a product that names none" Margin="0,18,0,2" />

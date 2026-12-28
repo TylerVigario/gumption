@@ -189,23 +189,39 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ObservableCollection<TemplateSpec> Templates { get; } = [];
 
-    /// <summary>Why the selected label cannot print, zone by zone.</summary>
+    /// <summary>Why the selected label cannot print, zone by zone: what is wrong, and then what staff have yet to enter.</summary>
     public ObservableCollection<string> Problems { get; } = [];
 
-    /// <summary>The same in brief and in one line, which is what a screen reader says when a label will not print (D55, D59).</summary>
+    /// <summary>
+    /// What the note under the label is (D53, D63): why the label will not print, what it
+    /// waits for, or what is worth a look in one that prints. One of them at a time, the one
+    /// to act on first.
+    /// </summary>
     [ObservableProperty]
-    public partial string ProblemsText { get; set; } = string.Empty;
+    public partial NoticeKind NoteKind { get; set; }
 
-    /// <summary>What is worth a look in a label that prints, in full: what puts its product to review, for the design on the screen.</summary>
-    public ObservableCollection<string> Checks { get; } = [];
-
-    /// <summary>The checks in brief, for the few lines there are beside a label.</summary>
+    /// <summary>How the note begins, which says whether the label prints.</summary>
     [ObservableProperty]
-    public partial string ChecksText { get; set; } = string.Empty;
+    public partial string NoteOpening { get; set; } = string.Empty;
 
-    /// <summary>Whether the checks are shown in full: a tap on them says so, until another label is shown.</summary>
+    /// <summary>The note in full: each finding, with its rule and what to do.</summary>
+    public ObservableCollection<string> NoteLines { get; } = [];
+
+    /// <summary>The rest of the note in brief, for the few lines there are beside a label.</summary>
     [ObservableProperty]
-    public partial bool ShowsAllChecks { get; set; }
+    [NotifyPropertyChangedFor(nameof(NoteText))]
+    public partial string NoteBrief { get; set; } = string.Empty;
+
+    /// <summary>The note in brief, whole.</summary>
+    public string NoteText => NoteBrief.Length == 0 ? string.Empty : $"{NoteOpening} {NoteBrief}";
+
+    /// <summary>The note as a screen reader says it (D55, D59): once for each label, though the next has the same.</summary>
+    [ObservableProperty]
+    public partial string NoteSaid { get; set; } = string.Empty;
+
+    /// <summary>Whether the note is shown in full: a tap on it says so, until another label is shown.</summary>
+    [ObservableProperty]
+    public partial bool ShowsWholeNote { get; set; }
 
     public ObservableCollection<string> LoadErrors { get; } = [];
 
@@ -601,8 +617,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _shown = null;
-        ProblemsText = string.Empty; // Said again for the next product, though its problem is the same.
-        ShowsAllChecks = false;
+        NoteSaid = string.Empty; // Said again for the next product, though its note is the same.
+        ShowsWholeNote = false;
         if (!_filling)
         {
             KeepBatchDay();
@@ -649,7 +665,7 @@ public sealed partial class MainViewModel : ObservableObject
             Preview = null;
             PreviewText = string.Empty;
             PreviewBackground = null;
-            ShowChecks([]); // Otherwise left until the new ones are known, or the label would jump at every key.
+            ShowNote(NoticeKind.None, []); // Otherwise left until the new one is known, or the label would jump at every key.
             return;
         }
 
@@ -664,6 +680,7 @@ public sealed partial class MainViewModel : ObservableObject
         Dictionary<string, string> answers = Answers();
         LabelNumber? number = Numbers() is { } numbers ? numbers.Count > 0 ? numbers[0] : new LabelNumber(1, Math.Max(1, ParsedQuantity)) : null;
 
+        IReadOnlyList<string> waiting = CounterQuestions.Waiting(Entries.Select(e => e.Question), answers, Math.Max(1, ParsedQuantity));
         LabelConfig config = _session.Config!;
         (LabelRender render, string? passed, IReadOnlyList<string> checks) = await Task.Run(() =>
         {
@@ -683,7 +700,7 @@ public sealed partial class MainViewModel : ObservableObject
             Problems.Add(hold);
         }
 
-        foreach (ZoneOutcome problem in render.Problems)
+        foreach (ZoneOutcome problem in render.Problems.Where(p => !waiting.Contains(p.Detail)))
         {
             Problems.Add($"{problem.ZoneId}: {problem.Detail}");
         }
@@ -693,6 +710,13 @@ public sealed partial class MainViewModel : ObservableObject
             Problems.Add(passed);
         }
 
+        // Only what the label prints is waited for, and once, however many of its elements print it.
+        bool wrong = Problems.Count > 0;
+        foreach (string answer in waiting.Where(w => render.Problems.Any(p => p.Detail == w)))
+        {
+            Problems.Add(answer);
+        }
+
         bool choose = Entries.Any(e => e.MustChoose && e.IsMissing);
         if (choose)
         {
@@ -700,32 +724,52 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         LabelPrintable = render.Printable && passed is null && !choose;
-        ProblemsText = Problems.Count == 0 ? string.Empty : $"Will not print: {string.Join("; ", Problems.Select(Preflight.Brief))}";
-        ShowChecks(LabelPrintable ? checks : []); // What stops a label is what to act on first, and is said in red.
+        // What stops a label is what to act on first, and the rest would bury it.
+        ShowNote(LabelPrintable ? NoticeKind.Caution : wrong ? NoticeKind.Problem : NoticeKind.Waiting, LabelPrintable ? checks : [.. Problems]);
         if (_shown is { } line)
         {
             line.Problem = LabelPrintable ? null : Problems.FirstOrDefault();
         }
     }
 
-    private void ShowChecks(IReadOnlyList<string> checks)
+    private void ShowNote(NoticeKind kind, IReadOnlyList<string> lines)
     {
-        if (checks.Count > 0 && Checks.SequenceEqual(checks))
+        if (lines.Count == 0)
         {
-            return;
+            kind = NoticeKind.None;
         }
 
-        Checks.Clear();
-        foreach (string check in checks)
+        if (kind != NoteKind || !NoteLines.SequenceEqual(lines))
         {
-            Checks.Add(check);
+            ShowsWholeNote &= kind == NoteKind;
+            NoteLines.Clear();
+            foreach (string line in lines)
+            {
+                NoteLines.Add(line);
+            }
+
+            NoteOpening = kind switch
+            {
+                NoticeKind.Problem => "Will not print:",
+                NoticeKind.Waiting => "Not ready to print:",
+                NoticeKind.Caution => "Prints, but:",
+                _ => string.Empty,
+            };
+            NoteBrief = string.Join("; ", lines.Select(Brief));
+            NoteKind = kind;
         }
 
-        ChecksText = checks.Count == 0 ? string.Empty : $"Prints, but: {string.Join("; ", checks.Select(Preflight.Brief))}";
+        NoteSaid = NoteText;
     }
 
+    /// <summary>A line of the note in brief, with the name of what staff are asked for whole: "Net weight (lb)" is one.</summary>
+    private string Brief(string line) =>
+        Entries.Select(e => e.Question.Label).FirstOrDefault(label => line.StartsWith(label, StringComparison.Ordinal)) is { } asked
+            ? asked + Preflight.Brief(line[asked.Length..])
+            : Preflight.Brief(line);
+
     [RelayCommand]
-    private void ToggleChecks() => ShowsAllChecks = !ShowsAllChecks;
+    private void ToggleNote() => ShowsWholeNote = !ShowsWholeNote;
 
     private string OfflineAge(DateTimeOffset confirmed) => OfflineCopies.Age(_session.Clock.GetUtcNow() - confirmed);
 

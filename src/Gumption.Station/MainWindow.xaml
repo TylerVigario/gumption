@@ -204,7 +204,7 @@
                   <WrapPanel x:Name="Under" Grid.Row="1" Grid.ColumnSpan="3" Visibility="Collapsed">
                     <ContentControl Style="{StaticResource StatusMark}" Content="{Binding Status}" Width="22" HorizontalContentAlignment="Left" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Code}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    <TextBlock Text="{Binding PriceText}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding PriceText}" Style="{StaticResource GoneWhenEmpty}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" />
                   </WrapPanel>
                 </Grid>
               </DockPanel>
@@ -334,63 +334,67 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
-        <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0" MaxHeight="140" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly"
-                      Visibility="{Binding HasItems, ElementName=ProblemList, Converter={StaticResource BoolToVisibility}}"
-                      AutomationProperties.Name="{Binding ProblemsText}" local:Announce.Changes="Polite">
-          <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" FontSize="{DynamicResource Text13}"
-                           Margin="0,0,0,6" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
-        <!-- What is worth a look in a label that prints (D53): in brief, so the label keeps its room, and in full at a tap. -->
-        <Button x:Name="ChecksButton" DockPanel.Dock="Bottom" Margin="0,8,0,0" MinHeight="48" Command="{Binding ToggleChecksCommand}" local:ButtonKeys.TapLeavesFocus="True"
-                AutomationProperties.Name="{Binding ChecksText}" local:Announce.Changes="Polite" AutomationProperties.HelpText="Show all of it, or less">
+        <!--
+          The note under the label (D53, D63): why it will not print, what it waits for, or what
+          is worth a look in one that prints. In brief, so the label keeps its room, and in full
+          at a tap. Boxed alike, with the mark and the color of what it is.
+        -->
+        <Button x:Name="NoteButton" DockPanel.Dock="Bottom" Margin="0,8,0,0" MinHeight="48" Command="{Binding ToggleNoteCommand}" local:ButtonKeys.TapLeavesFocus="True"
+                AutomationProperties.Name="{Binding NoteText}" local:Announce.Changes="Polite" local:Announce.Words="{Binding NoteSaid}" AutomationProperties.HelpText="Show all of it, or less">
           <Button.Style>
             <Style TargetType="Button">
               <Setter Property="Foreground" Value="{DynamicResource Ink}" />
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="Button">
-                    <Border Background="{DynamicResource CautionSoft}" BorderBrush="{DynamicResource Amber}" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                    <Border x:Name="Box" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource FieldLine}" BorderThickness="1" CornerRadius="6" Padding="8,5">
                       <ContentPresenter VerticalAlignment="Center" />
                     </Border>
+                    <ControlTemplate.Triggers>
+                      <DataTrigger Binding="{Binding NoteKind}" Value="Caution">
+                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource CautionSoft}" />
+                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Amber}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding NoteKind}" Value="Problem">
+                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource DangerSoft}" />
+                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Danger}" />
+                      </DataTrigger>
+                    </ControlTemplate.Triggers>
                   </ControlTemplate>
                 </Setter.Value>
               </Setter>
               <Style.Triggers>
-                <DataTrigger Binding="{Binding ChecksText}" Value="">
+                <DataTrigger Binding="{Binding NoteKind}" Value="None">
                   <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
               </Style.Triggers>
             </Style>
           </Button.Style>
           <DockPanel>
-            <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{x:Static rendering:PreflightStatus.Review}"
+            <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{Binding NoteKind, Converter={x:Static local:NoticeMark.Of}}"
                             VerticalAlignment="Top" Margin="0,2,8,0" />
             <Grid>
-              <TextBlock Text="{Binding ChecksText}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.High}, ConverterParameter=3}">
+              <TextBlock FontSize="{DynamicResource Text14}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                         MaxHeight="{Binding FontSize, RelativeSource={RelativeSource Self}, Converter={x:Static local:LinesOfText.High}, ConverterParameter=3}">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
-                      <DataTrigger Binding="{Binding ShowsAllChecks}" Value="True">
+                      <DataTrigger Binding="{Binding ShowsWholeNote}" Value="True">
                         <Setter Property="Visibility" Value="Collapsed" />
                       </DataTrigger>
                     </Style.Triggers>
                   </Style>
                 </TextBlock.Style>
+                <Run Text="{Binding NoteOpening, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="{Binding NoteBrief, Mode=OneWay}" />
               </TextBlock>
               <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False"
-                            Visibility="{Binding ShowsAllChecks, Converter={StaticResource BoolToVisibility}}">
+                            Visibility="{Binding ShowsWholeNote, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel>
-                  <TextBlock Text="Prints, but:" FontSize="{DynamicResource Text13}" FontWeight="SemiBold" Margin="0,0,0,4" />
-                  <ItemsControl ItemsSource="{Binding Checks}">
+                  <TextBlock Text="{Binding NoteOpening}" FontSize="{DynamicResource Text14}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                  <ItemsControl ItemsSource="{Binding NoteLines}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" FontSize="{DynamicResource Text13}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <TextBlock Text="{Binding}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" Margin="0,0,0,6" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -561,8 +565,11 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
               BorderThickness="2" CornerRadius="6" Padding="20"
               Visibility="{Binding HasLoadErrors, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="{Binding LoadErrorTitle}" local:Announce.Changes="Assertive" AutomationProperties.HeadingLevel="Level2"
+          <DockPanel DockPanel.Dock="Top">
+            <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Width="24" Height="24" Content="{x:Static rendering:PreflightStatus.Blocked}" VerticalAlignment="Top" Margin="0,4,10,0" />
+            <TextBlock Text="{Binding LoadErrorTitle}" local:Announce.Changes="Assertive" AutomationProperties.HeadingLevel="Level2"
                      FontSize="{DynamicResource Text22}" FontWeight="SemiBold" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" />
+          </DockPanel>
           <TextBlock DockPanel.Dock="Top" Text="{Binding SinkDescription}" Style="{StaticResource GoneWhenEmpty}" Foreground="{DynamicResource Muted}"
                      Margin="0,6,0,0" TextWrapping="Wrap" />
           <WrapPanel DockPanel.Dock="Bottom">
@@ -613,7 +620,10 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SignInProblem}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+      <DockPanel>
+        <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{x:Static rendering:PreflightStatus.Review}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBlock Text="{Binding SignInProblem}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+      </DockPanel>
     </Border>
     <Border MinHeight="30" Padding="12,5" BorderThickness="0,1,0,0"
             Visibility="{Binding IsFollowing, Converter={StaticResource BoolToVisibility}}">
@@ -629,7 +639,11 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SiteStatus}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+      <DockPanel>
+        <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{x:Static rendering:PreflightStatus.Review}" VerticalAlignment="Center" Margin="0,0,8,0"
+                        Visibility="{Binding SiteNeedsAttention, Converter={StaticResource BoolToVisibility}}" />
+        <TextBlock Text="{Binding SiteStatus}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+      </DockPanel>
     </Border>
     </StackPanel>
 
@@ -673,6 +687,7 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
             </Style>
           </TextBlock.Style>
         </TextBlock>
+        <ContentControl Style="{StaticResource FailedMark}" Content="{Binding StatusMessage, Converter={x:Static local:OutcomeMark.Of}}" />
         <TextBlock Text="{Binding StatusMessage}" local:Announce.Changes="Polite" local:Announce.UrgentWhen="NOT PRINTED" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
