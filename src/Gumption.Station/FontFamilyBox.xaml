@@ -22,6 +22,6 @@
              MaxHeight="242" Margin="0,4,0,0" AutomationProperties.Name="Fonts found"
              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
              SelectionChanged="OnPicked" PreviewMouseLeftButtonUp="OnReleased" />
-    <TextBlock x:Name="NoneFound" Visibility="Collapsed" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+    <TextBlock x:Name="NoneFound" Visibility="Collapsed" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" Margin="0,4,0,0" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

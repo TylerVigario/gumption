@@ -3,17 +3,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Gumption.Station"
         Title="Gumption" Width="480" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
-        WindowStyle="ToolWindow" Background="{DynamicResource Surface}" FontFamily="Segoe UI" Foreground="{DynamicResource Ink}">
+        WindowStyle="ToolWindow" Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="{DynamicResource Text12}" Foreground="{DynamicResource Ink}">
   <!-- A yes-or-no question with finger-sized answers, where a message box's buttons are too small to touch.
        The keyboard starts on No, which changes nothing, so an Enter meant for something else does no harm (D54). -->
   <DockPanel Margin="20">
     <UniformGrid Columns="2" DockPanel.Dock="Bottom">
-      <Button x:Name="NoButton" Style="{StaticResource KeyButton}" Content="No" MinHeight="60" FontSize="18" Click="OnNo" IsCancel="True" />
-      <Button x:Name="YesButton" Style="{StaticResource PrintButton}" Content="Yes" MinHeight="60" FontSize="20" Click="OnYes" />
+      <Button x:Name="NoButton" Style="{StaticResource KeyButton}" Content="No" MinHeight="60" FontSize="{DynamicResource Text18}" Click="OnNo" IsCancel="True" />
+      <Button x:Name="YesButton" Style="{StaticResource PrintButton}" Content="Yes" MinHeight="60" FontSize="{DynamicResource Text20}" Click="OnYes" />
     </UniformGrid>
     <!-- A long question scrolls, so its answers are on the screen however small that is. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Margin="0,0,0,20">
-      <TextBlock x:Name="Message" local:Announce.Changes="Polite" FontSize="18" TextWrapping="Wrap" />
+      <TextBlock x:Name="Message" local:Announce.Changes="Polite" FontSize="{DynamicResource Text18}" TextWrapping="Wrap" />
     </ScrollViewer>
   </DockPanel>
 </Window>

@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <!--
+    Every size of text on Gumption's screens (D57), named for what it is while Windows' text
+    size is 100%. A screen names one with DynamicResource, never a size of its own, so that
+    TextSize.cs can make it as large as Windows' text size setting asks.
+  -->
+  <sys:Double x:Key="Text12">12</sys:Double>
+  <sys:Double x:Key="Text13">13</sys:Double>
+  <sys:Double x:Key="Text14">14</sys:Double>
+  <sys:Double x:Key="Text15">15</sys:Double>
+  <sys:Double x:Key="Text16">16</sys:Double>
+  <sys:Double x:Key="Text17">17</sys:Double>
+  <sys:Double x:Key="Text18">18</sys:Double>
+  <sys:Double x:Key="Text19">19</sys:Double>
+  <sys:Double x:Key="Text20">20</sys:Double>
+  <sys:Double x:Key="Text22">22</sys:Double>
+  <sys:Double x:Key="Text24">24</sys:Double>
+  <sys:Double x:Key="Text26">26</sys:Double>
+  <sys:Double x:Key="Text28">28</sys:Double>
+  <sys:Double x:Key="Text34">34</sys:Double>
+  <!-- A name in a list keeps to one line, for a list that shows more; larger text gives it as many as it needs. -->
+  <TextWrapping x:Key="LongNames">NoWrap</TextWrapping>
+  <!-- The station's column of item numbers, which widens with them. -->
+  <GridLength x:Key="CodeWidth">92</GridLength>
+</ResourceDictionary>

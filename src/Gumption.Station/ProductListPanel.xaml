@@ -18,7 +18,7 @@
   -->
   <UserControl.Resources>
     <Style TargetType="TextBox" x:Key="Field" BasedOn="{StaticResource {x:Type TextBox}}">
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
       <Setter Property="MinHeight" Value="52" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -28,7 +28,7 @@
     <!-- Why something is refused: in red, and taking no room when there is nothing to say. -->
     <Style TargetType="TextBlock" x:Key="Problem">
       <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="{DynamicResource Text14}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,2,0,0" />
       <Style.Triggers>
@@ -43,7 +43,7 @@
 
     <!-- What was read or noted: taking no room when there is nothing to say. -->
     <Style TargetType="TextBlock" x:Key="Said">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,4,0,0" />
       <Style.Triggers>
@@ -74,7 +74,7 @@
         <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseList" Margin="6,3,0,3" />
         <TextBox Style="{StaticResource Field}" Text="{Binding ProductsPath}" AutomationProperties.LabeledBy="{Binding ElementName=PathLabel}" />
       </DockPanel>
-      <TextBlock Text="{Binding ProductsPathNote}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" FontSize="14" />
+      <TextBlock Text="{Binding ProductsPathNote}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" />
       <StackPanel Visibility="{Binding CanUseSample, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
         <TextBlock Style="{StaticResource SettingHelp}"
                    Text="No list to hand? Gumption's four made-up products try the designs out. They are nobody's products: choose your own list before printing labels for sale." />
@@ -117,7 +117,7 @@
       <TextBlock x:Name="QueryLabel" Style="{StaticResource SettingLabel}" Text="Query: one SELECT, returning a row for each item" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="The query's columns are the list's, matched below. Only a query that reads is taken; connect as a database user that can only read, all the same." />
       <TextBox Style="{StaticResource Field}" Text="{Binding ProductsQuery, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
-               MinHeight="110" FontFamily="Consolas" FontSize="15" Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+               MinHeight="110" FontFamily="Consolas" FontSize="{DynamicResource Text15}" Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
                AutomationProperties.LabeledBy="{Binding ElementName=QueryLabel}" />
       <TextBlock Text="{Binding QueryProblem}" Style="{StaticResource Problem}" />
     </StackPanel>
@@ -130,12 +130,12 @@
                  Text="The password of the database user the connection names, if it needs one. This computer keeps it, encrypted for it alone, never in the station's file, which every computer shares: each computer at the station enters it once. Leave it empty when the station signs in with Windows, or through a data source that keeps its own." />
       <PasswordBox x:Name="PasswordBox" Style="{StaticResource Secret}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320"
                    PasswordChanged="OnPasswordChanged" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" />
-      <TextBlock Text="{Binding DatabasePasswordHint}" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,2,0,0" />
+      <TextBlock Text="{Binding DatabasePasswordHint}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" Margin="0,2,0,0" />
       <WrapPanel Margin="0,6,0,0" Visibility="{Binding HasSavedDatabasePassword, Converter={StaticResource BoolToVisibility}}">
         <Button Style="{StaticResource Wide}" Content="Forget the saved password" Command="{Binding ForgetDatabasePasswordCommand}" />
       </WrapPanel>
     </StackPanel>
-    <TextBlock Text="{Binding DatabasePasswordNote}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" FontSize="14" />
+    <TextBlock Text="{Binding DatabasePasswordNote}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" />
 
     <WrapPanel Margin="0,10,0,0">
       <Button Style="{StaticResource Wide}" Content="Test the product list" Command="{Binding TestListCommand}" />
@@ -163,12 +163,12 @@
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type vm:StationColumn}">
           <StackPanel Margin="0,2">
-            <TextBlock x:Name="FieldName" Text="{Binding Field}" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" />
+            <TextBlock x:Name="FieldName" Text="{Binding Field}" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" />
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
               </Grid.ColumnDefinitions>
-              <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="17"
+              <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
                         ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                         AutomationProperties.LabeledBy="{Binding ElementName=FieldName}" />
             </Grid>
@@ -180,7 +180,7 @@
     </StackPanel>
 
     <TextBlock Style="{StaticResource SettingLabel}" Text="The list as read" AutomationProperties.HeadingLevel="Level3" />
-    <TextBlock Text="{Binding ListSummary}" FontSize="15" TextWrapping="Wrap">
+    <TextBlock Text="{Binding ListSummary}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap">
       <TextBlock.Style>
         <Style TargetType="TextBlock">
           <Style.Triggers>
@@ -197,7 +197,7 @@
           <Border BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,0,1" Padding="0,6">
             <DockPanel>
               <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{DynamicResource Muted}" />
-              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
             </DockPanel>
           </Border>
         </DataTemplate>

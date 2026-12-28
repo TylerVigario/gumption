@@ -34,10 +34,10 @@ public sealed class ReadingDocument : IMultiValueConverter
         var document = new FlowDocument
         {
             FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 15,
             TextAlignment = TextAlignment.Left,
             PagePadding = new Thickness(0, 12, 16, 12),
         };
+        document.SetResourceReference(FlowDocument.FontSizeProperty, "Text15");
         AutomationProperties.SetName(document, title);
         Paragraph? paragraph = null;
         foreach (string line in text.ReplaceLineEndings("\n").Split('\n'))

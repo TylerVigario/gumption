@@ -51,6 +51,9 @@ public partial class DesignWindow : Window
     /// </summary>
     private const double CompactBelow = 1200;
 
+    /// <summary>What a panel made wider for larger text leaves beside it, for the tools over the label.</summary>
+    private const double LabelTools = 190;
+
     /// <summary>
     /// The least height the on-screen keyboard leaves the panels: a panel's tabs, a field's
     /// label, the field, and a few rows of what a font family field finds. Where the toolbar
@@ -85,6 +88,7 @@ public partial class DesignWindow : Window
             }
         };
         ScalePreview();
+        TextSize.Rearranges(this, ApplyLayout);
 
         // The label pans under a finger, but the scroll viewer marks the start of a pan
         // handled, so this listens to handled events too.
@@ -131,7 +135,11 @@ public partial class DesignWindow : Window
 
     private void ApplyLayout()
     {
-        bool compact = ActualWidth < CompactBelow;
+        // The panels are wider for larger text, up to the window's width (D57).
+        double wider = 1 + (0.5 * (TextSize.Factor - 1));
+        bool compact = ActualWidth < CompactBelow * wider;
+        DesignsPanel.Width = Math.Min(290 * wider, Math.Max(290, ActualWidth - LabelTools));
+        PropertiesPanel.Width = Math.Min(400 * wider, Math.Max(400, ActualWidth - LabelTools));
         if (compact != _compact)
         {
             _compact = compact;
@@ -158,6 +166,7 @@ public partial class DesignWindow : Window
         double width = Content is FrameworkElement { ActualWidth: > 0 } content ? content.ActualWidth : ActualWidth;
         double room = width - Toolbar.Padding.Left - Toolbar.Padding.Right;
         bool twoRows = LeftTools.DesiredSize.Width + RightTools.DesiredSize.Width > room;
+        Grid.SetColumnSpan(LeftTools, twoRows ? 3 : 1);
         Grid.SetRow(RightTools, twoRows ? 1 : 0);
         Grid.SetColumn(RightTools, twoRows ? 0 : 2);
         Grid.SetColumnSpan(RightTools, twoRows ? 3 : 1);

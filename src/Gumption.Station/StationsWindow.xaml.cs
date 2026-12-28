@@ -59,7 +59,8 @@ public partial class StationsWindow : Window
         // focus, so whatever changes the section commits the field first, as Save does.
         viewModel.PropertyChanging += OnViewModelChanging;
         viewModel.SectionOpened += OnSectionOpened;
-        SizeChanged += (_, _) => viewModel.FitTo(ActualWidth);
+        SizeChanged += (_, _) => Arrange();
+        TextSize.Rearranges(this, Arrange);
         Closed += (_, _) =>
         {
             viewModel.PropertyChanging -= OnViewModelChanging;
@@ -68,6 +69,16 @@ public partial class StationsWindow : Window
     }
 
     public DesignerViewModel ViewModel => _vm;
+
+    /// <summary>With less room than this, the sections' names take two rows.</summary>
+    private const double OneRowRoom = 400;
+
+    private void Arrange()
+    {
+        double room = TextSize.Room(ActualWidth);
+        _vm.FitTo(room);
+        Resources["SectionRows"] = room < OneRowRoom ? 2 : 1;
+    }
 
     /// <summary>
     /// A field still being typed in is committed first: a tap on a button leaves the keyboard in it, so
