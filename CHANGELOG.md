@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.0](https://github.com/TylerVigario/gumption/compare/v0.6.0...v0.7.0) (2026-12-28)
+
+### Features
+
+- Say why a product needs a look, and mark it by shape ([#154](https://github.com/TylerVigario/gumption/pull/154))
+- Work every screen from the keyboard ([#155](https://github.com/TylerVigario/gumption/pull/155))
+- Tell a screen reader what happened, and what the label says ([#156](https://github.com/TylerVigario/gumption/pull/156))
+- Follow Windows' contrast themes, and keep any accent readable ([#157](https://github.com/TylerVigario/gumption/pull/157))
+- Follow Windows' text size, and fit smaller windows ([#158](https://github.com/TylerVigario/gumption/pull/158))
+- Say what every product needs on a design, by reason ([#159](https://github.com/TylerVigario/gumption/pull/159))
+
+### Bug Fixes
+
+- Keep the quantity when a search changes, and say each message once ([#160](https://github.com/TylerVigario/gumption/pull/160))
+- Say each step of the guided setup, with the keyboard at its start ([#161](https://github.com/TylerVigario/gumption/pull/161))
+
 ## [0.6.0](https://github.com/TylerVigario/gumption/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 ### Features
