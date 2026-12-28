@@ -155,7 +155,9 @@ README's *Status* says it in short.
   account made, as is what it logs when it may not give them. That Windows' default
   would have locked a second account out comes from reading ProgramData's permissions
   on this development machine, not from meeting it.
-- **Shared sites have been tried from one computer, never from two.**
+- **Two computers have not both published to one shared site.**
+  - One has followed what another published: a label station, on another network, over S3,
+    in December 2026. That is from the station's log, read by someone else and passed on.
   - Proven, on 2026-12-09: three copies of Gumption, each with its own machine folder,
     followed one folder, driven by UI automation at 1024x768. They covered:
     - starting a shared site;
@@ -211,7 +213,11 @@ README's *Status* says it in short.
       a publish (D51) rests on its code and a stand-in. A server that refuses to make the folders
       above the site's has been tried only as a stand-in;
     - implicit-TLS `ftps://`, which pyftpdlib cannot serve.
-- **Installing and updating have run on one computer, not at a station (D11).**
+- **Installing has run on two computers, one of them a station (D11).**
+  - Velopack's Setup ran at a label station on Windows 10 Enterprise LTSC 1809, in the
+    station's own Windows account: 0.2.0, then 0.3.0 over it twice, by 2026-12-16. The
+    installed 0.3.0 printed four labels on the SATO there. That is from the station's log,
+    read by someone else and passed on.
   - Proven on 2026-12-11, on this development machine (Windows 11), with Velopack 1.2.161
     and an account not running as administrator:
     - Setup installed a packaged Gumption in 2.5 seconds, with no admin rights.
@@ -266,9 +272,7 @@ README's *Status* says it in short.
     Files; WiX's dialogs and pictures, and Velopack's own code, with nothing else of
     WiX's. It has not been installed.
   - Not yet tried:
-    - Velopack's Setup and `Update.exe` on Windows 10 LTSC 1809, where Gumption itself
-      has run;
-    - a station's own Windows account;
+    - `Update.exe`, which installs an update from inside Gumption, on Windows 10 LTSC 1809;
     - an update of a copy the MSI installed, which asks Windows for an administrator.
   - Setup hangs if it is given arguments for the program after `--` (D11, under "Ruled
     out"). Nothing Gumption documents passes them.
@@ -317,8 +321,9 @@ README's *Status* says it in short.
   and said why; when the database came back online, the next check read it again. The
   preflight report from the database was byte-identical to the one from the same items
   in a file. Not yet tried: a register's own database, another database engine,
-  another driver, or a database on another computer. One that cannot be reached was tried on
-  2026-12-27, at an address where nothing answers: the windows went on answering (D46). A
-  share that does not answer has not been. To run those
-  tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
+  another driver, or a database on another computer. That a refused password is told apart
+  from a database out of reach (D61) has been seen with SQL Server's driver alone. A
+  database that cannot be reached was tried on 2026-12-27, at an address where nothing
+  answers: the windows went on answering (D46). A share that does not answer has not been.
+  To run those tests, set `GUMPTION_TEST_SQLSERVER` to an ODBC connection string for a SQL Server on
   which the tests may make a database, as `TestDatabase` in the tests describes.

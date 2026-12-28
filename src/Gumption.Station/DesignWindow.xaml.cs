@@ -515,7 +515,7 @@ public partial class DesignWindow : Window
             TypingKeyboard.Commit(box);
         }
 
-        if (_vm.IsDirty && !_vm.Confirm("There are unsaved changes. Open the setup without saving them?"))
+        if (!_vm.MayLeave("Open the setup"))
         {
             return;
         }

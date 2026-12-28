@@ -12,8 +12,8 @@
     panel, on Stations (D14) and in the guided setup's products step (D15), so the two ask
     the same and say the same. It edits the station shown, in the Design screen's working
     copy, which Save writes for every computer at the station, and what this computer
-    keeps of it, which Save writes to this computer's settings alone: its database user's
-    password, encrypted for it. A file is read as it is chosen; a database only on Test, away
+    keeps of it, written to this computer's settings alone: its database user's password,
+    encrypted for it, which Keep password keeps at once. A file is read as it is chosen; a database only on Test, away
     from the screen, since one that does not answer would hold it until its timeout.
   -->
   <UserControl.Resources>
@@ -124,15 +124,36 @@
     </StackPanel>
 
     <!-- This computer's own: the password of the database user the connection names, kept encrypted for it. -->
-    <StackPanel Visibility="{Binding AsksDatabasePassword, Converter={StaticResource BoolToVisibility}}">
+    <StackPanel x:Name="PasswordPart" Visibility="{Binding AsksDatabasePassword, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="PasswordLabel" Style="{StaticResource SettingLabel}" Text="Database password, kept on this computer" />
       <TextBlock Style="{StaticResource SettingHelp}"
                  Text="The password of the database user the connection names, if it needs one. This computer keeps it, encrypted for it alone, never in the station's file, which every computer shares: each computer at the station enters it once. Leave it empty when the station signs in with Windows, or through a data source that keeps its own." />
+      <!-- One kept is shown as kept, with no field: an empty field looks as if there were none (D61). -->
       <PasswordBox x:Name="PasswordBox" Style="{StaticResource Secret}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320"
-                   PasswordChanged="OnPasswordChanged" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" />
-      <TextBlock Text="{Binding DatabasePasswordHint}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" Margin="0,2,0,0" />
-      <WrapPanel Margin="0,6,0,0" Visibility="{Binding HasSavedDatabasePassword, Converter={StaticResource BoolToVisibility}}">
-        <Button Style="{StaticResource Wide}" Content="Forget the saved password" Command="{Binding ForgetDatabasePasswordCommand}" />
+                   Visibility="{Binding TypesDatabasePassword, Converter={StaticResource BoolToVisibility}}"
+                   PasswordChanged="OnPasswordChanged" AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}">
+        <PasswordBox.InputBindings>
+          <KeyBinding Key="Return" Command="{Binding KeepDatabasePasswordCommand}" />
+        </PasswordBox.InputBindings>
+      </PasswordBox>
+      <TextBlock Text="{Binding DatabasePasswordHint}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" Style="{StaticResource Said}" FontWeight="SemiBold" />
+      <WrapPanel Margin="0,6,0,0" Visibility="{Binding TypesDatabasePassword, Converter={StaticResource BoolToVisibility}}">
+        <Button Style="{StaticResource Wide}" Content="Keep password" Command="{Binding KeepDatabasePasswordCommand}" />
+        <Button Style="{StaticResource Wide}" Content="Leave the password as it is" Command="{Binding LeaveDatabasePasswordCommand}"
+                Visibility="{Binding CanLeaveDatabasePassword, Converter={StaticResource BoolToVisibility}}" />
+      </WrapPanel>
+      <WrapPanel Margin="0,6,0,0">
+        <WrapPanel.Style>
+          <Style TargetType="WrapPanel">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding TypesDatabasePassword}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </WrapPanel.Style>
+        <Button x:Name="ChangePassword" Style="{StaticResource Wide}" Content="Change password" Command="{Binding ChangeDatabasePasswordCommand}" />
+        <Button Style="{StaticResource Wide}" Content="Forget password" Command="{Binding ForgetDatabasePasswordCommand}" />
       </WrapPanel>
     </StackPanel>
     <TextBlock Text="{Binding DatabasePasswordNote}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" />
@@ -141,6 +162,7 @@
       <Button Style="{StaticResource Wide}" Content="Test the product list" Command="{Binding TestListCommand}" />
     </WrapPanel>
     <TextBlock Text="{Binding ListTest}" local:Announce.Changes="Polite" Style="{StaticResource Said}" />
+    <TextBlock Text="{Binding PasswordTested}" local:Announce.Changes="Polite" Style="{StaticResource Said}" FontWeight="SemiBold" />
     <TextBlock Text="{Binding ItemsNote}" local:Announce.Changes="Polite" Style="{StaticResource Said}" FontWeight="SemiBold" />
     <WrapPanel Margin="0,6,0,0">
       <WrapPanel.Style>

@@ -160,9 +160,9 @@ choices show what was read. Its `odbc` section has:
   Stations, and stored encrypted for that computer, as a shared site's
   password is. The password is added to the
   connection only to connect, and is never written to a station's file or named in the
-  log. A password the computer cannot decrypt, as in a settings file copied from another,
-  is a database it cannot read: the station prints from its copy and says to enter it
-  again.
+  log. **Keep password**, under the field, keeps it at once, on this computer alone. One
+  kept is shown as kept, with **Change password** and **Forget password**. One typed and
+  not kept stays while another station is looked at, and closing asks about it (D61).
 - **`query`**, one `SELECT` returning a row for each item. Its columns are the list's,
   mapped by `columns`, filtered and worked out by its rules as a file's are; name a worked-out one
   with `AS`. The configuration refuses a query that is not one statement that reads:
@@ -174,6 +174,14 @@ choices show what was read. Its `odbc` section has:
   or reloading with the database down says it is reading for that long, then prints from its
   copy.
 
+**When the sign-in fails**, the station prints from its copy and says why above its status
+bar, for as long as it lasts: the database refused the user name or password, this computer
+keeps no password, or it cannot read the one it keeps, as in a settings file copied from
+another computer. It says the time its products and prices are from, and where the password
+is entered. That a sign-in was refused is known by the driver's SQLSTATE, class 28. A driver
+that reports it as anything else, as PostgreSQL's does, is a database that cannot be read:
+the reason is in the preflight tool, in the driver's words.
+
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
 which a design's price format prints as `8.49`. A file a computer's Settings named in an
 earlier version is read in place of its database.
@@ -181,9 +189,10 @@ earlier version is read in place of its database.
 A station that cannot read its list, with no copy to print from, is not ready. Its
 guided setup, from the menu, says why on its products step, where the list is put right:
 the file's path, or this computer's database password. **Test the product list** reads
-the list as the panel stands, before it is saved, with the password as typed. Test reads
-this computer's own station with this computer's password; a login that fails without
-one is said to be tested on one of the station's own computers.
+the list as the panel stands, before it is saved, with the password as typed, and says when
+that password is not kept yet. Test reads this computer's own station with this
+computer's password; a login that fails without one is said to be tested on one of the
+station's own computers.
 
 ## From an Excel workbook
 

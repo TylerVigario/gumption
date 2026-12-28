@@ -588,7 +588,21 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
       Who published the designs this station prints (D8); in caution colours when its copy
       needs attention. Wrapped, not cut: a finger cannot hover for a tooltip.
     -->
-    <Border Grid.Row="2" MinHeight="30" Padding="12,5" BorderThickness="0,1,0,0"
+    <StackPanel Grid.Row="2">
+    <Border MinHeight="30" Padding="12,5" BorderThickness="0,1,0,0" Background="{DynamicResource CautionSoft}" BorderBrush="{DynamicResource Caution}">
+      <!-- That this computer cannot sign in to its database (D61): it stays until it can, where the status bar's words go with the next print. -->
+      <Border.Style>
+        <Style TargetType="Border">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding SignInProblem}" Value="">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <TextBlock Text="{Binding SignInProblem}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+    </Border>
+    <Border MinHeight="30" Padding="12,5" BorderThickness="0,1,0,0"
             Visibility="{Binding IsFollowing, Converter={StaticResource BoolToVisibility}}">
       <Border.Style>
         <Style TargetType="Border">
@@ -604,6 +618,7 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
       </Border.Style>
       <TextBlock Text="{Binding SiteStatus}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
     </Border>
+    </StackPanel>
 
     <Border Grid.Row="3" MinHeight="34" Padding="12,5" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
       <DockPanel>

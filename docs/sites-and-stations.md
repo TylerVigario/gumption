@@ -134,8 +134,9 @@ Stations sets:
 The product list is set in one panel, the same on Stations and in the guided setup's
 products step, so whichever a station is set up with, it asks the same questions and
 says the same of what it read. It holds what this computer keeps of the list too: the
-**database password**, for this computer's own station, which Save keeps in this
-computer's settings and never in the station's file. A computer whose Settings once
+**database password**, for this computer's own station, which **Keep password** keeps in
+this computer's settings and never in the station's file. It publishes nothing, on a shared
+setup too. A computer whose Settings once
 named a product file of its own, which earlier versions offered, still reads it; the
 panel says so, with **Use the station's list** to stop.
 

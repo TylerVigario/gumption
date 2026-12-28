@@ -116,6 +116,14 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool SiteNeedsAttention { get; set; }
 
     /// <summary>
+    /// That this computer cannot sign in to its station's database, and what to do about it;
+    /// empty when it can, or when the database is only out of reach, which passes by itself.
+    /// It stays on the screen, since the status bar's words go with the next print (D61).
+    /// </summary>
+    [ObservableProperty]
+    public partial string SignInProblem { get; set; } = string.Empty;
+
+    /// <summary>
     /// Between prints, check the shared site for a newer publish, and load what this machine
     /// has installed if the station is not printing from it, whoever installed it: this
     /// check, the check at loading that finished late, or a Design screen that published.
@@ -437,6 +445,9 @@ public sealed partial class MainViewModel : ObservableObject
         IsFollowing = _session.Following is not null;
         SiteStatus = _session.SiteStatus;
         SiteNeedsAttention = _session.SiteNeedsAttention;
+        SignInProblem = _session is { ItemsSignIn: { } signIn, ItemsConfirmed: { } asOf }
+            ? $"{DatabaseSignInException.Say(signIn)}. Products and prices are as of {asOf.ToLocalTime():d MMM HH:mm}. Enter the password on Stations, under List."
+            : string.Empty;
         _siteCheck.Stop();
         _sourcesCheck.Stop();
         _dayCheck.Stop();
@@ -495,7 +506,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsTestSink = !_session.Sink.IsLive;
         int warnings = _session.Issues.Count(i => i.Severity == IssueSeverity.Warning) + _session.DataProblems.Count;
         string copies = string.Concat(
-            _session.ItemsFromCopy && _session.ItemsConfirmed is { } items ? $"; items from this station's copy, confirmed {OfflineAge(items)} ago" : string.Empty,
+            _session.ItemsFromCopy && SignInProblem.Length == 0 && _session.ItemsConfirmed is { } items ? $"; items from this station's copy, confirmed {OfflineAge(items)} ago" : string.Empty,
             _session.FactsFromCopy && _session.FactsConfirmed is { } facts ? $"; facts from this station's copy, confirmed {OfflineAge(facts)} ago" : string.Empty);
         StatusMessage = _session.RouteWarnings.Count > 0
             ? $"Printer: {_session.RouteWarnings[0]}"

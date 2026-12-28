@@ -8,6 +8,37 @@ using Microsoft.Win32;
 
 namespace Gumption.Data;
 
+/// <summary>What stops this computer signing in to its station's database.</summary>
+public enum DatabaseSignIn
+{
+    /// <summary>The database refused the user or the password. SQL Server does not say which, on purpose.</summary>
+    Refused,
+
+    /// <summary>The connection names a user, this computer keeps no password for one, and the database refused it without.</summary>
+    NoPassword,
+
+    /// <summary>The password this computer keeps cannot be read here, as in a settings file copied from another computer.</summary>
+    Unreadable,
+}
+
+/// <summary>
+/// A database that could not be read because of how this computer signs in to it, which the
+/// password it keeps may put right, where one that is switched off or out of reach has only
+/// to be waited for.
+/// </summary>
+public sealed class DatabaseSignInException(string message, DatabaseSignIn problem, Exception inner) : IOException(message, inner)
+{
+    public DatabaseSignIn Problem { get; } = problem;
+
+    /// <summary>What is wrong, for a screen, without a full stop.</summary>
+    public static string Say(DatabaseSignIn problem) => problem switch
+    {
+        DatabaseSignIn.NoPassword => "This computer keeps no database password",
+        DatabaseSignIn.Unreadable => "This computer cannot read the database password it keeps",
+        _ => "The database refused this computer's user name or password",
+    };
+}
+
 /// <summary>
 /// An item list read from a database through ODBC (<see cref="OdbcSpec"/>): the query's
 /// columns are the list's header, and each row an item's values, as text.
@@ -49,7 +80,7 @@ public sealed class OdbcItemSource(OdbcSpec spec) : IItemSource
         {
             // A password this computer cannot read is a database it cannot read: the station
             // prints from its copy, saying why, as it does when the login is refused.
-            throw new IOException(ex.Message, ex);
+            throw new DatabaseSignInException(ex.Message, DatabaseSignIn.Unreadable, ex);
         }
 
         try
@@ -61,6 +92,10 @@ public sealed class OdbcItemSource(OdbcSpec spec) : IItemSource
             command.CommandTimeout = spec.TimeoutSeconds;
             using OdbcDataReader reader = command.ExecuteReader();
             return Read(Source, reader);
+        }
+        catch (OdbcException ex) when (OdbcChecks.IsSignIn(ex) && OdbcChecks.NamesUser(spec.Connection))
+        {
+            throw new DatabaseSignInException(OdbcChecks.Describe(ex), string.IsNullOrEmpty(spec.ProtectedPassword) ? DatabaseSignIn.NoPassword : DatabaseSignIn.Refused, ex);
         }
         catch (OdbcException ex)
         {
@@ -294,6 +329,16 @@ public static partial class OdbcChecks
         string message = Makers().Replace(first.Message, string.Empty).Trim();
         return string.IsNullOrEmpty(first.SQLState) ? message : $"{message} (SQLSTATE {first.SQLState})";
     }
+
+    /// <summary>
+    /// Whether the database refused the sign-in: SQLSTATE class 28, "invalid authorization
+    /// specification", whatever a database puts after it (28000 of SQL Server, 28P01 of
+    /// PostgreSQL). A driver that reports a refused password as anything else is not told
+    /// apart from a database that cannot be read.
+    /// </summary>
+    internal static bool IsSignIn(OdbcException ex) => ex.Errors.Cast<OdbcError>().Any(e => IsSignIn(e.SQLState));
+
+    internal static bool IsSignIn(string? sqlState) => sqlState?.StartsWith("28", StringComparison.Ordinal) == true;
 
     private static bool IsPassword(string key) =>
         key.Equals("PWD", StringComparison.OrdinalIgnoreCase) || key.Equals("Password", StringComparison.OrdinalIgnoreCase);

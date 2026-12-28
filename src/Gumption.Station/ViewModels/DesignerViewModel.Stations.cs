@@ -590,6 +590,7 @@ public sealed partial class DesignerViewModel
         }
 
         ListTest = said;
+        PasswordTested = own && result.List is not null && NewDatabasePassword.Length > 0 ? "The password is not kept yet: press Keep password." : null;
         if (result.List is null && result.Failed is null)
         {
             return;
@@ -725,14 +726,15 @@ public sealed partial class DesignerViewModel
 
     // ---- what this computer keeps of the list: its database password ----
 
-    /// <summary>Whether this computer's own settings were changed here, as by forgetting its password or dropping its own file: kept on Save.</summary>
+    /// <summary>Whether this computer's own settings were changed here, as by dropping its own file: kept on Save.</summary>
     private bool _localEdited;
 
     /// <summary>
     /// A database password typed to replace the one this computer keeps, set by the panel from
     /// its password field; empty keeps the one saved. It is this computer's, encrypted for it
-    /// on Save into its own settings, never into the station's file, which every computer
-    /// shares in plain text. Test reads with it as typed.
+    /// into its own settings by Keep password or Save, never into the station's file, which
+    /// every computer shares in plain text. Test reads with it as typed. It stays while
+    /// another station is looked at, and is asked about before it would be lost (D61).
     /// </summary>
     public string NewDatabasePassword
     {
@@ -745,8 +747,10 @@ public sealed partial class DesignerViewModel
             }
 
             field = value;
+            _passwordProblem = null;
+            PasswordTested = null;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(HasLocalChanges));
+            OnDatabasePasswordChanged();
         }
     } = string.Empty;
 
@@ -756,27 +760,120 @@ public sealed partial class DesignerViewModel
     /// <summary>Whether this computer keeps a database password, which it may be told to forget.</summary>
     public bool HasSavedDatabasePassword => _local.DatabasePassword is not null;
 
-    public string DatabasePasswordHint => HasSavedDatabasePassword ? "Saved on this computer; type to replace it." : "None saved on this computer.";
+    /// <summary>
+    /// Whether the panel asks for the password in a field. One already kept is shown as kept,
+    /// with buttons to change and forget it: an empty field looks as if there were none (D61).
+    /// </summary>
+    public bool TypesDatabasePassword => !HasSavedDatabasePassword || _changesPassword || NewDatabasePassword.Length > 0;
+
+    /// <summary>Whether a password typed in place of the one kept can be given up, and the one kept left as it is.</summary>
+    public bool CanLeaveDatabasePassword => HasSavedDatabasePassword && TypesDatabasePassword;
+
+    private bool _changesPassword;
+
+    /// <summary>Why the password was not kept or forgotten, until the next try or the next letter.</summary>
+    private string? _passwordProblem;
+
+    /// <summary>Where the password stands: kept, typed and not kept, or none.</summary>
+    public string DatabasePasswordHint =>
+        _passwordProblem is { } problem ? $"Not done: {problem}"
+        : (HasSavedDatabasePassword, NewDatabasePassword.Length > 0) switch
+        {
+            (true, true) => "Not kept yet: press Keep password. Until then the station signs in with the one already kept.",
+            (false, true) => "Not kept yet: press Keep password.",
+            (true, false) when _changesPassword => "The station signs in with the one already kept until another is.",
+            (true, false) => "Kept on this computer.",
+            _ => "None kept on this computer yet.",
+        };
 
     /// <summary>Said of another station's database, whose password its own computers keep.</summary>
     public string? DatabasePasswordNote => SelectedStation is { Products.Kind: ProductSourceKind.Odbc } s && !IsThisStation(s)
         ? "If the database user needs a password, each computer at this station keeps its own, encrypted for that computer: enter it on each, in its guided setup or on Stations there."
         : null;
 
-    /// <summary>Forget the password this computer keeps, on Save; the panel empties its field.</summary>
+    /// <summary>Said under a Test that read the list with the password typed, until it is kept, given up or typed over.</summary>
+    [ObservableProperty]
+    public partial string? PasswordTested { get; set; }
+
+    partial void OnListTestChanged(string? value) => PasswordTested = null;
+
+    private bool CanKeepDatabasePassword => NewDatabasePassword.Length > 0;
+
+    /// <summary>
+    /// Keep the password typed, at once and on this computer alone. Save keeps it too, but on
+    /// a computer following a shared setup that button says Publish, which a password never is.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanKeepDatabasePassword))]
+    private void KeepDatabasePassword() => SavePassword(() => SecretStore.Protect(NewDatabasePassword, SecretUse.Database));
+
+    /// <summary>Type a password in place of the one kept, which stays in use until another is kept.</summary>
+    [RelayCommand]
+    private void ChangeDatabasePassword()
+    {
+        _changesPassword = true;
+        OnDatabasePasswordChanged();
+    }
+
+    /// <summary>Give up what was typed, and leave the password kept as it is.</summary>
+    [RelayCommand]
+    private void LeaveDatabasePassword()
+    {
+        _changesPassword = false;
+        _passwordProblem = null;
+        NewDatabasePassword = string.Empty;
+        OnDatabasePasswordChanged();
+    }
+
+    /// <summary>Forget the password this computer keeps, at once, as it is kept, once asked.</summary>
     [RelayCommand]
     private void ForgetDatabasePassword()
     {
-        _local.DatabasePassword = null;
-        _localEdited = true;
-        NewDatabasePassword = string.Empty;
-        foreach (string p in new[] { nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(HasLocalChanges) })
+        if (Confirm("Forget the database password this computer keeps? Its station cannot read the database until one is entered again."))
         {
-            OnPropertyChanged(p);
+            SavePassword(() => null);
         }
     }
 
-    /// <summary>Whether Save has something of this computer's own to keep: a password typed or forgotten, or its own file dropped.</summary>
+    /// <summary>Puts the database password in this computer's settings, and nothing else that is not saved yet.</summary>
+    private void SavePassword(Func<string?> password)
+    {
+        try
+        {
+            LocalSettings saved = LocalSettings.Load(_options.SettingsPath, out string? error);
+            if (error is not null)
+            {
+                _passwordProblem = $"this computer's settings cannot be read, so they were not changed: {error}";
+                OnDatabasePasswordChanged();
+                return;
+            }
+
+            saved.DatabasePassword = password();
+            saved.Save(_options.SettingsPath);
+            _local.DatabasePassword = saved.DatabasePassword;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            _logger.LogError(ex, "The database password was not saved");
+            _passwordProblem = ex.Message;
+            OnDatabasePasswordChanged();
+            return;
+        }
+
+        SavedAny = true; // The station loaded with the one before.
+        LeaveDatabasePassword();
+    }
+
+    private void OnDatabasePasswordChanged()
+    {
+        foreach (string p in new[] { nameof(HasSavedDatabasePassword), nameof(TypesDatabasePassword), nameof(CanLeaveDatabasePassword), nameof(DatabasePasswordHint), nameof(HasLocalChanges) })
+        {
+            OnPropertyChanged(p);
+        }
+
+        KeepDatabasePasswordCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Whether Save has something of this computer's own to keep: a password typed, or its own file dropped.</summary>
     public bool HasLocalChanges => _localEdited || NewDatabasePassword.Length > 0;
 
     /// <summary>
@@ -798,6 +895,10 @@ public sealed partial class DesignerViewModel
             {
                 _local.DatabasePassword = SecretStore.Protect(NewDatabasePassword, SecretUse.Database);
             }
+            else
+            {
+                _local.DatabasePassword = saved.DatabasePassword; // It may have been kept elsewhere since.
+            }
 
             saved.DatabasePassword = _local.DatabasePassword;
             saved.ItemsPath = _local.ItemsPath;
@@ -810,12 +911,7 @@ public sealed partial class DesignerViewModel
         }
 
         _localEdited = false;
-        NewDatabasePassword = string.Empty;
-        foreach (string p in new[] { nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(HasLocalChanges) })
-        {
-            OnPropertyChanged(p);
-        }
-
+        LeaveDatabasePassword();
         return null;
     }
 
@@ -1120,7 +1216,7 @@ public sealed partial class DesignerViewModel
 
     private void OnStationPropertiesChanged()
     {
-        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(PackDaysBack), nameof(PackDaysAhead), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsWorkbook), nameof(ProductsIsText), nameof(ProductsSheet), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
+        foreach (string p in new[] { nameof(StationName), nameof(StationIdNote), nameof(StationTemplate), nameof(PackDaysBack), nameof(PackDaysAhead), nameof(ProductsPath), nameof(ProductsIsFile), nameof(ProductsIsWorkbook), nameof(ProductsIsText), nameof(ProductsSheet), nameof(ProductsIsDatabase), nameof(ProductsSource), nameof(ProductsConnection), nameof(ProductsQuery), nameof(ConnectionProblem), nameof(QueryProblem), nameof(ProductsEncoding), nameof(ProductsDelimiter), nameof(CanUseSample), nameof(ItemsNote), nameof(ProductsPathNote), nameof(AsksDatabasePassword), nameof(HasSavedDatabasePassword), nameof(TypesDatabasePassword), nameof(CanLeaveDatabasePassword), nameof(DatabasePasswordHint), nameof(DatabasePasswordNote), nameof(StationSaveNote), nameof(DesignColumn) })
         {
             OnPropertyChanged(p);
         }
