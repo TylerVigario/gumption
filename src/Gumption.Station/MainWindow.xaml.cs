@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
 using Gumption.Configuration;
@@ -200,15 +202,32 @@ public partial class MainWindow : Window
     }
 
     /// <summary>What is ticked (D52), to look at and print.</summary>
-    private void OnReview(object sender, RoutedEventArgs e) => new RunWindow(this, _vm).ShowDialog();
+    private void OnReview(object sender, RoutedEventArgs e)
+    {
+        new RunWindow(this, _vm).ShowDialog();
+        FindTheKeyboard();
+    }
 
     private void OnClear(object sender, RoutedEventArgs e)
     {
         if (ConfirmWindow.Ask(this, _vm.ClearQuestion, "Untick everything", "Keep them"))
         {
             _vm.ClearRun();
+            FindTheKeyboard();
         }
     }
+
+    /// <summary>
+    /// With nothing ticked, Review and Clear are gone, and the keyboard that was on one of them
+    /// is on nothing. It goes to the search, where the next product is looked for (D60).
+    /// </summary>
+    private void FindTheKeyboard() => Dispatcher.BeginInvoke(() =>
+    {
+        if (Keyboard.FocusedElement is null or Window)
+        {
+            Search.Focus();
+        }
+    }, DispatcherPriority.Input);
 
     /// <summary>
     /// A product's box was ticked or unticked, by a finger, the keyboard or a screen reader.

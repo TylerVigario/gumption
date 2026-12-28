@@ -206,6 +206,7 @@ public sealed partial class SetupViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(NewStationName))
         {
+            Problem = null;
             Problem = "Type the new station's name first: its id is made from it, and never changes.";
             return;
         }
@@ -234,6 +235,7 @@ public sealed partial class SetupViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanMove))]
     private async Task NextAsync()
     {
+        Problem = null; // The same one found again is then a change, which a screen reader says again (D60).
         IsBusy = true;
         try
         {

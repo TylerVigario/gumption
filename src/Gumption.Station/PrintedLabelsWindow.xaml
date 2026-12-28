@@ -20,7 +20,7 @@
     </Border>
     <Button x:Name="Again" TabIndex="2" DockPanel.Dock="Bottom" Style="{StaticResource KeyButton}" Content="Fill in this label again" Margin="16,8,16,16" MinHeight="60" FontSize="{DynamicResource Text20}"
             IsEnabled="False" Click="OnAgain" />
-    <TextBlock x:Name="Note" local:Announce.Changes="Polite" DockPanel.Dock="Top" Text="Reading the print log..." Foreground="{DynamicResource Muted}" Margin="16,12,16,8" TextWrapping="Wrap" />
+    <TextBlock x:Name="Note" local:Announce.After="400" local:Announce.Changes="Polite" DockPanel.Dock="Top" Text="Reading the print log..." Foreground="{DynamicResource Muted}" Margin="16,12,16,8" TextWrapping="Wrap" />
     <ListBox x:Name="Labels" ItemContainerStyle="{StaticResource RowItem}" TabIndex="1" AutomationProperties.Name="Printed labels" Margin="16,0" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" SelectionChanged="OnChosen">
       <ListBox.ItemTemplate>

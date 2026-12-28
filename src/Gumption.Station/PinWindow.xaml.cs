@@ -174,6 +174,7 @@ public partial class PinWindow : Window
     {
         _entry.Clear();
         Dots.Text = string.Empty;
+        Message.Text = string.Empty; // Said again, though the same is wrong again.
         Message.Text = message;
     }
 

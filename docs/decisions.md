@@ -4416,3 +4416,52 @@ Ruled out:
 - **saying the count at each letter**: it is spoken over the letters being typed.
 - **Reopen when:** someone who uses a screen reader finds the count too late or too often, or
   NVDA is heard to say one of these otherwise.
+
+## D60. A step of the setup is heard as it opens, and a message heard once is heard again
+
+*Built 2026-12-27. The rest of what D59 left unheard in the review Tyler Vigario asked for:
+the guided setup, the PIN, a print that fails, and the windows the menu opens.*
+
+Pressing Next in the guided setup changed the page and said nothing. The keyboard stayed on
+Next, which is after everything the page asks, so the Tab key went on to the header and
+round again to reach the page's first question.
+
+These were found with a program that listens as a screen reader does. Narrator was then run
+again, and said each step as its page opened, "NOT PRINTED" with why, "That is not the PIN"
+both times it was refused, and the label's own words, in order.
+
+- **The keyboard goes to the heading of the page that comes up**, forward or back and as the
+  setup opens. A screen reader says it, "Step 2 of 8: Where the setup comes from", and the
+  Tab key goes on to what the page asks. The Tab key does not stop at the heading itself.
+- **Not to the page's first button or field:** an Enter pressed once too often would work it,
+  and on one page that prints a label.
+- **A line under the heading shows the keyboard is on it,** only when a key moved it there,
+  as the outline does (D54). An outline needs room at the heading's left, which would put
+  every heading out of line with its page.
+- **Next pressed again with the same thing missing says so again.** The words had not
+  changed, so nothing was said, as if Next did nothing. The same for OK in the PIN's window
+  with nothing entered, and for a test print that ends as the last one did.
+- **With everything unticked, or a run printed, the keyboard goes to the search.** Review and
+  Clear are gone then, and it was left on nothing.
+- **A list that is read at once does not say it is being read,** only what it found. Orders
+  and Printed labels each said their line twice.
+
+Read directly on 2026-12-27:
+- [Tests with people with disabilities](https://www.gatsbyjs.com/blog/2019-07-11-user-testing-accessible-client-routing/)
+  of ways to change a page in place: "Focusing on a heading was found to be the best
+  experience, as it would save time and make it clear what happened".
+- [W3C on forms of several pages](https://www.w3.org/WAI/tutorials/forms/multi-page/): "Each
+  step should inform the user about the progress they are making", and before anything else.
+- [Microsoft on wizards](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-wizards):
+  "Step X of Y" on each page. It does not say where the keyboard goes.
+
+The first two are about web pages. Nothing read on programs says otherwise. Our own
+judgement: the search, for a keyboard left on nothing.
+
+Ruled out:
+- **saying the step and leaving the keyboard on Next:** it is heard, and the way back to the
+  page is as long as before;
+- **Enter for Next anywhere on a page:** it also answers a field, such as a new station's
+  name, whose own button is beside it.
+- **Reopen when:** someone who sets up a station by keyboard finds the way from a heading to
+  Next too long on a page they have nothing to change on.
