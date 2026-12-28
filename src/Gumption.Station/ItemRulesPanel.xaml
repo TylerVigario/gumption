@@ -17,7 +17,7 @@
     must agree with, each a card saying whether they do and, where not, how.
   -->
   <UserControl.Resources>
-    <Style TargetType="TextBox" x:Key="Field">
+    <Style TargetType="TextBox" x:Key="Field" BasedOn="{StaticResource {x:Type TextBox}}">
       <Setter Property="FontSize" Value="17" />
       <Setter Property="MinHeight" Value="52" />
       <Setter Property="Padding" Value="8,0" />
@@ -49,9 +49,9 @@
 
     <!-- A filter: its column, what it does with the rows it matches, and its values or its pattern. -->
     <DataTemplate x:Key="FilterRow" DataType="{x:Type vm:RowFilter}">
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,4" Margin="0,4,0,4">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,4" Margin="0,4,0,4">
         <StackPanel>
-          <TextBlock x:Name="ColumnLabel" Text="Column" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,0,0,2" />
+          <TextBlock x:Name="ColumnLabel" Text="Column" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,0,0,2" />
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
@@ -81,11 +81,11 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Visibility="{Binding Typed, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock x:Name="PatternLabel" Text="Pattern the values match" FontSize="14" Foreground="{StaticResource Muted}" Margin="0,6,0,1" />
+            <TextBlock x:Name="PatternLabel" Text="Pattern the values match" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,6,0,1" />
             <TextBox Style="{StaticResource Field}" Text="{Binding PatternText, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
                      AutomationProperties.LabeledBy="{Binding ElementName=PatternLabel}" />
           </StackPanel>
-          <TextBlock Text="{Binding Note}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{Binding Note}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
         </StackPanel>
       </Border>
     </DataTemplate>
@@ -99,12 +99,12 @@
 
     <!-- A rule: what it does, in a line; its problems; what it did to the list as read; and, opened, its fields. -->
     <DataTemplate x:Key="RuleCardTemplate" DataType="{x:Type vm:RuleCard}">
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,8" Margin="0,4,0,4">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,8" Margin="0,4,0,4">
         <StackPanel>
           <TextBlock Text="{Binding Summary}" FontSize="16" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Problems}" local:Announce.Changes="Polite" Style="{StaticResource Said}" Foreground="{StaticResource Caution}" />
-          <TextBlock Text="{Binding Preview}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
-          <TextBlock Text="{Binding EditedElsewhere}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{Binding Problems}" local:Announce.Changes="Polite" Style="{StaticResource Said}" Foreground="{DynamicResource Caution}" />
+          <TextBlock Text="{Binding Preview}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
+          <TextBlock Text="{Binding EditedElsewhere}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
           <WrapPanel Margin="0,8,0,0">
             <Button Style="{StaticResource CardAction}" Content="{Binding OpenWords}" Command="{Binding OpenCommand}"
                     AutomationProperties.Name="{Binding OpenName}" Visibility="{Binding Editable, Converter={StaticResource BoolToVisibility}}" />
@@ -140,7 +140,7 @@
               <TextBlock Style="{StaticResource SettingHelp}" Text="{Binding PatternHelp}" />
               <TextBox Style="{StaticResource Field}" Text="{Binding Pattern, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
                        AutomationProperties.LabeledBy="{Binding ElementName=RulePatternLabel}" />
-              <TextBlock Text="{Binding Gives}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="{Binding Gives}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
             </StackPanel>
 
             <StackPanel Visibility="{Binding HasWith, Converter={StaticResource BoolToVisibility}}">
@@ -197,7 +197,7 @@
               <TextBlock Style="{StaticResource SettingLabel}" Text="When the rule cannot give a value" AutomationProperties.HeadingLevel="Level3" />
               <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:RuleCard.Failures}" SelectedItem="{Binding Failure}"
                        AutomationProperties.Name="When the rule cannot give a value" />
-              <TextBlock Text="{Binding FailureNote}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+              <TextBlock Text="{Binding FailureNote}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
             </StackPanel>
 
             <Button Style="{StaticResource CardAction}" Content="Remove the rule" Command="{Binding RemoveCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"
@@ -227,7 +227,7 @@
 
     <!-- An example: the fields given, what the rules must do, whether they agree, and, opened, its fields. -->
     <DataTemplate x:Key="ExampleCardTemplate" DataType="{x:Type vm:ExampleCard}">
-      <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="White" Padding="12,8,12,8" Margin="0,4,0,4">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,8" Margin="0,4,0,4">
         <StackPanel>
           <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
           <TextBlock Text="{Binding GivenLine}" FontSize="16" TextWrapping="Wrap" />
@@ -235,10 +235,10 @@
           <TextBlock Text="{Binding Verdict}" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,0">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
-                <Setter Property="Foreground" Value="{StaticResource Caution}" />
+                <Setter Property="Foreground" Value="{DynamicResource Caution}" />
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding Agrees}" Value="True">
-                    <Setter Property="Foreground" Value="{StaticResource Go}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Go}" />
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
@@ -333,7 +333,7 @@
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.WeightScopes}" SelectedItem="{Binding WeightScope}"
                AutomationProperties.LabeledBy="{Binding ElementName=WeightScopeLabel}" />
       <ItemsControl ItemsSource="{Binding WeightWhere}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
-      <TextBlock Text="{Binding WeightNote}" local:Announce.Changes="Polite" Style="{StaticResource Said}" Foreground="{StaticResource Caution}" />
+      <TextBlock Text="{Binding WeightNote}" local:Announce.Changes="Polite" Style="{StaticResource Said}" Foreground="{DynamicResource Caution}" />
     </StackPanel>
 
     <!-- The rules, in their order -->

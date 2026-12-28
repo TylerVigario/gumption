@@ -57,7 +57,8 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
   rules"), never with "its": each is read alone, by a person scanning and by a screen
   reader, and a test holds them to it. A message that comes up is said with
   `Announce.Changes`, a picture has a `Name`, and a screen's title and parts are headings
-  (D55). Scan a new screen with
+  (D55). A color is named from `Palette.xaml` with `DynamicResource`, never written into a
+  screen, so that contrast themes and a site's accent reach it (D56). Scan a new screen with
   `tools/Gumption.Accessibility` (Axe.Windows).
 - **What a screen decides is tested without it.** The station's session and view models
   are tested headless in `tests/Gumption.Station.Tests`, with a clock the test sets; a

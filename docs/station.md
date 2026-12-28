@@ -383,6 +383,16 @@ The label's preview is described by the words on the label, from the top down, w
 barcode's data and each line of a Nutrition Facts panel. It is there to be read before
 printing, and is not said unasked. Each screen's title and parts are headings.
 
+## Colors and contrast (D56)
+
+With one of Windows' contrast themes on (Settings, Accessibility, Contrast themes; in Windows
+10, Ease of Access, High contrast), Gumption's screens take the theme's colors, and follow it
+when it is turned on, off or changed. What is ready, needs a look or cannot print is then
+told by its mark's shape and its words. The label stays black on white, as it prints.
+
+A site's `branding.accent` in `gumption.jsonc` can be any color. Words on it are white or
+black, whichever can be read, and a pale one is darkened where it marks an edge.
+
 ## Any display (D9)
 
 Every screen lays itself out for the window it has, from 800 x 552

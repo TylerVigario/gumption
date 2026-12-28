@@ -96,6 +96,13 @@ public partial class App : Application
             new EventHandler<ManipulationBoundaryFeedbackEventArgs>((_, args) => args.Handled = true));
 
         LabelAppOptions options = _host.Services.GetRequiredService<IOptions<LabelAppOptions>>().Value;
+        ContrastColors? contrast = options.Contrast is { Length: > 0 } theme ? ContrastColors.FromThemeFile(theme) : null;
+        if (options.Contrast is not null && contrast is null)
+        {
+            _logger.LogWarning("--contrast {Theme} is not a Windows theme file with its colors in it", options.Contrast);
+        }
+
+        Palette.Follow(this, contrast);
         bool design = LocalSettings.Load(options.SettingsPath, out _).OpensDesign(options.Design);
         _logger.LogInformation(
             "{Build} starting on Windows {Windows}{Design}; settings {Settings}",

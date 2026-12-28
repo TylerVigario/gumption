@@ -9,7 +9,7 @@
         d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}"
         Title="{Binding Title}" Width="1440" Height="900" MinWidth="720" MinHeight="520"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource Surface}" FontFamily="Segoe UI" FontSize="15" Foreground="{StaticResource Ink}"
+        Background="{DynamicResource Surface}" FontFamily="Segoe UI" FontSize="15" Foreground="{DynamicResource Ink}"
         TextOptions.TextFormattingMode="Display"
         PreviewKeyDown="OnPreviewKeyDown" PreviewTouchUp="OnPreviewTouchUp" Closing="OnClosing" SizeChanged="OnSizeChanged">
 
@@ -20,8 +20,16 @@
     on-screen keyboard types into the field being edited.
   -->
   <Window.Resources>
+    <!-- Drawn over the label, which is white paper whatever Windows' colors are, so a contrast theme leaves them be (D56). -->
+    <SolidColorBrush x:Key="ZoneFill" Color="#081F6FEB" />
+    <SolidColorBrush x:Key="ZoneLine" Color="#701F6FEB" />
+    <SolidColorBrush x:Key="ZoneName" Color="#C01F6FEB" />
+    <SolidColorBrush x:Key="ZoneChosen" Color="#1F6FEB" />
+    <SolidColorBrush x:Key="ZoneChosenFill" Color="#181F6FEB" />
+    <SolidColorBrush x:Key="ZoneProblem" Color="#E0B42318" />
+
     <Style TargetType="TextBlock" x:Key="FieldLabel">
-      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Margin" Value="0,10,0,3" />
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -52,14 +60,33 @@
       <Setter Property="Interval" Value="80" />
     </Style>
 
+    <!--
+      Windows' own look while off, as the buttons beside it have, and the accent while on: in
+      a contrast theme Windows' own on and off can hardly be told apart.
+    -->
     <Style TargetType="ToggleButton">
       <Setter Property="Padding" Value="12,0" />
       <Setter Property="Margin" Value="3" />
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="MinWidth" Value="48" />
+      <Style.Triggers>
+        <Trigger Property="IsChecked" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ToggleButton">
+                <Border Background="{DynamicResource Accent}" BorderBrush="{DynamicResource AccentLine}" BorderThickness="1"
+                        Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Trigger>
+      </Style.Triggers>
     </Style>
 
-    <Style TargetType="TextBox">
+    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
       <Setter Property="Padding" Value="6,0" />
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -91,7 +118,9 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
-                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}" />
+                <Setter TargetName="Face" Property="local:Palette.Ground" Value="Highlight" />
+                <Setter TargetName="Face" Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
+                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource AccentLine}" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Face" Property="Opacity" Value="0.4" />
@@ -116,7 +145,7 @@
       <Setter Property="Control.Template">
         <Setter.Value>
           <ControlTemplate>
-            <Rectangle Margin="3,3,3,5" Stroke="{DynamicResource Accent}" StrokeThickness="2" RadiusX="4" RadiusY="4" />
+            <Rectangle Margin="3,3,3,5" Stroke="{DynamicResource AccentLine}" StrokeThickness="2" RadiusX="4" RadiusY="4" />
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -127,7 +156,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="TabControl">
             <DockPanel>
-              <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+              <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                 <UniformGrid Rows="1" IsItemsHost="True" />
               </Border>
               <!-- The name is how UI Automation finds the open tab's contents: without it a
@@ -142,7 +171,7 @@
     <Style TargetType="TabItem">
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="FontSize" Value="15" />
-      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
       <Setter Property="FocusVisualStyle" Value="{StaticResource TabFocus}" />
       <Setter Property="Template">
         <Setter.Value>
@@ -154,12 +183,14 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{StaticResource Surface}" />
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Surface}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
-                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}" />
-                <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                <Setter TargetName="Face" Property="local:Palette.Ground" Value="Highlight" />
+                <Setter TargetName="Face" Property="TextElement.Foreground" Value="{DynamicResource Ink}" />
+                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource AccentLine}" />
+                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
               </Trigger>
             </ControlTemplate.Triggers>
@@ -173,17 +204,18 @@
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="Margin" Value="0,0,4,0" />
       <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource OnKey}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Face" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="6,0">
+            <Border x:Name="Face" Background="{DynamicResource Key}" BorderBrush="{DynamicResource KeyLine}" BorderThickness="1" CornerRadius="6" Padding="6,0">
               <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource Accent}" />
-                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
-                <Setter Property="Foreground" Value="White" />
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentLine}" />
+                <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -213,7 +245,7 @@
     <!-- Why something was refused: in red, and taking no room when there is nothing to say. -->
     <Style TargetType="TextBlock" x:Key="Refusal">
       <Setter Property="local:Announce.Changes" Value="Polite" />
-      <Setter Property="Foreground" Value="{StaticResource Danger}" />
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,4,0,0" />
       <Style.Triggers>
@@ -228,12 +260,12 @@
 
     <!-- Worth changing, though the label prints. -->
     <Style TargetType="TextBlock" x:Key="Advice" BasedOn="{StaticResource Refusal}">
-      <Setter Property="Foreground" Value="{StaticResource Caution}" />
+      <Setter Property="Foreground" Value="{DynamicResource Caution}" />
     </Style>
 
     <Style TargetType="Border" x:Key="SlidingPanel">
-      <Setter Property="Background" Value="{StaticResource Panel}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
     </Style>
     <!-- A face's fields, for the face text is set in and the face bold runs print in (D21):
          one set of fields, so the two cannot drift apart. Gumption's own fonts are the same
@@ -257,7 +289,7 @@
           <ComboBox ItemsSource="{x:Static vm:DesignerViewModel.Weights}" SelectedItem="{Binding Weight}" ToolTip="{Binding WeightLabel}" AutomationProperties.Name="{Binding WeightLabel}" />
           <ComboBox Grid.Column="2" ItemsSource="{x:Static vm:DesignerViewModel.FontStretches}" SelectedItem="{Binding Stretch}" ToolTip="{Binding StretchLabel}" AutomationProperties.Name="{Binding StretchLabel}" />
         </Grid>
-        <TextBlock Text="{Binding Resolution}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Resolution}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
         <!-- A Windows font's file and version when the design was made: a computer
              that differs is warned, never refused (D16). -->
         <StackPanel Visibility="{Binding IsWindowsFont, Converter={StaticResource BoolToVisibility}}">
@@ -280,7 +312,7 @@
 
   <DockPanel>
     <!-- Toolbar: two groups on one row; on a screen too narrow for both, the second gets a row of its own. -->
-    <Border x:Name="Toolbar" DockPanel.Dock="Top" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
+    <Border x:Name="Toolbar" DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="6,4">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -294,7 +326,7 @@
         <StackPanel x:Name="LeftTools" Orientation="Horizontal">
           <ToggleButton x:Name="DesignsToggle" Content="☰  Designs" Checked="OnPanelToggle" Unchecked="OnPanelToggle"
                         ToolTip="Designs, their elements, and the product in the preview" />
-          <TextBlock Text="Add" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="10,0,4,0" />
+          <TextBlock Text="Add" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" Margin="10,0,4,0" />
           <Button Content="Text" Command="{Binding AddElementCommand}" CommandParameter="Text" />
           <Button Content="Barcode" Command="{Binding AddElementCommand}" CommandParameter="Barcode" />
           <Button Content="Image" Command="{Binding AddElementCommand}" CommandParameter="Image" />
@@ -319,7 +351,7 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding IsDirty}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Accent}" />
-                    <Setter Property="Foreground" Value="White" />
+                    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
@@ -339,7 +371,7 @@
     </Border>
 
     <!-- What Save does on a machine following a shared site (D8). -->
-    <Border DockPanel.Dock="Top" Background="#EEF2F7" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="10,5">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Info}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="10,5">
       <Border.Style>
         <Style TargetType="Border">
           <Style.Triggers>
@@ -356,7 +388,7 @@
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" Visibility="Collapsed" />
 
     <!-- Status: wrapped, not cut, because what a publish did has to be read in full. -->
-    <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Background="#E2E5E9" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
+    <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Background="{DynamicResource Bar}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="10,6">
       <DockPanel>
         <!-- A newer Gumption, as the station screen says it, where this screen is the program (D45). Its DataContext is set in the code-behind. -->
         <Button x:Name="UpdateNotice" Style="{StaticResource Notice}" DockPanel.Dock="Right" Margin="16,-6,-10,-6" MinHeight="48" Padding="14,0"
@@ -379,10 +411,10 @@
           <Border DockPanel.Dock="Top" Padding="12,8">
             <Border.Style>
               <Style TargetType="Border">
-                <Setter Property="Background" Value="#FBE7E5" />
+                <Setter Property="Background" Value="{DynamicResource DangerSoft}" />
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding RenderOk}" Value="True">
-                    <Setter Property="Background" Value="#E3F1E6" />
+                    <Setter Property="Background" Value="{DynamicResource GoSoft}" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding RenderSummary}" Value="">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -393,10 +425,10 @@
             <TextBlock Text="{Binding RenderSummary}" local:Announce.Changes="Polite" TextWrapping="Wrap" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                  <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                  <Setter Property="Foreground" Value="{DynamicResource Danger}" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding RenderOk}" Value="True">
-                      <Setter Property="Foreground" Value="{StaticResource Go}" />
+                      <Setter Property="Foreground" Value="{DynamicResource Go}" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -406,10 +438,10 @@
 
           <!-- It takes the keyboard, as a press on it or the Tab key gives it, for the arrow
                keys and Delete to act on the selected element. -->
-          <ScrollViewer x:Name="Surface" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#D3D8DE"
+          <ScrollViewer x:Name="Surface" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource Desk}"
                         PanningMode="Both" Focusable="True" AutomationProperties.Name="Label being designed">
-            <Border Margin="48,48,48,96" HorizontalAlignment="Center" VerticalAlignment="Top" Background="White"
-                    BorderBrush="#8D96A1" BorderThickness="1">
+            <Border Margin="48,48,48,96" HorizontalAlignment="Center" VerticalAlignment="Top" Background="{DynamicResource Paper}"
+                    BorderBrush="{DynamicResource FieldLine}" BorderThickness="1">
               <Border.Effect>
                 <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.25" />
               </Border.Effect>
@@ -438,18 +470,18 @@
                                ToolTip="{Binding Label}">
                           <Thumb.Template>
                             <ControlTemplate TargetType="Thumb">
-                              <Border x:Name="Frame" Background="#081F6FEB" BorderBrush="#701F6FEB" BorderThickness="0.5" />
+                              <Border x:Name="Frame" Background="{StaticResource ZoneFill}" BorderBrush="{StaticResource ZoneLine}" BorderThickness="0.5" />
                               <ControlTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                  <Setter TargetName="Frame" Property="BorderBrush" Value="#FF1F6FEB" />
+                                  <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource ZoneChosen}" />
                                   <Setter TargetName="Frame" Property="BorderThickness" Value="1" />
-                                  <Setter TargetName="Frame" Property="Background" Value="#181F6FEB" />
+                                  <Setter TargetName="Frame" Property="Background" Value="{StaticResource ZoneChosenFill}" />
                                 </DataTrigger>
                               </ControlTemplate.Triggers>
                             </ControlTemplate>
                           </Thumb.Template>
                         </Thumb>
-                        <Border BorderBrush="#E0B42318" BorderThickness="1" IsHitTestVisible="False">
+                        <Border BorderBrush="{StaticResource ZoneProblem}" BorderThickness="1" IsHitTestVisible="False">
                           <Border.Style>
                             <Style TargetType="Border">
                               <Style.Triggers>
@@ -461,7 +493,7 @@
                           </Border.Style>
                         </Border>
                         <!-- Its id, for the eye: the element's own name already says it to a screen reader. -->
-                        <local:DrawnText Text="{Binding Id}" FontSize="5" Foreground="#C01F6FEB" IsHitTestVisible="False"
+                        <local:DrawnText Text="{Binding Id}" FontSize="5" Foreground="{StaticResource ZoneName}" IsHitTestVisible="False"
                                          VerticalAlignment="Top" HorizontalAlignment="Left" Margin="1,-6.5,0,0" />
                         <!-- The resize handle: 40 screen pixels at any zoom (its size is divided
                              by the zoom), mostly outside the corner so a small element can still
@@ -488,7 +520,7 @@
                                     <ColumnDefinition Width="2*" />
                                     <ColumnDefinition Width="*" />
                                   </Grid.ColumnDefinitions>
-                                  <Rectangle Grid.Row="1" Grid.Column="1" Fill="White" Stroke="#FF1F6FEB" StrokeThickness="1" />
+                                  <Rectangle Grid.Row="1" Grid.Column="1" Fill="{DynamicResource Paper}" Stroke="{StaticResource ZoneChosen}" StrokeThickness="1" />
                                 </Grid>
                               </ControlTemplate>
                             </Thumb.Template>
@@ -505,7 +537,7 @@
 
         <!-- Over the label: undo, zoom, outlines, and nudging the selected element by finger. -->
         <Border x:Name="CanvasTools" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,12" Padding="4"
-                CornerRadius="8" Background="#F2FFFFFF" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                CornerRadius="8" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
           <!-- Wraps beside a panel on a narrow screen, so no tool is ever under it. -->
           <WrapPanel>
             <!-- Dimmed with nothing to undo, never disabled: a tap has to take the keyboard
@@ -515,7 +547,7 @@
                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding CanUndo}" Value="False">
-                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                      <Setter Property="Foreground" Value="{DynamicResource Dimmed}" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -526,7 +558,7 @@
                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding CanRedo}" Value="False">
-                      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+                      <Setter Property="Foreground" Value="{DynamicResource Dimmed}" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -565,7 +597,7 @@
                 <ComboBox ItemsSource="{Binding Stations}" SelectedItem="{Binding SelectedStation}" DisplayMemberPath="Name" AutomationProperties.LabeledBy="{Binding ElementName=PreviewStationLabel}" />
               </DockPanel>
               <!-- Shown only while the preview is for another station than this machine's. -->
-              <TextBlock Text="{Binding TestPrintNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+              <TextBlock Text="{Binding TestPrintNote}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -581,12 +613,12 @@
                         TextSearch.TextPath="Name">
                 <ComboBox.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Code, Mode=OneWay}" Foreground="{StaticResource Muted}" />  <Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
+                    <TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Code, Mode=OneWay}" Foreground="{DynamicResource Muted}" />  <Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <!-- Shown only while a made-up product stands in for the station's (D46). -->
-              <TextBlock Text="{Binding ProductsNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+              <TextBlock Text="{Binding ProductsNote}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
                          MaxHeight="72" TextTrimming="CharacterEllipsis" local:Announce.Changes="Polite">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
@@ -622,7 +654,7 @@
                   <DataTemplate>
                     <StackPanel Margin="0,2">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Id, Mode=OneWay}" /> · <Run Text="{Binding Stock.Display, Mode=OneWay}" /></TextBlock>
+                      <TextBlock FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Id, Mode=OneWay}" /> · <Run Text="{Binding Stock.Display, Mode=OneWay}" /></TextBlock>
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -633,7 +665,7 @@
                 <Button Content="Delete" Padding="4,0" Command="{Binding DeleteTemplateCommand}" ToolTip="Delete this design; its file goes when you save" />
                 <Button Content="Reload" Padding="4,0" Command="{Binding ReloadCommand}" ToolTip="Read the designs from disk again" />
               </UniformGrid>
-              <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+              <TextBlock Grid.Row="3" Text="{Binding SaveScope}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
               <TextBlock x:Name="ElementsLabel" Grid.Row="4" Style="{StaticResource SectionHeader}" Text="Elements (top draws last)" />
               <ListBox x:Name="ElementsList" Grid.Row="5" ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" AutomationProperties.LabeledBy="{Binding ElementName=ElementsLabel}"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly">
@@ -646,7 +678,7 @@
                   <DataTemplate DataType="{x:Type vm:ZoneViewModel}">
                     <StackPanel>
                       <TextBlock Text="{Binding Label}" />
-                      <TextBlock Text="{Binding Problem}" Foreground="{StaticResource Danger}" FontSize="12" TextWrapping="Wrap" MaxWidth="240">
+                      <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource Danger}" FontSize="12" TextWrapping="Wrap" MaxWidth="240">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock">
                             <Style.Triggers>
@@ -686,7 +718,7 @@
                   </UniformGrid>
 
                   <StackPanel DataContext="{Binding SelectedZone}">
-                    <TextBlock Text="Select an element on the label or in the list." Foreground="{StaticResource Muted}" TextWrapping="Wrap">
+                    <TextBlock Text="Select an element on the label or in the list." Foreground="{DynamicResource Muted}" TextWrapping="Wrap">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Setter Property="Visibility" Value="Collapsed" />
@@ -790,7 +822,7 @@
                              bold face to remove. Never set without asking. -->
                         <StackPanel Visibility="{Binding ShowsBoldFace, Converter={StaticResource BoolToVisibility}}">
                           <TextBlock Style="{StaticResource SectionHeader}" Text="Bold face" />
-                          <TextBlock Text="{Binding BoldFaceNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
+                          <TextBlock Text="{Binding BoldFaceNote}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap"
                                      Visibility="{Binding HasBoldFaceNote, Converter={StaticResource BoolToVisibility}}" />
                           <Button Content="Set the bold face" Margin="0,4,0,0" HorizontalAlignment="Left" ToolTip="The face above at weight Bold, to change as needed"
                                   Command="{Binding UseBoldFaceCommand}" Visibility="{Binding LacksBoldFace, Converter={StaticResource BoolToVisibility}}" />
@@ -874,7 +906,7 @@
                             </Style>
                           </TextBox.Style>
                         </TextBox>
-                        <TextBlock Visibility="{Binding IsGs1, Converter={StaticResource BoolToVisibility}}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
+                        <TextBlock Visibility="{Binding IsGs1, Converter={StaticResource BoolToVisibility}}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
                                    Text="(01) is the item number, (13) the day packed, (15) best by, (10) the lot, (3202) the pounds. Any but the item number, on a line of its own, is left out for a product with nothing to put there." />
                         <Grid>
                           <Grid.ColumnDefinitions>
@@ -897,7 +929,7 @@
                             <TextBox Text="{Binding QuietZoneText}" ToolTip="Modules each side; empty = the symbology's minimum" AutomationProperties.LabeledBy="{Binding ElementName=QuietZoneLabel}" />
                           </StackPanel>
                         </Grid>
-                        <TextBlock Text="{Binding BarSize}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding BarSize}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
                         <TextBlock Text="{Binding BarcodeAdvice}" Style="{StaticResource Advice}" />
                       </StackPanel>
 
@@ -925,19 +957,19 @@
                       <StackPanel Visibility="{Binding IsNutritionFacts, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Nutrition Facts" />
                         <TextBlock Text="Drawn from the product's finished panel at the law's type sizes or larger, from the top of the element and across the whole width. A panel that does not fit is refused, never shrunk."
-                                   Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                                   Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" />
                         <TextBlock x:Name="PanelFieldLabel" Style="{StaticResource FieldLabel}" Text="Product field holding the panel (e.g. facts.panel)" />
                         <TextBox Text="{Binding Panel}" AutomationProperties.LabeledBy="{Binding ElementName=PanelFieldLabel}" />
                         <TextBlock x:Name="PanelGraphicsLabel" Style="{StaticResource FieldLabel}" Text="Bars, hairlines and box" />
                         <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.PanelGraphicsChoices}" SelectedValuePath="Value" SelectedValue="{Binding PanelGraphics}"
                                  DisplayMemberPath="Label" AutomationProperties.LabeledBy="{Binding ElementName=PanelGraphicsLabel}" />
-                        <TextBlock Text="{Binding PanelGraphicsNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                        <TextBlock Text="{Binding PanelGraphicsNote}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Visibility="{Binding HasPanelGraphicsNote, Converter={StaticResource BoolToVisibility}}" />
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Face" />
                         <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceFields}" Focusable="False" IsTabStop="False" />
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Bold face" />
-                        <TextBlock Text="{Binding BoldFaceNote}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding BoldFaceNote}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap"
                                    Visibility="{Binding HasBoldFaceNote, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="Set the bold face" Margin="0,4,0,0" HorizontalAlignment="Left" ToolTip="The face above at weight Bold, to change as needed"
                                 Command="{Binding UseBoldFaceCommand}" Visibility="{Binding LacksBoldFace, Converter={StaticResource BoolToVisibility}}" />
@@ -1008,7 +1040,7 @@
                       <TextBox Text="{Binding StockHeight}" AutomationProperties.LabeledBy="{Binding ElementName=StockHeightLabel}" />
                     </StackPanel>
                   </Grid>
-                  <TextBlock Text="{Binding StockDots}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" />
+                  <TextBlock Text="{Binding StockDots}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,0" />
                   <TextBlock x:Name="StockArtworkLabel" Style="{StaticResource FieldLabel}" Text="Pre-printed artwork (preview only; never printed)" />
                   <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseStockBackground" Margin="4,0,0,0" />

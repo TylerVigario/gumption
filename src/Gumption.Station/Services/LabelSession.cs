@@ -10,7 +10,8 @@ namespace Gumption.Station.Services;
 
 /// <summary>
 /// Command-line options: <c>--config &lt;path&gt;</c>, <c>--station &lt;id&gt;</c>,
-/// <c>--settings &lt;path&gt;</c>, and <c>--design</c> for the Design screen alone.
+/// <c>--settings &lt;path&gt;</c>, <c>--design</c> for the Design screen alone, and
+/// <c>--contrast &lt;theme file&gt;</c> to see the screens in a contrast theme's colors.
 /// </summary>
 public sealed class LabelAppOptions
 {
@@ -23,6 +24,13 @@ public sealed class LabelAppOptions
 
     /// <summary>Open the Design screen on its own, as at a desk, rather than the station screen.</summary>
     public bool Design { get; set; }
+
+    /// <summary>
+    /// A Windows contrast theme's file, whose colors Gumption's screens are drawn in without
+    /// the theme being on (D56): for checking a screen in one, since turning a theme on
+    /// changes the whole computer.
+    /// </summary>
+    public string? Contrast { get; set; }
 
     /// <summary>
     /// What Gumption is started with again once its guided setup changed what this computer

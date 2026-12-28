@@ -691,15 +691,7 @@ public sealed partial class MainViewModel : ObservableObject
             ? ImageFile.TryLoad(config.ResolvePath(logo), out _)
             : null;
 
-        if (BrandingSpec.TryParseAccent(config.Branding?.Accent, out Color colour) &&
-            System.Windows.Application.Current is { } app)
-        {
-            app.Resources["Accent"] = new SolidColorBrush(colour);
-            app.Resources["AccentSoft"] = new SolidColorBrush(Color.FromRgb(
-                (byte)(colour.R + ((255 - colour.R) * 0.85)),
-                (byte)(colour.G + ((255 - colour.G) * 0.85)),
-                (byte)(colour.B + ((255 - colour.B) * 0.85))));
-        }
+        Palette.Accent = BrandingSpec.TryParseAccent(config.Branding?.Accent, out Color colour) ? colour : null;
     }
 
     private ImageSource? Background(TemplateSpec template)

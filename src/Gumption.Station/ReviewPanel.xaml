@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:Gumption.Station"
              xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
@@ -36,7 +37,7 @@
     <Style TargetType="ToggleButton" x:Key="ProductRow">
       <Setter Property="MinHeight" Value="48" />
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" />
       <Setter Property="FontSize" Value="15" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -48,10 +49,14 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{StaticResource AccentSoft}" />
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                <Setter Property="local:Palette.Ground" Value="Highlight" />
+                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{StaticResource Selected}" />
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Selected}" />
+                <Setter Property="local:Palette.Ground" Value="Highlight" />
+                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -68,24 +73,24 @@
     <ItemsControl ItemsSource="{Binding RuleRows}" Focusable="False">
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type vm:RuleRow}">
-          <Border BorderBrush="#ECEEF1" BorderThickness="0,0,0,1" Padding="0,2">
+          <Border BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,0,1" Padding="0,2">
             <StackPanel>
               <ToggleButton x:Name="Row" Style="{StaticResource ProductRow}" AutomationProperties.Name="{Binding}">
                 <StackPanel>
                   <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{StaticResource Muted}" />
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{DynamicResource Muted}" />
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Width="90" TextAlignment="Right" FontWeight="SemiBold">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Style.Triggers>
                             <DataTrigger Binding="{Binding Status}" Value="Held">
-                              <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                              <Setter Property="Foreground" Value="{DynamicResource Danger}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="To check">
-                              <Setter Property="Foreground" Value="{StaticResource Caution}" />
+                              <Setter Property="Foreground" Value="{DynamicResource Caution}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="Read">
-                              <Setter Property="Foreground" Value="{StaticResource Go}" />
+                              <Setter Property="Foreground" Value="{DynamicResource Go}" />
                             </DataTrigger>
                           </Style.Triggers>
                         </Style>
@@ -94,13 +99,13 @@
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Width="100" TextAlignment="Right" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
                   </DockPanel>
-                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                              Visibility="{Binding HasBefore, Converter={StaticResource BoolToVisibility}}">
                     <Run Text="In the list: " /><Run Text="{Binding Before, Mode=OneWay}" />
                   </TextBlock>
                   <TextBlock Margin="110,2,0,0" FontSize="13" Text="{Binding Reason}" TextWrapping="Wrap"
                              Visibility="{Binding HasReason, Converter={StaticResource BoolToVisibility}}" />
-                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{StaticResource Muted}" Text="An example the rules must agree with"
+                  <TextBlock Margin="110,2,0,0" FontSize="13" Foreground="{DynamicResource Muted}" Text="An example the rules must agree with"
                              Visibility="{Binding Kept, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
               </ToggleButton>
@@ -109,7 +114,7 @@
                         Content="Keep as an example" AutomationProperties.Name="{Binding KeepName}"
                         Command="{Binding DataContext.KeepExampleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Code}"
                         Visibility="{Binding CanKeep, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="The example is under Rules, with the others."
+                <TextBlock FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Text="The example is under Rules, with the others."
                            Visibility="{Binding Kept, Converter={StaticResource BoolToVisibility}}" />
               </StackPanel>
             </StackPanel>
@@ -117,7 +122,7 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <TextBlock Text="{Binding RuleRowsNote}" Style="{StaticResource Said}" Foreground="{StaticResource Muted}" />
+    <TextBlock Text="{Binding RuleRowsNote}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
     <Button Style="{StaticResource Wide}" Content="Change the rules" HorizontalAlignment="Left" Margin="0,12,0,0"
             Command="{Binding OpenSectionCommand}" CommandParameter="Rules" />
   </StackPanel>
