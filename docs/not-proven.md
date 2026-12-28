@@ -120,13 +120,15 @@ README's *Status* says it in short.
   reader would have called only "edit" or "list". Those rules check that each control
   has a name and a place. They cannot check that the name makes sense read aloud.
   - On 2026-12-27 Windows 11's Narrator (build 26300) was run with it, worked by a program
-    from the keyboard, and its list of what it had said was read (D59): choosing, searching,
-    ticking and printing a product, the quantity, the menu, the run, the Design screen's
-    Checks, Settings' Printer, Alignment and Station, and Stations. What it said wrong at the
-    station was put right and heard again.
-  - Not heard: a message that interrupts, such as "NOT PRINTED" or a wrong PIN; the guided
-    setup; Settings' Sharing and PIN; Orders, Changed prices, Printed labels, Saved runs and
-    About; the rest of the Design screen; the label's own words; and Narrator on Windows 10.
+    from the keyboard, and its list of what it had said was read (D59, D60): choosing,
+    searching, ticking and printing a product, the label's own words, the quantity, the menu
+    and the windows it opens, the run, a print that failed, a wrong PIN, the guided setup's
+    first five steps, the Design screen's Checks, Settings' Printer, Alignment and Station,
+    and Stations. What it said wrong was put right and heard again, but for the names of
+    three buttons on the Design screen.
+  - Not heard: the setup's last three steps, and Next with something missing; Settings'
+    Sharing and PIN; saving a run; Earlier versions; the rest of the Design screen; and
+    Narrator on Windows 10.
   - NVDA and JAWS have not been run with it. What NVDA does was read in its source.
 - **No contrast theme has been turned on in Windows with Gumption open.** On 2026-12-27 its
   screens, all but Earlier versions and the setup's later pages, were each looked at in the

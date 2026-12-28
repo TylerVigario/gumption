@@ -52,7 +52,8 @@ public static class Announce
 
     /// <summary>
     /// How many milliseconds without another change before it is said: for what changes with each
-    /// letter typed, which is worth hearing once the typing stops.
+    /// letter typed, which is worth hearing once the typing stops, and for a list that says it is
+    /// being read, which is worth hearing when that takes a while.
     /// </summary>
     public static readonly DependencyProperty AfterProperty = DependencyProperty.RegisterAttached(
         "After", typeof(int), typeof(Announce), new PropertyMetadata(0));

@@ -16,6 +16,27 @@
     where it is long, and types with Gumption's own keyboard. Back and Next keep to the
     bottom, where a thumb finds them on every page.
   -->
+  <Window.Resources>
+    <!-- Which step a page is, and where the keyboard goes as the page comes up (D60). -->
+    <Style x:Key="HeadingFocus">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Rectangle Height="3" VerticalAlignment="Bottom" Fill="{DynamicResource Ink}" SnapsToDevicePixels="True" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="StepHeading" BasedOn="{StaticResource SettingHeading}">
+      <Setter Property="local:PageStart.TakesKeyboard" Value="True" />
+
+      <!-- With the keyboard on it a line under it says so: an outline would need room at its left, out of line with the page. -->
+      <Setter Property="FocusVisualStyle" Value="{StaticResource HeadingFocus}" />
+      <Setter Property="Padding" Value="0,0,0,5" />
+      <Setter Property="Margin" Value="0,14,0,0" />
+    </Style>
+  </Window.Resources>
+
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{DynamicResource Header}" BorderBrush="{DynamicResource HeaderLine}" BorderThickness="0,0,0,1" MinHeight="64">
       <Grid Margin="16,0" ColumnDefinitions="*,Auto">
@@ -82,7 +103,7 @@
       <!-- 1. What this computer is for (D45): nothing is chosen until somebody chooses it. -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Use}">
         <StackPanel>
-          <TextBlock x:Name="UseLabel" Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock x:Name="UseLabel" Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Uses}" SelectedItem="{Binding SelectedUse}" Margin="0,8,0,0"
                    AutomationProperties.LabeledBy="{Binding ElementName=UseLabel}">
             <ListBox.ItemTemplate>
@@ -102,7 +123,7 @@
       <!-- 2. Where the setup comes from -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Source}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="A setup is the designs and label sizes, the stations, and where their products come from. This computer has one of its own, or follows one another computer publishes to a shared folder or server, so that every station prints the same." />
           <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,8,0,0">
@@ -119,7 +140,7 @@
       <!-- 3. Which station this is -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Station}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <TextBlock x:Name="StationListLabel" Style="{StaticResource SettingLabel}" Text="This computer is the label station at" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="The station decides the products printed here, and its own lines on its labels, such as who packed them." />
           <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Designer.Stations}" SelectedItem="{Binding Designer.SelectedStation}" FontSize="{DynamicResource Text20}"
@@ -159,7 +180,7 @@
       <!-- 4. Its products -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Products}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <!-- The same panel as Stations: one place that sets where a station's products come from. -->
           <local:ProductListPanel DataContext="{Binding Designer}" />
         </StackPanel>
@@ -168,7 +189,7 @@
       <!-- 5. What its labels say -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Values}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="What the designs print of the business, such as the packer line: who made, packed or distributed the food, and where. A food label must say it (in the US, 21 CFR 101.5), and only the business knows it, so nothing is filled in." />
           <ItemsControl ItemsSource="{Binding Designer.StationValues}">
@@ -190,7 +211,7 @@
       <!-- 6. Its printer, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Printer}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="{Binding PrinterHelp}" />
           <local:PrinterSettings DataContext="{Binding Settings}" />
@@ -200,7 +221,7 @@
       <!-- 7. A test label, and the alignment, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=TestLabel}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}"
                      Text="Print the first product's label and look at it. If the print sits off the label, move it below and print again. This can be left for later: Next goes on, and Settings' Alignment does the same." />
           <WrapPanel Margin="0,6,0,0">
@@ -214,7 +235,7 @@
       <!-- 8. A settings PIN, as Settings sets it -->
       <ScrollViewer Grid.Column="1" Style="{StaticResource Page}" Visibility="{Binding Step, Converter={x:Static local:SectionVisibility.Instance}, ConverterParameter=Pin}">
         <StackPanel>
-          <TextBlock Style="{StaticResource SettingHeading}" Text="{Binding StepHeading}" />
+          <TextBlock Style="{StaticResource StepHeading}" Text="{Binding StepHeading}" />
           <TextBlock Style="{StaticResource SettingHelp}" Text="This can be left for later: Finish keeps it as it says, and it can be changed by opening this setup again." />
           <local:PinSettings DataContext="{Binding Settings}" />
           <TextBlock Text="{Binding Settings.Status}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" Margin="0,8,0,0" />

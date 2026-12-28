@@ -121,6 +121,19 @@ public sealed class BadInputScreenTests
         settings.PrintTestLabelCommand.ExecuteAndWait();
         Assert.StartsWith("Not printed: ", settings.Status, StringComparison.Ordinal);
         Assert.Contains("7 days", settings.Status, StringComparison.Ordinal);
+
+        // Asked again, it ends the same, which a screen reader says again (D60).
+        string first = settings.Status;
+        var said = new List<string>();
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.Status) && settings.Status.Length > 0)
+            {
+                said.Add(settings.Status);
+            }
+        };
+        settings.PrintTestLabelCommand.ExecuteAndWait();
+        Assert.Equal([first], said);
     }
 
     [Fact]

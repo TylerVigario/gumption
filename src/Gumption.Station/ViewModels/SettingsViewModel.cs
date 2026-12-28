@@ -366,6 +366,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private async Task TestPrintAsync(bool pattern)
     {
+        Status = string.Empty; // A second test that ends as the first did is said again (D60).
         StationProfile station = Station();
         PrintRoute route = LabelSinks.Resolve(_config, station, _catalog);
 

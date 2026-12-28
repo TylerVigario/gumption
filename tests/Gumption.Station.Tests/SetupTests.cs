@@ -126,6 +126,14 @@ public sealed class SetupTests
 
         SetupViewModel setup = Setup(station);
         await Through(setup, SetupStep.Values);
+        var said = new List<string>();
+        setup.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SetupViewModel.Problem) && setup.Problem is { } problem)
+            {
+                said.Add(problem);
+            }
+        };
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Values, setup.Step);
@@ -136,6 +144,7 @@ public sealed class SetupTests
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Values, setup.Step);
         Assert.Equal(NoPacker, setup.Problem);
+        Assert.Equal([NoPacker, NoPacker], said); // Pressed again, a screen reader says it again (D60).
 
         setup.Designer.StationValues.Single().Value = "Packed by the Test Kitchen, Testville, ST 00000";
         await setup.NextCommand.ExecuteAsync(null);
