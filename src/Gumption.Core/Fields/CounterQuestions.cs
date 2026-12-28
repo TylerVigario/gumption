@@ -75,9 +75,45 @@ public static class CounterQuestions
 
         string answer = answers.GetValueOrDefault(question.Label, string.Empty).Trim();
         return answer.Length == 0 && question.Required
-            ? throw new FieldFormatException($"{question.Label} is not entered")
+            ? throw new FieldFormatException(NotEntered(question))
             : answer;
     }
+
+    /// <summary>
+    /// What is left to enter, or not yet as the label takes it, of <paramref name="questions"/>:
+    /// each in the very words an element that prints it is refused with. An element refused for
+    /// one of these is waiting for staff, and nothing is wrong with the product (D63).
+    /// </summary>
+    /// <param name="count">How many labels are asked for, for a design that numbers them.</param>
+    public static IReadOnlyList<string> Waiting(IEnumerable<CounterQuestion> questions, IReadOnlyDictionary<string, string> answers, int count)
+    {
+        var waiting = new List<string>();
+        foreach (CounterQuestion question in questions)
+        {
+            string? problem = null;
+            if (question == WeighedPackage.Question)
+            {
+                WeighedPackage.Pounds(answers, out problem);
+            }
+            else if (question == LabelNumbers.Question)
+            {
+                LabelNumbers.Chosen(answers, count, out problem);
+            }
+            else if (question.Required && answers.GetValueOrDefault(question.Label, string.Empty).Trim().Length == 0)
+            {
+                problem = NotEntered(question);
+            }
+
+            if (problem is not null)
+            {
+                waiting.Add(problem);
+            }
+        }
+
+        return waiting;
+    }
+
+    private static string NotEntered(CounterQuestion question) => $"{question.Label} is not entered";
 
     /// <summary>What was entered, on one line, as the print log keeps it: <c>Lot code: A17; Shift: 2</c>.</summary>
     public static string Written(IReadOnlyDictionary<string, string>? answers) =>

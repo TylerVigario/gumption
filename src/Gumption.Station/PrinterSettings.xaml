@@ -25,7 +25,7 @@
         <ItemsControl ItemsSource="{Binding Warnings}">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <TextBlock Text="{Binding}" Foreground="{DynamicResource Caution}" TextWrapping="Wrap" FontSize="{DynamicResource Text14}" Margin="0,4,0,0" />
+              <local:Notice Text="{Binding}" Kind="Caution" Said="Off" TextElement.FontSize="{DynamicResource Text14}" Margin="0,4,0,0" />
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

@@ -26,7 +26,7 @@
         <TextBlock x:Name="NameLabel" Text="Run name" FontSize="{DynamicResource Text17}" />
         <TextBox x:Name="RunName" TabIndex="1" MinHeight="52" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Center" Padding="10,0" Margin="0,4,0,8"
                  AutomationProperties.LabeledBy="{Binding ElementName=NameLabel}" TextChanged="OnTyped" />
-        <TextBlock x:Name="Note" local:Announce.Changes="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+        <local:Notice x:Name="Note" Kind="None" TextElement.Foreground="{DynamicResource Muted}"
                    Text="Keeps the products, their designs and how many labels of each. The day, and anything entered such as a lot, are not kept." />
       </StackPanel>
     </ScrollViewer>

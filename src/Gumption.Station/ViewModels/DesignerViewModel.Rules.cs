@@ -585,10 +585,13 @@ public sealed partial class DesignerViewModel
         foreach (RuleCard card in RuleCards)
         {
             string at = $"rules[{card.Index}]";
-            string[] problems = [.. Problems
-                .Where(p => p.Section == StationSection.Rules && (p.Text.StartsWith(at + ".", StringComparison.Ordinal) || p.Text.StartsWith(at + ":", StringComparison.Ordinal)))
-                .Select(p => p.Text[at.Length..].TrimStart('.', ':', ' '))];
-            card.Show(Describe(card.Rule, card.Index), string.Join(Environment.NewLine, problems), RulePreview(card.Name));
+            StationProblem[] found = [.. Problems
+                .Where(p => p.Section == StationSection.Rules && (p.Text.StartsWith(at + ".", StringComparison.Ordinal) || p.Text.StartsWith(at + ":", StringComparison.Ordinal)))];
+            card.Show(
+                Describe(card.Rule, card.Index),
+                string.Join(Environment.NewLine, found.Select(p => p.Text[at.Length..].TrimStart('.', ':', ' '))),
+                found.Any(p => p.Blocks) ? NoticeKind.Problem : NoticeKind.Caution,
+                RulePreview(card.Name));
         }
 
         OnPropertyChanged(nameof(HasRuleCards));

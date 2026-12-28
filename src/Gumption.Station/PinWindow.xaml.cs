@@ -173,6 +173,7 @@ public partial class PinWindow : Window
     private void Refuse(string message)
     {
         _entry.Clear();
+        System.Windows.Automation.AutomationProperties.SetName(Dots, string.Empty);
         Dots.Text = string.Empty;
         Message.Text = string.Empty; // Said again, though the same is wrong again.
         Message.Text = message;

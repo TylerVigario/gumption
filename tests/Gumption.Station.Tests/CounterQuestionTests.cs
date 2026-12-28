@@ -58,8 +58,9 @@ public sealed class CounterQuestionTests
         CounterEntry lot = Assert.Single(view.Entries);
         Assert.Equal(("Lot code", true, 1), (lot.Label, lot.IsMissing, view.EntryCount));
         Assert.False(view.PrintCommand.CanExecute(null));
-        Assert.EndsWith(": Lot code is not entered", Assert.Single(view.Problems), StringComparison.Ordinal);
-        Assert.Equal($"Will not print: {view.Problems[0]}", view.ProblemsText); // What a screen reader says (D55).
+        Assert.Equal("Lot code is not entered", Assert.Single(view.Problems));
+        Assert.Equal((NoticeKind.Waiting, "Not ready to print: Lot code is not entered"), (view.NoteKind, view.NoteText)); // Nothing is wrong with it (D63).
+        Assert.Equal(view.NoteText, view.NoteSaid);
 
         lot.Text = "   ";
         await Settled(view);

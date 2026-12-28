@@ -60,8 +60,7 @@
         <Button DockPanel.Dock="Right" Style="{StaticResource PrintButton}" Content="{Binding NextText}" MinWidth="160" MinHeight="60"
                 FontSize="{DynamicResource Text22}" Click="OnNext" IsEnabled="{Binding IsIdle}" />
         <Grid>
-          <TextBlock Text="{Binding Problem}" local:Announce.Changes="Assertive" Foreground="{DynamicResource Danger}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap"
-                     VerticalAlignment="Center" Margin="12,0" />
+          <local:Notice Text="{Binding Problem}" Said="Assertive" IsBoxed="True" TextElement.FontSize="{DynamicResource Text15}" VerticalAlignment="Center" Margin="12,0" />
           <TextBlock Text="{Binding Waiting}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0"
                      local:Announce.Changes="Polite" />
         </Grid>
@@ -170,7 +169,7 @@
           <ItemsControl ItemsSource="{Binding SharedGaps}" Margin="0,12,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding}" Foreground="{DynamicResource Caution}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <local:Notice Text="{Binding}" Kind="Caution" Said="Off" IsBoxed="True" TextElement.FontSize="{DynamicResource Text15}" Margin="0,0,0,6" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -197,7 +196,7 @@
               <DataTemplate DataType="{x:Type vm:StationValue}">
                 <StackPanel Margin="0,4">
                   <TextBlock x:Name="ValueKey" Style="{StaticResource SettingLabel}" Text="{Binding Key}" />
-                  <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{DynamicResource Caution}" FontSize="{DynamicResource Text13}"
+                  <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}"
                              Visibility="{Binding Regulated, Converter={StaticResource BoolToVisibility}}" />
                   <TextBox Text="{Binding Value}" FontSize="{DynamicResource Text18}" MinHeight="52" VerticalContentAlignment="Center" Padding="8,4" TextWrapping="Wrap"
                            AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />

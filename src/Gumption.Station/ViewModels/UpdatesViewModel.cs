@@ -57,6 +57,10 @@ public sealed partial class UpdatesViewModel : ObservableObject
     [ObservableProperty]
     public partial string Status { get; set; }
 
+    /// <summary>How it is shown: a look that failed stops nothing, and an install that failed left the version there was.</summary>
+    [ObservableProperty]
+    public partial NoticeKind StatusKind { get; set; }
+
     /// <summary>The newer version found, if any.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(InstallText), nameof(HasNewer), nameof(Notice))]
@@ -158,6 +162,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanCheck))]
     public async Task CheckAsync()
     {
+        StatusKind = NoticeKind.None;
         if (WhyNot() is { } why)
         {
             Status = why;
@@ -184,6 +189,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
             // What was found before stays offered: a source down for an hour has not
             // taken the newer version back.
             _lookFailed = true;
+            StatusKind = NoticeKind.Caution;
             Status = $"Could not look for updates at {Now()}: {ex.Message}";
             _logger.LogWarning(ex, "Could not look for updates at {Source}", source);
         }
@@ -205,6 +211,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
             return;
         }
 
+        StatusKind = NoticeKind.None;
         if (Busy() is { } busy)
         {
             Status = busy;
@@ -244,6 +251,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            StatusKind = NoticeKind.Problem;
             Status = $"Gumption {release.Version} was not installed: {ex.Message}";
             _logger.LogError(ex, "Gumption {Version} was not installed", release.Version);
         }

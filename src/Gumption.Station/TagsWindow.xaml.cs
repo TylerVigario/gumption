@@ -35,15 +35,14 @@ public partial class TagsWindow : Window
         }
 
         // First, since what it reads may change the products and the designs.
+        Note.Kind = NoticeKind.None;
         Note.Text = "Reading the product list...";
         ListRead read = await _vm.ReadListAsync();
+        AsOf.Kind = read.Current ? NoticeKind.None : NoticeKind.Caution;
         AsOf.Text = read.Text;
-        AsOf.SetResourceReference(TextBlock.ForegroundProperty, read.Current ? "Muted" : "Caution");
-        AsOf.Visibility = Visibility.Visible;
 
         IReadOnlyList<TemplateSpec> designs = _vm.TagDesigns;
-        Note.Visibility = _vm.IsReady ? Visibility.Visible : Visibility.Collapsed;
-        Note.Text = "No design here is a shelf tag: one that prints the price, and no date or anything staff enter.";
+        Note.Text = _vm.IsReady ? "No design here is a shelf tag: one that prints the price, and no date or anything staff enter." : string.Empty;
         Designs.Visibility = designs.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         Designs.ItemsSource = designs;
         Designs.SelectedIndex = designs.Count > 0 ? 0 : -1; // Compares its tags.
@@ -58,6 +57,7 @@ public partial class TagsWindow : Window
             return;
         }
 
+        Note.Kind = NoticeKind.None;
         Note.Text = "Comparing prices with the print log...";
         Show(new TagCheck([], []));
         try
@@ -74,6 +74,7 @@ public partial class TagsWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Note.Kind = NoticeKind.Problem;
             Note.Text = $"The print log cannot be read: {ex.Message}";
         }
     }
@@ -123,6 +124,7 @@ public partial class TagsWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Note.Kind = NoticeKind.Problem;
             Note.Text = $"The print log cannot be written: {ex.Message}";
         }
     }

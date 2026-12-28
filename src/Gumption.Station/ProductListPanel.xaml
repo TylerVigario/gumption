@@ -25,22 +25,6 @@
       <Setter Property="Margin" Value="0,3,0,3" />
     </Style>
 
-    <!-- Why something is refused: in red, and taking no room when there is nothing to say. -->
-    <Style TargetType="TextBlock" x:Key="Problem">
-      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-      <Setter Property="FontSize" Value="{DynamicResource Text14}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,2,0,0" />
-      <Style.Triggers>
-        <Trigger Property="Text" Value="">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-        <Trigger Property="Text" Value="{x:Null}">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
-
     <!-- What was read or noted: taking no room when there is nothing to say. -->
     <Style TargetType="TextBlock" x:Key="Said">
       <Setter Property="FontSize" Value="{DynamicResource Text15}" />
@@ -112,14 +96,14 @@
                  Text="A data source set up on each station, such as DSN=Register; or a driver and its settings, such as Driver={ODBC Driver 18 for SQL Server};Server=BACKOFFICE;Database=Register;Trusted_Connection=Yes. No password here: the site's settings are kept in plain text. Name a database user here, such as UID=reader, and enter its password below, on each of the station's computers." />
       <TextBox Style="{StaticResource Field}" Text="{Binding ProductsConnection, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
                AutomationProperties.LabeledBy="{Binding ElementName=ConnectionLabel}" />
-      <TextBlock Text="{Binding ConnectionProblem}" Style="{StaticResource Problem}" />
+      <local:Notice Text="{Binding ConnectionProblem}" TextElement.FontSize="{DynamicResource Text14}" Margin="0,2,0,0" />
 
       <TextBlock x:Name="QueryLabel" Style="{StaticResource SettingLabel}" Text="Query: one SELECT, returning a row for each item" />
       <TextBlock Style="{StaticResource SettingHelp}" Text="The query's columns are the list's, matched below. Only a query that reads is taken; connect as a database user that can only read, all the same." />
       <TextBox Style="{StaticResource Field}" Text="{Binding ProductsQuery, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
                MinHeight="110" FontFamily="Consolas" FontSize="{DynamicResource Text15}" Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
                AutomationProperties.LabeledBy="{Binding ElementName=QueryLabel}" />
-      <TextBlock Text="{Binding QueryProblem}" Style="{StaticResource Problem}" />
+      <local:Notice Text="{Binding QueryProblem}" TextElement.FontSize="{DynamicResource Text14}" Margin="0,2,0,0" />
     </StackPanel>
     </StackPanel>
 
@@ -202,17 +186,7 @@
     </StackPanel>
 
     <TextBlock Style="{StaticResource SettingLabel}" Text="The list as read" AutomationProperties.HeadingLevel="Level3" />
-    <TextBlock Text="{Binding ListSummary}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap">
-      <TextBlock.Style>
-        <Style TargetType="TextBlock">
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding ListUnread}" Value="True">
-              <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </TextBlock.Style>
-    </TextBlock>
+    <local:Notice Text="{Binding ListSummary}" Kind="{Binding ListKind}" Said="Off" TextElement.FontSize="{DynamicResource Text15}" />
     <ItemsControl ItemsSource="{Binding ListProducts}" Margin="0,6,0,0" Focusable="False">
       <ItemsControl.ItemTemplate>
         <DataTemplate>

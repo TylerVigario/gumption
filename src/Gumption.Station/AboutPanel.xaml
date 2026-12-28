@@ -39,7 +39,7 @@
             <Button Style="{StaticResource Wide}" Content="Look now" Command="{Binding CheckCommand}" />
           </WrapPanel>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="{Binding Status}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text17}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <local:Notice Text="{Binding Status}" Kind="{Binding StatusKind}" TextElement.FontSize="{DynamicResource Text17}" TextElement.FontWeight="SemiBold" />
             <TextBlock FontSize="{DynamicResource Text13}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                        Text="Installing closes Gumption, replaces it and opens it again, on this computer's settings and setup. It asks for the settings PIN, where one is set."
                        Visibility="{Binding HasNewer, Converter={StaticResource BoolToVisibility}}" />

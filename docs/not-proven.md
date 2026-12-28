@@ -111,9 +111,10 @@ README's *Status* says it in short.
   - whether a finger hits a product's tick box, 48 wide and the row's full height, and not
     the row beside it (D52);
   - that a finger panning a list past its end no longer drags the whole window.
-- **No one at a counter has read the marks and notes of D53.** That the amber is told from
-  the red was worked out from the two colors, not tried on a store's screen or by someone
-  who is color-blind.
+- **No one at a counter has read the marks and notes of D53 and D63.** That the amber is
+  told from the red was worked out from the two colors, not tried on a store's screen or by
+  someone who is color-blind. Nor has anyone been asked whether "Not ready to print" is
+  understood as nothing being wrong.
 - **No one who uses a screen reader has tried Gumption.** On 2026-12-10, every screen passed
   Microsoft's automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
   with no findings, after fixes to each: fields and lists with no name, which a screen

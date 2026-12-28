@@ -164,6 +164,7 @@ public sealed class PackDayTests
         await Settled(view);
         Assert.False(view.LabelPrintable);
         Assert.Equal("date: packed that day, its best-by date, Dec 23, 2026, has passed", Assert.Single(view.Problems));
+        Assert.Equal(NoticeKind.Problem, view.NoteKind);
         Assert.False(view.PrintCommand.CanExecute(null));
     }
 

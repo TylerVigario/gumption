@@ -33,6 +33,7 @@ public partial class PrintedLabelsWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Note.Kind = NoticeKind.Problem;
             Note.Text = $"The print log cannot be read: {ex.Message}";
         }
     }

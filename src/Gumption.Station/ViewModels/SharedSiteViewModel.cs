@@ -185,7 +185,10 @@ public sealed partial class SharedSiteViewModel : ObservableObject
         try
         {
             string read = await DescribeAsync(Read);
-            Status = PublishElsewhere ? $"{read}\nPublishing: {await DescribeAsync(Publish)}" : read;
+            string publish = PublishElsewhere ? await DescribeAsync(Publish) : string.Empty;
+            Status = publish.Length == 0 ? read
+                : OutcomeMark.Failed(publish) ? $"{publish}\nReading: {read}" // First, as what to put right.
+                : $"{read}\nPublishing: {publish}";
         }
         finally
         {
@@ -197,12 +200,12 @@ public sealed partial class SharedSiteViewModel : ObservableObject
     {
         if (fields.Location.Trim().Length == 0)
         {
-            return "Set where the setup is first.";
+            return "Not tried: set where the setup is first.";
         }
 
         if (fields.Problem is { } problem)
         {
-            return $"{fields.Location}: {problem}.";
+            return $"Not tried: {problem}.";
         }
 
         try
@@ -223,7 +226,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
         }
         catch (Exception ex) when (SiteRemotes.IsUnreachable(ex))
         {
-            return ex.Message.Contains(fields.Location.Trim(), StringComparison.OrdinalIgnoreCase) ? ex.Message : $"{fields.Location}: {ex.Message}";
+            return $"Not reached: {(ex.Message.Contains(fields.Location.Trim(), StringComparison.OrdinalIgnoreCase) ? ex.Message : $"{fields.Location}: {ex.Message}")}";
         }
     }
 
@@ -249,7 +252,7 @@ public sealed partial class SharedSiteViewModel : ObservableObject
         RemoteFields target = PublishElsewhere ? Publish : Read;
         if (target.Location.Trim().Length == 0 || target.Problem is not null)
         {
-            Status = target.Problem ?? "Set where the setup is first.";
+            Status = $"Not published: {target.Problem ?? "set where the setup is first"}.";
             return;
         }
 

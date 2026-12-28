@@ -61,7 +61,7 @@ public sealed class SetupFontTests
         string junk = temp.File("junk.ttf");
         File.WriteAllText(junk, "not a font");
         design.AddFonts(face, [junk]);
-        Assert.StartsWith("No font was added: junk.ttf cannot be read as a font", design.Status, StringComparison.Ordinal);
+        Assert.StartsWith("Not added: junk.ttf cannot be read as a font", design.Status, StringComparison.Ordinal);
     });
 
     [Fact]

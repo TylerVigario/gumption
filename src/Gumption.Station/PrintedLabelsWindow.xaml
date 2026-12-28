@@ -20,7 +20,7 @@
     </Border>
     <Button x:Name="Again" TabIndex="2" DockPanel.Dock="Bottom" Style="{StaticResource KeyButton}" Content="Fill in this label again" Margin="16,8,16,16" MinHeight="60" FontSize="{DynamicResource Text20}"
             IsEnabled="False" Click="OnAgain" />
-    <TextBlock x:Name="Note" local:Announce.After="400" local:Announce.Changes="Polite" DockPanel.Dock="Top" Text="Reading the print log..." Foreground="{DynamicResource Muted}" Margin="16,12,16,8" TextWrapping="Wrap" />
+    <local:Notice x:Name="Note" Kind="None" SaidAfter="400" DockPanel.Dock="Top" Text="Reading the print log..." TextElement.Foreground="{DynamicResource Muted}" Margin="16,12,16,8" />
     <ListBox x:Name="Labels" ItemContainerStyle="{StaticResource RowItem}" TabIndex="1" AutomationProperties.Name="Printed labels" Margin="16,0" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.PanningMode="VerticalOnly" SelectionChanged="OnChosen">
       <ListBox.ItemTemplate>
@@ -30,15 +30,12 @@
             <StackPanel>
               <TextBlock Text="{Binding What}" FontSize="{DynamicResource Text18}" TextWrapping="Wrap" />
               <TextBlock x:Name="Details" Text="{Binding Details}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
-              <TextBlock x:Name="Problem" Text="{Binding Problem}" Foreground="{DynamicResource Caution}" TextWrapping="Wrap" />
+              <local:Notice Text="{Binding Problem}" Kind="Caution" Said="Off" />
             </StackPanel>
           </DockPanel>
           <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Details}" Value="">
               <Setter TargetName="Details" Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding Problem}" Value="{x:Null}">
-              <Setter TargetName="Problem" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
           </DataTemplate.Triggers>
         </DataTemplate>

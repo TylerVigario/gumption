@@ -93,6 +93,10 @@ public sealed partial class ExampleCard : ObservableObject
     [ObservableProperty]
     public partial string Verdict { get; set; } = string.Empty;
 
+    /// <summary>How the verdict is shown.</summary>
+    [ObservableProperty]
+    public partial NoticeKind VerdictKind { get; set; }
+
     /// <summary>The rules can run and disagree, so what they give may be taken in the example's place.</summary>
     [ObservableProperty]
     public partial bool CanTake { get; set; }
@@ -168,6 +172,7 @@ public sealed partial class ExampleCard : ObservableObject
     internal void Show(IReadOnlyList<string>? differences)
     {
         Agrees = differences is { Count: 0 };
+        VerdictKind = differences switch { null => NoticeKind.Waiting, { Count: 0 } => NoticeKind.Good, _ => NoticeKind.Caution };
         CanTake = differences is { Count: > 0 };
         Verdict = differences switch
         {

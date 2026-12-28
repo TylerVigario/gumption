@@ -22,7 +22,7 @@ public sealed partial class DesignerViewModel
         // D7: never into Gumption's own folder, which an update replaces.
         if (SiteFolder.IsInside(Config.BaseDirectory, SiteFolder.ProgramFolder))
         {
-            Status = $"No font was added: this setup is inside Gumption's own folder, which an update replaces. Keep it elsewhere, such as {SiteFolder.DefaultRoot}.";
+            Status = $"Not added: this setup is inside Gumption's own folder, which an update replaces. Keep it elsewhere, such as {SiteFolder.DefaultRoot}.";
             return;
         }
 
@@ -31,7 +31,7 @@ public sealed partial class DesignerViewModel
         {
             if (FontFile.Read(file, out string? problem) is not { } font)
             {
-                Status = $"No font was added: {problem}.";
+                Status = $"Not added: {problem}.";
                 return;
             }
 

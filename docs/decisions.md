@@ -4017,8 +4017,8 @@ Why it was orange was worked out for every product and shown nowhere.
   each finding is its first clause; a tap shows them in full, with the rule and what to do.
 - **It is about the label on the screen**: its design, its day and what has been answered,
   which may not be the design the list was checked with. So the two can differ.
-- **A label that cannot print says only what stops it**, in red. That is what to act on
-  first, and the rest would bury it.
+- **A label that cannot print says only what stops it.** That is what to act on first, and
+  the rest would bury it. It was plain red text until D63.
 - **It never asks to be dismissed.** Print works as it did.
 
 Read directly on 2026-12-27:
@@ -4614,3 +4614,69 @@ Ruled out:
 
 - **Reopen when:** a station's settings are lost in use, copy and all, or a save is slow
   enough on a store's computer to be noticed.
+
+## D63. What stops something looks the same on every screen, and waiting is not an error
+
+*Built 2026-12-28. Tyler Vigario asked why warnings were in a box and errors were not, and
+said yes to this shape.*
+
+There was no reason. What stopped a label was small red text from the first version. The
+amber box was made for warnings seven weeks later (D53), and the red text was left as it
+was, so the lesser message was the easier one to see. Other screens had red and orange text
+too, told from the rest by color alone.
+
+- **One note under the label**, whatever it has to say: in a box, with the mark from the
+  product list, starting "Will not print:" or "Prints, but:". In brief, and in full at a tap.
+  Four lines of red are now one or two, and the label keeps the room.
+- **A label that waits for staff to enter something is not an error.** Its note is plain,
+  with the gray ring: "Not ready to print: Lot code is not entered". It had been red as soon
+  as the product was picked, before anyone could have typed the lot. The same goes for a
+  weight, and for which of a numbered set to print again. An answer the label does not take
+  yet, such as "7-" on the way to 7-12, is shown so too, or the note would turn red while
+  someone typed. So is a shared setup's address, until Try it or Save finds it wrong.
+- **When something is also wrong, that is said first**, in red, and then what is not entered.
+- **Every screen marks the same way.** An octagon is beside whatever stops something and a
+  triangle beside what needs a look. A message that stands alone is in a box; one beside its
+  own field or in its own row is a line. A line that says what an action did has the octagon
+  when it did not do it.
+- **One part draws them all**, `Notice`, so that a new screen need not remember. Tests refuse
+  words in either color with no mark beside them.
+- **"Required" beside an empty value is no longer orange.** It is there before and after the
+  value is filled in, so it is help. The value left empty is said at the top, in red.
+- **A product list this computer cannot read is amber in Stations**, which can be saved all
+  the same: the station's own computer may read it. The guided setup, which needs the list,
+  says in red that it will not go on.
+
+Read directly on 2026-12-28:
+- Microsoft, on [icons](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-std-icons):
+  "in-place errors always need error icons. Otherwise, such non-modal feedback would be too
+  easy to overlook", and "In-place warnings always need warning icons to distinguish them
+  from regular text". It tells the two apart as D53 does: an issue that "blocks the user from
+  proceeding" is an error.
+- Microsoft's [InfoBar](https://learn.microsoft.com/en-us/windows/apps/design/controls/infobar)
+  is one control, whose severity sets its color and its icon.
+- Nielsen Norman Group, on [hostile
+  patterns](https://www.nngroup.com/articles/hostile-error-messages/): "Display error
+  messages only after the error has been made", and keep red text and warning symbols "for
+  critical system-status messages". Its
+  [guidelines](https://www.nngroup.com/articles/error-message-guidelines/) ask for
+  "noticeable, redundant, and accessible indicators".
+- W3C's [F81](https://www.w3.org/WAI/WCAG22/Techniques/failures/F81): it fails WCAG 1.4.1 to
+  identify "required or error fields using color differences only".
+- [Carbon](https://carbondesignsystem.com/patterns/notification-pattern/),
+  [USWDS](https://designsystem.digital.gov/components/alert/) and
+  [GOV.UK](https://design-system.service.gov.uk/components/error-message/): the first two
+  have one component for every status, and the last a red message right by the field.
+
+Ours, and not from a source: the gray ring for waiting, the three openings, and boxes only
+for what stands alone.
+
+Ruled out:
+- **plain text for warnings as well**: neither would be seen;
+- **red for a missing lot**: a design that asks for one would show an error at every product,
+  and staff would learn to pass over the red that matters;
+- **a box around every message**: beside a field or in a row, the place already says what it
+  is about, and a page of boxes has nothing that stands out;
+- **a dialog for what stops a label**: Print is already off, and there would be one more
+  thing to dismiss at every such product.
+- **Reopen when:** staff take the plain note for a fault, or miss a red one.
