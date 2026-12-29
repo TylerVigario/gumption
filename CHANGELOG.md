@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/TylerVigario/gumption/compare/v0.7.0...v0.8.0) (2026-12-29)
+
+### Features
+
+- Look for newer designs as a station is used, and keep what staff have begun ([#165](https://github.com/TylerVigario/gumption/pull/165))
+- Offer the screen that can put right what stops a station ([#166](https://github.com/TylerVigario/gumption/pull/166))
+
+### Bug Fixes
+
+- Keep the database password at once, and say when it is refused ([#162](https://github.com/TylerVigario/gumption/pull/162))
+- Keep a station what it is when its settings file is damaged ([#163](https://github.com/TylerVigario/gumption/pull/163))
+- Show what stops a label as plainly as what is worth a look ([#164](https://github.com/TylerVigario/gumption/pull/164))
+
 ## [0.7.0](https://github.com/TylerVigario/gumption/compare/v0.6.0...v0.7.0) (2026-12-28)
 
 ### Features
