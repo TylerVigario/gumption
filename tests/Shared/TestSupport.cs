@@ -55,9 +55,15 @@ internal static class Repo
     }
 }
 
-/// <summary>A fresh, empty folder under the temp directory, removed when disposed.</summary>
+/// <summary>
+/// A fresh, empty folder under the temp directory, removed when disposed. The computer's virus
+/// scan or search may be reading a file just written, so removing it is tried for a while. A
+/// file the test itself left open is still open after that, and fails it.
+/// </summary>
 internal sealed class TempFolder : IDisposable
 {
+    public TimeSpan Patience { get; init; } = TimeSpan.FromSeconds(5);
+
     public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gumption-test-" + Guid.NewGuid().ToString("N"));
 
     public TempFolder() => Directory.CreateDirectory(Path);
@@ -66,9 +72,16 @@ internal sealed class TempFolder : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(Path))
+        for (DateTime until = DateTime.UtcNow + Patience; Directory.Exists(Path);)
         {
-            Directory.Delete(Path, recursive: true);
+            try
+            {
+                Directory.Delete(Path, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && DateTime.UtcNow < until)
+            {
+                Thread.Sleep(50);
+            }
         }
     }
 }

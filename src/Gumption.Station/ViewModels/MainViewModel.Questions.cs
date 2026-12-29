@@ -39,7 +39,7 @@ public sealed partial class CounterEntry(CounterQuestion question, Action change
 /// <summary>
 /// What the design asks staff to enter, such as a lot code (D26). An answer is for the
 /// product it was entered for: it stays from print to print, and goes when another product
-/// is picked, the list is read again or the day turns.
+/// is picked, someone has the list read again or the day turns.
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -166,12 +166,17 @@ public sealed partial class MainViewModel
         }
 
         Dictionary<string, string> kept = Answers();
+        bool mustChoose = Entries.Any(e => e.MustChoose);
         Entries.Clear();
         _typingInto = null;
         _clearingEntries = true;
         foreach (CounterQuestion question in questions)
         {
-            Entries.Add(new CounterEntry(question, EntryChanged) { Text = kept.GetValueOrDefault(question.Label, string.Empty) });
+            Entries.Add(new CounterEntry(question, EntryChanged)
+            {
+                Text = kept.GetValueOrDefault(question.Label, string.Empty),
+                MustChoose = mustChoose && question == LabelNumbers.Question,
+            });
         }
 
         _clearingEntries = false;

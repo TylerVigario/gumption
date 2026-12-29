@@ -310,4 +310,9 @@ public partial class TypingKeyboard : UserControl
             combo.GetBindingExpression(ComboBox.TextProperty)?.UpdateSource();
         }
     }
+
+    /// <summary>Whether something is typed in the field that <see cref="Commit"/>, or leaving it, has yet to hand on.</summary>
+    public static bool HoldsWords(TextBox box) =>
+        box.GetBindingExpression(TextBox.TextProperty) is { IsDirty: true }
+        || (box.TemplatedParent is ComboBox combo && combo.GetBindingExpression(ComboBox.TextProperty) is { IsDirty: true });
 }

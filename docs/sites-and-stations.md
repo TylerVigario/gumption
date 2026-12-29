@@ -61,8 +61,19 @@ designs there**. Then set every computer to follow it. One whose station the sit
 not have, such as a computer set up as the starter's station, stops once it follows it
 and says so, until its station is chosen in **Settings → Station**. From then on:
 - **The Design screen edits a working copy, and Save publishes it** to every computer
-  that follows the site. Each one checks between prints every
-  `siteCopy.checkMinutes` (10), and the computer that saved changes at once.
+  that follows the site, so its button reads **Publish** there. The computer that saved
+  changes at once. Each of the others looks between prints every `siteCopy.checkMinutes`
+  (10), and as staff pick a product if it has not looked for a minute (D64). Nothing waits
+  for that: a label printed within a second or two of the pick may still be the old one.
+  **Reload**, in the station's menu, looks at once.
+- **What staff have begun stays** when a station loads newer designs, or a changed product
+  list, under them: the product picked, how many, what they entered and the day. If the
+  label itself changed, the status bar says to look at it again. A product, a design chosen
+  by hand or a pack day that is no longer there is let go, to be picked again.
+- **An open Design screen looks too**, as often, and when someone comes back to it. With
+  nothing changed there it opens the newer designs and says whose they are. With a change
+  unsaved, a field being typed in or another window open over it, it leaves them and says
+  that newer ones are published.
 - **Every publish is kept at the location**, so the Design screen can put one design back
   as it was in any of them ([Earlier versions](designs.md#the-design-screen)). Deleting old
   files from `snapshots/` ends how far back it can go, and nothing else; the one that

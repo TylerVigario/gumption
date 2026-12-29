@@ -943,10 +943,10 @@ public sealed partial class DesignerViewModel
                 ? Path.GetRelativePath(Config.BaseDirectory, f)
                 : Path.Combine(StationStore.Folder, s.Id + ".json");
             string where = _inConfigFile.Contains(s)
-                ? $"Written in {SiteFolder.ConfigFileName}. Save moves it to {file}, and takes it and its comments out of {SiteFolder.ConfigFileName}."
+                ? $"Written in {SiteFolder.ConfigFileName}. {(IsShared ? "Publish" : "Save")} moves it to {file}, and takes it and its comments out of {SiteFolder.ConfigFileName}."
                 : $"Saved as {file}.";
             return _shared is { } shared
-                ? $"{where} Save publishes it to every station that follows {shared.Follower.Location}."
+                ? $"{where} Publish sends it to every station that follows {shared.Follower.Location}."
                 : where;
         }
     }

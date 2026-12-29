@@ -246,7 +246,7 @@ design up. Saving does not end it: a change already saved or published can be un
 stations print what was saved until it is saved again. A deleted design comes back, with
 its file at the next save. At a desk they are Ctrl+Z and Ctrl+Y; a field first takes back
 what is being typed in it. Changes to stations are not undone, nor anything from before
-**Reload**.
+**Reload** or before designs someone else published were opened in their place.
 **Earlier versions...**, on the Design tab, goes further back (D44): each version of a
 design, when it began to be so, and the label as it would print now with the product in
 the preview. On a shared site they are what was published, by whom, from the first publish

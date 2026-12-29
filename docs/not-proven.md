@@ -174,6 +174,11 @@ README's *Status* says it in short.
     process installed on its computer, at its next check. With `refuseAfterDays` set to
     86 s, it held labels at the first check past the limit while it ran. It released
     them at the next check, or at once on Reload, when the share came back.
+  - Proven the same way, on 2026-12-28 (D64): a running station loaded a design another
+    program had published as a product was picked, keeping the product and the quantity, and
+    an open Design screen opened it. All were on one computer, with the site in a folder. How
+    long a pick takes to bring one from a server is not known, nor whether staff at a counter
+    notice that a label changed.
   - Tested on every CI run since 2026-12-24, and by hand before, against real server
     software running on the same computer (`tools/test-servers`):
     - pyftpdlib, for FTP with TLS;
