@@ -43,13 +43,30 @@ line on what it does: **Printed labels** ([below](#printing-a-label-again-d27)),
 **Settings**, **Design**, **Reload**, **About** and **Close Gumption**, which waits for
 a label being printed. Where this computer's setup comes from is changed on **Sharing**,
 from the setup's second step, Settings' Sharing section, or the screen shown when the
-setup cannot load, where Settings cannot open. Tapping beside
-it, its own Menu button, or Esc closes it. A panel, as point-of-sale programs keep
-these, rather than a menu bar, whose items are sized for a mouse pointer.
+setup cannot load, where Settings cannot open ([below](#when-nothing-can-print-d65)).
+Tapping beside it, its own Menu button, or Esc closes it. A panel, as point-of-sale
+programs keep these, rather than a menu bar, whose items are sized for a mouse pointer.
 
 While the station starts, reloads or takes new settings, it waits for its database or shared
 folder to answer, and says so once that takes more than half a second (D46). Nothing prints
 until it is done, and of the menu only About and Close Gumption can be used.
+
+## When nothing can print (D65)
+
+What stops a station takes the place of its screen, in words. **Reload** tries again, which
+is enough for a server that was off for a minute. Beside it is a button for the screen that
+can put it right, behind the settings PIN and opened where the fault is:
+
+| What stops it | Button |
+|---|---|
+| the product list or the facts table cannot be read, and this station has no copy of it | **Stations...**, on its List, where the connection or the file is |
+| this computer cannot sign in to the database | **Password...**, the same place, at the password |
+| an error in a station, this one or another | **Stations...**, on that station and that part |
+| an error in a design | **Design...**, on that design |
+| the station this computer was is gone | **Settings...** |
+| the shared setup has not come, or its copy here is too old | **Sharing...** |
+
+A file that Gumption cannot read at all has no button. The message names it.
 
 ## What the marks in the list mean (D53)
 

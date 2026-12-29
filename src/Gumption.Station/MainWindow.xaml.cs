@@ -481,7 +481,9 @@ public partial class MainWindow : Window
     /// screen. It opens even when the configuration has errors, since a design is often
     /// what needs fixing; then it asks for the PIN if it can read the configuration's.
     /// </summary>
-    private void OnDesign(object sender, RoutedEventArgs e)
+    private void OnDesign(object sender, RoutedEventArgs e) => OpenDesign(null);
+
+    private void OpenDesign(LoadFix? fix)
     {
         _vm.IsMenuOpen = false;
         LabelConfig? config = _session.Config ?? ConfigLoader.Load(_session.ConfigPath).Config;
@@ -497,6 +499,11 @@ public partial class MainWindow : Window
         design.ViewModel.Start(_session.Station is { } station
             ? new DesignContext(station.Id, _session.Products, _vm.SelectedTemplate?.Id, _vm.SelectedProduct?.Code)
             : null);
+        if (fix is not null)
+        {
+            design.ViewModel.OpenAt(fix);
+        }
+
         design.ShowDialog();
 
         // What was saved is what this station prints from now on.
@@ -511,7 +518,21 @@ public partial class MainWindow : Window
     /// when the configuration has errors, as the Design screen does, since a station's list
     /// or values are often what needs fixing.
     /// </summary>
-    private void OnStations(object sender, RoutedEventArgs e)
+    private void OnStations(object sender, RoutedEventArgs e) => OpenStations(null);
+
+    /// <summary>A screen that can put right what stops the station, opened on it (D65).</summary>
+    private void OnFix(object sender, RoutedEventArgs e)
+    {
+        switch ((sender as FrameworkElement)?.DataContext)
+        {
+            case LoadFix { Screen: FixScreen.Stations } fix: OpenStations(fix); break;
+            case LoadFix { Screen: FixScreen.Design } fix: OpenDesign(fix); break;
+            case LoadFix { Screen: FixScreen.Settings }: OnSettings(sender, e); break;
+            case LoadFix { Screen: FixScreen.Sharing }: OnSharedSite(sender, e); break;
+        }
+    }
+
+    private void OpenStations(LoadFix? fix)
     {
         _vm.IsMenuOpen = false;
         LabelConfig? config = _session.Config ?? ConfigLoader.Load(_session.ConfigPath).Config;
@@ -523,7 +544,12 @@ public partial class MainWindow : Window
 
         DesignerViewModel stations = _designer();
         stations.Start(_session.Station is { } station ? new DesignContext(station.Id, _session.Products, _vm.SelectedTemplate?.Id, _vm.SelectedProduct?.Code) : null);
-        new StationsWindow(stations, ownsWorkingCopy: true) { Owner = this }.ShowDialog();
+        if (fix is not null)
+        {
+            stations.OpenAt(fix);
+        }
+
+        new StationsWindow(stations, ownsWorkingCopy: true) { Owner = this, AtPassword = fix?.Password ?? false }.ShowDialog();
 
         // What was saved is what this station prints from now on.
         if (stations.SavedAny)

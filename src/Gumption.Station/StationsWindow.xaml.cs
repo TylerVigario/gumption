@@ -54,6 +54,13 @@ public partial class StationsWindow : Window
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
         MinimizesWithOwner.Apply(this);
+        ContentRendered += (_, _) =>
+        {
+            if (AtPassword)
+            {
+                ListPanel.GoToPassword();
+            }
+        };
 
         // A field's text is committed when it loses focus; a section put away keeps its
         // focus, so whatever changes the section commits the field first, as Save does.
@@ -69,6 +76,9 @@ public partial class StationsWindow : Window
     }
 
     public DesignerViewModel ViewModel => _vm;
+
+    /// <summary>Whether it was opened for this computer's database password, which is then shown with the keyboard on it (D65).</summary>
+    public bool AtPassword { get; init; }
 
     /// <summary>With less room than this, the sections' names take two rows.</summary>
     private const double OneRowRoom = 400;

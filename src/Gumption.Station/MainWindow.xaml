@@ -577,18 +577,19 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
             <Button Style="{StaticResource KeyButton}" Content="Set up this computer again" Padding="24,0" Margin="3,3,12,3" Click="OnSetUp"
                     Visibility="{Binding CanStartSettingsAgain, Converter={StaticResource BoolToVisibility}}" />
             <Button Style="{StaticResource KeyButton}" Content="Reload" Padding="24,0" Command="{Binding ReloadCommand}" />
-            <Button Content="Sharing..." Padding="24,0" Margin="12,3,3,3" Click="OnSharedSite"
-                    ToolTip="Where this computer's setup comes from, behind the settings PIN">
-              <Button.Style>
-                <Style TargetType="Button" BasedOn="{StaticResource KeyButton}">
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding SettingsLost}" Value="True">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </Button.Style>
-            </Button>
+            <!-- The screens that can put it right, and no others (D65). -->
+            <ItemsControl ItemsSource="{Binding LoadFixes}" Focusable="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource KeyButton}" Content="{Binding Name}" ToolTip="{Binding Help}" Padding="24,0" Margin="12,3,3,3" Click="OnFix" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Margin="0,12,0,0">
             <ItemsControl ItemsSource="{Binding LoadErrors}">
@@ -622,6 +623,8 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
       </Border.Style>
       <DockPanel>
         <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{x:Static rendering:PreflightStatus.Review}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <Button DockPanel.Dock="Right" DataContext="{Binding SignInFix}" Style="{StaticResource KeyButton}" Content="{Binding Name}" ToolTip="{Binding Help}"
+                MinHeight="48" FontSize="{DynamicResource Text16}" Padding="16,0" Margin="12,0,0,0" Click="OnFix" />
         <TextBlock Text="{Binding SignInProblem}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
       </DockPanel>
     </Border>

@@ -54,6 +54,14 @@ public partial class ProductListPanel : UserControl
         }
     }
 
+    /// <summary>Shows the database password's part, with the keyboard where the next thing to do about it is.</summary>
+    public void GoToPassword()
+    {
+        PasswordPart.BringIntoView();
+        UpdateLayout(); // Taking the keyboard then scrolls on, when the part is taller than the page, to what has it.
+        ((DataContext as DesignerViewModel)?.TypesDatabasePassword == true ? PasswordBox : (Control)ChangePassword).Focus();
+    }
+
     /// <summary>
     /// A password box cannot be bound, so it is given the view model's password here: none
     /// once it is kept, and what was typed before when Stations is opened again.

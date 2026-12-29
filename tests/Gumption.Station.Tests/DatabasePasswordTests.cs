@@ -344,13 +344,14 @@ public sealed class DatabasePasswordTests
             Assert.True(station.Session.Ready);
             Assert.Equal(problem, station.Session.ItemsSignIn);
             Assert.StartsWith(said, station.View.SignInProblem, StringComparison.Ordinal);
-            Assert.EndsWith(". Enter the password on Stations, under List.", station.View.SignInProblem, StringComparison.Ordinal);
+            Assert.Equal(new LoadFix(FixScreen.Stations, station.Session.Station!.Id, StationSection.List, Password: true), station.View.SignInFix);
             Assert.DoesNotContain("copy", station.View.StatusMessage, StringComparison.Ordinal); // the line above it says so
         }
 
         Keep(station, SecretStore.Protect(password, SecretUse.Database));
         station.View.ReloadCommand.ExecuteAndWait();
         Assert.Equal((string.Empty, false), (station.View.SignInProblem, station.Session.ItemsFromCopy));
+        Assert.Null(station.View.SignInFix);
 
         // The user's password is changed at the database while the station runs: its next check finds out.
         database.ChangePassword("changed since");

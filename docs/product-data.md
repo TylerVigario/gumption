@@ -177,18 +177,20 @@ choices show what was read. Its `odbc` section has:
 **When the sign-in fails**, the station prints from its copy and says why above its status
 bar, for as long as it lasts: the database refused the user name or password, this computer
 keeps no password, or it cannot read the one it keeps, as in a settings file copied from
-another computer. It says the time its products and prices are from, and where the password
-is entered. That a sign-in was refused is known by the driver's SQLSTATE, class 28. A driver
-that reports it as anything else, as PostgreSQL's does, is a database that cannot be read:
-the reason is in the preflight tool, in the driver's words.
+another computer. It says the time its products and prices are from, and **Password...**
+beside it opens Stations where the password is entered. That a sign-in was refused is known
+by the driver's SQLSTATE, class 28. A driver that reports it as anything else, as
+PostgreSQL's does, is a database that cannot be read: the reason is in the preflight tool,
+in the driver's words.
 
 Values are written as the database holds them: a `money` price of 8.49 is `8.4900`,
 which a design's price format prints as `8.49`. A file a computer's Settings named in an
 earlier version is read in place of its database.
 
-A station that cannot read its list, with no copy to print from, is not ready. Its
-guided setup, from the menu, says why on its products step, where the list is put right:
-the file's path, or this computer's database password. **Test the product list** reads
+A station that cannot read its list, with no copy to print from, is not ready. It says why,
+beside a button that opens Stations where the list is put right
+([When nothing can print](station.md#when-nothing-can-print-d65)): the file's path, the
+connection, or this computer's database password. **Test the product list** reads
 the list as the panel stands, before it is saved, with the password as typed, and says when
 that password is not kept yet. Test reads this computer's own station with this
 computer's password; a login that fails without one is said to be tested on one of the
