@@ -44,7 +44,7 @@ arrangement.
 Computers that should print the same designs **follow a shared site** (D8). One place
 holds it, and each computer prints from its own checked copy, so it keeps printing when
 the network does not work. Set it on **Settings → Sharing**; the screens call a site a
-*setup* (D8). A station that cannot load anything offers the same screen beside its
+*setup* (D8). A station whose setup cannot load offers the same screen beside its
 errors.
 
 | Location | Example | Notes |

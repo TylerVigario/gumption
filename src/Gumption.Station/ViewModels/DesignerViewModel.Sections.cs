@@ -199,6 +199,19 @@ public sealed partial class DesignerViewModel
         }
     }
 
+    /// <summary>Show what <paramref name="fix"/> is for, once this has started: its station's part, or its design.</summary>
+    public void OpenAt(LoadFix fix)
+    {
+        if (fix.Screen == FixScreen.Design)
+        {
+            SelectedTemplate = Templates.FirstOrDefault(t => t.Id == fix.Id) ?? SelectedTemplate;
+            return;
+        }
+
+        SelectedStation = Stations.FirstOrDefault(s => s.Id == fix.Id) ?? SelectedStation;
+        OpenSection(fix.Section);
+    }
+
     [RelayCommand]
     private void NextSection() => SelectedSection = Sections[((int)Section + 1) % Sections.Count];
 

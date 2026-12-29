@@ -194,8 +194,8 @@ public sealed class StationScreenTests
             .Select(e => (string?)e.Attribute("AutomationProperties.Name"))
             .ToList();
 
-        XElement errors = Assert.Single(main.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Click") == "OnSharedSite");
-        Assert.Equal("Sharing...", (string?)errors.Attribute("Content"));
+        XElement errors = Assert.Single(main.Descendants(), e => e.Name.LocalName == "ItemsControl" && (string?)e.Attribute("ItemsSource") == "{Binding LoadFixes}");
+        Assert.Contains(errors.Descendants(), e => e.Name.LocalName == "Button" && (string?)e.Attribute("Click") == "OnFix");
         Assert.Contains(
             XDocument.Load(Path.Combine(screens, "SetupWindow.xaml")).Descendants(),
             e => e.Name.LocalName == "Button" && (string?)e.Attribute("Content") == "Sharing..." && (string?)e.Attribute("Click") == "OnSharedSite");
@@ -203,6 +203,16 @@ public sealed class StationScreenTests
             XDocument.Load(Path.Combine(screens, "SettingsWindow.xaml")).Descendants(),
             e => e.Name.LocalName == "Button" && (string?)e.Attribute("Click") == "OnSharedSite");
         Assert.Equal("Sharing between stations", (string?)XDocument.Load(Path.Combine(screens, "SharedSiteWindow.xaml")).Root!.Attribute("Title"));
+    }
+
+    /// <summary>The notice of a sign-in that failed has the button that opens where the password is entered (D65).</summary>
+    [Fact]
+    public void TheNoticeOfAFailedSignInHasItsButton()
+    {
+        XDocument main = XDocument.Load(Path.Combine(Repo.Root, "src", "Gumption.Station", "MainWindow.xaml"));
+        XElement said = Assert.Single(main.Descendants(), e => e.Name.LocalName == "TextBlock" && (string?)e.Attribute("Text") == "{Binding SignInProblem}");
+        XElement button = Assert.Single(said.Parent!.Elements(), e => e.Name.LocalName == "Button");
+        Assert.Equal(("{Binding SignInFix}", "{Binding Name}", "OnFix"), ((string?)button.Attribute("DataContext"), (string?)button.Attribute("Content"), (string?)button.Attribute("Click")));
     }
 
     [Fact]

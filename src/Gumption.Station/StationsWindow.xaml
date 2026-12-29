@@ -383,7 +383,7 @@
             </ScrollViewer.Visibility>
             <StackPanel>
               <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
-              <local:ProductListPanel Margin="0,8,0,0" />
+              <local:ProductListPanel x:Name="ListPanel" Margin="0,8,0,0" />
             </StackPanel>
           </ScrollViewer>
 

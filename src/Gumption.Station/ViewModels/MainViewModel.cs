@@ -134,6 +134,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string SignInProblem { get; set; } = string.Empty;
 
+    /// <summary>Where its password is entered, as the button beside it (D65).</summary>
+    [ObservableProperty]
+    public partial LoadFix? SignInFix { get; set; }
+
     /// <summary>
     /// Between prints, check the shared site for a newer publish, and load what this machine
     /// has installed if the station is not printing from it, whoever installed it: this
@@ -369,6 +373,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string LoadErrorTitle { get; set; } = string.Empty;
 
+    /// <summary>The screens where it can be put right, each a button under what is wrong (D65).</summary>
+    public ObservableCollection<LoadFix> LoadFixes { get; } = [];
+
     /// <summary>Whether this computer's own settings could not be read, nor the copy kept of them (D62).</summary>
     [ObservableProperty]
     public partial bool SettingsLost { get; set; }
@@ -506,8 +513,14 @@ public sealed partial class MainViewModel : ObservableObject
             : SettingsLost ? "This computer's settings cannot be opened. Nothing can print until they can."
             : _session.Held is not null
             ? "Labels are held: this computer cannot confirm its designs are current."
+            : _session.Unread is { } unread ? $"The {unread} cannot be read. Nothing can print until it can."
             : "The configuration has errors. Nothing can print until they are fixed.";
         HasLoadErrors = !_session.Ready && !_session.NeedsSetup;
+        LoadFixes.Clear();
+        foreach (LoadFix fix in LoadFix.For(_session))
+        {
+            LoadFixes.Add(fix);
+        }
 
         // Not a fault, so not among the errors: what the guided setup has yet to answer (D15).
         SetupGaps.Clear();
@@ -525,8 +538,9 @@ public sealed partial class MainViewModel : ObservableObject
         SiteStatus = _session.SiteStatus;
         SiteNeedsAttention = _session.SiteNeedsAttention;
         SignInProblem = _session is { ItemsSignIn: { } signIn, ItemsConfirmed: { } asOf }
-            ? $"{DatabaseSignInException.Say(signIn)}. Products and prices are as of {asOf.ToLocalTime():d MMM HH:mm}. Enter the password on Stations, under List."
+            ? $"{DatabaseSignInException.Say(signIn)}. Products and prices are as of {asOf.ToLocalTime():d MMM HH:mm}."
             : string.Empty;
+        SignInFix = LoadFix.ForSignIn(_session);
         _siteCheck.Stop();
         _sourcesCheck.Stop();
         _dayCheck.Stop();
@@ -545,8 +559,9 @@ public sealed partial class MainViewModel : ObservableObject
                 : _session.NeedsSetup ? "Gumption: not set up yet"
                 : CanStartSettingsAgain ? "Gumption: settings lost"
                 : SettingsLost ? "Gumption: settings not opened"
+                : _session.Unread is { } missing ? $"Gumption: {missing} not read"
                 : "Gumption: configuration needs attention";
-            SinkDescription = SettingsLost ? string.Empty // The files are named in what is wrong with them.
+            SinkDescription = SettingsLost || _session.Unread is not null ? string.Empty // What is wrong names its own files.
                 : _session.Held is not null && _session.Following is { } following
                 ? $"Designs from {following.Location}"
                 : _session.ConfigPath;

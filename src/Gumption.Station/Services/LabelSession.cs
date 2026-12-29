@@ -82,6 +82,12 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     public IReadOnlyList<ConfigIssue> Issues => _now.Issues;
 
+    /// <summary>The configuration as read when an error in it stops the station, to find where the error is; null otherwise.</summary>
+    public LabelConfig? Refused => _now.Refused;
+
+    /// <summary>What could not be read, with no copy of it to print from: "product list" or "facts table". Null otherwise.</summary>
+    public string? Unread => _now.Unread;
+
     public IReadOnlyList<string> DataProblems => _now.DataProblems;
 
     /// <summary>
@@ -94,8 +100,8 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <summary>Whether the items came from this station's offline copy, because their source could not be read, or what it held was not a whole list.</summary>
     public bool ItemsFromCopy => _now.Items?.FromCopy ?? false;
 
-    /// <summary>What stopped this computer signing in to its station's database, when that is why the items came from the copy; null otherwise.</summary>
-    public DatabaseSignIn? ItemsSignIn => _now.Items?.SignIn;
+    /// <summary>What stopped this computer signing in to its station's database, when that is why the items came from the copy, or could not be read at all; null otherwise.</summary>
+    public DatabaseSignIn? ItemsSignIn => _now.Items?.SignIn ?? _now.UnreadSignIn;
 
     /// <summary>
     /// When the facts this station prints from were last confirmed current, as for the
@@ -117,6 +123,12 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     private sealed class Loaded
     {
         public LabelConfig? Config { get; set; }
+
+        public LabelConfig? Refused { get; set; }
+
+        public string? Unread { get; set; }
+
+        public DatabaseSignIn? UnreadSignIn { get; set; }
 
         /// <summary>What to say once of the machine's settings, or null (<see cref="LabelSession.SettingsNote"/>).</summary>
         public string? SettingsNote { get; init; }
@@ -599,6 +611,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         now.Issues = result.Issues;
         if (!result.Ok)
         {
+            now.Refused = result.Config;
             return now;
         }
 
@@ -670,22 +683,27 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         }
 
         ProductLoadResult products;
+        ItemsLoad? list = null;
         try
         {
-            products = LoadProducts(config, station);
+            // Each source is behind an offline copy: kept on every read, printed from when the source cannot be read.
+            list = OfflineItems(config, station).Load();
+            products = ProductLoader.Load(station.Products, list, OfflineFacts(config, station), ProductSources.ItemValues(config, station.Products));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             // With no copy the sign-in's failure is inside the one that says so.
-            string why = (ex as DatabaseSignInException ?? ex.InnerException as DatabaseSignInException) is { Problem: not DatabaseSignIn.Unreadable } signIn // whose own words say where to enter it
+            var refused = ex as DatabaseSignInException ?? ex.InnerException as DatabaseSignInException;
+            string why = refused is { Problem: not DatabaseSignIn.Unreadable } signIn // whose own words say where to enter it
                 ? $"{DatabaseSignInException.Say(signIn.Problem)}: enter the password {SecretUse.Database.EnteredOn}. {ex.Message}"
                 : ex.Message;
             now.Issues = [.. now.Issues, new ConfigIssue(IssueSeverity.Error, $"{StationStore.Where(config, station)}.products", why)];
             logger.LogError(ex, "Products could not be loaded");
 
             // The configuration loaded; only the list could not be read, and there is no copy.
-            // Kept, though the station is not ready, so Settings can open to correct what
-            // reads the list on this computer: its file's path, or its database's password.
+            // Kept, though the station is not ready, so that Settings can open.
+            now.Unread = list is null ? "product list" : "facts table";
+            now.UnreadSignIn = refused?.Problem;
             now.Config = config;
             now.Station = station;
             return now;
@@ -720,13 +738,6 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
         return now;
     }
-
-    /// <summary>
-    /// The station's products, with its item source and facts source each behind an
-    /// offline copy: kept on every read, printed from when the source cannot be read.
-    /// </summary>
-    private ProductLoadResult LoadProducts(LabelConfig config, StationProfile station) =>
-        ProductLoader.Load(station.Products, OfflineItems(config, station).Load(), OfflineFacts(config, station), ProductSources.ItemValues(config, station.Products));
 
     private Kept Track(string name, DateTimeOffset? copyConfirmed, string? hold, IReadOnlyList<string>? notTaken, IReadOnlyList<string> problems, byte[] json)
     {

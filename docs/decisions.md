@@ -4498,10 +4498,10 @@ So:
 - **A Test that reads the list with a password not kept says so.**
 - **The station loads again when Stations closes,** if a password was kept there.
 - **A sign-in that fails is said on the station, above its status bar, while it lasts:**
-  what is wrong, the time its products and prices are from, and where the password is
-  entered. A database that is only out of reach is not said there. That passes by itself,
-  and nobody at the counter can do anything about it. Nor is a Windows sign-in that is
-  refused, which no password kept here would put right.
+  what is wrong, and the time its products and prices are from. Where the password is
+  entered was said too; it is a button now (D65). A database that is only out of reach is
+  not said there. That passes by itself, and nobody at the counter can do anything about it.
+  Nor is a Windows sign-in that is refused, which no password kept here would put right.
   It is short, and the status bar then leaves out that the items are from the copy: at
   Windows' largest text on the smallest window, a longer one left no room for the products.
 - **It does not say that the password is wrong.** SQL Server does not tell. It says that
@@ -4756,3 +4756,57 @@ Ruled out:
 - **Reopen when:** a location charges for or limits requests so that one a minute matters, a
   label is printed wrong in the second or two before the check answers, or staff are put out
   by a label changing under them.
+
+## D65. What stops a station is shown with the screen that can put it right
+
+*Built 2026-12-28. Tyler Vigario reported that with its SQL Server out of reach, a station
+offered Sharing, and not Stations, where the item list's connection is.*
+
+When nothing can print, the station's screen gives way to what is wrong. Under it were always
+the same two buttons, Reload and Sharing, whatever it was. Sharing says where the setup comes
+from. It cannot put right a list that does not answer. Stations could be opened from the
+menu, and nothing said so. The heading said that the configuration had errors, when it had
+none.
+
+- **The buttons are the screens that can put it right**, opened on it:
+  - the product list or the facts table cannot be read: **Stations**, on this station's List,
+    where the connection and the file's path are;
+  - signing in to the database is what failed: **Password**, the same place with the password
+    in view and the keyboard on it. The notice of a refused password (D61), above the status
+    bar while the station prints from its copy, has the same button in place of directions;
+  - an error in a station: **Stations**, on that station and that part. An error in any
+    station stops them all, so it can be another one;
+  - an error in a design or a stock: **Design**, on that design;
+  - the station this computer was is gone: **Settings**, where another is chosen.
+- **Sharing is offered while no configuration has loaded**, after anything likelier. Settings,
+  which has Sharing in it, cannot open then. Once one has loaded, it can.
+- **What no screen can open gets no button**, such as a file that is not JSON. The message
+  names the file.
+- **Reload stays, first.** A server that was off for a minute needs only that, and no PIN.
+- **The heading says what could not be read**: the product list, or the facts table.
+
+Read directly on 2026-12-28:
+- [Microsoft on error messages](https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-error):
+  "make sure the proposed solution is likely to solve the problem. Don't waste users' time by
+  suggesting possible, but improbable, solutions."
+- [Nielsen Norman Group's guidelines for them](https://www.nngroup.com/articles/error-message-guidelines/):
+  "guess the correct action and let users pick it from a small list of fixes".
+- [Word, when a mail merge's list is gone](https://support.microsoft.com/en-us/office/recover-merge-document-from-disconnected-data-source-6a1b0119-7637-4a73-a718-9cca9df2e96d):
+  Find Data Source is a button on the message itself.
+- [BarTender's error 6241](https://support.seagullsoftware.com/hc/en-us/articles/360007805294-Error-6241-A-Connection-to-the-Database-Could-Not-Be-Made),
+  a database that could not be connected to: its help says which toolbar icon to look for.
+
+Our own judgement: the order, that Reload stays first, and that a button has its screen's
+name in the menu, so that it can be found there another day. Password is the exception: it
+is the one thing to enter, and Stations does not say so.
+
+Ruled out:
+- **every screen's button, always:** most would be wrong turns, which is what Sharing was;
+- **the connection edited on the message itself:** it would be a second place for what
+  Stations has, with Test, the query and the columns;
+- **a button for a list that is only out of reach while the station prints from its copy.**
+  The status bar says so. That passes by itself, and nobody at the counter can do anything
+  about it (D61).
+
+- **Reopen when:** a station is stopped by something with no button that a screen could put
+  right.
