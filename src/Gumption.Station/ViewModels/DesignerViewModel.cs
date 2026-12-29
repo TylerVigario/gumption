@@ -276,7 +276,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             string[] users = StationsUsing(t.Id);
             string printedBy = users.Length == 0 ? "No station prints this design yet." : $"Printed by {string.Join(", ", users)}.";
             return _shared is { } shared
-                ? $"{printedBy} Save publishes it to every station that follows {shared.Follower.Location}."
+                ? $"{printedBy} Publish sends it to every station that follows {shared.Follower.Location}."
                 : $"{printedBy} Save changes the designs in {Config.DesignFolderPath}; a station using another copy is not changed.";
         }
     }
@@ -338,6 +338,7 @@ public sealed partial class DesignerViewModel : ObservableObject
     public void StartAlone()
     {
         IsAlone = true;
+        _publishedAsked = _clock.GetUtcNow(); // The fetch that follows asks.
         Start(null);
     }
 
@@ -395,6 +396,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         Status = $"Checking {shared.Read.Location} for what was published last...";
+        _publishedAsked = _clock.GetUtcNow();
         var follower = new SiteFollower(Path.GetDirectoryName(_options.SettingsPath)!, shared.Read, clock: _clock);
         FollowResult? result = await Task.Run(() => LabelSession.Refresh(follower, TimeSpan.FromSeconds(15)));
         _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", shared.Read.Location, result?.Outcome.ToString() ?? "still checking", result?.Problem);
@@ -459,6 +461,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             ConfigLocation where = LabelSession.Locate(_options.Config, _local, machineFolder);
             ConfigPath = where.Path;
             _shared = null;
+            ForgetNewer();
             SiteNote = string.Empty;
             if (where is { Following: { } follower, Problem: null })
             {
@@ -469,9 +472,9 @@ public sealed partial class DesignerViewModel : ObservableObject
                 ConfigPath = work.ConfigPath;
                 SiteNote = status switch
                 {
-                    { HasChanges: true, Behind: true } => $"This computer has changes not yet published, made before the latest publish to {follower.Location}. Save offers to publish them over it.",
-                    { HasChanges: true } => $"This computer has changes not yet published to {follower.Location}. Save publishes them.",
-                    _ => $"Editing the shared setup at {follower.Location}. Save publishes to every station that follows it.",
+                    { HasChanges: true, Behind: true } => $"This computer has changes not yet published, made before the latest publish to {follower.Location}. Publish asks whose to keep.",
+                    { HasChanges: true } => $"This computer has changes not yet published to {follower.Location}. Publish sends them.",
+                    _ => $"Editing the shared setup at {follower.Location}. Publish sends what you change to every station that follows it.",
                 };
                 if (notFetched is not null)
                 {
@@ -1278,9 +1281,9 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
         catch (Exception ex) when (SiteRemotes.IsUnreachable(ex))
         {
-            Status = $"Saved on this computer, not published: {ex.Message}. Every station, this one too, prints the last published designs until Save publishes these.";
+            Status = $"Saved on this computer, not published: {ex.Message}. Every station, this one too, prints the last published designs until Publish sends these.";
             _logger.LogWarning(ex, "Publish failed");
-            SiteNote = $"This computer has changes not yet published to {shared.Follower.Location}. Save publishes them.";
+            SiteNote = $"This computer has changes not yet published to {shared.Follower.Location}. Publish sends them.";
             return;
         }
         finally
@@ -1294,7 +1297,8 @@ public sealed partial class DesignerViewModel : ObservableObject
                 // It is published, whatever happens on this computer next: say so first.
                 _shared = shared with { Status = new WorkStatus(shared.Work.Folder, result.Pointer!.Snapshot, HasChanges: false, Behind: false) };
                 SavedAny = true;
-                SiteNote = $"Editing the shared setup at {shared.Follower.Location}. Save publishes to every station that follows it.";
+                ForgetNewer();
+                SiteNote = $"Editing the shared setup at {shared.Follower.Location}. Publish sends what you change to every station that follows it.";
                 FollowResult installed;
                 try
                 {
@@ -1327,7 +1331,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                     || (result.Theirs is { } theirs && !string.Equals(latest.Snapshot, theirs.Snapshot, StringComparison.Ordinal))
                     || shared.Follower.InstalledFolder is not { } folder)
                 {
-                    Status = $"Theirs could not be opened here ({fetched.Problem ?? $"{shared.Follower.Location} does not name it yet"}), so your changes are kept on this computer, not published. Save again later to choose.";
+                    Status = $"Theirs could not be opened here ({fetched.Problem ?? $"{shared.Follower.Location} does not name it yet"}), so your changes are kept on this computer, not published. Press Publish again later to choose.";
                     return;
                 }
 

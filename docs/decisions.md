@@ -4680,3 +4680,79 @@ Ruled out:
 - **a dialog for what stops a label**: Print is already off, and there would be one more
   thing to dismiss at every such product.
 - **Reopen when:** staff take the plain note for a fault, or miss a red one.
+
+## D64. A station looks for newer designs as it is used, and keeps what staff have begun
+
+*Built 2026-12-28. Tyler Vigario expected what one computer publishes to reach the others
+promptly. He judged ten minutes between checks reasonable, thought being told of a publish
+better still, and doubted that every kind of location could do it. He said yes to this
+instead.*
+
+A station looked every ten minutes (D8). One left alone need not be current; the next label
+must be. A correction could miss ten minutes of labels at a busy counter. An open Design
+screen never looked, so someone could work for an hour on designs replaced meanwhile, and
+learn of it at Save.
+
+- **Picking a product looks**, if nothing has looked for a minute. That is the shortest time
+  a site can set `checkMinutes` to, so a busy counter asks no more often than a site could
+  have it ask. `checkMinutes` stays, at ten, for a station nobody is using.
+- **Nobody waits for it.** The label is shown, and prints, from the copy here. A location
+  that is slow or away costs the counter nothing. So a label printed at once may still be
+  the old one, and the next is not.
+- **A load nobody asked for undoes nothing.** Every load had emptied the screen, which with
+  one each ten minutes at most was seldom met, though a price changed in the list did it
+  too. Now the rows of the list are renewed where they are, so the list, the field being
+  typed in and the keyboard keep their places. The product, how many, the answers (D26),
+  the day and a ticked label's tie to the run all stay.
+- **What cannot stay as it was is let go, not altered**, as in D27: a product no longer in
+  the list, a design chosen by hand that has gone, a day no longer allowed. A product on its
+  own design goes to whichever design is now its own.
+- **If the label on the screen changed, the status bar says so**, and only then: not when
+  another product's price did. It is judged by the label's words and by its dots, allowing
+  16, since on some computers two drawings of one label differ by one or two.
+- **What a check finds during a print is loaded as the print ends**, not at the next check,
+  and does not talk over what became of the print.
+- **The Design screen looks as often as a station, and when someone comes back to it.** With
+  nothing changed there it opens the newer designs, on the same design and element. With
+  something changed, it says who published and when, and Publish asks whose to keep, as it
+  did. The screen's other messages called that button Save, which it is not on a shared site.
+  Words half typed, an element held, or a window open over it are not changes yet, but
+  opening other designs would lose them, so it only says so then too.
+- **The working copy is replaced whole or not at all.** It was emptied and then filled, so
+  one file in use could leave part of it, which passed for changes made here that Save would
+  publish. That matters more now that it happens unasked.
+
+Read directly on 2026-12-28:
+- Loftware's label software [checks the label file "for changes for each Open Label
+  action"](https://help.loftware.com/cloud/Automation/Performance-and-Feedback/Caching-Files.html),
+  and loads a newer one by itself. For files on a share it has an interval, "the time interval
+  that you allow the system to use the old version of the file".
+- [RFC 5861](https://www.rfc-editor.org/rfc/rfc5861.html), on web caches: a stale copy is
+  served while a newer one is asked for, "without blocking".
+- Visual Studio has [a
+  setting](https://learn.microsoft.com/en-us/visualstudio/ide/reference/documents-environment-options-dialog-box)
+  for files changed under it: "Reload modified files unless there are unsaved changes".
+- Amazon S3 [sends its events](https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html)
+  to a topic, a queue, a function or an event bus, each of which a site would have to set up.
+- Microsoft's
+  [FileSystemWatcher](https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-io-filesystemwatcher)
+  can "lose track of changes in the directory".
+
+Ours, and not from a source: the minute, keeping what was begun, and the 16 dots, which are
+those a test already allowed. That SFTP, FTP and WebDAV have no way to announce a change was
+not looked up.
+
+Ruled out:
+- **being told of each publish**: only some locations can, each its own way and with more to
+  set up, and a station would still have to check in case a message was lost;
+- **checking every minute by default**: ten times the requests all day, for stations nobody
+  is using, and still up to a minute late;
+- **looking before each print, and waiting for the answer**: the one moment when staff cannot
+  wait, and a location that is away would stop the counter;
+- **leaving the newer designs until staff finish**: they would print the very label that was
+  corrected;
+- **asking on the Design screen before opening newer designs**, with nothing there to lose;
+- **a setting for the minute**: nobody has needed another.
+- **Reopen when:** a location charges for or limits requests so that one a minute matters, a
+  label is printed wrong in the second or two before the check answers, or staff are put out
+  by a label changing under them.

@@ -318,7 +318,7 @@ public sealed class StationsTests
         Assert.Equal(FollowOutcome.Installed, (await new SiteFollower(station.Machine, Sites.Folder(share)).RefreshAsync(Ct)).Outcome);
         DesignerViewModel design = station.Design();
         design.Start(null);
-        Assert.EndsWith($"Save publishes it to every station that follows {share}.", design.StationSaveNote, StringComparison.Ordinal);
+        Assert.EndsWith($"Publish sends it to every station that follows {share}.", design.StationSaveNote, StringComparison.Ordinal);
 
         design.StationValues.Single(v => v.Key == "packedBy").Value = "Packed by North Market, Northtown, ST 00001";
         await design.SaveCommand.ExecuteAsync(null);

@@ -106,7 +106,7 @@ as it will print. One the label waits for is marked, the note under the label
 names it, and Print stays off until it is entered.
 
 An answer is for the product it was entered for. It stays from print to print, and is
-cleared when another product is picked, the list is read again or the day turns, so that
+cleared when another product is picked, **Reload** is pressed or the day turns, so that
 one product's lot is never on another's label. A keyboard or a scanner that types as one
 fills the field; a finger on it brings up the on-screen keyboard, whose letters are
 capitals.

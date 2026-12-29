@@ -1,12 +1,15 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Gumption.Configuration;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
@@ -64,6 +67,7 @@ public partial class DesignWindow : Window
 
     private readonly DesignerViewModel _vm;
     private readonly DesignZoom _zoom = new();
+    private readonly DispatcherTimer _published = new();
     private bool? _compact;
 
     public DesignWindow(DesignerViewModel viewModel)
@@ -90,6 +94,12 @@ public partial class DesignWindow : Window
         ScalePreview();
         TextSize.Rearranges(this, ApplyLayout);
 
+        // What someone else publishes is looked for while this is open, and on coming back to it (D64).
+        viewModel.InUse = IsInUse;
+        _published.Tick += async (_, _) => await LookForNewerAsync(viewModel.CheckPublishedAsync);
+        Activated += async (_, _) => await LookForNewerAsync(viewModel.ComeBackAsync);
+        Closed += (_, _) => _published.Stop();
+
         // The label pans under a finger, but the scroll viewer marks the start of a pan
         // handled, so this listens to handled events too.
         Surface.AddHandler(
@@ -99,6 +109,34 @@ public partial class DesignWindow : Window
     }
 
     public DesignerViewModel ViewModel => _vm;
+
+    private async Task LookForNewerAsync(Func<Task> look)
+    {
+        _published.Stop(); // As often as the setup that is open says, counted from the last look.
+        _published.Interval = TimeSpan.FromMinutes(_vm.Config?.SiteCopy.CheckMinutes ?? 1);
+        await look();
+        if (IsVisible)
+        {
+            _published.Start();
+        }
+    }
+
+    /// <summary>
+    /// Whether someone is in the middle of something that opening other designs would undo
+    /// though nothing is changed yet: another window or a file dialog open over this one, an
+    /// element held to be dragged, or words typed in a field, which are a change only once
+    /// the field is left.
+    /// </summary>
+    private bool IsInUse() =>
+        !IsWindowEnabled(new WindowInteropHelper(this).Handle)
+        || Mouse.Captured is not null
+        || AreAnyTouchesCapturedWithin
+        || (TypingKeyboard.FocusedField(this) is TextBox box && TypingKeyboard.HoldsWords(box));
+
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(IntPtr window);
 
     // ---- layout for the screen's width ----
 

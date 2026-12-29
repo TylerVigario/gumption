@@ -455,7 +455,22 @@
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SiteNote}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+      <Grid>
+        <TextBlock Text="{Binding SiteNote}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding NewerNote}" Value="">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <!-- In its place while someone else has published since (D64). -->
+        <local:Notice Text="{Binding NewerNote}" Kind="Caution" IsBoxed="True" TextElement.FontSize="{DynamicResource Text14}" />
+      </Grid>
     </Border>
 
     <!-- On-screen keyboard: shown by a finger on a field, or by the Keyboard button. -->

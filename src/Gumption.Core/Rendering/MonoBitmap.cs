@@ -1,4 +1,5 @@
 using System.IO;
+using System.Numerics;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -41,6 +42,23 @@ public sealed class MonoBitmap
             byte mask = (byte)(0x80 >> (x & 7));
             Data[i] = value ? (byte)(Data[i] | mask) : (byte)(Data[i] & ~mask);
         }
+    }
+
+    /// <summary>How many dots are black in only one of this and <paramref name="other"/>, which must be as large.</summary>
+    public int DotsApart(MonoBitmap other)
+    {
+        if (Width != other.Width || Height != other.Height)
+        {
+            throw new ArgumentException($"{other.Width} x {other.Height} dots cannot be held against {Width} x {Height}", nameof(other));
+        }
+
+        int n = 0;
+        for (int i = 0; i < Data.Length; i++)
+        {
+            n += BitOperations.PopCount((uint)(Data[i] ^ other.Data[i]));
+        }
+
+        return n;
     }
 
     public int BlackDots()

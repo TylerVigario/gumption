@@ -18,7 +18,16 @@ namespace Gumption.Station.ViewModels;
 /// <summary>A product in the picker, with its preflight result against its own template.</summary>
 public sealed partial class ProductRow(Product product) : ObservableObject
 {
-    public Product Product { get; } = product;
+    public Product Product { get; private set; } = product;
+
+    /// <summary>The same row with the product as it was just read, not checked yet.</summary>
+    internal ProductRow Renewed(Product read)
+    {
+        Product = read;
+        Status = null;
+        OnPropertyChanged(string.Empty); // All of them.
+        return this;
+    }
 
     public string Code => Product.Code;
 
@@ -92,6 +101,8 @@ public sealed partial class MainViewModel : ObservableObject
     private List<ProductRow> _all = [];
     private int _previewVersion;
     private bool _checkingSite;
+    private DateTimeOffset? _siteAsked;
+    private bool _siteWaits;
     private Task _sourcesChecked = Task.CompletedTask;
 
     public MainViewModel(LabelSession session, ILogger<MainViewModel> logger)
@@ -128,7 +139,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// has installed if the station is not printing from it, whoever installed it: this
     /// check, the check at loading that finished late, or a Design screen that published.
     /// Past the site's limit for an unconfirmed copy, labels are held, as at a start. A check
-    /// never interrupts a print: one that finds a print begun leaves the reload to the next.
+    /// never interrupts a print: what one finds with a print under way is loaded as it ends.
     /// </summary>
     internal async Task CheckSiteAsync()
     {
@@ -138,6 +149,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         _checkingSite = true;
+        _siteAsked = _session.Clock.GetUtcNow();
         try
         {
             FollowResult result;
@@ -152,36 +164,67 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             _logger.LogInformation("Shared site {Location}: {Outcome} {Problem}", follower.Location, result.Outcome, result.Problem);
-            if (IsBusy || _session.IsLoading)
-            {
-                return;
-            }
-
-            string? installed = follower.InstalledConfig;
-            bool otherCopy = installed is not null && !string.Equals(installed, _session.ConfigPath, StringComparison.OrdinalIgnoreCase);
-
-            // Not ready with a copy to load, as under a hold: loading it again is local, and is
-            // how the station notices the hold has lifted.
-            if (otherCopy || (!_session.Ready && installed is not null))
-            {
-                await LoadBetweenPrintsAsync();
-            }
-            else if (_session.Config is { } config)
-            {
-                (string status, bool attention, string? hold) = LabelSession.DescribeSite(follower, config.SiteCopy, _session.Clock.GetUtcNow());
-                if (hold is not null)
-                {
-                    await LoadBetweenPrintsAsync();
-                    return;
-                }
-
-                SiteStatus = status;
-                SiteNeedsAttention = attention;
-            }
+            await TakeSiteAsync(follower);
         }
         finally
         {
             _checkingSite = false;
+        }
+    }
+
+    /// <summary>
+    /// Print from the copy this computer has installed, if the station is not already, and
+    /// say how current it is. With a print under way it waits for that to end (D64).
+    /// </summary>
+    private async Task TakeSiteAsync(SiteFollower follower)
+    {
+        _siteWaits = IsBusy;
+        if (IsBusy || _session.IsLoading)
+        {
+            return;
+        }
+
+        string? installed = follower.InstalledConfig;
+        bool otherCopy = installed is not null && !string.Equals(installed, _session.ConfigPath, StringComparison.OrdinalIgnoreCase);
+
+        // Not ready with a copy to load, as under a hold: loading it again is local, and is
+        // how the station notices the hold has lifted.
+        if (otherCopy || (!_session.Ready && installed is not null))
+        {
+            await LoadBetweenPrintsAsync();
+            _siteWaits = IsBusy; // A print begun meanwhile kept what was read out.
+        }
+        else if (_session.Config is { } config)
+        {
+            (string status, bool attention, string? hold) = LabelSession.DescribeSite(follower, config.SiteCopy, _session.Clock.GetUtcNow());
+            if (hold is not null)
+            {
+                await LoadBetweenPrintsAsync();
+                return;
+            }
+
+            SiteStatus = status;
+            SiteNeedsAttention = attention;
+        }
+    }
+
+    /// <summary>
+    /// How long after one check picking a product starts another: the shortest a site can set
+    /// <see cref="SiteCopySpec.CheckMinutes"/> to, so a busy counter asks no more often than
+    /// a site could have it ask.
+    /// </summary>
+    internal static readonly TimeSpan PickChecksAfter = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Someone is about to print, so look for newer designs now rather than when the next
+    /// check is due (D64). Nothing waits for it: the label is shown, and prints, from the
+    /// copy here until something newer has been read.
+    /// </summary>
+    private void CheckSiteForPick()
+    {
+        if (_siteAsked is not { } asked || _session.Clock.GetUtcNow() - asked >= PickChecksAfter)
+        {
+            _ = CheckSiteAsync();
         }
     }
 
@@ -390,6 +433,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _loadsWaited++;
         IsLoading = true;
+        _siteAsked = refresh ? _session.Clock.GetUtcNow() : _siteAsked;
         try
         {
             Task load = _session.LoadAsync(refresh);
@@ -412,12 +456,16 @@ public sealed partial class MainViewModel : ObservableObject
         ShowSession();
     }
 
-    /// <summary>Load again because a check found a change: the station prints from what it has until that is read, and keeps it if a print began meanwhile.</summary>
+    /// <summary>
+    /// Load again because a check found a change: the station prints from what it has until
+    /// that is read, and keeps it if a print began meanwhile. What staff have picked and
+    /// entered stays (D64).
+    /// </summary>
     private async Task LoadBetweenPrintsAsync()
     {
         if (await _session.LoadUnlessAsync(() => IsBusy))
         {
-            ShowSession();
+            ShowSession(keepsPick: true);
         }
     }
 
@@ -435,8 +483,11 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool ShowsLoading { get; set; }
 
     /// <summary>Show whatever the session holds now -- after a reload, or after settings were saved.</summary>
-    public void ShowSession()
+    public void ShowSession() => ShowSession(keepsPick: false);
+
+    private void ShowSession(bool keepsPick)
     {
+        Pick? pick = keepsPick ? Picked() : null;
         _shown = null; // What is on the screen is about to be emptied, and the run is not.
         LoadErrors.Clear();
         foreach (ConfigIssue issue in _session.Issues.Where(i => i.Severity == IssueSeverity.Error))
@@ -466,7 +517,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         NeedsSetup = _session.NeedsSetup;
-        _all = [.. _session.Products.Select(p => new ProductRow(p))];
+        _all = keepsPick ? RowsRenewed() : [.. _session.Products.Select(p => new ProductRow(p))];
+        _swapping = pick is not null;
         Templates.Clear();
 
         IsFollowing = _session.Following is not null;
@@ -499,6 +551,7 @@ public sealed partial class MainViewModel : ObservableObject
                 ? $"Designs from {following.Location}"
                 : _session.ConfigPath;
             VisibleProducts.Clear();
+            _swapping = false;
             NothingFound = string.Empty;
             StatusMessage = _session.Held is not null ? "Nothing prints: see above"
                 : _session.NeedsSetup ? "Nothing prints until the station is set up"
@@ -538,11 +591,21 @@ public sealed partial class MainViewModel : ObservableObject
         string copies = string.Concat(
             _session.ItemsFromCopy && SignInProblem.Length == 0 && _session.ItemsConfirmed is { } items ? $"; items from this station's copy, confirmed {OfflineAge(items)} ago" : string.Empty,
             _session.FactsFromCopy && _session.FactsConfirmed is { } facts ? $"; facts from this station's copy, confirmed {OfflineAge(facts)} ago" : string.Empty);
-        StatusMessage = _session.RouteWarnings.Count > 0
-            ? $"Printer: {_session.RouteWarnings[0]}"
-            : $"{_all.Count} products loaded{copies}" + (_session.SettingsNote is { } note ? $"; {note}" : string.Empty) + (warnings > 0 ? $", {Counted.Of(warnings, "warning")} in the preflight tool" : string.Empty);
+        if (!keepsPick || StatusMessage != _printSaid) // What became of a print is not talked over by a load nobody asked for.
+        {
+            StatusMessage = _session.RouteWarnings.Count > 0
+                ? $"Printer: {_session.RouteWarnings[0]}"
+                : $"{_all.Count} products loaded{copies}" + (_session.SettingsNote is { } note ? $"; {note}" : string.Empty) + (warnings > 0 ? $", {Counted.Of(warnings, "warning")} in the preflight tool" : string.Empty);
+        }
 
         ApplyFilter();
+        _swapping = false;
+        if (keepsPick)
+        {
+            Keep(pick);
+        }
+
+        _stationShown = _session.Station.Id;
         _ = RunPreflightAsync();
     }
 
@@ -585,7 +648,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     // A print is the only thing that makes the station busy.
-    partial void OnIsBusyChanged(bool value) => _session.Printing = value;
+    partial void OnIsBusyChanged(bool value)
+    {
+        _session.Printing = value;
+        if (!value && _siteWaits && _session.Following is { } follower)
+        {
+            _ = TakeSiteAsync(follower);
+        }
+    }
 
     private bool _filtering;
 
@@ -594,10 +664,14 @@ public sealed partial class MainViewModel : ObservableObject
         string search = SearchText.Trim();
         ProductRow? keep = SelectedProduct;
         _filtering = true;
-        VisibleProducts.Clear();
-        foreach (ProductRow row in _all.Where(r => r.Matches(search)))
+        ProductRow[] found = [.. _all.Where(r => r.Matches(search))];
+        if (!VisibleProducts.SequenceEqual(found)) // Left alone otherwise: emptied, the list would lose its place and the keyboard's.
         {
-            VisibleProducts.Add(row);
+            VisibleProducts.Clear();
+            foreach (ProductRow row in found)
+            {
+                VisibleProducts.Add(row);
+            }
         }
 
         NothingFound = search.Length > 0 && VisibleProducts.Count == 0 ? $"No product matches \"{search}\"." : string.Empty;
@@ -615,6 +689,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             return; // Emptied, the list on the screen chooses nothing for a moment. A product still in it keeps its quantity, lot and label (D59).
         }
+
+        if (value is not null)
+        {
+            CheckSiteForPick();
+        }
+
+        _ownDesign = value is not null && _session.Ready ? TemplateSelection.For(_session.Config!, _session.Station!, value.Product).Id : null;
 
         _shown = null;
         NoteSaid = string.Empty; // Said again for the next product, though its note is the same.
@@ -650,11 +731,19 @@ public sealed partial class MainViewModel : ObservableObject
         _ = RefreshPreviewAsync();
     }
 
-    partial void OnSelectedTemplateChanged(TemplateSpec? value) => _ = RefreshPreviewAsync();
+    partial void OnSelectedTemplateChanged(TemplateSpec? value)
+    {
+        if (!_swapping)
+        {
+            _ = RefreshPreviewAsync();
+        }
+    }
 
     private async Task RefreshPreviewAsync()
     {
         int version = ++_previewVersion;
+        LabelRender? before = _keptPick;
+        _keptPick = _drawn = null;
         Problems.Clear();
         LabelPrintable = false;
         ShowQuestions();
@@ -688,11 +777,13 @@ public sealed partial class MainViewModel : ObservableObject
             bool own = ReferenceEquals(template, TemplateSelection.For(config, station, row.Product));
             return (r, BestByDate.Passed(station, template, row.Product, packed, today, answers), Preflight.Findings(station, template, row.Product, packed, r, own));
         });
+        SayIfChanged(row, before, render); // Whatever was typed since: this is drawn from what was there before.
         if (version != _previewVersion)
         {
             return;
         }
 
+        _drawn = render;
         Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
         PreviewText = $"Label preview: {render.Words}";
         foreach (string hold in row.Product.Holds)
@@ -957,6 +1048,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         finally
         {
+            _printSaid = StatusMessage;
             IsBusy = false;
         }
     }

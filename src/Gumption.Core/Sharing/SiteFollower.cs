@@ -411,22 +411,57 @@ public sealed class SiteWork(string sharedFolder)
         return new WorkStatus(Folder, installed.Snapshot, HasChanges: false, Behind: false);
     }
 
-    /// <summary>Discard the working copy and make it again from <paramref name="installed"/>.</summary>
+    /// <summary>
+    /// Discard the working copy and make it again from <paramref name="installed"/>. The new
+    /// one is made whole beside it and then takes its place, so that a file in use or a full
+    /// disk leaves the copy that was there, and never part of one: that would pass for
+    /// changes made here, and Save would publish it.
+    /// </summary>
     public void Reset(SitePointer installed, string installedFolder)
     {
-        if (Directory.Exists(Folder))
-        {
-            Directory.Delete(Folder, recursive: true);
-        }
-
+        string made = $"{Folder}.new";
+        string before = $"{Folder}.old";
+        Remove(made);
+        Remove(before);
         foreach (string file in Directory.EnumerateFiles(installedFolder, "*", SearchOption.AllDirectories))
         {
-            string to = Path.Combine(Folder, Path.GetRelativePath(installedFolder, file));
+            string to = Path.Combine(made, Path.GetRelativePath(installedFolder, file));
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             File.Copy(file, to);
         }
 
+        if (Directory.Exists(Folder))
+        {
+            Directory.Move(Folder, before);
+        }
+
+        try
+        {
+            Directory.Move(made, Folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && Directory.Exists(before))
+        {
+            Directory.Move(before, Folder);
+            throw;
+        }
+
         Write(new State(installed.Snapshot, installed.ContentId));
+        try
+        {
+            Remove(before);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A file of it is still open somewhere; removed the next time.
+        }
+    }
+
+    private static void Remove(string folder)
+    {
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     /// <summary>Record that the working copy is now published as <paramref name="pointer"/>.</summary>

@@ -374,6 +374,16 @@ public sealed class SbplTests
     }
 
     [Fact]
+    public void DotsApartCountsWhatOnlyOneOfTwoHas()
+    {
+        var a = new MonoBitmap(13, 7);
+        var b = new MonoBitmap(13, 7);
+        a[0, 0] = b[0, 0] = a[12, 6] = b[5, 3] = b[6, 3] = true;
+        Assert.Equal((3, 3, 0), (a.DotsApart(b), b.DotsApart(a), a.DotsApart(a)));
+        Assert.Throws<ArgumentException>(() => a.DotsApart(new MonoBitmap(16, 7)));
+    }
+
+    [Fact]
     public void PaddingAddsWhiteOnly()
     {
         var bmp = new MonoBitmap(13, 7);

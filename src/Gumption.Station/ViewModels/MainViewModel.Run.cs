@@ -393,6 +393,7 @@ public sealed partial class MainViewModel
         }
         finally
         {
+            _printSaid = StatusMessage;
             IsBusy = false;
             SayRun();
             _ = CheckOrdersAsync();

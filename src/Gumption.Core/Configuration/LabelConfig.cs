@@ -792,7 +792,7 @@ public sealed class OfflineSpec
 /// </summary>
 public sealed class SiteCopySpec
 {
-    /// <summary>How often a station checks for a newer publish, in minutes. Default 10.</summary>
+    /// <summary>How often a station checks for a newer publish, in minutes. Default 10. One in use checks as a product is picked too (D64).</summary>
     public double CheckMinutes { get; set; } = 10;
 
     /// <summary>Report a copy not confirmed current for this long, in hours. Default 24; null never warns.</summary>
