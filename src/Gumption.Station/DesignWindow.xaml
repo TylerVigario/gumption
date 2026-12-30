@@ -1185,6 +1185,32 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  <!-- What each element would need to fit more of the products (D67). Chosen, it is shown with the one that needs the most. -->
+                  <StackPanel>
+                    <StackPanel.Style>
+                      <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding PreflightRooms.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </StackPanel.Style>
+                    <TextBlock x:Name="RoomLabel" Style="{StaticResource SectionHeader}" Text="Room for every product" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource WhenSaid}" Margin="0,0,0,4"
+                               Text="Measured at the smallest type each element may use. Choose one to see the product that needs the most room in it." />
+                    <ListBox Style="{StaticResource ListInPage}" ItemsSource="{Binding PreflightRooms}" SelectedItem="{Binding ShownRoom}" AutomationProperties.LabeledBy="{Binding ElementName=RoomLabel}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type rendering:ElementRoom}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding ZoneId}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="{DynamicResource Text14}" />
+                            <TextBlock Text="{Binding AsItIs, Mode=OneWay}" TextWrapping="Wrap" FontWeight="Normal" FontSize="{DynamicResource Text14}" />
+                            <TextBlock Text="{Binding ForMore, Mode=OneWay}" TextWrapping="Wrap" FontWeight="Normal" FontSize="{DynamicResource Text14}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </StackPanel>
                   <TextBlock x:Name="ValidationLabel" Style="{StaticResource SectionHeader}" Text="Validation (design, stock, stations)" TextWrapping="Wrap" />
                   <TextBlock Text="Nothing found.">
                     <TextBlock.Style>

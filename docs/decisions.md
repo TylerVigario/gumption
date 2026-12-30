@@ -4883,3 +4883,76 @@ Ruled out:
 - **What follows:** products with blank ingredients stop printing on designs that print them.
   The preflight, and the station's list, show which.
 - **Reopen when:** the allergen list is built, since it can say the same for allergens.
+
+## D67. Checks says how much room an element needs to fit the products
+
+*Built 2026-12-30. Tyler Vigario asked for the space on a label to be sized for all the
+products, and not to move from one to the next. So whoever draws a design has to know, before
+stock is ordered, how tall that space must be.*
+
+A refusal has always said what its one product needs. Checks counted the refusals (D58), and
+the height that would do for most of them, or for all, had to be worked out from the report.
+
+- **For each element that is too small for some product,** Checks says its size, how many
+  products fit it, and the size that would fit 90%, 95% and all of them. A size that does for
+  two of the three is said once, for the larger share.
+- **It is measured, for each product, by what prints it:** its own text, in the element's
+  face, at the smallest type the element may use. For regulated text that is its floor for
+  that product. For the rest it is the size the design gives, or the least it gives. Room for
+  larger type is the design's to add.
+- **The size is given in the unit the design has it in, rounded up,** so that typed in as it
+  reads it is enough. A test does that and checks every label again.
+- **An element that fits everything says the most that any product needs,** which is what
+  could be spared to another. One whose text is the same on every label has nothing to say.
+  Nor has a line that does not wrap and fits: its width is chosen for how large it prints.
+- **A line that does not wrap runs out of width,** and text turned on its side stacks across
+  the label, so those say how wide. A Nutrition Facts panel says how tall, at its width.
+- **What could not be measured is counted,** such as a product with no ingredients recorded
+  (D66), since those will need room too.
+- **Choosing an element shows it with the product that needs the most.** A few products often
+  need far more than the rest, and theirs may be a design of their own.
+- **Each element is measured alone.** One that fits 95% and another that fits 95% can leave
+  out different products, so the count at the top is the one of labels that print.
+- **`tools/Gumption.Preflight` says the same** in its summary, as `room:`.
+
+It changes nothing on the label: an element stays where the design puts it, and text that
+does not fit is refused as before.
+
+Read directly on 2026-12-30:
+- [DesignMerge](https://meadowsps.hesk.com/knowledgebase.php?article=69), which merges data
+  into InDesign: a record whose text does not fit is left out and listed, and one remedy is to
+  change "the size of the text frame to accommodate the variable text from any record in your
+  data file". It has a [test of the longest lines](https://meadowsps.hesk.com/knowledgebase.php?article=79)
+  to find such frames first, and warns that hyphenation and justification "may cause an
+  overset for a particular record's data but not for the Longest Lines".
+- [A question to Adobe's users](https://community.adobe.com/questions-671/cc-data-merge-check-longest-variable-strings-catch-overset-before-export-828100):
+  how to ask InDesign "What is the longest string in this column", to "catch errors before I
+  export". The answers are a spreadsheet macro and trying widths by hand.
+- [BarTender](https://help.seagullscientific.com/2021/en/Content/HIDD_FITPAGE.htm) and
+  [Loftware](https://help.loftware.com/cloud/Designer/Label/Label-Objects/Text-Box.html) resize
+  text to its box between limits. Loftware's then shows an error, and "the label is not
+  printed". Neither page says what size of box would do for all the data.
+- [NIST](https://www.itl.nist.gov/div898/handbook/prc/section2/prc262.htm) on percentiles: a
+  value that at most that share of the measurements are less than. Gumption takes the need of
+  an actual product, the nearest rank, and does not work out one between two.
+- [Garneau and Parkinson, 2007](https://cdl.engr.uconn.edu/asmeda/DAC2007.BestPaper.pdf), on
+  designing for people's sizes: the share to fit is chosen "to minimize the amount of
+  adjustability or material (and therefore cost) required", and no one has "all dimensions
+  belonging to the same percentile". So a few shares are given, and each element's is its own.
+- [21 CFR 101.2(d)(1)](https://www.law.cornell.edu/cfr/text/21/101.2): whether a panel has
+  space enough is judged without its "vignettes, designs, and other nonmandatory label
+  information". Room for the ingredients is to be found there, and not in their type.
+
+Our own judgement: 90%, 95% and all as the shares; that what fits is said too; and leaving
+out a line that fits.
+
+Ruled out:
+- **going by the most characters:** "MOMMA" is wider than a longer "filli lilli", and lines
+  break at words. A test has such a pair;
+- **a button that makes the element that tall:** it would lie over whatever is below it. Where
+  the room comes from is for whoever draws the label;
+- **an average:** about half the labels would not print;
+- **one size for the whole label:** it would hide which element is short.
+
+- **Reopen when:** elements can be laid out from each other's size, or a site asks for other
+  shares.

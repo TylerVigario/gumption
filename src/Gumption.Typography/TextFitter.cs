@@ -8,7 +8,8 @@ namespace Gumption.Typography;
 public abstract record FitResult
 {
     /// <summary>The text fits at a compliant size.</summary>
-    public sealed record Fitted(Points Size, Diu MeasuredHeight, Points Floor) : FitResult;
+    /// <param name="HeightAtFloor">How tall it would be at the floor: the least room it could print in.</param>
+    public sealed record Fitted(Points Size, Diu MeasuredHeight, Points Floor, Diu HeightAtFloor) : FitResult;
 
     /// <summary>
     /// The text does not fit at the compliant floor. The caller must surface this; it
@@ -183,7 +184,8 @@ public sealed class TextFitter
         return new FitResult.Fitted(
             new Points(best),
             Measure(text, face, new Points(best), columnWidth, emphasis),
-            floor);
+            floor,
+            atFloor);
     }
 
     /// <summary>

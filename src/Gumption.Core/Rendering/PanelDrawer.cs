@@ -71,9 +71,15 @@ internal static class PanelDrawer
     }
 
     public static (Layout? Layout, string? Refusal) Lay(
-        NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics)
+        NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics) =>
+        Lay(panel, regular, bold, box, dpi, graphics, out _);
+
+    /// <param name="height">The least height the panel could print in, as wide as the element, whether or not it fits. Null where it could not be laid out at all.</param>
+    public static (Layout? Layout, string? Refusal) Lay(
+        NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics, out double? height)
     {
-        (Layout? layout, string? refusal) = Build(panel, regular, bold, box, dpi, graphics);
+        (Layout? layout, string? refusal) = Build(panel, regular, bold, box, dpi, graphics, out Layout? shorter);
+        height = (shorter ?? layout)?.Height;
         if (layout is not null && layout.Height > box.Height + 0.01)
         {
             return (null,
@@ -84,9 +90,11 @@ internal static class PanelDrawer
         return (layout, refusal);
     }
 
+    /// <param name="shorter">The same panel in less height, where its heading was set larger than it must be.</param>
     private static (Layout?, string?) Build(
-        NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics)
+        NutritionPanel panel, FaceMetrics regular, FaceMetrics bold, Rect box, int dpi, PanelGraphicsRules graphics, out Layout? shorter)
     {
+        shorter = null;
         if (PanelDisplays.IsTabular(panel.Display!))
         {
             return new Tabular(panel, regular, bold, box, dpi, graphics).Build();
@@ -110,13 +118,14 @@ internal static class PanelDrawer
         bool fullWidth = RulePack.UsFda.NutritionFacts.Displays[panel.Display!].FullWidthHeading;
         var vertical = new Vertical(panel, regular, bold, box, dpi, graphics, fullWidth);
         (Layout? layout, string? refusal) = vertical.Build();
-        if (layout is not null && layout.Height > box.Height + 0.01 && vertical.HeadingWasWidened)
+        if (layout is null || !vertical.HeadingWasWidened)
         {
-            // "Unless impractical": a heading set full width that leaves no room for the rest is.
-            return new Vertical(panel, regular, bold, box, dpi, graphics, fullWidthHeading: false).Build();
+            return (layout, refusal);
         }
 
-        return (layout, refusal);
+        // "Unless impractical": a heading set full width that leaves no room for the rest is.
+        (shorter, string? shorterRefusal) = new Vertical(panel, regular, bold, box, dpi, graphics, fullWidthHeading: false).Build();
+        return layout.Height > box.Height + 0.01 ? (shorter, shorterRefusal) : (layout, refusal);
     }
 
     /// <summary>What the displays share: the sizes, the faces, the measures and the rules.</summary>

@@ -112,6 +112,35 @@ public sealed class DesignChecksTests
         Assert.False(design.IsPreflightRunning);
     });
 
+    /// <summary>What an element would need to fit every product is said, and shown with the one that needs the most (D67).</summary>
+    [Fact]
+    public void TheRoomAnElementNeedsIsSaidAndShown() => OneThread.Run(async () =>
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = Start(temp);
+        Zone(design, "ingredients").HeightText = "0.03in";
+        await design.RunPreflightCommand.ExecuteAsync(null);
+
+        ElementRoom room = design.PreflightRooms.Single(r => r.ZoneId == "ingredients");
+        Assert.Equal((0, 3), (room.Fit, room.Measured));
+        design.SelectedProduct = design.Products[0];
+        design.SelectedZone = null;
+        design.ShownRoom = room;
+        Assert.Equal((room.Neediest.Code, "ingredients"), (design.SelectedProduct?.Code, design.SelectedZone?.Zone.Id));
+
+        // Another shown by the preview's own list, this one can be chosen again.
+        design.SelectedProduct = design.Products.First(p => p.Code != room.Neediest.Code);
+        Assert.Null(design.ShownRoom);
+
+        Zone(design, "ingredients").HeightText = room.Most.ToString();
+        await design.RunPreflightCommand.ExecuteAsync(null);
+        Assert.Contains("0 cannot print", design.PreflightSummary, StringComparison.Ordinal);
+        Assert.True(design.PreflightRooms.Single(r => r.ZoneId == "ingredients").FitsAll);
+
+        design.SelectedTemplate = design.Templates.Single(t => t.Id == "shelf-2x1");
+        Assert.Empty(design.PreflightRooms);
+    });
+
     [Fact]
     public void ALongReasonListsAHundredAndSaysHowManyMore() => OneThread.Run(async () =>
     {

@@ -132,8 +132,15 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     public ObservableCollection<string> Issues { get; } = [];
 
+    /// <summary>The element chosen from <see cref="PreflightRooms"/>, shown with the product that needs the most room in it.</summary>
+    [ObservableProperty]
+    public partial ElementRoom? ShownRoom { get; set; }
+
     /// <summary>What the last check of every product found, by reason (D58).</summary>
     public ObservableCollection<ReasonRow> PreflightReasons { get; } = [];
+
+    /// <summary>How much room the elements need for the products of the last check (D67).</summary>
+    public ObservableCollection<ElementRoom> PreflightRooms { get; } = [];
 
     // ---- choices for the property panel ----
 
@@ -679,6 +686,11 @@ public sealed partial class DesignerViewModel : ObservableObject
             {
                 reason.Shown = null;
             }
+        }
+
+        if (ShownRoom is { } room && !ReferenceEquals(room.Neediest, value))
+        {
+            ShownRoom = null;
         }
 
         ScheduleRefresh();
@@ -1670,6 +1682,11 @@ public sealed partial class DesignerViewModel : ObservableObject
                 PreflightReasons.Add(new ReasonRow(reason, ShowFound));
             }
 
+            foreach (ElementRoom room in ElementRoom.Of(snapshot, rows))
+            {
+                PreflightRooms.Add(room);
+            }
+
             _checked = asChecked;
             Refresh(); // Which says so if anything was changed while it ran.
         }
@@ -1682,6 +1699,8 @@ public sealed partial class DesignerViewModel : ObservableObject
     private void ForgetPreflight()
     {
         PreflightReasons.Clear();
+        PreflightRooms.Clear();
+        ShownRoom = null;
         PreflightSummary = string.Empty;
         PreflightNote = string.Empty;
         _checked = null;
@@ -1692,10 +1711,21 @@ public sealed partial class DesignerViewModel : ObservableObject
             .OfType<object>().Select(Written));
 
     /// <summary>Shows a product a reason is said of, with the element it is about chosen, so what is wrong can be seen where it is.</summary>
-    private void ShowFound(ReasonRow reason, FoundProduct found)
+    private void ShowFound(ReasonRow reason, FoundProduct found) =>
+        Show(found.Product, z => reason.Brief.StartsWith($"{z.Id}: ", StringComparison.Ordinal));
+
+    partial void OnShownRoomChanged(ElementRoom? value)
     {
-        SelectedProduct = found.Product;
-        if (Zones.FirstOrDefault(z => reason.Brief.StartsWith($"{z.Zone.Id}: ", StringComparison.Ordinal)) is { } zone)
+        if (value is not null)
+        {
+            Show(value.Neediest, z => z.Id == value.ZoneId);
+        }
+    }
+
+    private void Show(Product product, Func<ZoneSpec, bool> element)
+    {
+        SelectedProduct = product;
+        if (Zones.FirstOrDefault(z => element(z.Zone)) is { } zone)
         {
             SelectedZone = zone;
         }
