@@ -256,6 +256,9 @@ design folder. **Restore this version** puts that one design back, and leaves th
 they are. It is a change like any other: look at it, undo it, or save it, and stations print
 it only once it is saved. A deleted design is in the list too, and so is a renamed one,
 under the id it had. Stocks and stations have no earlier versions here.
+An element that is not finished, such as text with no font or size, is refused by name in the
+element list, with what to give it, and the rest of the label is still shown (D68). So is one
+no station would load, such as an element that runs off the label.
 **Checks** judges a design by every product of the station chosen for the preview (D58).
 **Check every product against this design** counts the labels that print, need a look and
 cannot print, then gives each reason once, with how many products it is said of: what stops

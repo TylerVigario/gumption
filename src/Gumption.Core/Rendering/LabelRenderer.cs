@@ -255,6 +255,12 @@ public sealed class LabelRenderer
                         continue;
                     }
 
+                    if (Unfinished(zone) is { } wanting)
+                    {
+                        outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, wanting, Regulated: zone.Regulated));
+                        continue;
+                    }
+
                     Rect box = BoxOf(zone, offsetX, offsetY);
 
                     switch (zone.Type)
@@ -376,6 +382,21 @@ public sealed class LabelRenderer
 
         return largest;
     }
+
+    /// <summary>
+    /// What an element still lacks to be drawn at all, and what to give it; null when nothing.
+    /// No station loads such a design, but the Design screen shows one while it is made, and
+    /// the rest of the label can be seen meanwhile. A Nutrition Facts element says its own.
+    /// </summary>
+    private static string? Unfinished(ZoneSpec zone) => zone.Type switch
+    {
+        ZoneType.Text when zone.Face is null => "no font: choose the one it prints in",
+        ZoneType.Text when !zone.Regulated && zone.Size is null && zone.MinSize is null =>
+            "no type size: give a fixed size, or the smallest it may be fitted at",
+        ZoneType.Image when string.IsNullOrWhiteSpace(zone.Image) => "no picture: choose the image file",
+        ZoneType.Barcode when zone.NarrowBar is null => "no narrow bar width: give one, such as 0.01in",
+        _ => null,
+    };
 
     /// <param name="limit">The largest type this element may have; it is refused where it cannot be that small.</param>
     private ZoneOutcome DrawText(DrawingContext dc, ZoneSpec zone, Rect box, FieldContext context, int dpi, List<string> warnings, Points? limit)

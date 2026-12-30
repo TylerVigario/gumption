@@ -4956,3 +4956,46 @@ Ruled out:
 
 - **Reopen when:** elements can be laid out from each other's size, or a site asks for other
   shares.
+
+## D68. A design no station would load is not shown as one that prints
+
+*Built 2026-12-30. Seen on a design edited by hand: an element with no font took the whole
+preview away, and the screen said "Value cannot be null. (Parameter 'key')". Tyler Vigario
+asked for it to be put right.*
+
+It was not only a hand-edited file. Clearing the size of a text, or a barcode's narrow bar, on
+the Design screen did the same. And the other way about, the screen said in green that a label
+prints when no station would load its design: a barcode with no data, text turned 45 degrees,
+an element with no width or one that runs off the label.
+
+- **An element that lacks what it is drawn with is refused by itself,** as one that does not
+  fit is: named in the element list, with what to give it. The rest of the label is drawn.
+- **An element with an error a station would refuse the design for is refused too,** in the
+  words Validation has for it. What is wrong with the design or its stock, and with no
+  element, is counted in the line over the label, which points to Checks. In full it could
+  cover the label.
+- **A test print is refused for the same,** and says which element. A label from a design that
+  cannot be used proves nothing.
+- **It is green only when a station would load the design and print the label.**
+
+Read directly on 2026-12-30:
+- [WCAG 3.3.1](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html): "the
+  item that is in error is identified and the error is described to the user in text"; and
+  [3.3.3](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html): where a correction
+  is known, it is suggested.
+- [Microsoft on error messages](https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-error):
+  a common fault is "explaining the problem from the code's point of view instead of the
+  user's", and a good one gives "specific names, locations, and values of the objects
+  involved".
+- [Nielsen Norman Group](https://www.nngroup.com/articles/error-message-guidelines/): say
+  precisely what is wrong, without jargon, and offer a remedy.
+
+Our own judgement: that the rest of the label is still shown, and that a test print is refused.
+
+Ruled out:
+- **a kinder sentence in place of the program's own,** such as "the preview could not be
+  drawn": it would name neither the element nor what to do;
+- **filling in what is missing,** such as Gumption's own font: the label would look finished
+  on this screen and be refused at every station.
+
+- **Reopen when:** an element can want something else that it is drawn with.
