@@ -319,6 +319,10 @@ are two elements:
 - **Put the statement right after the ingredients, or beside them.** Gumption does not check
   where it is.
 
+The element that prints the ingredients is refused for a product with none recorded, until it
+has them or says that it needs none ([Ingredients](product-data.md#ingredients-d66)). A
+condition on the element, such as `"when": "{ingredients}"`, does not let one through.
+
 ## A Proposition 65 warning (D37)
 
 California sets words for this warning on a food's label, and a warning in those words is

@@ -146,7 +146,7 @@ public sealed class DesignScreenTests
     {
         using var temp = new TempFolder();
         string items = temp.File("own-items.csv");
-        File.WriteAllText(items, "code,name,price,uom,net_wt,template\n200001,Trail Mix,6.49,FW,9,A\n");
+        File.WriteAllText(items, "code,name,price,uom,net_wt,template,ingredients\n200001,Trail Mix,6.49,FW,9,A,Raisins.\n");
         var own = new LocalSettings { Station = "north", Printer = new PrinterProfile { Output = PrinterOutput.Png, Dpi = 203 }, ItemsPath = items };
         string config = Path.Combine(Repo.Root, "tests", "Gumption.Core.Tests", "Fixtures", "two-stores", "gumption.jsonc");
         DesignerViewModel design = TestStation.Own(temp.File("station"), config, own).Design();

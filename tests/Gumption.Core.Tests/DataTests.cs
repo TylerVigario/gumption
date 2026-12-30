@@ -75,22 +75,21 @@ public sealed class ProductLoaderTests
     }
 
     /// <summary>
-    /// At a station whose statements come from a facts table, a product with no facts and
-    /// no ingredients from anywhere else would print as if the food had none. It is held,
-    /// naming the ways out; whether a food needs no ingredient statement is the labeler's
-    /// to say, by linking it to a facts row with none, as the fixture's empty tin is.
+    /// At a station whose statements come from a facts table, a product with no facts has no
+    /// ingredients unless something else gives them, and says how it gets them, for the label
+    /// that is refused without (D20, D66). The fixture's empty tin is linked, and says that it
+    /// needs none.
     /// </summary>
     [Fact]
-    public void AProductWithNoFactsAndNoIngredientsIsHeldUntilItIsLinked()
+    public void AProductWithNoFactsSaysHowItGetsItsIngredients()
     {
         IReadOnlyList<Product> products = SouthWith(
             keys: "site,code,product\r\nnorth,100001,almonds\r\nsouth,100006,brittle\r\n",
             items: "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n");
         Assert.Equal(
-            "no facts, so it would print with no ingredient statement: give south's code a row in the keys file naming its product, " +
-            "or give the item its ingredients in the item values. One that needs no ingredient statement is linked to a facts row with none",
-            Assert.Single(products.Single(p => p.Code == "100001").Holds));
-        Assert.Empty(products.Single(p => p.Code == "100006").Holds);
+            "it has no facts, so give south's code a row in the keys file naming its product, or give its ingredients in the item values",
+            products.Single(p => p.Code == "100001").IngredientsGoIn);
+        Assert.All(products, p => Assert.Empty(p.Holds)); // Its label is refused where it prints ingredients, and a shelf tag is not.
 
         IReadOnlyList<Product> north = Fixture.Products("north");
         Product apricots = north.Single(p => p.Code == "100003");
@@ -98,7 +97,7 @@ public sealed class ProductLoaderTests
         Assert.Empty(apricots.Holds);
         Product tin = north.Single(p => p.Code == "100005");
         Assert.Equal(string.Empty, tin.Get("ingredients"));
-        Assert.Empty(tin.Holds);
+        Assert.Equal("yes", tin.Get("noIngredientList"));
     }
 
     /// <summary>
@@ -140,7 +139,7 @@ public sealed class ProductLoaderTests
         Product almonds = products.Single(p => p.Code == "100001");
         Assert.Equal(string.Empty, almonds.Get("ingredients"));
         Assert.Contains(almonds.Notes, n => n.Contains("the keys file names no product for south's code 100001, so it has no facts", StringComparison.Ordinal));
-        Assert.Contains(almonds.Holds, h => h.StartsWith("no facts, so it would print with no ingredient statement", StringComparison.Ordinal));
+        Assert.StartsWith("it has no facts, so give south's code a row in the keys file", almonds.IngredientsGoIn, StringComparison.Ordinal);
         Assert.Equal("Sugar, corn syrup, peanuts, butter (cream, salt), baking soda.", products.Single(p => p.Code == "100006").Get("ingredients"));
     }
 
@@ -250,7 +249,7 @@ public sealed class ProductLoaderTests
         Assert.Equal("Pistachios, salt.", products[0].Get("ingredients"));
         Assert.Equal(string.Empty, products[1].Get("ingredients"));
         Assert.Contains(products[1].Notes, n => n.Contains("no facts key", StringComparison.Ordinal));
-        Assert.Contains(products[1].Holds, h => h.StartsWith("no facts, so it would print with no ingredient statement: name its product in the item list's product column", StringComparison.Ordinal));
+        Assert.StartsWith("it has no facts, so name its product in the item list's product column", products[1].IngredientsGoIn, StringComparison.Ordinal);
     }
 
     [Fact]

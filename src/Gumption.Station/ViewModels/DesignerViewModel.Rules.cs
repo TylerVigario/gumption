@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Fields;
+using Gumption.Rendering;
 
 namespace Gumption.Station.ViewModels;
 
@@ -1080,8 +1081,7 @@ public sealed partial class DesignerViewModel
 
         string[] names = [.. s.Products.Rules.Select((r, i) => r.NameAt(i) + ": ")];
         IReadOnlyList<Product> products = _listRead;
-        int held = products.Count(p => p.Holds.Count > 0);
-        int check = products.Count(p => p.Holds.Count == 0 && ToCheck(p, names) is not null);
+        (int held, int check) = Reviewed(s, names);
         int fromRules = products.Count(p => p.Sources.TryGetValue("fixedWeight", out string? src) && src.StartsWith("rule ", StringComparison.Ordinal));
         int fromValues = products.Count(p => p.Sources.TryGetValue("fixedWeight", out string? src) && src.StartsWith("item values", StringComparison.Ordinal));
         int countsFromRules = products.Count(p => p.Sources.TryGetValue(NetQuantity.CountField, out string? src) && src.StartsWith("rule ", StringComparison.Ordinal));
@@ -1132,7 +1132,7 @@ public sealed partial class DesignerViewModel
 
         string[] names = [.. s.Products.Rules.Select((r, i) => r.NameAt(i) + ": ")];
         IEnumerable<(Product Product, RuleRow Row)> rows = _listRead
-            .Select(p => (p, Row(p, ToCheck(p, names))))
+            .Select(p => (p, Row(p, HeldBy(s, p), ToCheck(p, names))))
             .Where(r => view.Name == "All" || r.Item2.Status == view.Name)
             .OrderBy(r => r.Item2.Status switch { "Held" => 0, "To check" => 1, _ => 2 });
         foreach ((Product product, RuleRow row) in rows.Take(MostRuleRows))
@@ -1144,9 +1144,9 @@ public sealed partial class DesignerViewModel
     }
 
     /// <summary>A product as the list under the rules shows it: held, to check, or read.</summary>
-    private static RuleRow Row(Product p, string? check)
+    private static RuleRow Row(Product p, string? held, string? check)
     {
-        string status = p.Holds.Count > 0 ? "Held" : check is not null ? "To check" : "Read";
+        string status = held is not null ? "Held" : check is not null ? "To check" : "Read";
         string weight = (p.Get("fixedWeight"), p.Get(NetQuantity.CountField)) switch
         {
             ({ Length: > 0 } w, { Length: > 0 } c) => $"{w} oz, {Pieces(c)}",
@@ -1155,7 +1155,22 @@ public sealed partial class DesignerViewModel
             _ => "no weight",
         };
         string before = p.Before.TryGetValue("name", out string? was) && was != p.Name ? was : string.Empty;
-        return new RuleRow(p.Code, p.Name, before, weight, status, p.Holds.FirstOrDefault() ?? check ?? string.Empty);
+        return new RuleRow(p.Code, p.Name, before, weight, status, held ?? check ?? string.Empty);
+    }
+
+    /// <summary>
+    /// What keeps a product's label from printing, as far as its values say: what holds it, or
+    /// that its own design prints ingredients and it has none (D66). Whether it fits is the
+    /// design's to say.
+    /// </summary>
+    private string? HeldBy(StationProfile s, Product p) =>
+        p.Holds.FirstOrDefault() ?? (TemplateSelection.Find(Config!, s, p) is { } design ? IngredientList.Refusal(design, s, p) : null);
+
+    /// <summary>How many of the products read are held, and how many of the rest are to check.</summary>
+    private (int Held, int Check) Reviewed(StationProfile s, string[] names)
+    {
+        Product[] free = [.. _listRead.Where(p => HeldBy(s, p) is null)];
+        return (_listRead.Count - free.Length, free.Count(p => ToCheck(p, names) is not null));
     }
 
     private static string Pieces(string count) => count == "1" ? "1 piece" : $"{count} pieces";

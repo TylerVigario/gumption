@@ -358,7 +358,7 @@
     <!-- Item values -->
     <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingHeading}" Text="Item values" Margin="0,18,0,0" />
     <TextBlock Style="{StaticResource SettingHelp}"
-               Text="A CSV file or an Excel workbook of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected." />
+               Text="A CSV file or an Excel workbook of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), ingredients, noIngredientList (yes for a product that needs none), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected." />
     <DockPanel>
       <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseItemValues" Margin="6,3,0,3" />
       <TextBox Style="{StaticResource Field}" Text="{Binding ItemValuesPath, UpdateSourceTrigger=LostFocus}"

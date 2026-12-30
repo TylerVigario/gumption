@@ -34,12 +34,12 @@ public sealed class ProductChecksTests
         {
             string path = Path.Combine(site, "sample", "products.csv");
             string header = File.ReadLines(path).First();
-            File.WriteAllLines(path, [header, string.Join(',', header.Split(',').Select(c => c switch { "itemNumber" => "900001", "name" => "Plain Nuts", "price" => "4.99", _ => string.Empty }))]);
+            File.WriteAllLines(path, [header, string.Join(',', header.Split(',').Select(c => c switch { "itemNumber" => "900001", "name" => "Plain Nuts", "price" => "4.99", "ingredients" => "Peanut-free nuts.", _ => string.Empty }))]);
         });
         await Show(view, "900001");
         Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
-        Assert.Contains("no ingredients", view.NoteLines);
-        Assert.StartsWith("Prints, but: no ingredients; no allergens; no net weight or count", view.NoteText, StringComparison.Ordinal);
+        Assert.Contains("no allergens", view.NoteLines);
+        Assert.StartsWith("Prints, but: no allergens; no net weight or count", view.NoteText, StringComparison.Ordinal);
         Assert.Contains(Preflight.NoNetQuantity, view.NoteLines); // In full, with the rule.
         Assert.False(view.ShowsWholeNote);
         view.ToggleNoteCommand.Execute(null);
@@ -49,6 +49,32 @@ public sealed class ProductChecksTests
         Assert.Empty(view.NoteLines);
         Assert.Empty(view.NoteText);
         Assert.False(view.ShowsWholeNote);
+    }
+
+    /// <summary>
+    /// Ingredients nobody has recorded stop a label rather than leave it to be looked at, and
+    /// the product that says it needs none prints (D66).
+    /// </summary>
+    [Fact]
+    public async Task ALabelWithNoIngredientsRecordedDoesNotPrintUntilItIsSaidToNeedNone()
+    {
+        using var temp = new TempFolder();
+        MainViewModel view = Start(temp, site => File.WriteAllLines(Path.Combine(site, "sample", "products.csv"),
+        [
+            "itemNumber,name,price,fixedWeight,ingredients,noIngredientList",
+            "900001,Snack Mix,4.99,8,,",
+            "900002,Gift Tin,4.99,8,,yes",
+        ]));
+
+        await Show(view, "900001");
+        Assert.False(view.LabelPrintable);
+        Assert.Equal(NoticeKind.Problem, view.NoteKind);
+        Assert.Equal("Will not print: ingredients: no ingredients recorded", view.NoteText);
+        Assert.Contains("give it noIngredientList yes in the item values", Assert.Single(view.NoteLines), StringComparison.Ordinal);
+
+        await Show(view, "900002");
+        Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
+        Assert.DoesNotContain(view.NoteLines, l => l.Contains("ingredient", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

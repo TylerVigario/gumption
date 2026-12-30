@@ -1415,9 +1415,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         if (!render.Printable)
         {
-            Status = render.Product.Holds.Count > 0
-                ? $"Not printed: {render.Product.Holds[0]}"
-                : $"Not printed: {Counted.Of(render.Problems.Count(), "element")} {(render.Problems.Count() == 1 ? "does" : "do")} not fit at a legal size for {product.Name} -- see the element list.";
+            Status = $"Not printed: {render.WhyNotPrintable}";
             return;
         }
 
