@@ -56,9 +56,9 @@ internal static class Repo
 }
 
 /// <summary>
-/// A fresh, empty folder under the temp directory, removed when disposed. The computer's virus
-/// scan or search may be reading a file just written, so removing it is tried for a while. A
-/// file the test itself left open is still open after that, and fails it.
+/// A fresh, empty folder under the temp directory, removed when disposed. A test that fails may
+/// leave a file in it being read, and an error thrown here would replace the test's own, so
+/// removing it is tried for a while. A file still open after that fails the test.
 /// </summary>
 internal sealed class TempFolder : IDisposable
 {
@@ -89,10 +89,22 @@ internal sealed class TempFolder : IDisposable
 /// <summary>A clock a test sets, so an age can pass without waiting for it.</summary>
 internal sealed class TestClock(DateTimeOffset now) : TimeProvider
 {
+    private Action? _next;
+
     public DateTimeOffset Now { get; set; } = now;
 
+    /// <summary>
+    /// Has <paramref name="action"/> run once, by whatever next asks the time and before it is
+    /// told. A list's time is asked once it has been read, so this stops a check at that point.
+    /// </summary>
+    public void WhenNextAsked(Action action) => _next = action;
+
     /// <summary>In UTC, whatever zone <see cref="Now"/> was set in: GetLocalNow adds this computer's offset to it as it is.</summary>
-    public override DateTimeOffset GetUtcNow() => Now.ToUniversalTime();
+    public override DateTimeOffset GetUtcNow()
+    {
+        Interlocked.Exchange(ref _next, null)?.Invoke();
+        return Now.ToUniversalTime();
+    }
 }
 
 /// <summary>A site to share: a copy of the starter, which any machine can load.</summary>

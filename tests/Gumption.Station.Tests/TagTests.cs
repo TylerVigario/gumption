@@ -91,10 +91,24 @@ public sealed class TagTests
         station.View.CountTagsOnShelf(Tag(station), station.Session.Products);
         string list = Path.Combine(temp.File("site"), "sample", "products.csv");
 
+        // The check has read the list, and is held there while the price is changed. Changed any
+        // sooner, the file may still be being read, and Windows refuses the write.
+        using var goOn = new ManualResetEventSlim();
+        var listRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        station.Clock.WhenNextAsked(() =>
+        {
+            listRead.SetResult();
+            goOn.Wait(TimeSpan.FromSeconds(30));
+        });
         Task check = station.View.CheckSourcesAsync();
+        await listRead.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         Sites.Edit(list, ",6.49,", ",6.99,");
         File.SetLastWriteTime(list, new DateTime(2026, 12, 3, 23, 5, 0, DateTimeKind.Local));
-        ListRead read = await station.View.ReadListAsync();
+        Task<ListRead> asked = station.View.ReadListAsync();
+        Assert.False(check.IsCompleted);
+        Assert.False(asked.IsCompleted); // It waits for the check, which has the old price.
+        goOn.Set();
+        ListRead read = await asked;
         Assert.True(check.IsCompleted);
         Assert.True(read.Current, read.Text);
         Assert.Equal("Prices are as the product list has them now. Its file was written Thu, Dec 3, 2026 at 11:05 PM.", read.Text);
