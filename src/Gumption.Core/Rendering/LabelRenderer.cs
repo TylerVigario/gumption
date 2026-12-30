@@ -388,7 +388,7 @@ public sealed class LabelRenderer
     /// No station loads such a design, but the Design screen shows one while it is made, and
     /// the rest of the label can be seen meanwhile. A Nutrition Facts element says its own.
     /// </summary>
-    private static string? Unfinished(ZoneSpec zone) => zone.Type switch
+    public static string? Unfinished(ZoneSpec zone) => zone.Type switch
     {
         ZoneType.Text when zone.Face is null => "no font: choose the one it prints in",
         ZoneType.Text when !zone.Regulated && zone.Size is null && zone.MinSize is null =>

@@ -238,6 +238,10 @@ a design's or a station's file: tapping an element or a field, or a change undon
 hand, leaves nothing unsaved. Each design and stock is a file named for its id, so Save
 refuses two of one name, whatever their case, and never writes over a file it is not
 replacing; a design renamed, or deleted and its name given to another, keeps its file.
+Save refuses a design no station could load, names the element and brings it up: the
+station reads what Save writes, and one such design would stop every label (D69). On a
+shared site the change is kept on this computer instead, and not published until it is
+put right.
 **Undo**, over the label, takes back the last change to a design or a stock, and the one
 before it, as far back as when the designs were opened; **Redo** does it again. Each says
 what it would do when the pointer rests on it, and the status line says what it did. A drag
