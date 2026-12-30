@@ -253,6 +253,9 @@ public sealed partial class DesignerViewModel : ObservableObject
     /// <summary>The design, its stock and the station as they were checked, as written; null while nothing is checked.</summary>
     private string? _checked;
 
+    /// <summary>What a station would refuse to load the chosen design or its stock for, as last looked at.</summary>
+    private readonly List<ConfigIssue> _errors = [];
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunPreflightCommand))]
     public partial bool IsPreflightRunning { get; set; }
@@ -1431,6 +1434,13 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        Validate();
+        if (FirstError(t) is { } error)
+        {
+            Status = $"Not printed, as no station would load this design: {error}";
+            return;
+        }
+
         PrintRoute route = LabelSinks.Resolve(Config, station);
         PrintLog? log = station.PrintLog is { } path
             ? new PrintLog(Config.ResolveRuntimePath(path), _shared is { } s ? $"unpublished, from {Path.GetFileNameWithoutExtension(s.Status.BasedOn)}" : null)
@@ -1558,14 +1568,17 @@ public sealed partial class DesignerViewModel : ObservableObject
                 z.BarSize = bars ? RegisterBarcode.BarSize(z.Zone, render.Dpi) : null;
                 z.BarcodeAdvice = bars ? Preflight.AdviceFor(t, z.Zone, render.Dpi) : null;
                 ZoneOutcome? o = render.Zones.FirstOrDefault(x => ReferenceEquals(t.Zones.FirstOrDefault(zz => zz.Id == x.ZoneId), z.Zone));
-                z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : null;
+                z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : ErrorOf(t, z.Zone);
             }
 
-            int problems = render.Problems.Count();
-            RenderOk = problems == 0;
-            RenderSummary = problems == 0
-                ? $"Prints for {product.Name} at {station.Printer.Dpi} dpi ({render.Bitmap?.Width} x {render.Bitmap?.Height} dots)"
-                : $"Will not print for {product.Name}: {Counted.Of(problems, "element")} refused -- see the element list";
+            // What a station would not load does not print, though it could be drawn here.
+            int problems = Math.Max(render.Problems.Count(), Zones.Count(z => z.Problem is not null));
+            RenderOk = problems == 0 && _errors.Count == 0;
+            RenderSummary = problems > 0
+                ? $"Will not print for {product.Name}: {Counted.Of(problems, "element")} refused -- see the element list"
+                : RenderOk
+                    ? $"Prints for {product.Name} at {station.Printer.Dpi} dpi ({render.Bitmap?.Width} x {render.Bitmap?.Height} dots)"
+                    : $"Will not print: {Counted.Of(_errors.Count, "error")} in the design itself -- see Checks";
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
         {
@@ -1605,13 +1618,19 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         Issues.Clear();
+        _errors.Clear();
         string? template = SelectedTemplate is { } t ? $"templates[{t.Id}]" : null;
         string? stock = SelectedStock is { } s ? $"stocks[{s.Id}]" : null;
         foreach (ConfigIssue issue in ConfigLoader.Validate(Config))
         {
-            if ((template is not null && issue.Where.StartsWith(template, StringComparison.OrdinalIgnoreCase)) ||
-                (stock is not null && issue.Where.StartsWith(stock, StringComparison.OrdinalIgnoreCase)) ||
-                issue.Where.StartsWith("stations", StringComparison.OrdinalIgnoreCase))
+            bool ofDesign = (template is not null && issue.Where.StartsWith(template, StringComparison.OrdinalIgnoreCase)) ||
+                (stock is not null && issue.Where.StartsWith(stock, StringComparison.OrdinalIgnoreCase));
+            if (ofDesign && issue.Severity == IssueSeverity.Error)
+            {
+                _errors.Add(issue);
+            }
+
+            if (ofDesign || issue.Where.StartsWith("stations", StringComparison.OrdinalIgnoreCase))
             {
                 Issues.Add(issue.ToString());
             }
@@ -1625,6 +1644,18 @@ public sealed partial class DesignerViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>Why no station would load the design with this element as it is; null when nothing is wrong with it.</summary>
+    private string? ErrorOf(TemplateSpec template, ZoneSpec zone)
+    {
+        string at = $"templates[{template.Id}].zones[{zone.Id}]";
+        return _errors.FirstOrDefault(e => e.Where.StartsWith(at, StringComparison.OrdinalIgnoreCase))?.Message;
+    }
+
+    /// <summary>The first thing no station would load the design for, with the element it is about; null when there is none.</summary>
+    private string? FirstError(TemplateSpec template) =>
+        template.Zones.Select(z => ErrorOf(template, z) is { } wrong ? $"{z.Id}: {wrong}" : null).FirstOrDefault(e => e is not null)
+            ?? _errors.FirstOrDefault()?.Message;
 
     private bool CanRunPreflight() => !IsPreflightRunning;
 
