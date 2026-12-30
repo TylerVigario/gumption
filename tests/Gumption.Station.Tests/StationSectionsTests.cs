@@ -46,26 +46,26 @@ public sealed class StationSectionsTests
 
         // Station lists them all, the blocking first, so the bar is not shown there.
         Assert.False(design.ShowsBar);
-        Assert.Empty(design.SectionProblems);
         Assert.Contains(design.Problems, p => p.Section == StationSection.Labels && p.Blocks && p.Text.Contains("packedBy", StringComparison.Ordinal));
         Assert.Contains(design.Problems, p => p.Section == StationSection.Rules && p.Blocks && p.Text.StartsWith("rules[0].units:", StringComparison.Ordinal));
 
-        // A section opened from the bar shows its own problems at its top.
+        // A section opened from the bar opens on the part with the problem (D72).
         StationSection? opened = null;
         design.SectionOpened += (_, s) => opened = s;
         design.OpenSectionCommand.Execute(design.BarSections.Last());
         Assert.Equal(StationSection.Labels, design.Section);
         Assert.Equal(StationSection.Labels, opened);
         Assert.True(design.ShowsBar);
-        StationProblem packer = Assert.Single(design.SectionProblems);
-        Assert.Equal(StationSection.Labels, packer.Section);
+        PartEntry statements = design.Part[nameof(StationPart.Statements)];
+        Assert.True(statements.IsOpen);
+        Assert.Equal(StationSection.Labels, Assert.Single(statements.Problems).Section);
 
         // Put right, the problem goes, and the change stays said until it is saved.
         design.StationValues.Single(v => v.Key == "packedBy").Value = "Packed by North Store, Northtown, ST 00001";
         Assert.Equal("Labels", Entry(design, StationSection.Labels).ToString());
         Assert.Equal(1, design.BlockingCount);
         Assert.Equal("There is a problem", design.BarHeading);
-        Assert.Empty(design.SectionProblems);
+        Assert.Empty(statements.Problems);
     }
 
     [Fact]
@@ -250,28 +250,6 @@ public sealed class StationSectionsTests
         Assert.Contains("Renamed", saved, StringComparison.Ordinal);
         Assert.Contains("includeNewer", saved, StringComparison.Ordinal);
     }
-
-    [Theory]
-    [InlineData("name", StationSection.Station)]
-    [InlineData("printer.dpi", StationSection.Station)]
-    [InlineData("printLog", StationSection.Station)]
-    [InlineData("orders.folder", StationSection.Station)]
-    [InlineData("products.path", StationSection.List)]
-    [InlineData("products.columns", StationSection.List)]
-    [InlineData("products.odbc.query", StationSection.List)]
-    [InlineData("products.facts.encoding", StationSection.List)]
-    [InlineData("products.offline.checkMinutes", StationSection.List)]
-    [InlineData("products.include", StationSection.Rules)]
-    [InlineData("products.includeAny[dept]", StationSection.Rules)]
-    [InlineData("products.exclude[dept]", StationSection.Rules)]
-    [InlineData("products.rules[0].units", StationSection.Rules)]
-    [InlineData("products.cases[1]", StationSection.Rules)]
-    [InlineData("products.itemValues", StationSection.Rules)]
-    [InlineData("template", StationSection.Labels)]
-    [InlineData("templateCodes[A]", StationSection.Labels)]
-    [InlineData("values", StationSection.Labels)]
-    public void EachPartOfAStationsFileIsEditedInOneSection(string where, StationSection section) =>
-        Assert.Equal(section, DesignerViewModel.SectionOf(where));
 
     private static DesignerViewModel North(TempFolder temp) => North(temp, out _);
 

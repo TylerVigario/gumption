@@ -394,6 +394,7 @@ public sealed partial class DesignerViewModel
                 FitItemValuesColumns(p);
             });
             ShowItemValues();
+            OpenColumnsToChoose();
         }
     }
 
@@ -418,6 +419,7 @@ public sealed partial class DesignerViewModel
                     FitItemValuesColumns(p);
                 });
                 ShowItemValues();
+                OpenColumnsToChoose();
             }
         }
     }
@@ -448,6 +450,7 @@ public sealed partial class DesignerViewModel
                 }
             });
             ShowItemValues();
+            OpenColumnsToChoose();
         }
     }
 
@@ -482,6 +485,35 @@ public sealed partial class DesignerViewModel
         if (header.Count > 0 && !HasItemNumber(header))
         {
             p.ItemValuesColumns[ItemValueTable.ItemNumber] = string.Empty;
+        }
+    }
+
+    /// <summary>Opens the columns, which are the next thing to do once only those chosen are read.</summary>
+    private void OpenColumnsToChoose()
+    {
+        if (ChoosesItemValuesColumns)
+        {
+            Entry(StationPart.Columns).IsOpen = true;
+        }
+    }
+
+    /// <summary>Each field the designs read, with the list's column and the item values' side by side (D72).</summary>
+    public ObservableCollection<FieldRow> FieldRows { get; } = [];
+
+    private void ShowFieldRows()
+    {
+        FieldRow[] rows =
+        [
+            .. StationColumns.Select(c => new FieldRow(c.Field, c, ItemValuesColumns.FirstOrDefault(v => v.Field.Equals(c.Field, StringComparison.OrdinalIgnoreCase)))),
+            .. ItemValuesColumns.Where(v => !StationColumns.Any(c => c.Field.Equals(v.Field, StringComparison.OrdinalIgnoreCase))).Select(v => new FieldRow(v.Field, null, v)),
+        ];
+        if (!FieldRows.SequenceEqual(rows))
+        {
+            FieldRows.Clear();
+            foreach (FieldRow row in rows)
+            {
+                FieldRows.Add(row);
+            }
         }
     }
 
@@ -1139,7 +1171,15 @@ public sealed partial class DesignerViewModel
         _itemValues = Config is not null && SelectedStation is { } s ? ProductSources.ItemValues(Config, s.Products) : null;
         ShowItemValuesColumns(_itemValues);
         SayItemValues();
+        if (Config is not null && SelectedStation is { } shown)
+        {
+            ShowParts(shown);
+            ShowSectionNotes(shown);
+        }
     }
+
+    /// <summary>How many of the products the station reads the item values lack, where they are a list that should have them all.</summary>
+    private int _missing;
 
     /// <summary>What the item values give, or what keeps them from it, and the columns that look to hold the item number.</summary>
     private void SayItemValues()
@@ -1173,7 +1213,7 @@ public sealed partial class DesignerViewModel
             IReadOnlyList<(string Column, int Held)> holding = table.ColumnsHolding(codes);
             if (chosen.Length == 0 && codes.Length == 0)
             {
-                found = "Once the station's product list is read, on List, the column that holds its item numbers is suggested here.";
+                found = "Once the station's product list is read, the column that holds its item numbers is suggested here.";
             }
             else if (!holding.Any(h => chosen.Contains(h.Column, StringComparer.OrdinalIgnoreCase)))
             {
@@ -1210,12 +1250,13 @@ public sealed partial class DesignerViewModel
 
     private (string Note, NoticeKind Kind) ItemValuesSaid(ProductSourceSpec list, ItemValueTable table)
     {
+        _missing = 0;
         if (table.Hold is { } hold)
         {
             return ItemValuesSheets.Count > 1 && ItemValuesSheet is null
                 ? ("Choose the sheet with the item values. Until then every product is held.", NoticeKind.Waiting)
                 : ChoosesItemValuesColumns && string.IsNullOrWhiteSpace(list.ItemValuesColumns.GetValueOrDefault(ItemValueTable.ItemNumber))
-                    ? ("Choose the column with the item number. Until then every product is held.", NoticeKind.Waiting)
+                    ? ("Choose the column with the item number, under Which column gives what. Until then every product is held.", NoticeKind.Waiting)
                     : ($"Every product is held: {hold}.", NoticeKind.Problem);
         }
 
@@ -1228,6 +1269,7 @@ public sealed partial class DesignerViewModel
             if (missing.Length > 0)
             {
                 look = true;
+                _missing = missing.Length;
                 given += $" {Counted.Of(missing.Length, "product")} the station reads {(missing.Length == 1 ? "is" : "are")} not in it: {string.Join(", ", missing.Take(MostMissing))}{(missing.Length > MostMissing ? " and more" : string.Empty)}.";
             }
         }
@@ -1266,6 +1308,7 @@ public sealed partial class DesignerViewModel
             }
         }
 
+        ShowFieldRows();
         foreach (string p in new[] { nameof(HasItemValues), nameof(ChoosesItemValuesColumns), nameof(ItemValuesReading) })
         {
             OnPropertyChanged(p);

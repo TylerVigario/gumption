@@ -17,9 +17,10 @@ public enum FixScreen
 /// beside what is wrong and opened on it (D65).
 /// </summary>
 /// <param name="Id">The station or the design to open it on; null for the one it opens on anyway.</param>
-/// <param name="Section">The part of the station to open.</param>
+/// <param name="Section">The section of the station to open.</param>
+/// <param name="Part">The part of that section to open (D72); null where none is known.</param>
 /// <param name="Password">Whether it is this computer's database password that is wanted, which is in the station's List.</param>
-public sealed record LoadFix(FixScreen Screen, string? Id = null, StationSection Section = StationSection.Station, bool Password = false)
+public sealed record LoadFix(FixScreen Screen, string? Id = null, StationSection Section = StationSection.Station, StationPart? Part = null, bool Password = false)
 {
     /// <summary>The screen as the menu names it, so that it is known there another day; or the one thing to enter.</summary>
     public string Name => Password ? "Password..." : $"{Screen}...";
@@ -51,7 +52,7 @@ public sealed record LoadFix(FixScreen Screen, string? Id = null, StationSection
         {
             // It loaded, so Settings can open, with Sharing in it.
             return ForSignIn(session) is { } password ? [password]
-                : session.Unread is not null ? [new LoadFix(FixScreen.Stations, session.Station?.Id, StationSection.List)]
+                : session.Unread is not null ? [new LoadFix(FixScreen.Stations, session.Station?.Id, StationSection.List, StationPart.ProductList)]
                 : session.Station is null ? [new LoadFix(FixScreen.Settings)]
                 : [];
         }
@@ -75,7 +76,7 @@ public sealed record LoadFix(FixScreen Screen, string? Id = null, StationSection
 
     /// <summary>Where the database password is entered, when signing in to it is what failed; null otherwise.</summary>
     public static LoadFix? ForSignIn(LabelSession session) =>
-        session.ItemsSignIn is null ? null : new LoadFix(FixScreen.Stations, session.Station?.Id, StationSection.List, Password: true);
+        session.ItemsSignIn is null ? null : new LoadFix(FixScreen.Stations, session.Station?.Id, StationSection.List, StationPart.ProductList, Password: true);
 
     /// <summary>The station an error at <paramref name="place"/> is in; null for one elsewhere, or in a file that could not be read as a station at all.</summary>
     private static LoadFix? InStation(LabelConfig config, string place)
@@ -85,7 +86,8 @@ public sealed record LoadFix(FixScreen Screen, string? Id = null, StationSection
             string at = StationStore.Where(config, station);
             if (place.StartsWith(at, StringComparison.Ordinal))
             {
-                return new LoadFix(FixScreen.Stations, station.Id, DesignerViewModel.SectionOf(place[at.Length..].TrimStart('.')));
+                StationPart? part = DesignerViewModel.PartOf(place[at.Length..].TrimStart('.'), station);
+                return new LoadFix(FixScreen.Stations, station.Id, part is { } p ? PartEntry.SectionOf(p) : StationSection.Station, part);
             }
         }
 

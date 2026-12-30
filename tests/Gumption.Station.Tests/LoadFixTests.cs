@@ -38,7 +38,7 @@ public sealed class LoadFixTests
         Assert.Equal("The product list cannot be read. Nothing can print until it can.", view.LoadErrorTitle);
         Assert.Equal(("Gumption: product list not read", string.Empty), (view.StationTitle, view.SinkDescription));
         LoadFix fix = Assert.Single(view.LoadFixes); // Not Sharing: the setup it brings is not what is wrong.
-        Assert.Equal(new LoadFix(FixScreen.Stations, "station", StationSection.List), fix);
+        Assert.Equal(new LoadFix(FixScreen.Stations, "station", StationSection.List, StationPart.ProductList), fix);
         Assert.Equal(("Stations...", "Stations..."), (fix.Name, fix.ToString()));
         return Task.CompletedTask;
     });
@@ -66,7 +66,7 @@ public sealed class LoadFixTests
         running.TakeItemsAway();
         running.Start(loads: false);
         MainViewModel view = running.Station.View;
-        Assert.Equal([new LoadFix(FixScreen.Stations, "north", StationSection.List)], view.LoadFixes);
+        Assert.Equal([new LoadFix(FixScreen.Stations, "north", StationSection.List, StationPart.ProductList)], view.LoadFixes);
 
         DesignerViewModel stations = running.Station.Design();
         stations.Start(null);
@@ -88,7 +88,7 @@ public sealed class LoadFixTests
         running.TakeFactsAway();
         running.Start(loads: false);
         Assert.Equal("The facts table cannot be read. Nothing can print until it can.", running.Station.View.LoadErrorTitle);
-        Assert.Equal([new LoadFix(FixScreen.Stations, "north", StationSection.List)], running.Station.View.LoadFixes);
+        Assert.Equal([new LoadFix(FixScreen.Stations, "north", StationSection.List, StationPart.ProductList)], running.Station.View.LoadFixes);
     }
 
     /// <summary>An error at any station stops them all, so the one that has it is opened, on the part it is in.</summary>
@@ -104,11 +104,12 @@ public sealed class LoadFixTests
         TestStation station = Open(temp);
 
         Assert.StartsWith("The configuration has errors.", station.View.LoadErrorTitle, StringComparison.Ordinal);
-        Assert.Equal([new LoadFix(FixScreen.Stations, "other", StationSection.Rules)], station.View.LoadFixes);
+        Assert.Equal([new LoadFix(FixScreen.Stations, "other", StationSection.Rules, StationPart.Rules)], station.View.LoadFixes);
         DesignerViewModel stations = station.Design();
         stations.Start(null);
         stations.OpenAt(station.View.LoadFixes[0]);
         Assert.Equal(("other", StationSection.Rules), (stations.SelectedStation?.Id, stations.Section));
+        Assert.True(stations.Part[nameof(StationPart.Rules)].IsOpen);
     }
 
     [Theory]
@@ -153,7 +154,7 @@ public sealed class LoadFixTests
         // As when a newer Gumption finds fault with a setup an older one took.
         Sites.Edit(StationFile(Path.GetDirectoryName(station.Session.ConfigPath)!), "\"products\": {", "\"products\": { \"rules\": [{ \"step\": \"replace\", \"pattern\": \"(\" }],");
         await station.View.LoadAsync(refresh: false);
-        Assert.Equal([new LoadFix(FixScreen.Stations, "station", StationSection.Rules), new LoadFix(FixScreen.Sharing)], station.View.LoadFixes);
+        Assert.Equal([new LoadFix(FixScreen.Stations, "station", StationSection.Rules, StationPart.Rules), new LoadFix(FixScreen.Sharing)], station.View.LoadFixes);
     }
 
     [Fact]

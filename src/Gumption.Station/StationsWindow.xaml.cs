@@ -58,6 +58,8 @@ public partial class StationsWindow : Window
         {
             if (AtPassword)
             {
+                viewModel.Part[nameof(StationPart.ProductList)].IsOpen = true;
+                UpdateLayout(); // The part is folded until then, and what is in it cannot take the keyboard.
                 ListPanel.GoToPassword();
             }
         };
@@ -130,7 +132,7 @@ public partial class StationsWindow : Window
         }
     }
 
-    /// <summary>A section opened from a button is shown from its top, where its problems are said.</summary>
+    /// <summary>A section opened from a button is shown from its top; a part of it opened with it then comes to the top itself.</summary>
     private void OnSectionOpened(object? sender, StationSection section)
     {
         ScrollViewer page = section switch

@@ -84,6 +84,18 @@ public static class TextSize
         window.Closed += (_, _) => Changed -= changed;
     }
 
+    /// <summary>Has a <paramref name="panel"/> of a window, while it is shown, <paramref name="arrange"/> itself again once its text has changed size.</summary>
+    public static void Rearranges(FrameworkElement panel, Action arrange)
+    {
+        EventHandler changed = (_, _) => panel.Dispatcher.BeginInvoke(arrange, DispatcherPriority.Loaded);
+        panel.Loaded += (_, _) =>
+        {
+            Changed -= changed; // Loaded can come again with no Unloaded between.
+            Changed += changed;
+        };
+        panel.Unloaded += (_, _) => Changed -= changed;
+    }
+
     /// <summary>
     /// What Windows' setting is, from where Windows keeps it and Windows Forms reads it. The
     /// documented way is a Windows Runtime class, for which every Gumption would carry the

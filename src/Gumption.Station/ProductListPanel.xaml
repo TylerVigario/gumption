@@ -8,37 +8,15 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
   <!--
-    Where a station's products come from, and which of the list's columns holds what: one
-    panel, on Stations (D14) and in the guided setup's products step (D15), so the two ask
-    the same and say the same. It edits the station shown, in the Design screen's working
+    Where a station's products come from: one panel, on Stations (D14) and in the guided
+    setup's products step (D15), with ColumnsPanel, so the two ask the same and say the same. It edits the station shown, in the Design screen's working
     copy, which Save writes for every computer at the station, and what this computer
     keeps of it, written to this computer's settings alone: its database user's password,
     encrypted for it, which Keep password keeps at once. A file is read as it is chosen; a database only on Test, away
     from the screen, since one that does not answer would hold it until its timeout.
   -->
   <UserControl.Resources>
-    <Style TargetType="TextBox" x:Key="Field" BasedOn="{StaticResource {x:Type TextBox}}">
-      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
-      <Setter Property="MinHeight" Value="52" />
-      <Setter Property="Padding" Value="8,0" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Margin" Value="0,3,0,3" />
-    </Style>
-
-    <!-- What was read or noted: taking no room when there is nothing to say. -->
-    <Style TargetType="TextBlock" x:Key="Said">
-      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-      <Style.Triggers>
-        <Trigger Property="Text" Value="">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-        <Trigger Property="Text" Value="{x:Null}">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+    <ResourceDictionary Source="StationParts.xaml" />
   </UserControl.Resources>
 
   <StackPanel>
@@ -78,12 +56,12 @@
       <!-- A file of text: how it was saved. -->
       <StackPanel Visibility="{Binding ProductsIsText, Converter={StaticResource BoolToVisibility}}">
       <TextBlock x:Name="EncodingLabel" Style="{StaticResource SettingLabel}" Text="Saved as" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="Most lists are utf-8; many registers save windows-1252. A byte-order mark in the file overrides this. Wrong, accented letters read wrong below." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="Most lists are utf-8; many registers save windows-1252. A byte-order mark in the file overrides this. Wrong, accented letters in the names read wrong." />
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Encodings}" SelectedItem="{Binding ProductsEncoding}"
                AutomationProperties.LabeledBy="{Binding ElementName=EncodingLabel}" />
 
       <TextBlock x:Name="DelimiterLabel" Style="{StaticResource SettingLabel}" Text="Values separated by" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV's values are separated by commas; some exports separate them with tabs, semicolons or pipes. If this is wrong, the columns below read wrong." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="A CSV's values are separated by commas; some exports separate them with tabs, semicolons or pipes. If this is wrong, the list's columns read wrong." />
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Delimiters}" SelectedItem="{Binding ProductsDelimiter}"
                AutomationProperties.LabeledBy="{Binding ElementName=DelimiterLabel}" />
       </StackPanel>
@@ -99,7 +77,7 @@
       <local:Notice Text="{Binding ConnectionProblem}" TextElement.FontSize="{DynamicResource Text14}" Margin="0,2,0,0" />
 
       <TextBlock x:Name="QueryLabel" Style="{StaticResource SettingLabel}" Text="Query: one SELECT, returning a row for each item" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="The query's columns are the list's, matched below. Only a query that reads is taken; connect as a database user that can only read, all the same." />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="The query's columns are the list's, each matched to a field under Which column gives what. Only a query that reads is taken; connect as a database user that can only read, all the same." />
       <TextBox Style="{StaticResource Field}" Text="{Binding ProductsQuery, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
                MinHeight="110" FontFamily="Consolas" FontSize="{DynamicResource Text15}" Padding="8,6" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
                AutomationProperties.LabeledBy="{Binding ElementName=QueryLabel}" />
@@ -160,44 +138,5 @@
       </WrapPanel.Style>
       <Button Style="{StaticResource Wide}" Content="Use the station's list" Command="{Binding UseStationListCommand}" />
     </WrapPanel>
-
-    <StackPanel IsEnabled="{Binding CanChangeList}">
-    <TextBlock Style="{StaticResource SettingLabel}" Text="Which column holds what" AutomationProperties.HeadingLevel="Level3" />
-    <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Each field the designs read, and the list's column it comes from: pick one of the list's, or type several as a|b for the first that is not empty; facts.x is column x of the facts table. Left empty, a column of the field's own name is used. The item number is needed." />
-    <ItemsControl ItemsSource="{Binding StationColumns}" Focusable="False">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate DataType="{x:Type vm:StationColumn}">
-          <StackPanel Margin="0,2">
-            <TextBlock x:Name="FieldName" Text="{Binding Field}" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" />
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
-              </Grid.ColumnDefinitions>
-              <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
-                        ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                        AutomationProperties.LabeledBy="{Binding ElementName=FieldName}" />
-            </Grid>
-            <TextBlock Text="{Binding Note}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
-          </StackPanel>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-    </StackPanel>
-
-    <TextBlock Style="{StaticResource SettingLabel}" Text="The list as read" AutomationProperties.HeadingLevel="Level3" />
-    <local:Notice Text="{Binding ListSummary}" Kind="{Binding ListKind}" Said="Off" TextElement.FontSize="{DynamicResource Text15}" />
-    <ItemsControl ItemsSource="{Binding ListProducts}" Margin="0,6,0,0" Focusable="False">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <Border BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,0,1" Padding="0,6">
-            <DockPanel>
-              <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{DynamicResource Muted}" />
-              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
-            </DockPanel>
-          </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
   </StackPanel>
 </UserControl>

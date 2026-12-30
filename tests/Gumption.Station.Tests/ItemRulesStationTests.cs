@@ -226,7 +226,8 @@ public sealed class ItemRulesStationTests
             "Reads the rows where state is On, and either dept is Bagged, or kind is Gift; and of those, not the rows where name matches \"^Old\", or kind is empty: 1 of 6 rows.",
             design.RowsRead);
         Assert.Equal(["300002"], design.Products.Select(p => p.Code));
-        Assert.Equal("5 filters.", design.Sections[(int)StationSection.Rules].Summary);
+        Assert.EndsWith(": 1 product read, 5 filters.", design.Sections[(int)StationSection.List].Summary, StringComparison.Ordinal);
+        Assert.Equal(design.RowsRead, design.Part[nameof(StationPart.RowsRead)].Summary);
 
         await design.SaveCommand.ExecuteAsync(null);
         Assert.False(design.IsDirty, design.Status);

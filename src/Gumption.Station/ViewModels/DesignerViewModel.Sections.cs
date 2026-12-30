@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -13,10 +14,10 @@ public enum StationSection
     /// <summary>Its name, and how each other part stands.</summary>
     Station,
 
-    /// <summary>Where its products come from, which column holds what, and the list as it reads.</summary>
+    /// <summary>All that is read of its products: the list, which rows of it, the item values, and which column gives what.</summary>
     List,
 
-    /// <summary>The filters on the list's rows, the weight rule and the item values.</summary>
+    /// <summary>What is done to what is read: the weight rule, the other rules, and their examples.</summary>
     Rules,
 
     /// <summary>Its products as the rules read them: held, to check, and all.</summary>
@@ -31,59 +32,15 @@ public enum StationSection
 /// error the configuration would refuse to load (<paramref name="Refused"/>), which Save
 /// refuses too, or something the station cannot print without, as its guided setup asks
 /// (D15), which Save keeps; one that does not block is said, and left to the reader.
+/// <paramref name="Part"/> is the part of the section it is put right in; Station has none.
 /// </summary>
-public sealed record StationProblem(StationSection Section, string Text, bool Blocks, bool Refused = false)
+public sealed record StationProblem(StationSection Section, string Text, bool Blocks, bool Refused = false, StationPart? Part = null)
 {
     /// <summary>How it is shown: as what stops the station, or as worth a look.</summary>
     public NoticeKind Kind => Blocks ? NoticeKind.Problem : NoticeKind.Caution;
 
     /// <summary>What a list shows, and so what UI Automation, and a screen reader, names it.</summary>
     public override string ToString() => $"{Section}: {Text}";
-}
-
-/// <summary>A section of the station shown, as the strip above its page offers it: its name, its problems, and whether it has changed.</summary>
-public sealed partial class SectionEntry(StationSection section) : ObservableObject
-{
-    public StationSection Section { get; } = section;
-
-    public string Name { get; } = section.ToString();
-
-    /// <summary>Its problems, or what it holds back, in words: "2 problems", "3 held"; empty when there is nothing to say.</summary>
-    [ObservableProperty]
-    public partial string Note { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial NoticeKind NoteKind { get; set; }
-
-    /// <summary>Whether it holds changes not yet saved.</summary>
-    [ObservableProperty]
-    public partial bool Changed { get; set; }
-
-    /// <summary>What it holds, in a line, as Station's list of the parts shows it.</summary>
-    [ObservableProperty]
-    public partial string Summary { get; set; } = string.Empty;
-
-    /// <summary>Its note and its changes, as one line: "2 problems, changed".</summary>
-    public string Status => string.Join(", ", new[] { Note, Changed ? "changed" : string.Empty }.Where(s => s.Length > 0));
-
-    /// <summary>
-    /// What UI Automation, and a screen reader, names it: the name, then its status, such as
-    /// "Rules, 2 problems, changed". A property, so a binding hears it change, as it does not
-    /// a binding to the entry itself.
-    /// </summary>
-    public string Spoken => Status.Length == 0 ? Name : $"{Name}, {Status}";
-
-    partial void OnNoteChanged(string value) => Restate();
-
-    partial void OnChangedChanged(bool value) => Restate();
-
-    private void Restate()
-    {
-        OnPropertyChanged(nameof(Status));
-        OnPropertyChanged(nameof(Spoken));
-    }
-
-    public override string ToString() => Spoken;
 }
 
 /// <summary>
@@ -103,6 +60,12 @@ public sealed partial class DesignerViewModel
 
     public ObservableCollection<SectionEntry> Sections { get; } = [.. Enum.GetValues<StationSection>().Select(s => new SectionEntry(s))];
 
+    /// <summary>Each part of the sections, by the name of its <see cref="StationPart"/>, for the view to bind to.</summary>
+    public IReadOnlyDictionary<string, PartEntry> Part { get; } = Enum.GetValues<StationPart>().ToDictionary(p => p.ToString(), p => new PartEntry(p));
+
+    /// <summary>The station whose parts were last opened to what needs a look.</summary>
+    private string? _fittedTo;
+
     /// <summary>The sections but Station, as Station lists them: what each holds, and how it stands.</summary>
     public IEnumerable<SectionEntry> Parts => Sections.Skip(1);
 
@@ -117,10 +80,7 @@ public sealed partial class DesignerViewModel
         if (value is null)
         {
             SelectedSection = Sections[0];
-            return;
         }
-
-        ShowSectionProblems();
     }
 
     /// <summary>Raised when a section is opened from a button, rather than from the strip, so the view can show it from its top, where its problems are.</summary>
@@ -131,9 +91,6 @@ public sealed partial class DesignerViewModel
 
     /// <summary>Every problem of the station shown, the blocking first, each in its section.</summary>
     public ObservableCollection<StationProblem> Problems { get; } = [];
-
-    /// <summary>The problems of the section shown, listed at the top of its page.</summary>
-    public ObservableCollection<StationProblem> SectionProblems { get; } = [];
 
     /// <summary>The sections with a blocking problem, which the bar under the strip opens.</summary>
     public ObservableCollection<SectionEntry> BarSections { get; } = [];
@@ -180,7 +137,7 @@ public sealed partial class DesignerViewModel
     [RelayCommand]
     private void OpenStationList() => StationListOpen = true;
 
-    /// <summary>Show a section: by its name, its entry, or a problem in it.</summary>
+    /// <summary>Show a section: by its name, its entry, or a part of it or a problem in one, which is then opened.</summary>
     [RelayCommand]
     public void OpenSection(object? which)
     {
@@ -188,8 +145,10 @@ public sealed partial class DesignerViewModel
         {
             StationSection s => s,
             SectionEntry e => e.Section,
+            StationPart part => PartEntry.SectionOf(part),
             StationProblem p => p.Section,
             string name when Enum.TryParse(name, out StationSection s) => s,
+            string name when Enum.TryParse(name, out StationPart part) => PartEntry.SectionOf(part),
             _ => null,
         };
         if (section is { } open)
@@ -197,9 +156,26 @@ public sealed partial class DesignerViewModel
             SelectedSection = Sections[(int)open];
             SectionOpened?.Invoke(this, open);
         }
+
+        StationPart? shown = which switch
+        {
+            StationPart part => part,
+            StationProblem p => p.Part,
+            string name when !Enum.TryParse(name, out StationSection _) && Enum.TryParse(name, out StationPart part) => part,
+
+            // A section opened from the bar or from Station opens on what is wrong in it.
+            _ when section is { } s => Problems.FirstOrDefault(p => p.Section == s && p.Blocks)?.Part,
+            _ => null,
+        };
+        if (shown is { } it)
+        {
+            Entry(it).Show();
+        }
     }
 
-    /// <summary>Show what <paramref name="fix"/> is for, once this has started: its station's part, or its design.</summary>
+    private PartEntry Entry(StationPart part) => Part[part.ToString()];
+
+    /// <summary>Show what <paramref name="fix"/> is for, once this has started: the part of its station, or its design.</summary>
     public void OpenAt(LoadFix fix)
     {
         if (fix.Screen == FixScreen.Design)
@@ -209,7 +185,7 @@ public sealed partial class DesignerViewModel
         }
 
         SelectedStation = Stations.FirstOrDefault(s => s.Id == fix.Id) ?? SelectedStation;
-        OpenSection(fix.Section);
+        OpenSection(fix.Part is { } part ? part : fix.Section);
     }
 
     [RelayCommand]
@@ -233,14 +209,18 @@ public sealed partial class DesignerViewModel
     {
         OnPropertyChanged(nameof(ShowsBar));
         Problems.Clear();
-        BarSections.Clear();
         if (Config is null || SelectedStation is not { } s)
         {
             BlockingCount = 0;
-            ShowSectionProblems();
-            foreach (SectionEntry entry in Sections)
+            BarSections.Clear();
+            foreach (StationEntry entry in Sections.Concat<StationEntry>(Part.Values))
             {
                 (entry.Note, entry.NoteKind, entry.Changed, entry.Summary) = (string.Empty, NoticeKind.None, false, string.Empty);
+            }
+
+            foreach (PartEntry part in Part.Values)
+            {
+                part.Problems.Clear();
             }
 
             return;
@@ -249,10 +229,10 @@ public sealed partial class DesignerViewModel
         List<StationProblem> problems = ProblemsOf(s);
 
         // What the list could not read, on this computer: said, but not a fault of the station's,
-        // since its list may be on the station's own computer.
-        if (s.Products.HasList && ListUnread && ListSummary.Length > 0)
+        // since its list may be on the station's own computer. One still being read is not that yet.
+        if (s.Products.HasList && ListUnread && ListSummary.Length > 0 && ListSummary != ReadingList)
         {
-            problems.Add(new StationProblem(StationSection.List, ListSummary, Blocks: false));
+            problems.Add(new StationProblem(StationSection.List, ListSummary, Blocks: false, Part: StationPart.ProductList));
         }
 
         foreach (StationProblem problem in problems.OrderByDescending(p => p.Blocks).ThenBy(p => p.Section))
@@ -260,33 +240,21 @@ public sealed partial class DesignerViewModel
             Problems.Add(problem);
         }
 
-        ShowSectionProblems();
         BlockingCount = Problems.Count(p => p.Blocks);
         _statuses[s] = StatusOf(s, BlockingCount);
 
-        HashSet<StationSection> changed = ChangedSections(s);
-        string[] names = [.. s.Products.Rules.Select((r, i) => r.NameAt(i) + ": ")];
-        (int held, int check) = Reviewed(s, names);
-        foreach (SectionEntry entry in Sections)
+        (_changedSections, _changedParts) = ChangedIn(s);
+        ShowParts(s);
+        if (_fittedTo != s.Id)
         {
-            int blocking = Problems.Count(p => p.Section == entry.Section && p.Blocks);
-            int notes = Problems.Count(p => p.Section == entry.Section && !p.Blocks);
-            (entry.Note, entry.NoteKind) = (entry.Section, blocking, notes) switch
+            _fittedTo = s.Id;
+            foreach (PartEntry entry in Part.Values)
             {
-                (_, > 0, _) => (Counted.Of(blocking, "problem"), NoticeKind.Problem),
-                (StationSection.Review, _, _) when held > 0 => ($"{held} held", NoticeKind.Caution),
-                (StationSection.Review, _, _) when check > 0 => ($"{check} to check", NoticeKind.Caution),
-                (_, _, > 0) => ($"{notes} to check", NoticeKind.Caution),
-                _ => (string.Empty, NoticeKind.None),
-            };
-            entry.Changed = changed.Contains(entry.Section);
-            entry.Summary = SummaryOf(entry.Section, s, held, check);
-            if (blocking > 0)
-            {
-                BarSections.Add(entry);
+                entry.Fit();
             }
         }
 
+        ShowSectionNotes(s);
         foreach (StationProfile other in Stations.Where(st => !_statuses.ContainsKey(st)))
         {
             _statuses[other] = StatusOf(other, ProblemsOf(other).Count(p => p.Blocks));
@@ -295,12 +263,77 @@ public sealed partial class DesignerViewModel
         StationStatuses = Stations.ToDictionary<StationProfile, StationProfile, string>(st => st, st => _statuses[st], ReferenceEqualityComparer.Instance);
     }
 
-    private void ShowSectionProblems()
+    /// <summary>What each section holds and how it stands, and which of them the bar names; after its parts, which it goes by.</summary>
+    private void ShowSectionNotes(StationProfile s)
     {
-        SectionProblems.Clear();
-        foreach (StationProblem problem in Problems.Where(p => p.Section == Section && Section != StationSection.Station))
+        BarSections.Clear();
+        string[] names = [.. s.Products.Rules.Select((r, i) => r.NameAt(i) + ": ")];
+        (int held, int check) = Reviewed(s, names);
+        foreach (SectionEntry entry in Sections)
         {
-            SectionProblems.Add(problem);
+            int blocking = Problems.Count(p => p.Section == entry.Section && p.Blocks);
+            int notes = Problems.Count(p => p.Section == entry.Section && !p.Blocks);
+            if (notes == 0)
+            {
+                // The item values say for themselves what they lack, and may be folded: said here too, where nothing else is.
+                notes = Part.Values.Count(p => p.Section == entry.Section && p.HasToDo);
+            }
+
+            (entry.Note, entry.NoteKind) = (entry.Section, blocking, notes) switch
+            {
+                (_, > 0, _) => (Counted.Of(blocking, "problem"), NoticeKind.Problem),
+                (StationSection.Review, _, _) when held > 0 => ($"{held} held", NoticeKind.Caution),
+                (StationSection.Review, _, _) when check > 0 => ($"{check} to check", NoticeKind.Caution),
+                (_, _, > 0) => ($"{notes} to check", NoticeKind.Caution),
+                _ => (string.Empty, NoticeKind.None),
+            };
+            entry.Changed = _changedSections.Contains(entry.Section);
+            entry.Summary = SummaryOf(entry.Section, s, held, check);
+            if (blocking > 0)
+            {
+                BarSections.Add(entry);
+            }
+        }
+    }
+
+    private HashSet<StationSection> _changedSections = [];
+
+    /// <summary>The parts of the station shown that differ from what was saved.</summary>
+    private HashSet<StationPart> _changedParts = [];
+
+    /// <summary>What each part holds and how it stands.</summary>
+    private void ShowParts(StationProfile s)
+    {
+        foreach (PartEntry entry in Part.Values)
+        {
+            StationProblem[] own = [.. Problems.Where(p => p.Part == entry.Part)];
+            if (!entry.Problems.SequenceEqual(own))
+            {
+                entry.Problems.Clear();
+                foreach (StationProblem problem in own)
+                {
+                    entry.Problems.Add(problem);
+                }
+            }
+
+            int blocking = own.Count(p => p.Blocks);
+            (entry.Note, entry.NoteKind) = (blocking, own.Length) switch
+            {
+                ( > 0, _) => (Counted.Of(blocking, "problem"), NoticeKind.Problem),
+
+                // Only a warning to the configuration, since the file may be on the station's own computer, but nothing here prints without it.
+                _ when entry.Part == StationPart.ItemValues && ItemValuesKind == NoticeKind.Problem => ("every product held", NoticeKind.Problem),
+                (_, > 0) => ($"{own.Length} to check", NoticeKind.Caution),
+                _ when entry.Part == StationPart.ItemValues => ItemValuesKind switch
+                {
+                    NoticeKind.Waiting => ("to finish", NoticeKind.Waiting),
+                    NoticeKind.Caution => ("to check", NoticeKind.Caution),
+                    _ => (string.Empty, NoticeKind.None),
+                },
+                _ => (string.Empty, NoticeKind.None),
+            };
+            entry.Changed = _changedParts.Contains(entry.Part);
+            entry.Summary = SummaryOf(entry.Part, s);
         }
     }
 
@@ -322,14 +355,15 @@ public sealed partial class DesignerViewModel
                 continue;
             }
 
-            StationSection section = SectionOf(where);
-            string shown = where.StartsWith("products.", StringComparison.Ordinal) && section == StationSection.Rules ? where["products.".Length..] : where;
-            problems.Add(new StationProblem(section, $"{shown}: {issue.Message}", error, Refused: error));
+            StationPart? part = PartOf(where, s);
+            StationSection section = part is { } p ? PartEntry.SectionOf(p) : StationSection.Station;
+            string shown = where.StartsWith("products.", StringComparison.Ordinal) && part is not (StationPart.ProductList or StationPart.Columns) ? where["products.".Length..] : where;
+            problems.Add(new StationProblem(section, $"{shown}: {issue.Message}", error, Refused: error, part));
         }
 
         foreach (SetupGap gap in gaps)
         {
-            problems.Add(new StationProblem(StationSection.List, gap.Message, Blocks: true));
+            problems.Add(new StationProblem(StationSection.List, gap.Message, Blocks: true, Part: s.Products.HasList ? StationPart.Columns : StationPart.ProductList));
         }
 
         // One empty value is one problem, however many designs print it.
@@ -339,7 +373,7 @@ public sealed partial class DesignerViewModel
             string text = designs.Length == 1
                 ? $"\"{s.Name}\" has no {empty.Key}, which the design {designs[0]} prints in its regulated line \"{empty.First().Zone.Id}\"."
                 : $"\"{s.Name}\" has no {empty.Key}, which the designs {string.Join(", ", designs[..^1])} and {designs[^1]} print in a regulated line.";
-            problems.Add(new StationProblem(StationSection.Labels, text, Blocks: true));
+            problems.Add(new StationProblem(StationSection.Labels, text, Blocks: true, Part: StationPart.Statements));
         }
 
         return problems;
@@ -364,90 +398,179 @@ public sealed partial class DesignerViewModel
         return null;
     }
 
-    /// <summary>The section a path in a station's file is edited in.</summary>
-    internal static StationSection SectionOf(string where)
+    /// <summary>
+    /// The part a path in a station's file is edited in; null for what only Station has, or
+    /// nothing on Stations edits. A rule is Weight's where it is <paramref name="s"/>'s weight rule.
+    /// </summary>
+    internal static StationPart? PartOf(string where, StationProfile? s = null)
     {
         string first = where.Split('.', '[')[0];
         if (first == "products")
         {
-            string part = where.Length > "products.".Length ? where["products.".Length..].Split('.', '[')[0] : string.Empty;
-            return part is "include" or "includeAny" or "exclude" or "rules" or "cases" or "itemValues" or "itemValuesSheet" or "itemValuesColumns" ? StationSection.Rules : StationSection.List;
+            string within = where.Length > "products.".Length ? where["products.".Length..] : string.Empty;
+            return within.Split('.', '[')[0] switch
+            {
+                "include" or "includeAny" or "exclude" => StationPart.RowsRead,
+                "itemValues" or "itemValuesSheet" => StationPart.ItemValues,
+                "itemValuesColumns" or "columns" => StationPart.Columns,
+                "rules" => IsWeightRule(within, s) ? StationPart.Weight : StationPart.Rules,
+                "cases" => StationPart.Examples,
+                _ => StationPart.ProductList,
+            };
         }
 
-        return first is "template" or "templateCodes" or "values" or "dateLabelLaws" or "packDaysBack" or "packDaysAhead" ? StationSection.Labels : StationSection.Station;
+        return first switch
+        {
+            "values" => StationPart.Statements,
+            "dateLabelLaws" => StationPart.DateLaws,
+            "packDaysBack" or "packDaysAhead" => StationPart.PackDates,
+            "template" or "templateCodes" => StationPart.Designs,
+            _ => null,
+        };
     }
 
-    /// <summary>The sections whose part of the station differs from what was saved: all of them for a station never saved.</summary>
-    private HashSet<StationSection> ChangedSections(StationProfile s)
+    /// <summary>Whether a path such as <c>rules[1].units</c> is in the rule that reads the weight.</summary>
+    private static bool IsWeightRule(string path, StationProfile? s)
+    {
+        int open = path.IndexOf('[', StringComparison.Ordinal);
+        int close = path.IndexOf(']', StringComparison.Ordinal);
+        return open >= 0 && close > open
+            && int.TryParse(path[(open + 1)..close], NumberStyles.None, CultureInfo.InvariantCulture, out int index)
+            && s?.Products.Rules.ElementAtOrDefault(index) is { } rule
+            && ReferenceEquals(rule, s.Products.Rules.FirstOrDefault(r => r.Step == RuleStep.Quantity));
+    }
+
+    /// <summary>The sections, and their parts, that differ from what was saved: all of them for a station never saved.</summary>
+    private (HashSet<StationSection> Sections, HashSet<StationPart> Parts) ChangedIn(StationProfile s)
     {
         if (!_saved.TryGetValue(s, out string? saved))
         {
-            return [StationSection.Station, StationSection.List, StationSection.Rules, StationSection.Labels];
+            return ([StationSection.Station, StationSection.List, StationSection.Rules, StationSection.Labels], []);
         }
 
         string now = Written(s);
         if (now == saved)
         {
-            return [];
+            return ([], []);
         }
 
         JsonObject before = JsonNode.Parse(saved)?.AsObject() ?? [];
         JsonObject after = JsonNode.Parse(now)?.AsObject() ?? [];
-        var changed = new HashSet<StationSection>();
-        foreach (string key in before.Select(kv => kv.Key).Union(after.Select(kv => kv.Key)))
+        var paths = new HashSet<string>(Differ(before, after).Where(k => k != "products"), StringComparer.Ordinal);
+        JsonObject b = before["products"]?.AsObject() ?? [];
+        JsonObject a = after["products"]?.AsObject() ?? [];
+        paths.UnionWith(Differ(b, a).Where(k => k != "rules").Select(k => $"products.{k}"));
+
+        // One list in the file, two parts here: the rule that reads the weight, and the rest.
+        var parts = new HashSet<StationPart>(paths.Select(p => PartOf(p)).OfType<StationPart>());
+        (int place, string weight, string others) = RulesOf(b);
+        (int placeNow, string weightNow, string othersNow) = RulesOf(a);
+        if (weight != weightNow)
         {
-            if (key == "products")
-            {
-                JsonObject b = before[key]?.AsObject() ?? [];
-                JsonObject a = after[key]?.AsObject() ?? [];
-                foreach (string part in b.Select(kv => kv.Key).Union(a.Select(kv => kv.Key)).Where(p => !JsonNode.DeepEquals(b[p], a[p])))
-                {
-                    changed.Add(SectionOf($"products.{part}"));
-                }
-            }
-            else if (!JsonNode.DeepEquals(before[key], after[key]))
-            {
-                changed.Add(SectionOf(key));
-            }
+            parts.Add(StationPart.Weight);
         }
 
-        return changed;
+        // The order is the rules' own: moving the one that reads the weight changes it.
+        if (others != othersNow || (place != placeNow && place >= 0 && placeNow >= 0))
+        {
+            parts.Add(StationPart.Rules);
+        }
+
+        var sections = new HashSet<StationSection>(parts.Select(PartEntry.SectionOf));
+        if (paths.Any(p => PartOf(p) is null))
+        {
+            sections.Add(StationSection.Station);
+        }
+
+        return (sections, parts);
+    }
+
+    private static IEnumerable<string> Differ(JsonObject before, JsonObject after) =>
+        before.Select(kv => kv.Key).Union(after.Select(kv => kv.Key)).Where(k => !JsonNode.DeepEquals(before[k], after[k]));
+
+    /// <summary>The rule that reads the weight, with its place among the rules (-1 for none), and the others in their order.</summary>
+    private static (int Place, string Weight, string Others) RulesOf(JsonObject products)
+    {
+        JsonNode?[] rules = [.. products["rules"]?.AsArray() ?? []];
+        int place = Array.FindIndex(rules, r => string.Equals((string?)r?["step"], nameof(RuleStep.Quantity), StringComparison.OrdinalIgnoreCase));
+        return (place, place < 0 ? string.Empty : rules[place]!.ToJsonString(), string.Join('\n', rules.Where((_, i) => i != place).Select(r => r?.ToJsonString())));
     }
 
     /// <summary>What a section holds, in a line, for Station's list of the parts.</summary>
     private string SummaryOf(StationSection section, StationProfile s, int held, int check) => section switch
     {
-        StationSection.List => !s.Products.HasList
-            ? "No product list yet."
-            : $"{(s.Products.Kind == ProductSourceKind.Odbc ? "A database" : s.Products.Path)}: {(ListUnread ? "not read here" : $"{_listRead.Count} products read")}.",
-        StationSection.Rules => RulesLine(s),
+        StationSection.List => ListLine(s),
+        StationSection.Rules => s.Products.Rules.Count == 0 ? "None: each value as the list and the item values give it." : $"{Counted.Of(s.Products.Rules.Count, "rule")}.",
         StationSection.Review => _listRead.Count == 0
             ? "No products read yet."
-            : held + check == 0 ? $"{_listRead.Count} products, none held." : $"{held} held and {check} to check, of {_listRead.Count} products.",
+            : held + check == 0 ? $"{Counted.Of(_listRead.Count, "product")}, none held." : $"{held} held and {check} to check, of {_listRead.Count} products.",
         StationSection.Labels => LabelsLine(s),
         _ => string.Empty,
     };
 
-    private static string RulesLine(StationProfile s)
+    /// <summary>What a part holds, in a line, for the line it is folded to.</summary>
+    private string SummaryOf(StationPart part, StationProfile s) => part switch
     {
-        var parts = new List<string>();
+        StationPart.ProductList => $"{Source(s)}.",
+        StationPart.RowsRead => RowsRead,
+        StationPart.ItemValues => ItemValuesLine(s),
+        StationPart.Columns => ColumnsLine(s),
+        StationPart.Weight => WeightRule is { } rule
+            ? $"Read from the end of {rule.From}, in {string.Join(" or ", rule.Units.DefaultIfEmpty("no unit yet"))}."
+            : "A weight column.",
+        StationPart.Rules => s.Products.Rules.Count == 0
+            ? "None."
+            : $"{Counted.Of(s.Products.Rules.Count, "rule")}: {string.Join(", ", s.Products.Rules.Take(4).Select((r, i) => r.NameAt(i)))}{(s.Products.Rules.Count > 4 ? " and more" : string.Empty)}.",
+        StationPart.Examples => s.Products.Cases.Count == 0 ? "None." : $"{Counted.Of(s.Products.Cases.Count, "example")}.",
+        StationPart.Statements => s.Values.Values.FirstOrDefault(v => v.Length > 0) ?? "Nothing yet.",
+        StationPart.DateLaws => s.DateLabelLaws switch
+        {
+            null => "Not chosen yet.",
+            { Count: 0 } => "None of these states.",
+            { } named => $"{string.Join(", ", named.Select(id => DateLaws.FirstOrDefault(l => l.Id == id)?.Name ?? id))}.",
+        },
+        StationPart.PackDates => (s.PackDaysBack, s.PackDaysAhead) switch
+        {
+            (0, 0) => "Today only.",
+            (int back, 0) => $"Today, or up to {Counted.Of(back, "day")} back.",
+            (0, int ahead) => $"Today, or up to {Counted.Of(ahead, "day")} ahead.",
+            (int back, int ahead) => $"Today, up to {Counted.Of(back, "day")} back, or up to {Counted.Of(ahead, "day")} ahead.",
+        },
+        _ => LabelsLine(s),
+    };
+
+    private string Source(StationProfile s) => !s.Products.HasList
+        ? "No product list yet"
+        : $"{(s.Products.Kind == ProductSourceKind.Odbc ? "A database" : s.Products.Path)}: {(ListSummary == ReadingList ? "being read" : ListUnread ? "not read here" : $"{Counted.Of(_listRead.Count, "product")} read")}";
+
+    private string ListLine(StationProfile s)
+    {
         int filters = s.Products.Include.Count + s.Products.IncludeAny.Count + s.Products.Exclude.Count;
-        if (filters > 0)
+        return string.Join(", ", new[] { Source(s), filters > 0 ? Counted.Of(filters, "filter") : string.Empty, HasItemValues ? "item values" : string.Empty }.Where(p => p.Length > 0)) + ".";
+    }
+
+    private string ItemValuesLine(StationProfile s)
+    {
+        if (string.IsNullOrWhiteSpace(s.Products.ItemValues) || _itemValues is not { } table)
         {
-            parts.Add(Counted.Of(filters, "filter"));
+            return "None.";
         }
 
-        if (s.Products.Rules.Count > 0)
+        string gives = (table.Hold is not null, ItemValuesKind) switch
         {
-            parts.Add(Counted.Of(s.Products.Rules.Count, "rule"));
-        }
+            (true, NoticeKind.Waiting) => "what to read of it is to be chosen",
+            (true, _) => "not read",
+            _ => $"values for {Counted.Of(table.Count, "item")}",
+        };
+        return $"{s.Products.ItemValues}: {gives}{(_missing > 0 ? $", and {Counted.Of(_missing, "product")} not in it" : string.Empty)}.";
+    }
 
-        if (!string.IsNullOrWhiteSpace(s.Products.ItemValues))
-        {
-            parts.Add("item values");
-        }
-
-        return parts.Count == 0 ? "Every row read as the list gives it." : $"{string.Join(", ", parts)}.";
+    private string ColumnsLine(StationProfile s)
+    {
+        int list = s.Products.Columns.Count(c => !string.IsNullOrWhiteSpace(c.Value));
+        int values = s.Products.ItemValuesColumns.Count(c => !string.IsNullOrWhiteSpace(c.Value));
+        string chosen = list == 0 ? "Each field from the list's column of its own name" : $"{Counted.Of(list, "column")} of the list chosen, the rest by their own names";
+        return values == 0 ? $"{chosen}." : $"{chosen}; {values} of the item values.";
     }
 
     private string LabelsLine(StationProfile s)

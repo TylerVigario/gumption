@@ -112,11 +112,13 @@ design, publishing it to a shared site. Opened from the Design screen, it edits 
 screen's working copy, and what is left unsaved there is saved with the designs.
 
 The station picked is shown in five sections, chosen above its page (D18): **Station**,
-its name and how each other section stands; **List**, its product list; **Rules**, which
-rows it reads and how; **Review**, its products as the rules read them; and **Labels**,
-what its labels print. Each section, and each station in the list, says its problems and
-its unsaved changes in words, such as *Rules, 1 problem, changed*; a bar under the
-sections opens one with a problem. Moving between them asks nothing and loses nothing,
+its name and how each other section stands; **List**, all that is read of its products;
+**Rules**, what is done to it; **Review**, its products as the rules read them; and
+**Labels**, what its labels print. The parts of List, Rules and Labels are folded to a line
+each (D72), which says what is set and whether it needs a look; tap one to open it. One with
+something to do in it is open already. Each section, and each station in the list, says its
+problems and its unsaved changes in words, such as *Rules, 1 problem, changed*; a bar under
+the sections opens the part with a problem. Moving between them asks nothing and loses nothing,
 and Ctrl+Tab goes to the next. Save saves them all; it refuses a station with an error
 the configuration could not load, and saves one that only lacks what its guided setup
 asks, saying so. On a window narrower than 760, the station list is a page of its own.
@@ -125,9 +127,10 @@ Stations sets:
 - the station's **name**;
 - the **design** a product prints with when it names none;
 - its **product list**: a text file, the encoding it is saved in and what separates its
-  values; an Excel workbook and its sheet; or a database; **which
-  column holds what**, one row for each field the site's designs read, offering the
-  list's columns; **Test**, which reads it; and the first products as it reads. A file
+  values; an Excel workbook and its sheet; or a database; and **Test**, which reads it.
+  **Which column gives what** has a row for each field the site's designs read, offering the
+  list's columns, and beside them the item values' where only chosen ones are read; then the
+  first products as they read. A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
   where a register saves its export, is read by each computer at the station there;
 - **which design each product gets**: the list's column that says which kind each product
@@ -142,8 +145,8 @@ Stations sets:
   ([Rules and item values](product-data.md#rules-and-item-values));
 - the **values** the designs name as `{station.…}`, such as the packer line.
 
-The product list is set in one panel, the same on Stations and in the guided setup's
-products step, so whichever a station is set up with, it asks the same questions and
+The product list and its columns are set in the same panels on Stations and in the guided
+setup's products step, so whichever a station is set up with, it asks the same questions and
 says the same of what it read. It holds what this computer keeps of the list too: the
 **database password**, for this computer's own station, which **Keep password** keeps in
 this computer's settings and never in the station's file. It publishes nothing, on a shared

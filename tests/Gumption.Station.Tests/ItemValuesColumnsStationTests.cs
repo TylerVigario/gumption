@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Gumption.Station.Tests;
 
-/// <summary>A shop's own list chosen as the item values on Stations' Rules, and which of its columns gives what (D70).</summary>
+/// <summary>A shop's own list chosen as the item values on Stations, and which of its columns gives what (D70).</summary>
 public sealed class ItemValuesColumnsStationTests
 {
     private static StationColumn Row(DesignerViewModel design, string field) => design.ItemValuesColumns.Single(c => c.Field == field);
@@ -33,7 +33,7 @@ public sealed class ItemValuesColumnsStationTests
         Assert.Equal(["code", "label name", "price"], design.ItemValuesHeader);
         Assert.Equal("itemNumber", design.ItemValuesColumns[0].Field);
         Assert.All(design.ItemValuesColumns, c => Assert.Empty(c.Column));
-        Assert.Equal(("Choose the column with the item number. Until then every product is held.", NoticeKind.Waiting), (design.ItemValuesNote, design.ItemValuesKind));
+        Assert.Equal(("Choose the column with the item number, under Which column gives what. Until then every product is held.", NoticeKind.Waiting), (design.ItemValuesNote, design.ItemValuesKind));
 
         StationColumn[] rows = [.. design.ItemValuesColumns];
         Row(design, "itemNumber").Column = "code";
@@ -87,7 +87,7 @@ public sealed class ItemValuesColumnsStationTests
         design.ProductsPath = string.Empty;
         design.ItemValuesPath = "ours.csv";
         Assert.Empty(design.ItemNumberColumns);
-        Assert.Equal("Once the station's product list is read, on List, the column that holds its item numbers is suggested here.", design.ItemNumberFound);
+        Assert.Equal("Once the station's product list is read, the column that holds its item numbers is suggested here.", design.ItemNumberFound);
 
         design.ProductsPath = "sample/products.csv";
         ItemNumberColumn offered = Assert.Single(design.ItemNumberColumns);

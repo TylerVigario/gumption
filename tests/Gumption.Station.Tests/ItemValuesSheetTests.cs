@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Gumption.Station.Tests;
 
-/// <summary>The item values' workbook and its sheet, chosen on Stations' Rules (D50).</summary>
+/// <summary>The item values' workbook and its sheet, chosen on Stations (D50).</summary>
 public sealed class ItemValuesSheetTests
 {
     [Fact]
