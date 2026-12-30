@@ -35,7 +35,7 @@ public static class SitePublisher
     /// <param name="by">Who is publishing, as stations will show it.</param>
     /// <param name="now">The time.</param>
     /// <param name="ct">Cancellation.</param>
-    public static async Task<PublishResult> PublishAsync(
+    public static Task<PublishResult> PublishAsync(
         SiteRemote target,
         string folder,
         string? runtimeDirectory,
@@ -43,7 +43,22 @@ public static class SitePublisher
         bool replaceTheirs,
         string by,
         DateTimeOffset now,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        PublishAsync(target, folder, runtimeDirectory, basedOn, replaceTheirs, by, now, editedIn: null, what: null, ct);
+
+    /// <param name="editedIn">Where the site was edited, when <paramref name="folder"/> was put together from it: a path into it is not one a station has either.</param>
+    /// <param name="what">What was published, for the message, when it is less than the whole.</param>
+    internal static async Task<PublishResult> PublishAsync(
+        SiteRemote target,
+        string folder,
+        string? runtimeDirectory,
+        string? basedOn,
+        bool replaceTheirs,
+        string by,
+        DateTimeOffset now,
+        string? editedIn,
+        string? what,
+        CancellationToken ct)
     {
         if (!target.CanWrite)
         {
@@ -57,7 +72,7 @@ public static class SitePublisher
             return Refused($"the setup has {Counted.Of(loaded.Issues.Count(i => i.Severity == IssueSeverity.Error), "error")}, the first: {first.Where}: {first.Message}");
         }
 
-        if (OutsideTheSite(loaded.Config!, folder).FirstOrDefault() is { } outside)
+        if (OutsideTheSite(loaded.Config!, folder).Concat(editedIn is null ? [] : OutsideTheSite(loaded.Config!, editedIn)).FirstOrDefault() is { } outside)
         {
             return Refused(Path.IsPathRooted(outside)
                 ? $"the setup names \"{outside}\" by its full path, which a station following it would look for on its own disk rather than in the setup; name it from the setup's folder instead"
@@ -96,7 +111,7 @@ public static class SitePublisher
         string guarantee = target.AtomicReplace
             ? string.Empty
             : $" {target.Display} cannot refuse a second publish made in the same moment, so check that no one else published just now.";
-        return new PublishResult(PublishOutcome.Published, pointer, zip, null, $"Published to {target.Display}.{guarantee}");
+        return new PublishResult(PublishOutcome.Published, pointer, zip, null, $"Published {(what is null ? string.Empty : $"{what} ")}to {target.Display}.{guarantee}");
     }
 
     private static PublishResult Refused(string why) => new(PublishOutcome.Refused, null, null, null, $"Not published: {why}.");

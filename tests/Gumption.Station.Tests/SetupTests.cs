@@ -438,7 +438,7 @@ public sealed class SetupTests
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Station, setup.Step);
-        Assert.Equal([$"{NoPacker} It is set where the shared setup is published, on a Design screen that publishes it."], setup.SharedGaps);
+        Assert.Equal([$"{NoPacker} It is set on Stations, at a computer that publishes the shared setup."], setup.SharedGaps);
 
         await setup.NextCommand.ExecuteAsync(null);
         Assert.Equal(SetupStep.Printer, setup.Step);

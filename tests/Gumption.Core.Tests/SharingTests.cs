@@ -314,10 +314,13 @@ public sealed class SharedSiteTests
 
         using (SiteRemote target = SiteRemotes.Open(Sites.Folder(share), null))
         {
-            PublishResult result = await SitePublisher.PublishAsync(target, work.Folder, north.MachineFolder, status.BasedOn, false, "north", DateTimeOffset.UtcNow.AddMinutes(1), TestContext.Current.CancellationToken);
+            using var publication = new SitePublication(target, north, work, status, SiteScope.Designs);
+            PublishPlan plan = await publication.PlanAsync(TestContext.Current.CancellationToken);
+            Assert.Equal([new SiteChange($"designs/templates/{Path.GetFileName(template)}", SiteChangeKind.Changed, Both: false)], plan.Sends);
+            PublishResult result = await publication.SendAsync("north", "the design", DateTimeOffset.UtcNow.AddMinutes(1), TestContext.Current.CancellationToken);
             Assert.Equal(PublishOutcome.Published, result.Outcome);
             Assert.Equal(FollowOutcome.Installed, north.Install(result.Pointer!, result.Zip!).Outcome);
-            work.Published(result.Pointer!);
+            publication.Record(result.Pointer!);
         }
 
         FollowResult reached = await south.RefreshAsync(TestContext.Current.CancellationToken);
@@ -547,7 +550,7 @@ public sealed class SharedSiteTests
     }
 
     [Fact]
-    public async Task AWorkingCopyKeepsUnpublishedChangesAndKnowsWhenItIsBehind()
+    public async Task AWorkingCopyKeepsUnpublishedChangesAndTakesTheRestOfWhatOthersPublish()
     {
         using var temp = Fixture.Temp();
         string share = Directory.CreateDirectory(temp.File("share")).FullName;
@@ -564,9 +567,10 @@ public sealed class SharedSiteTests
         await station.RefreshAsync(TestContext.Current.CancellationToken);
 
         WorkStatus status = work.Prepare(station.State.Installed!, station.InstalledFolder!);
-        Assert.True(status.HasChanges);
-        Assert.True(status.Behind);
+        Assert.Equal([new SiteChange("gumption.jsonc", SiteChangeKind.Changed, Both: false)], status.Changes);
+        Assert.Equal(station.State.Installed!.Snapshot, status.BasedOn);
         Assert.Contains("changed here", File.ReadAllText(work.ConfigPath), StringComparison.Ordinal);
+        Assert.Equal(File.ReadAllText(Path.Combine(other, "sample", "products.csv")), File.ReadAllText(Path.Combine(work.Folder, "sample", "products.csv")));
 
         work.Reset(station.State.Installed!, station.InstalledFolder!);
         Assert.DoesNotContain("changed here", File.ReadAllText(work.ConfigPath), StringComparison.Ordinal);

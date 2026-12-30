@@ -448,7 +448,12 @@ public sealed partial class DesignerViewModel
             return ([StationSection.Station, StationSection.List, StationSection.Rules, StationSection.Labels], []);
         }
 
-        string now = Written(s);
+        return Differences(saved, Written(s));
+    }
+
+    /// <summary>The sections, and their parts, in which one station's file differs from another's.</summary>
+    private static (HashSet<StationSection> Sections, HashSet<StationPart> Parts) Differences(string saved, string now)
+    {
         if (now == saved)
         {
             return ([], []);

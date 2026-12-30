@@ -148,7 +148,7 @@ public sealed partial class PartEntry(StationPart part) : StationEntry(NameOf(pa
         _ => StationSection.Labels,
     };
 
-    private static string NameOf(StationPart part) => part switch
+    internal static string NameOf(StationPart part) => part switch
     {
         StationPart.ProductList => "Product list",
         StationPart.RowsRead => "Rows read",

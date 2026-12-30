@@ -232,12 +232,13 @@ configuration's. **Test print** sends one label of the design as it stands, save
 not, as this machine's station: its printer and alignment, its values, and the product
 chosen for the preview, whichever station that is for. It refuses one that does not fit
 at a legal size, and the print log marks it a design test print. The screen says
-where Save goes: this computer's designs, or a publish to every station that follows a
-shared site. Its title is marked, and Save highlighted, only while saving would change
-a design's or a station's file: tapping an element or a field, or a change undone by
-hand, leaves nothing unsaved. Each design and stock is a file named for its id, so Save
-refuses two of one name, whatever their case, and never writes over a file it is not
-replacing; a design renamed, or deleted and its name given to another, keeps its file.
+where Save goes: this computer's designs, or a publish of the designs changed to every
+station that follows a shared site. Its title is marked, and Save highlighted, only
+while saving would change a design's or a station's file: tapping an element or a field,
+or a change undone by hand, leaves nothing unsaved. Each design and stock is a file
+named for its id, so Save refuses two of one name, whatever their case, and never writes
+over a file it is not replacing; a design renamed, or deleted and its name given to
+another, keeps its file.
 Save refuses a design no station could load, names the element and brings it up: the
 station reads what Save writes, and one such design would stop every label (D69). On a
 shared site the change is kept on this computer instead, and not published until it is

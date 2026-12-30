@@ -370,7 +370,7 @@ public sealed partial class SetupViewModel : ObservableObject
         {
             foreach (SetupGap gap in _session.SetupGaps.Where(g => g.Step is SetupStep.Products or SetupStep.Values))
             {
-                SharedGaps.Add($"{gap.Message} It is set where the shared setup is published, on a Design screen that publishes it.");
+                SharedGaps.Add($"{gap.Message} It is set on Stations, at a computer that publishes the shared setup.");
             }
         }
     }

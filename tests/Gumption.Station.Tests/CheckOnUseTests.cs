@@ -305,16 +305,15 @@ public sealed class CheckOnUseTests
         Counter counter = await Counter.Open(temp);
         DesignerViewModel design = counter.Station.Design();
         design.Start(null);
-        design.SelectedTemplate!.Name = "Mine";
-        design.IsDirty = true;
+        design.TemplateName = "Mine";
         await counter.PublishDesign("\"name\": \"Product", "\"name\": \"Newer product");
 
         await design.CheckPublishedAsync();
         Assert.Equal("Mine", design.SelectedTemplate!.Name);
         Assert.StartsWith("the desk published newer designs ", design.NewerNote, StringComparison.Ordinal);
-        Assert.EndsWith(". Publish asks whose to keep.", design.NewerNote, StringComparison.Ordinal);
+        Assert.EndsWith(". Publish adds yours to them, and asks about any that you both changed.", design.NewerNote, StringComparison.Ordinal);
 
-        // As it says: Publish asks, and theirs replaces these when they are the ones kept.
+        // As it says: this one was, and theirs replaces it when theirs is kept.
         string? asked = null;
         design.Choose = (question, _, _) => { asked = question; return false; };
         await design.SaveCommand.ExecuteAsync(null);
@@ -339,7 +338,7 @@ public sealed class CheckOnUseTests
         Assert.EndsWith(". Reload, under Designs, opens them.", design.NewerNote, StringComparison.Ordinal);
 
         design.IsDirty = true; // The field is left, and what was typed is a change.
-        Assert.EndsWith("Publish asks whose to keep.", design.NewerNote, StringComparison.Ordinal);
+        Assert.EndsWith("Publish adds yours to them, and asks about any that you both changed.", design.NewerNote, StringComparison.Ordinal);
         design.IsDirty = false;
 
         typing = false;
@@ -362,7 +361,7 @@ public sealed class CheckOnUseTests
         await design.CheckPublishedAsync();
         Assert.StartsWith("My product", design.SelectedTemplate!.Name, StringComparison.Ordinal);
         Assert.EndsWith("Publish asks whose to keep.", design.SiteNote, StringComparison.Ordinal);
-        Assert.DoesNotContain("Opened the designs", design.Status, StringComparison.Ordinal);
+        Assert.EndsWith(", with your changes not yet published kept", design.Status, StringComparison.Ordinal);
     });
 
     [Fact]

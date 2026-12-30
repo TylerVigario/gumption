@@ -262,8 +262,8 @@ Several stations can follow one **shared site**. One place holds it:
 **Publishing** makes a snapshot: a zip of the whole site, with the size and SHA-256 of
 every file in it. The snapshot is written under `snapshots/` at the shared location, and
 it is never changed after that. A small pointer, `current.json`, names the current
-snapshot. Publishing replaces the pointer only if it still names the snapshot the
-publisher's copy was made from.
+snapshot. Publishing replaces the pointer only if it still names the snapshot the new one
+was put together from.
 
 **A station that follows a shared site** checks the pointer between prints, every
 `siteCopy.checkMinutes`. When the pointer names a new snapshot, the station:
@@ -289,9 +289,10 @@ when the network does not work. Everything the station writes, such as the print
 pictures and its facts copies, goes to the machine's folder, never into a copy. The print
 log records which snapshot printed each label.
 
-Any station may publish, behind the settings PIN. Its Design screen edits a working copy,
-and Save publishes it. If someone else published after that copy was made, the screen
-asks: publish mine, or keep theirs.
+Any station may publish, behind the settings PIN. Its Design screen and Stations edit a
+working copy, and each publishes what was changed on it, added to what is published by then
+(D73). Until 2026-12-30 a publish sent everything changed in the working copy, and if someone
+else had published meanwhile the whole of one or the other was kept.
 
 - **Why:** Tyler, 2026-12-09: "there should be the ability to define a shared folder
   via common methods, smb, ftp, cdn, etc", then "yes a station can publish and [the
@@ -1008,8 +1009,8 @@ menu, behind the settings PIN, and on the Design screen as **Stations...** besid
 *Preview for station*, since a desk running the Design screen alone (D6) has no menu.
 
 Stations saves through the Design screen's working copy (D8), as the guided setup does:
-Save writes the station's file, and in a shared setup publishes it with the designs.
-From the menu it has a working copy of its own, and closing with changes unsaved asks
+Save writes the station's file, and in a shared setup publishes the stations (D73).
+From the menu it opens the working copy by itself, and closing with changes unsaved asks
 first. From the Design screen it shows that screen's own, so the two never hold
 different unsaved changes to one site; what is left unsaved there is saved with the
 designs. Settings → Station, where a computer picks which station it is, says where
@@ -4722,9 +4723,9 @@ learn of it at Save.
 - **What a check finds during a print is loaded as the print ends**, not at the next check,
   and does not talk over what became of the print.
 - **The Design screen looks as often as a station, and when someone comes back to it.** With
-  nothing changed there it opens the newer designs, on the same design and element. With
-  something changed, it says who published and when, and Publish asks whose to keep, as it
-  did. The screen's other messages called that button Save, which it is not on a shared site.
+  nothing unsaved there it opens the newer designs, on the same design and element. With
+  something unsaved, it says who published and when, and Publish adds it to theirs (D73).
+  The screen's other messages called that button Save, which it is not on a shared site.
   Words half typed, an element held, or a window open over it are not changes yet, but
   opening other designs would lose them, so it only says so then too.
 - **The working copy is replaced whole or not at all.** It was emptied and then filled, so
@@ -5220,3 +5221,79 @@ Ruled out:
 
 - **Reopen when:** someone cannot find a setting that is folded, or a part grows past what a
   person will scroll.
+
+## D73. A publish sends what it pertains to, added to what is published
+
+*Built 2026-12-30. Told that publishing a design would also send a product list waiting on the
+same computer, Tyler Vigario asked: "shouldnt each publish only edit what it pertains to
+though?" He said yes to the shape below.*
+
+Publishing sent everything changed in the working copy (D8), whichever screen it was pressed
+on. A product list half put right went out with a design, unsaid. And when two people had
+published, one of them lost all they had changed, though they had changed different things.
+
+- **Publish on the Design screen sends the designs** and stocks changed, with their pictures and
+  fonts. **Publish on Stations sends the stations** changed, with their lists, and the rest of
+  the setup.
+- **What the other screen has waiting stays,** saved in the working copy. Each screen names,
+  under its header and after it publishes, what it sends and what it leaves: "Still to
+  publish on Stations: the station "North" (Item values)." Where large text leaves a small
+  screen little room, its header counts them instead.
+- **It is added to what is published by then.** What others published since stays, and is opened
+  here once the publish is done. If someone publishes in the same moment, it is tried again on
+  top of theirs.
+- **Only what both changed is asked about,** each design or station by itself: publish mine, or
+  keep theirs. What waits is not asked about until it is published.
+- **What needs something that waits says so, and offers to send both:** a station put on a
+  design not published yet, or a design renamed that a station still names. It is found by
+  loading the setup as a station would, with what waits and without, so it holds for
+  whatever the loader checks. Where a station could not load the setup without it, it is
+  both or neither. Where it is only a warning, such as a line of a design the station has no
+  words for, it can go alone.
+- **Stations still get one whole, checked setup** (D8), so none prints from half a change, and
+  each publish still names the one it replaced, which Earlier versions reads (D44).
+- **Which files are changed is told by content,** each against its own as it was published.
+  A file edited by hand in the working copy counts, and is sent from the screen it belongs
+  to. A screen left open keeps to what it opened: a design replaced under it by another
+  Gumption on the computer is asked about, not written over.
+- **A design with an error no longer stops a station from being published** (D69). It waits.
+
+Read directly on 2026-12-30:
+- [Google Tag Manager](https://support.google.com/tagmanager/answer/7059647) has a workspace for a
+  set of changes, which "helps prevent teammates from inadvertently publishing someone else's
+  unfinished changes". When someone published meanwhile, it [updates "all unmodified workspace
+  entities"](https://developers.google.com/tag-platform/tag-manager/api/reference/rest/v2/accounts.containers.workspaces/sync)
+  and shows conflicts "for modified entities".
+- [Microsoft Fabric's deployment
+  pipelines](https://learn.microsoft.com/en-us/fabric/cicd/deployment-pipelines/understand-the-deployment-process)
+  send chosen items. An item without what it depends on fails, and a button "automatically
+  selects all the related items that provide dependencies to the items you're about to deploy".
+- [Webflow](https://webflow.com/updates/single-page-publishing) publishes one page "without
+  affecting any other pages, global styles or components", with "a clear summary in the publish
+  panel of the changes you made".
+- [Figma](https://help.figma.com/hc/en-us/articles/360025508373) lists what changed in a
+  library: "uncheck any assets you don't want to publish".
+
+Second-hand: that Adobe Experience Manager's Quick Publish sends unpublished pages the chosen
+one refers to, to the surprise of those publishing. The [page that says
+so](https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-50736) says it
+was written by a program. It is why what is needed is asked about and not added unasked. What
+other label programs do was not found out: their guides could not be read.
+
+Our own judgement: that the screen says what a publish pertains to; that a picture is a design's
+unless it is the logo; and asking about a warning as well as an error.
+
+Ruled out:
+- **listing everything changed, to tick what goes,** as Figma does: a question at every publish,
+  when the screen it was pressed on has answered it;
+- **sending only the design or station on the screen:** a design renamed, and its stock changed
+  with it, are one piece of work, and each would have to be found and sent;
+- **listing what is sent and still sending all of it:** it says so, and still sends what nobody
+  meant to;
+- **merging two people's changes to one design:** a label put together from two would be one
+  that nobody had looked at;
+- **a publish for each file, without a whole setup:** a station could fetch one between two
+  (D8).
+
+- **Reopen when:** one station's changes are to go without another's, someone wants to
+  choose what goes, or people often change the same design at once.
