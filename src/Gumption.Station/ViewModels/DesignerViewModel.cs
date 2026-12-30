@@ -102,17 +102,16 @@ public sealed partial class DesignerViewModel : ObservableObject
     public Func<string, string, string, bool> Choose { get; set; } = (_, _, _) => false;
 
     /// <summary>The shared site this machine follows and the working copy being edited, when it follows one (D8).</summary>
-    private (SiteFollower Follower, SiteWork Work, WorkStatus Status)? _shared;
+    private SharedCopy? _shared;
 
-    /// <summary>What Save does here: publish to a shared site, or save on this computer. Shown under the Design screen's header.</summary>
-    [ObservableProperty]
-    public partial string SiteNote { get; set; } = string.Empty;
+    private sealed record SharedCopy(SiteFollower Follower, SiteWork Work, WorkStatus Status);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveStationsCommand))]
     public partial bool IsPublishing { get; set; }
 
-    /// <summary>Whether this machine follows a shared site, so Save publishes.</summary>
+    /// <summary>Whether this machine follows a shared site, so that the Design screen's Save, and Stations', reads Publish.</summary>
     [ObservableProperty]
     public partial bool IsShared { get; set; }
 
@@ -472,29 +471,23 @@ public sealed partial class DesignerViewModel : ObservableObject
             ConfigPath = where.Path;
             _shared = null;
             ForgetNewer();
-            SiteNote = string.Empty;
+            _notChecked = string.Empty;
             if (where is { Following: { } follower, Problem: null })
             {
-                // A shared site is edited in this machine's working copy, and Save publishes it.
+                // A shared site is edited in this machine's working copy, and published from there.
                 var work = new SiteWork(follower.SharedFolder);
-                WorkStatus status = work.Prepare(follower.State.Installed!, follower.InstalledFolder!);
-                _shared = (follower, work, status);
+                _shared = new SharedCopy(follower, work, OpenWork(work, follower));
                 ConfigPath = work.ConfigPath;
-                SiteNote = status switch
-                {
-                    { HasChanges: true, Behind: true } => $"This computer has changes not yet published, made before the latest publish to {follower.Location}. Publish asks whose to keep.",
-                    { HasChanges: true } => $"This computer has changes not yet published to {follower.Location}. Publish sends them.",
-                    _ => $"Editing the shared setup at {follower.Location}. Publish sends what you change to every station that follows it.",
-                };
                 if (notFetched is not null)
                 {
-                    SiteNote += $" Whether anything newer is published could not be checked: {notFetched.TrimEnd('.')}. Reload tries again.";
+                    _notChecked = $" Whether anything newer is published could not be checked: {notFetched.TrimEnd('.')}. Reload tries again.";
                 }
             }
 
             IsShared = _shared is not null;
             LoadResult result = _local.Fault is { Lost: true } ? new LoadResult(null, []) : ConfigLoader.Load(ConfigPath, _shared is null ? null : machineFolder);
             Config = result.Config;
+            ShowSiteNotes();
 
             _dirty.Clear();
             _saved.Clear();
@@ -595,6 +588,7 @@ public sealed partial class DesignerViewModel : ObservableObject
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(SaveScope));
             SaveCommand.NotifyCanExecuteChanged();
+            SaveStationsCommand.NotifyCanExecuteChanged();
             Refresh();
         }
     }
@@ -1166,8 +1160,18 @@ public sealed partial class DesignerViewModel : ObservableObject
     // tapped to commit it. Saving with nothing changed says so.
     private bool CanSave() => Config is not null && !IsPublishing;
 
+    /// <summary>
+    /// The Design screen's Save. On a shared site everything changed here is saved in the
+    /// working copy, and the designs are published (D73).
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task SaveAsync()
+    private Task SaveAsync() => SaveAsync(SiteScope.Designs);
+
+    /// <summary>Stations' Save. On a shared site it publishes the stations.</summary>
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private Task SaveStationsAsync() => SaveAsync(SiteScope.Stations);
+
+    private async Task SaveAsync(SiteScope scope)
     {
         if (Config is null)
         {
@@ -1189,13 +1193,13 @@ public sealed partial class DesignerViewModel : ObservableObject
 
         if (!IsDirty)
         {
-            if (_shared is { Status.HasChanges: true })
+            if (LookAtWork())
             {
-                await PublishAsync(replaceTheirs: false);
+                await PublishAsync(scope);
                 return;
             }
 
-            Status = "Nothing to save: no changes since the last save.";
+            Status = IsShared ? "Nothing to publish: nothing has changed since the last publish." : "Nothing to save: no changes since the last save.";
             return;
         }
 
@@ -1274,123 +1278,14 @@ public sealed partial class DesignerViewModel : ObservableObject
             Status += $". This computer's station still cannot load the setup: {still.Said}";
         }
 
-        if (_shared is { } shared)
+        if (_shared is not null)
         {
-            _shared = shared with { Status = shared.Status with { HasChanges = true } };
-            await PublishAsync(replaceTheirs: false);
+            LookAtWork();
+            await PublishAsync(scope);
             if (localNotSaved is not null)
             {
                 Status += $" {localNotSaved}"; // What publishing says took its place.
             }
-        }
-    }
-
-    /// <summary>
-    /// Publish the working copy to the shared site (D8), and install it here at once. On a
-    /// conflict, the person saving chooses: theirs is kept unless they say to replace it.
-    /// </summary>
-    private async Task PublishAsync(bool replaceTheirs)
-    {
-        if (_shared is not { } shared || _local.Shared is not { } settings || Config is null)
-        {
-            return;
-        }
-
-        if (Unloadable(changedOnly: false) is { } broken)
-        {
-            Show(broken);
-            Status = $"Not published, but kept on this computer: {broken.Said} Stations print what was published last.";
-            SiteNote = $"This computer has changes not yet published to {shared.Follower.Location}. Publish sends them.";
-            return;
-        }
-
-        string machine = Path.GetDirectoryName(_options.SettingsPath)!;
-        string by = _context?.StationId is { } id && Config.FindStation(id) is { } station
-            ? $"{station.Name} on {Environment.MachineName}"
-            : Environment.MachineName;
-        Status = "Publishing...";
-        IsPublishing = true;
-        PublishResult result;
-        try
-        {
-            using SiteRemote target = SiteRemotes.Open(settings.PublishTarget);
-            result = await SitePublisher.PublishAsync(target, shared.Work.Folder, machine, shared.Status.BasedOn, replaceTheirs, by, DateTimeOffset.UtcNow);
-        }
-        catch (Exception ex) when (SiteRemotes.IsUnreachable(ex))
-        {
-            Status = $"Saved on this computer, not published: {ex.Message}. Every station, this one too, prints the last published designs until Publish sends these.";
-            _logger.LogWarning(ex, "Publish failed");
-            SiteNote = $"This computer has changes not yet published to {shared.Follower.Location}. Publish sends them.";
-            return;
-        }
-        finally
-        {
-            IsPublishing = false;
-        }
-
-        switch (result.Outcome)
-        {
-            case PublishOutcome.Published:
-                // It is published, whatever happens on this computer next: say so first.
-                _shared = shared with { Status = new WorkStatus(shared.Work.Folder, result.Pointer!.Snapshot, HasChanges: false, Behind: false) };
-                SavedAny = true;
-                ForgetNewer();
-                SiteNote = $"Editing the shared setup at {shared.Follower.Location}. Publish sends what you change to every station that follows it.";
-                FollowResult installed;
-                try
-                {
-                    shared.Work.Published(result.Pointer!);
-                    installed = shared.Follower.Install(result.Pointer!, result.Zip!);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    _logger.LogError(ex, "Published, but not installed here");
-                    installed = new FollowResult(FollowOutcome.Failed, result.Pointer, ex.Message);
-                }
-
-                Status = installed.Outcome is FollowOutcome.Installed or FollowOutcome.Current
-                    ? $"{result.Message} Stations that follow it change to these designs within {Config.SiteCopy.CheckMinutes:0} minutes; this one now."
-                    : $"{result.Message} This computer did not install it yet: {installed.Problem}";
-                return;
-
-            case PublishOutcome.Conflict when !replaceTheirs:
-                if (Choose($"{result.Message}\n\nPublishing yours replaces theirs at every station. Keeping theirs discards your changes here.", "Publish mine", "Keep theirs"))
-                {
-                    await PublishAsync(replaceTheirs: true);
-                    return;
-                }
-
-                // Discard only once theirs is here to open in its place: if it cannot be
-                // fetched, or the location still names an earlier one, the changes stay.
-                FollowResult fetched = await shared.Follower.RefreshAsync();
-                if (fetched.Outcome is not (FollowOutcome.Installed or FollowOutcome.Current)
-                    || shared.Follower.State.Installed is not { } latest
-                    || (result.Theirs is { } theirs && !string.Equals(latest.Snapshot, theirs.Snapshot, StringComparison.Ordinal))
-                    || shared.Follower.InstalledFolder is not { } folder)
-                {
-                    Status = $"Theirs could not be opened here ({fetched.Problem ?? $"{shared.Follower.Location} does not name it yet"}), so your changes are kept on this computer, not published. Press Publish again later to choose.";
-                    return;
-                }
-
-                try
-                {
-                    shared.Work.Reset(latest, folder);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    _logger.LogError(ex, "Keeping theirs failed");
-                    Status = $"Theirs could not be copied in to edit: {ex.Message}. Close the Design screen and open it again.";
-                    return;
-                }
-
-                IsDirty = false;
-                Reload();
-                Status = "Kept theirs: your changes were discarded, and the designs published last are open.";
-                return;
-
-            default:
-                Status = $"{result.Message} Your changes are saved on this computer and nothing was published.";
-                return;
         }
     }
 

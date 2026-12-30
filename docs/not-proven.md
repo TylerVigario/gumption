@@ -170,6 +170,12 @@ README's *Status* says it in short.
     - a conflict, answered each way;
     - printing while the share was away;
     - a station with no copy recovering on its own when the share came back.
+
+    The conflict was over the whole setup then. Since 2026-12-30 it is over each design or
+    station (D73), which was run that day in one copy of Gumption, following a folder that a
+    script published to in place of a second computer: a design both had changed, kept as
+    mine, then the designs and the station published one after the other. Keeping theirs, a
+    publish in the same moment, and what needs something that waits are tested, not run so.
   - Proven the same way, later that day: a running station loading a publish that another
     process installed on its computer, at its next check. With `refuseAfterDays` set to
     86 s, it held labels at the first check past the limit while it ran. It released

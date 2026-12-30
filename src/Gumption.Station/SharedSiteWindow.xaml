@@ -154,7 +154,7 @@
             <Button Style="{StaticResource Wide}" Content="Publish this computer's setup there" Command="{Binding PublishOwnCommand}" />
           </WrapPanel>
           <TextBlock Style="{StaticResource SettingHelp}"
-                     Text="To start a shared setup, publish one computer's setup to it, then set every station to follow it. Later changes are published from any station's Design screen." />
+                     Text="To start a shared setup, publish one computer's setup to it, then set every station to follow it. Later changes are published from any station: designs from the Design screen, and stations from Stations." />
 
           <TextBlock x:Name="PublishLabel" Style="{StaticResource SettingLabel}" Text="Publish" />
           <TextBlock Style="{StaticResource SettingHelp}"

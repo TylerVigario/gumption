@@ -11,6 +11,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Gumption.Configuration;
+using Gumption.Sharing;
 using Gumption.Station.Services;
 using Gumption.Station.ViewModels;
 using Microsoft.Win32;
@@ -175,6 +176,7 @@ public partial class DesignWindow : Window
     {
         // The panels are wider for larger text, up to the window's width (D57).
         double wider = 1 + (0.5 * (TextSize.Factor - 1));
+        _vm.FitNote(SiteScope.Designs, TextSize.Room(ActualHeight));
         bool compact = ActualWidth < CompactBelow * wider;
         DesignsPanel.Width = Math.Min(290 * wider, Math.Max(290, ActualWidth - LabelTools));
         PropertiesPanel.Width = Math.Min(400 * wider, Math.Max(400, ActualWidth - LabelTools));

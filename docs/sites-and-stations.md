@@ -60,29 +60,36 @@ To start one, set the location on one computer and press **Publish this computer
 designs there**. Then set every computer to follow it. One whose station the site does
 not have, such as a computer set up as the starter's station, stops once it follows it
 and says so, until its station is chosen in **Settings → Station**. From then on:
-- **The Design screen edits a working copy, and Save publishes it** to every computer
-  that follows the site, so its button reads **Publish** there. The computer that saved
+- **The Design screen and Stations edit a working copy, and publish it** to every computer
+  that follows the site, so Save reads **Publish** there. The computer that published
   changes at once. Each of the others looks between prints every `siteCopy.checkMinutes`
   (10), and as staff pick a product if it has not looked for a minute (D64). Nothing waits
   for that: a label printed within a second or two of the pick may still be the old one.
   **Reload**, in the station's menu, looks at once.
+- **Each screen publishes what was changed on it** (D73): the Design screen its designs and
+  stocks, with their pictures and fonts, and Stations the stations, with their lists and the
+  rest of the setup. What waits on the other screen stays on this computer. Both say what
+  is not published yet, under their header, and what a publish left. If what is sent does not
+  work without something that waits, such as a station on a new design, Publish names it
+  and offers to send both. A file changed by hand in the working copy,
+  `C:\ProgramData\Gumption\shared\work`, counts as a change too.
 - **What staff have begun stays** when a station loads newer designs, or a changed product
   list, under them: the product picked, how many, what they entered and the day. If the
   label itself changed, the status bar says to look at it again. A product, a design chosen
   by hand or a pack day that is no longer there is let go, to be picked again.
 - **An open Design screen looks too**, as often, and when someone comes back to it. With
-  nothing changed there it opens the newer designs and says whose they are. With a change
+  nothing unsaved there it opens the newer designs and says whose they are. With a change
   unsaved, a field being typed in or another window open over it, it leaves them and says
   that newer ones are published.
 - **Every publish is kept at the location**, so the Design screen can put one design back
   as it was in any of them ([Earlier versions](designs.md#the-design-screen)). Deleting old
   files from `snapshots/` ends how far back it can go, and nothing else; the one that
   `current.json` names must stay.
-- **If someone published after this copy was made**, Save asks whether to publish
-  over theirs or keep theirs and discard the changes made here.
+- **If someone published after this copy was made**, Publish adds these changes to theirs. Only
+  for a design, a station or a file that both changed does it ask whose to keep.
 - **If the location cannot be reached**, the change stays saved on this computer,
-  unpublished. Every computer, this one too, prints the last published designs until a
-  Save publishes it.
+  unpublished. Every computer, this one too, prints the last published designs until it
+  is published.
 - **Each computer says on screen who published what it prints**, and since when it has
   not been able to check. It warns after `siteCopy.warnAfterHours` (24) and stops
   printing after `siteCopy.refuseAfterDays` (7); either can be turned off. Both count
@@ -108,8 +115,9 @@ until its guided setup has them (D15). **Stations**, in the station's menu behin
 same PIN as Settings, edits each of them, listed beside the one shown, whichever
 computer it is opened on; at a desk, the Design screen's **Stations...** button opens
 it, beside *Preview for station*. Save writes the station as the Design screen writes a
-design, publishing it to a shared site. Opened from the Design screen, it edits that
-screen's working copy, and what is left unsaved there is saved with the designs.
+design, publishing it to a shared site. Opened from the Design screen, it shows what is
+unsaved there too, and what is left unsaved is saved with the designs. On a shared site it
+is then published from Stations.
 
 The station picked is shown in five sections, chosen above its page (D18): **Station**,
 its name and how each other section stands; **List**, all that is read of its products;

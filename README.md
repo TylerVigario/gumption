@@ -137,10 +137,11 @@ A site can live anywhere, such as on a file share, and several computers can fol
   ruled out. US rules only, and Windows only, both for now. The facts live in their
   own program, Larder. Printable documents are made with
   [press](third_party/press/README.md), vendored at a release. One program at a desk
-  and at the station; a site kept outside the program; a shared site published whole;
-  a version from its release tag; installed with Velopack, and updating itself; a release
-  made by a workflow with an App, published, signed for, and built again byte for byte;
-  and stations kept as files Gumption writes, edited on its Design screen.
+  and at the station; a site kept outside the program; a shared site delivered whole,
+  each screen publishing what was changed on it; a version from its release tag;
+  installed with Velopack, and updating itself; a release made by a workflow with an
+  App, published, signed for, and built again byte for byte; and stations kept as files
+  Gumption writes, edited on its Stations screen.
 - [`docs/data-model.md`](docs/data-model.md): the proposed data model, with products,
   items and packages, imported snapshots, and the law as versioned rule packs. The
   Nutrition Facts panel does not wait for it: Gumption draws a finished panel, which

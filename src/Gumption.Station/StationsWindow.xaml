@@ -192,13 +192,13 @@
       <Border.Style>
         <Style TargetType="Border">
           <Style.Triggers>
-            <DataTrigger Binding="{Binding SiteNote}" Value="">
+            <DataTrigger Binding="{Binding StationsSiteNote}" Value="">
               <Setter Property="Visibility" Value="Collapsed" />
             </DataTrigger>
           </Style.Triggers>
         </Style>
       </Border.Style>
-      <TextBlock Text="{Binding SiteNote}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding StationsSiteNote}" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
     </Border>
 
     <local:TypingKeyboard x:Name="Keys" DockPanel.Dock="Bottom" Visibility="Collapsed" />

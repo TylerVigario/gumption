@@ -63,10 +63,7 @@ public sealed partial class DesignerViewModel
             if (copied)
             {
                 SavedAny = true; // The station's setup has it now, whether or not the design is saved.
-                if (_shared is { } shared)
-                {
-                    _shared = shared with { Status = shared.Status with { HasChanges = true } };
-                }
+                LookAtWork();
             }
         }
 
@@ -78,7 +75,7 @@ public sealed partial class DesignerViewModel
         string names = string.Join(", ", fonts);
         var says = new List<string>
         {
-            $"Add {names} to this setup? {(IsShared ? "The next Save sends the font file to every computer that follows the setup, and to anyone who can read where it is published." : "The font file goes with the setup, to every computer it is published or copied to.")}",
+            $"Add {names} to this setup? {(IsShared ? "The Design screen's next Publish sends the font file to every computer that follows the setup, and to anyone who can read where it is published." : "The font file goes with the setup, to every computer it is published or copied to.")}",
         };
 
         foreach (IGrouping<string, FontFile> same in fonts.GroupBy(f => f.Rights))

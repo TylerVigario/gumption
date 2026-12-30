@@ -367,21 +367,36 @@ public sealed class SiteFollower
     }
 }
 
-/// <summary>Where a working copy stands against the copy it was made from.</summary>
+/// <summary>Where a working copy stands against what was published.</summary>
 /// <param name="Folder">The working copy's folder.</param>
-/// <param name="BasedOn">The snapshot it was made from.</param>
-/// <param name="HasChanges">Whether it holds changes not yet published.</param>
-/// <param name="Behind">Whether a newer snapshot has been installed since it was made.</param>
-public sealed record WorkStatus(string Folder, string BasedOn, bool HasChanges, bool Behind);
+/// <param name="BasedOn">The snapshot it was made from, or last took the changes of.</param>
+/// <param name="Base">
+/// Each of its files as published when this copy of it was made, by its SHA-256: what says
+/// which files were changed here, and which by someone else since. A screen keeps the one it
+/// opened, so that a file replaced under it, by another Gumption here, is asked about and
+/// not written over.
+/// </param>
+/// <param name="Changes">What it holds that is not published.</param>
+public sealed record WorkStatus(string Folder, string BasedOn, IReadOnlyDictionary<string, string> Base, IReadOnlyList<SiteChange> Changes)
+{
+    /// <summary>Whether it holds changes not yet published.</summary>
+    public bool HasChanges => Changes.Count > 0;
+
+    /// <summary>Whether something is published that the screen which opened it has yet to open.</summary>
+    public bool Behind { get; init; }
+}
 
 /// <summary>
 /// A machine's working copy of a shared site, <c>shared\work\</c>: where its Design screen
-/// saves, and what it publishes from. Made from the installed copy, and kept while it holds
-/// changes that are not yet published, so a publish that fails loses nothing.
+/// saves, and what it publishes from. Made from the installed copy. What was changed here and
+/// is not published stays in it, a file at a time (D73), while the rest follows what others
+/// publish.
 /// </summary>
 public sealed class SiteWork(string sharedFolder)
 {
-    private sealed record State(string BasedOn, string ContentId);
+    /// <param name="BasedOn"><see cref="WorkStatus.BasedOn"/>.</param>
+    /// <param name="Files"><see cref="WorkStatus.Base"/>.</param>
+    private sealed record State(string BasedOn, IReadOnlyDictionary<string, string>? Files);
 
     public string Folder => Path.Combine(sharedFolder, "work");
 
@@ -389,45 +404,83 @@ public sealed class SiteWork(string sharedFolder)
 
     private string StatePath => Path.Combine(sharedFolder, "work.json");
 
-    /// <summary>Ready the working copy to edit, from <paramref name="installed"/> unless it holds unpublished changes.</summary>
+    /// <summary>
+    /// Ready the working copy to edit: what is not published stays, and every other file is
+    /// as in <paramref name="installed"/>. A file changed both here and there stays as it is
+    /// here, and is asked about when it is published.
+    /// </summary>
     public WorkStatus Prepare(SitePointer installed, string installedFolder)
     {
-        if (Read() is { } state && File.Exists(ConfigPath))
+        if (Read() is not { } state || !File.Exists(ConfigPath))
         {
-            bool changed = !string.Equals(SiteSnapshot.ContentId(SiteSnapshot.Scan(Folder, null)), state.ContentId, StringComparison.Ordinal);
-            bool behind = !string.Equals(state.BasedOn, installed.Snapshot, StringComparison.Ordinal);
-            if (changed)
-            {
-                return new WorkStatus(Folder, state.BasedOn, HasChanges: true, Behind: behind);
-            }
-
-            if (!behind)
-            {
-                return new WorkStatus(Folder, state.BasedOn, HasChanges: false, Behind: false);
-            }
+            return Reset(installed, installedFolder);
         }
 
-        Reset(installed, installedFolder);
-        return new WorkStatus(Folder, installed.Snapshot, HasChanges: false, Behind: false);
+        // By what the files hold, and not by which snapshot this is based on: a change let go for
+        // theirs may be to a copy that took the rest of theirs before.
+        Dictionary<string, string> mine = Files(Folder), theirs = Files(installedFolder);
+        Dictionary<string, string> published = state.Files is { } files ? new(files, StringComparer.OrdinalIgnoreCase)
+            : string.Equals(state.BasedOn, installed.Snapshot, StringComparison.Ordinal) ? theirs
+            : Empty();
+        IReadOnlyList<SiteChange> changes = Changes(published, mine, theirs);
+        var made = new Dictionary<string, string>(theirs, StringComparer.OrdinalIgnoreCase);
+        var based = new Dictionary<string, string>(theirs, StringComparer.OrdinalIgnoreCase);
+        foreach (SiteChange change in changes)
+        {
+            Set(made, change.Path, mine);
+            Set(based, change.Path, published);
+        }
+
+        if (!Same(made, mine))
+        {
+            Make(installedFolder, changes);
+        }
+
+        Write(new State(installed.Snapshot, based));
+        return new WorkStatus(Folder, installed.Snapshot, based, changes);
     }
 
+    /// <summary>Discard the working copy and make it again from <paramref name="installed"/>.</summary>
+    public WorkStatus Reset(SitePointer installed, string installedFolder)
+    {
+        Make(installedFolder, []);
+        Dictionary<string, string> files = Files(Folder);
+        Write(new State(installed.Snapshot, files));
+        return new WorkStatus(Folder, installed.Snapshot, files, []);
+    }
+
+    /// <summary>The working copy as it was left, for when what is published now cannot be brought into it; null when there is none.</summary>
+    public WorkStatus? AsItIs() =>
+        Read() is { } state && File.Exists(ConfigPath) ? Look(new WorkStatus(Folder, state.BasedOn, state.Files ?? Empty(), [])) : null;
+
+    /// <summary>What the working copy holds now that is not published.</summary>
+    /// <param name="status">What it was when a screen opened it.</param>
+    public WorkStatus Look(WorkStatus status)
+    {
+        // What someone else has changed too was seen when it was opened, and is not looked at again.
+        HashSet<string> both = new(status.Changes.Where(c => c.Both).Select(c => c.Path), StringComparer.OrdinalIgnoreCase);
+        return status with { Changes = [.. Changes(status.Base, Files(Folder), null).Select(c => c with { Both = both.Contains(c.Path) })] };
+    }
+
+    /// <summary>Record what is published of the working copy now, and what is based on it.</summary>
+    internal void Record(string basedOn, IReadOnlyDictionary<string, string> files) => Write(new State(basedOn, files));
+
     /// <summary>
-    /// Discard the working copy and make it again from <paramref name="installed"/>. The new
-    /// one is made whole beside it and then takes its place, so that a file in use or a full
-    /// disk leaves the copy that was there, and never part of one: that would pass for
-    /// changes made here, and Save would publish it.
+    /// Make the working copy from <paramref name="installedFolder"/> and the files here named in
+    /// <paramref name="kept"/>. It is made whole beside the old one and then takes its place,
+    /// so that a file in use or a full disk leaves the copy that was there, and never part of
+    /// one: that would pass for changes made here, and Publish would send it.
     /// </summary>
-    public void Reset(SitePointer installed, string installedFolder)
+    private void Make(string installedFolder, IReadOnlyList<SiteChange> kept)
     {
         string made = $"{Folder}.new";
         string before = $"{Folder}.old";
         Remove(made);
         Remove(before);
-        foreach (string file in Directory.EnumerateFiles(installedFolder, "*", SearchOption.AllDirectories))
+        Copy(installedFolder, made);
+        foreach (SiteChange change in kept)
         {
-            string to = Path.Combine(made, Path.GetRelativePath(installedFolder, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            File.Copy(file, to);
+            Put(change.Path, Folder, made);
         }
 
         if (Directory.Exists(Folder))
@@ -445,7 +498,6 @@ public sealed class SiteWork(string sharedFolder)
             throw;
         }
 
-        Write(new State(installed.Snapshot, installed.ContentId));
         try
         {
             Remove(before);
@@ -456,6 +508,83 @@ public sealed class SiteWork(string sharedFolder)
         }
     }
 
+    /// <summary>
+    /// The files that are neither as they were published nor as they are published now, in order.
+    /// </summary>
+    /// <param name="published">Each file as it was published when this copy of it was made.</param>
+    /// <param name="mine">Each as it is here.</param>
+    /// <param name="theirs">Each as it is published now; null when that is not looked at.</param>
+    internal static IReadOnlyList<SiteChange> Changes(IReadOnlyDictionary<string, string> published, IReadOnlyDictionary<string, string> mine, IReadOnlyDictionary<string, string>? theirs)
+    {
+        var changes = new List<SiteChange>();
+        foreach (string path in mine.Keys.Concat(published.Keys).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
+        {
+            string? was = published.GetValueOrDefault(path), here = mine.GetValueOrDefault(path);
+            string? there = theirs is null ? was : theirs.GetValueOrDefault(path);
+            if (here != was && here != there)
+            {
+                changes.Add(new SiteChange(path, was is null ? SiteChangeKind.Added : here is null ? SiteChangeKind.Deleted : SiteChangeKind.Changed, Both: there != was));
+            }
+        }
+
+        return changes;
+    }
+
+    /// <summary>Each file of a copy of the site, by its SHA-256.</summary>
+    internal static Dictionary<string, string> Files(string folder)
+    {
+        Dictionary<string, string> files = Empty();
+        foreach (SnapshotFile file in SiteSnapshot.Scan(folder, null))
+        {
+            files[file.Path] = file.Sha256;
+        }
+
+        return files;
+    }
+
+    /// <summary>Give a file of <paramref name="to"/> what it has in <paramref name="from"/>, or take it away when it has nothing there.</summary>
+    internal static void Set(Dictionary<string, string> to, string path, IReadOnlyDictionary<string, string> from)
+    {
+        if (from.TryGetValue(path, out string? hash))
+        {
+            to[path] = hash;
+        }
+        else
+        {
+            to.Remove(path);
+        }
+    }
+
+    /// <summary>Make a file in one folder what it is in another: copied, or taken away when it is not there.</summary>
+    internal static void Put(string path, string from, string to)
+    {
+        string source = Path.Combine(from, path.Replace('/', Path.DirectorySeparatorChar)), target = Path.Combine(to, path.Replace('/', Path.DirectorySeparatorChar));
+        if (File.Exists(source))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(source, target, overwrite: true);
+        }
+        else if (File.Exists(target))
+        {
+            File.Delete(target);
+        }
+    }
+
+    internal static void Copy(string from, string to)
+    {
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+    }
+
+    private static Dictionary<string, string> Empty() => new(StringComparer.OrdinalIgnoreCase);
+
+    private static bool Same(Dictionary<string, string> a, Dictionary<string, string> b) =>
+        a.Count == b.Count && a.All(f => b.TryGetValue(f.Key, out string? hash) && hash == f.Value);
+
     private static void Remove(string folder)
     {
         if (Directory.Exists(folder))
@@ -463,9 +592,6 @@ public sealed class SiteWork(string sharedFolder)
             Directory.Delete(folder, recursive: true);
         }
     }
-
-    /// <summary>Record that the working copy is now published as <paramref name="pointer"/>.</summary>
-    public void Published(SitePointer pointer) => Write(new State(pointer.Snapshot, pointer.ContentId));
 
     private State? Read()
     {

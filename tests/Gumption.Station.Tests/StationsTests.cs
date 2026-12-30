@@ -321,7 +321,7 @@ public sealed class StationsTests
         Assert.EndsWith($"Publish sends it to every station that follows {share}.", design.StationSaveNote, StringComparison.Ordinal);
 
         design.StationValues.Single(v => v.Key == "packedBy").Value = "Packed by North Market, Northtown, ST 00001";
-        await design.SaveCommand.ExecuteAsync(null);
+        await design.SaveStationsCommand.ExecuteAsync(null);
         Assert.False(design.IsDirty, design.Status);
 
         var another = new SiteFollower(temp.File("another"), Sites.Folder(share));
@@ -573,7 +573,7 @@ public sealed class StationsTests
 
         Assert.All(edits, edit => Assert.Matches($@"\{{Binding {edit}\b", stations));
         Assert.Contains("ItemsSource=\"{Binding Stations}\" SelectedItem=\"{Binding SelectedStation}\"", stations, StringComparison.Ordinal);
-        Assert.Contains("{Binding SiteNote}", stations, StringComparison.Ordinal);
+        Assert.Contains("{Binding StationsSiteNote}", stations, StringComparison.Ordinal);
         Assert.Contains("{Binding Status}", stations, StringComparison.Ordinal);
 
         Assert.DoesNotContain("<TabItem Header=\"Station\"", design, StringComparison.Ordinal);

@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Gumption.Configuration;
+using Gumption.Sharing;
 using Gumption.Station.ViewModels;
 
 namespace Gumption.Station;
@@ -88,6 +89,7 @@ public partial class StationsWindow : Window
     private void Arrange()
     {
         double room = TextSize.Room(ActualWidth);
+        _vm.FitNote(SiteScope.Stations, TextSize.Room(ActualHeight));
         _vm.FitTo(room);
         Resources["SectionRows"] = room < OneRowRoom ? 2 : 1;
     }
@@ -111,9 +113,9 @@ public partial class StationsWindow : Window
     private async void OnSave(object sender, RoutedEventArgs e)
     {
         CommitField();
-        if (_vm.SaveCommand.CanExecute(null))
+        if (_vm.SaveStationsCommand.CanExecute(null))
         {
-            await _vm.SaveCommand.ExecuteAsync(null);
+            await _vm.SaveStationsCommand.ExecuteAsync(null);
         }
 
         // Saved, but not ready: the problems are said where focus, and so a screen reader, goes.

@@ -449,9 +449,13 @@
       <Border.Style>
         <Style TargetType="Border">
           <Style.Triggers>
-            <DataTrigger Binding="{Binding SiteNote}" Value="">
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding SiteNote}" Value="" />
+                <Condition Binding="{Binding NewerNote}" Value="" />
+              </MultiDataTrigger.Conditions>
               <Setter Property="Visibility" Value="Collapsed" />
-            </DataTrigger>
+            </MultiDataTrigger>
           </Style.Triggers>
         </Style>
       </Border.Style>

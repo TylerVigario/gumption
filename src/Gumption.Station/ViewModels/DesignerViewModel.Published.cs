@@ -65,16 +65,18 @@ public sealed partial class DesignerViewModel
             return;
         }
 
-        if (string.Equals(newer.Snapshot, shared.Status.BasedOn, StringComparison.Ordinal))
+        if (string.Equals(newer.Snapshot, shared.Status.BasedOn, StringComparison.Ordinal) && !shared.Status.Behind)
         {
             ForgetNewer();
             return;
         }
 
-        string published = $"{newer.By} published newer designs {newer.Published.ToLocalTime():d MMM HH:mm}";
-        if (IsDirty || shared.Status.HasChanges)
+        string published = shared.Status.Behind
+            ? "Someone else has published newer designs"
+            : $"{newer.By} published newer designs {newer.Published.ToLocalTime():d MMM HH:mm}";
+        if (IsDirty)
         {
-            NewerNote = $"{published}. Publish asks whose to keep.";
+            NewerNote = $"{published}. Publish adds yours to them, and asks about any that you both changed.";
             return;
         }
 
@@ -100,10 +102,7 @@ public sealed partial class DesignerViewModel
         string? element = SelectedZone?.Id;
         Open(notFetched: null);
         SelectedZone = Zones.FirstOrDefault(z => z.Id == element) ?? SelectedZone;
-        if (!ready.HasChanges) // Files changed here by hand are kept, and the note says so.
-        {
-            Status = $"Opened the designs {newer.By} published {newer.Published.ToLocalTime():d MMM HH:mm}";
-        }
+        Status = $"Opened the designs {newer.By} published {newer.Published.ToLocalTime():d MMM HH:mm}{(ready.HasChanges ? ", with your changes not yet published kept" : string.Empty)}";
     }
 
     /// <summary>What was half typed when theirs came has become a change, so the note says what that means.</summary>

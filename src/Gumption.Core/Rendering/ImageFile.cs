@@ -19,6 +19,9 @@ public static class ImageFile
     /// <summary>What a configuration may name.</summary>
     public const string Formats = "PNG, JPEG, BMP, GIF or TIFF";
 
+    /// <summary>What files of those formats are called.</summary>
+    public static IReadOnlyList<string> Extensions { get; } = [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff"];
+
     private static readonly ConcurrentDictionary<string, ((long Length, DateTime Written) Stamp, string? Problem)> Checked =
         new(StringComparer.OrdinalIgnoreCase);
 
