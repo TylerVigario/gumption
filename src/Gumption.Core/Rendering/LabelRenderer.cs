@@ -38,7 +38,14 @@ public sealed record ZoneOutcome(
     Points? Size = null,
     Points? Floor = null,
     bool Regulated = false,
-    string? Words = null);
+    string? Words = null)
+{
+    /// <summary>The least height it could print in as it is wide, at the smallest type it may use (D67). Null where it was not measured.</summary>
+    public Diu? NeedsHeight { get; init; }
+
+    /// <summary>The same of its width, for text on one line, and for text turned on its side, whose lines stack across the label.</summary>
+    public Diu? NeedsWidth { get; init; }
+}
 
 /// <summary>A rendered label, or the reasons it cannot be printed.</summary>
 public sealed class LabelRender
@@ -456,7 +463,8 @@ public sealed class LabelRenderer
         dc.PushTransform(new RotateTransform(zone.Rotate));
         try
         {
-            return DrawUnregulated(dc, zone, upright, text, face, emphasis, alignment, limit);
+            ZoneOutcome turned = DrawUnregulated(dc, zone, upright, text, face, emphasis, alignment, limit);
+            return turned with { NeedsHeight = turned.NeedsWidth, NeedsWidth = turned.NeedsHeight };
         }
         finally
         {
@@ -522,13 +530,13 @@ public sealed class LabelRenderer
             case FitResult.Fitted fitted:
                 FormattedText ft = Format(text, face.Spec.Typeface, fitted.Size, box.Width, alignment, emphasis);
                 dc.DrawText(ft, new Point(box.X, VerticalOrigin(zone.VAlign, box, ft.Height)));
-                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, text, fitted.Size, fitted.Floor, Regulated: true);
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, text, fitted.Size, fitted.Floor, Regulated: true) { NeedsHeight = fitted.HeightAtFloor };
 
             case FitResult.Refused refused:
                 return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
                     $"{refused.Reason} Needs {refused.RequiredHeight.ToInches():0.000}\" of {refused.AvailableHeight.ToInches():0.000}\" " +
                     $"({refused.Overflow:0.00}x).",
-                    text, null, refused.Floor, Regulated: true);
+                    text, null, refused.Floor, Regulated: true) { NeedsHeight = refused.RequiredHeight };
 
             case FitResult.FaceRejected rejected:
                 return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, rejected.Reason, text, Regulated: true);
@@ -552,11 +560,9 @@ public sealed class LabelRenderer
         Typeface typeface = face.Spec.Typeface;
         double? maxWidth = zone.Wrap ? box.Width : null;
 
-        bool Fits(Points size)
-        {
-            FormattedText probe = Format(text, typeface, size, maxWidth, TextAlignment.Left, emphasis);
-            return probe.Height <= box.Height + 0.01 && (zone.Wrap || probe.Width <= box.Width + 0.01);
-        }
+        FormattedText Probe(Points size) => Format(text, typeface, size, maxWidth, TextAlignment.Left, emphasis);
+        bool Holds(FormattedText probe) => probe.Height <= box.Height + Slack(zone) && (zone.Wrap || probe.Width <= box.Width + Slack(zone));
+        bool Fits(Points size) => Holds(Probe(size));
 
         Points smallest = (zone.Size ?? zone.MinSize)!.Value.ToPoints();
         if (smallest.Value > limit?.Value)
@@ -564,24 +570,29 @@ public sealed class LabelRenderer
             return OverLimit(zone, text, smallest, limit.Value);
         }
 
+        FormattedText least = Probe(smallest);
+        ZoneOutcome Said(ZoneStatus status, string? detail, Points size) => new(zone.Id, zone.Type, status, detail, text, size)
+        {
+            NeedsHeight = new Diu(least.Height),
+            NeedsWidth = zone.Wrap ? null : new Diu(least.Width),
+        };
+
         Points chosen;
         if (zone.Size is { } fixedSize)
         {
             chosen = fixedSize.ToPoints();
-            if (!Fits(chosen))
+            if (!Holds(least))
             {
-                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
-                    $"does not fit at its fixed size of {chosen}", text, chosen);
+                return Said(ZoneStatus.Refused, $"does not fit at its fixed size of {chosen}", chosen);
             }
         }
         else
         {
             Points min = zone.MinSize!.Value.ToPoints();
             Points max = Least(zone.MaxSize?.ToPoints() ?? new Points(72), limit);
-            if (!Fits(min))
+            if (!Holds(least))
             {
-                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
-                    $"does not fit even at its minimum of {min}", text, min);
+                return Said(ZoneStatus.Refused, $"does not fit even at its minimum of {min}", min);
             }
 
             double lo = min.Value;
@@ -629,8 +640,14 @@ public sealed class LabelRenderer
             dc.DrawText(ft, new Point(box.X, VerticalOrigin(zone.VAlign, box, ft.Height)));
         }
 
-        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, text, chosen);
+        return Said(ZoneStatus.Drawn, null, chosen);
     }
+
+    /// <summary>
+    /// How far past its box an element may measure and still fit, in DIU: a hundredth, for the
+    /// rounding of a measure, and none for regulated text.
+    /// </summary>
+    internal static double Slack(ZoneSpec zone) => zone.Regulated && zone.Type == ZoneType.Text ? 0 : 0.01;
 
     /// <summary>
     /// A Nutrition Facts panel, from the product's finished panel (D22). Regulated throughout:
@@ -700,10 +717,11 @@ public sealed class LabelRenderer
         }
 
         (PanelDrawer.Layout? layout, string? refusal) = PanelDrawer.Lay(
-            panel, faces[0].Metrics!, faces[1].Metrics!, box, dpi, Typography.Rules.RulePack.UsFda.NutritionFacts.AppendixB);
+            panel, faces[0].Metrics!, faces[1].Metrics!, box, dpi, Typography.Rules.RulePack.UsFda.NutritionFacts.AppendixB, out double? height);
+        Diu? needs = height is { } tall ? new Diu(tall) : null;
         if (layout is null)
         {
-            return Refused(refusal!, panel.Heading);
+            return Refused(refusal!, panel.Heading) with { NeedsHeight = needs };
         }
 
         foreach (Rect rule in layout.Rules)
@@ -718,7 +736,7 @@ public sealed class LabelRenderer
 
         string columns = panel.Columns is { Count: > 0 } c ? $", in {c.Count} columns ({string.Join(", ", c.Select(column => column.Heading))})" : string.Empty;
         string summary = $"{panel.Heading}: {panel.Nutrients.Count} nutrients, {panel.VitaminsAndMinerals.Count} vitamins and minerals{columns}";
-        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true, Words: PanelDrawer.Words(layout));
+        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true, Words: PanelDrawer.Words(layout)) { NeedsHeight = needs };
     }
 
     private ZoneOutcome DrawImage(DrawingContext dc, ZoneSpec zone, Rect box)

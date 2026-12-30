@@ -263,8 +263,19 @@ a label first, then what is worth a look in one that prints. A reason opens to t
 to its products, up to 100 of them, and a tap on one shows its label, with the element at
 fault chosen. A label that cannot print is under what stops it alone, so check again once
 that is mended. Changing the design, its stock or the station afterwards is said above the
-list, until it is checked again. Below is **Validation**: what is wrong in the files
-themselves, whatever the product, kept up as they are changed.
+list, until it is checked again.
+**Room for every product**, below the reasons, says how large an element must be to fit the
+products (D67): its size now, how many fit, and the size that would fit 90%, 95% and all of
+them, measured for each product as it would print, at the smallest type the element may use.
+For regulated text that is the legal floor. Typed in as the element's height, the size is
+enough. An element that fits everything says the most that any product needs. One that is the
+same on every label, or a line that does not wrap, is listed only when it is too small.
+Choosing one shows the product that needs the most. Use it before ordering stock: a size
+that fits nearly all, with a second design for the few with long lists, can be worth more
+than one that fits everything. Each element is measured alone, so two that fit 95% can leave
+out different products; the count at the top is of whole labels.
+Last is **Validation**: what is wrong in the files themselves, whatever the product, kept up
+as they are changed.
 An element's font family is found as it is typed: the list under the field narrows to
 the families with every word typed in their names, "sans" or "cond" anywhere in them,
 the best match first and marked. A tap chooses one, and so does Enter, the one marked;

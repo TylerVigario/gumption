@@ -233,6 +233,7 @@ public sealed class TextFitterTests
         var fitted = Assert.IsType<FitResult.Fitted>(result);
         Assert.True(fitted.Size.Value > fitted.Floor.Value);
         Assert.True(fitted.MeasuredHeight.Value <= Box.Value);
+        Assert.True(fitted.HeightAtFloor.Value < fitted.MeasuredHeight.Value);
     }
 
     [Fact]

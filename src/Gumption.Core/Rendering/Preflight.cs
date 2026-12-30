@@ -26,6 +26,9 @@ public sealed record PreflightRow(
 {
     /// <summary>What stops the label, which come first among the findings. None for one that prints.</summary>
     public IReadOnlyList<string> Stops { get; init; } = [];
+
+    /// <summary>The room each text element and panel that prints would need for this product (D67).</summary>
+    public IReadOnlyList<ElementNeed> Needs { get; init; } = [];
 }
 
 /// <summary>One reason that labels need a look or cannot print, and each product it is said of, in the list's order.</summary>
@@ -258,7 +261,16 @@ public static class Preflight
                 ? PreflightStatus.Blocked
                 : findings.Count > 0 ? PreflightStatus.Review : PreflightStatus.Ok;
 
-            rows.Add(new PreflightRow(product, template, status, findings) { Stops = stops });
+            rows.Add(new PreflightRow(product, template, status, findings)
+            {
+                Stops = stops,
+                Needs =
+                [
+                    .. render.Zones
+                        .Where(z => z.Type is ZoneType.Text or ZoneType.NutritionFacts && z.Status != ZoneStatus.Hidden)
+                        .Select(z => new ElementNeed(z.ZoneId, z.NeedsHeight, z.NeedsWidth)),
+                ],
+            });
         }
 
         return rows;
@@ -312,6 +324,11 @@ public static class Preflight
             foreach ((string zone, string advice) in OfDesign(group.First().Template, station.Printer.Dpi))
             {
                 sb.AppendLine(CultureInfo.InvariantCulture, $"    ! {zone}: {advice}");
+            }
+
+            foreach (ElementRoom room in ElementRoom.Of(group.First().Template, [.. group]))
+            {
+                sb.AppendLine(CultureInfo.InvariantCulture, $"    room: {room}");
             }
         }
 
