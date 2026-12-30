@@ -358,7 +358,7 @@
     <!-- Item values -->
     <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingHeading}" Text="Item values" Margin="0,18,0,0" />
     <TextBlock Style="{StaticResource SettingHelp}"
-               Text="A CSV file or an Excel workbook of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), ingredients, noIngredientList (yes for a product that needs none), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected." />
+               Text="A CSV file or an Excel workbook of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), ingredients, noIngredientList (yes for a product that needs none), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected. A list whose columns have other names can be read as it is: choose which column gives what." />
     <DockPanel>
       <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseItemValues" Margin="6,3,0,3" />
       <TextBox Style="{StaticResource Field}" Text="{Binding ItemValuesPath, UpdateSourceTrigger=LostFocus}"
@@ -369,7 +369,33 @@
       <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ItemValuesSheets}" SelectedItem="{Binding ItemValuesSheet}"
                AutomationProperties.LabeledBy="{Binding ElementName=ItemValuesSheetLabel}" />
     </StackPanel>
-    <TextBlock Text="{Binding ItemValuesNote}" Style="{StaticResource Said}" />
-
+    <StackPanel Visibility="{Binding HasItemValues, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock x:Name="ItemValuesReadingLabel" Style="{StaticResource SettingLabel}" Text="Columns read" />
+      <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.ItemValuesReadings}" SelectedItem="{Binding ItemValuesReading}"
+               AutomationProperties.LabeledBy="{Binding ElementName=ItemValuesReadingLabel}" />
+    </StackPanel>
+    <local:Notice Text="{Binding ItemValuesNote}" Kind="{Binding ItemValuesKind}" Margin="0,8,0,0" TextElement.FontSize="{DynamicResource Text15}" />
+    <StackPanel Visibility="{Binding ChoosesItemValuesColumns, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock Style="{StaticResource SettingLabel}" Text="Which column gives what" AutomationProperties.HeadingLevel="Level3" />
+      <TextBlock Style="{StaticResource SettingHelp}"
+                 Text="For a list kept for something else, such as the shop's own beside its register. Pick the file's column for the item number and for each field it is to give, or type several as a|b for the first that is not empty. A field left empty stays as the product list and the rules give it." />
+      <ItemsControl ItemsSource="{Binding ItemValuesColumns}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type vm:StationColumn}">
+            <StackPanel Margin="0,2">
+              <TextBlock x:Name="ValueFieldName" Text="{Binding Field}" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+                </Grid.ColumnDefinitions>
+                <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
+                          ItemsSource="{Binding DataContext.ItemValuesHeader, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                          AutomationProperties.LabeledBy="{Binding ElementName=ValueFieldName}" />
+              </Grid>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
   </StackPanel>
 </UserControl>

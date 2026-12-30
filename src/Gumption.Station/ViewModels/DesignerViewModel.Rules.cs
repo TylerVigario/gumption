@@ -270,6 +270,13 @@ public sealed partial class DesignerViewModel
     [ObservableProperty]
     public partial string ItemValuesNote { get; set; } = string.Empty;
 
+    /// <summary>What <see cref="ItemValuesNote"/> asks for.</summary>
+    [ObservableProperty]
+    public partial NoticeKind ItemValuesKind { get; set; }
+
+    /// <summary>The item values as last read, to say again what they lack once the station's list is read.</summary>
+    private ItemValueTable? _itemValues;
+
     /// <summary>Whether the station has rules or item values, so its products are shown as they read them.</summary>
     public bool HasRules => SelectedStation is { } s && (s.Products.Rules.Count > 0 || !string.IsNullOrWhiteSpace(s.Products.ItemValues));
 
@@ -384,6 +391,7 @@ public sealed partial class DesignerViewModel
             {
                 p.ItemValues = path.Length == 0 ? null : path;
                 p.ItemValuesSheet = null; // the other file's
+                FitItemValuesColumns(p);
             });
             ShowItemValues();
         }
@@ -404,10 +412,95 @@ public sealed partial class DesignerViewModel
         {
             if (!string.IsNullOrEmpty(value) && value != ItemValuesSheet)
             {
-                EditRules(p => p.ItemValuesSheet = value);
+                EditRules(p =>
+                {
+                    p.ItemValuesSheet = value;
+                    FitItemValuesColumns(p);
+                });
                 ShowItemValues();
             }
         }
+    }
+
+    public const string EveryColumn = "Every column, by its own name";
+
+    public const string ChosenColumns = "Only the columns chosen";
+
+    /// <summary>What of the item values' file is read: every column as the field of its own name, or those chosen for each field.</summary>
+    public static IReadOnlyList<string> ItemValuesReadings { get; } = [EveryColumn, ChosenColumns];
+
+    public string ItemValuesReading
+    {
+        get => ChoosesItemValuesColumns ? ChosenColumns : EveryColumn;
+        set
+        {
+            if (string.IsNullOrEmpty(value) || value == ItemValuesReading)
+            {
+                return;
+            }
+
+            EditRules(p =>
+            {
+                p.ItemValuesColumns.Clear();
+                if (value == ChosenColumns)
+                {
+                    p.ItemValuesColumns[ItemValueTable.ItemNumber] = HasItemNumber(ItemValuesHeader) ? ItemValueTable.ItemNumber : string.Empty;
+                }
+            });
+            ShowItemValues();
+        }
+    }
+
+    /// <summary>Whether only the columns chosen are read; the item number's is among them from the start, empty until it is chosen.</summary>
+    public bool ChoosesItemValuesColumns => SelectedStation?.Products.ItemValuesColumns.Count > 0;
+
+    public bool HasItemValues => ItemValuesPath.Length > 0;
+
+    /// <summary>The columns of the item values' file, to choose from.</summary>
+    public ObservableCollection<string> ItemValuesHeader { get; } = [];
+
+    /// <summary>Each field the designs read, and the item values' column chosen for it; none where every column is read.</summary>
+    public ObservableCollection<StationColumn> ItemValuesColumns { get; } = [];
+
+    private static bool HasItemNumber(IEnumerable<string> header) => header.Contains(ItemValueTable.ItemNumber, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The columns for a file just chosen. Those chosen before are kept where it has the item
+    /// number's, as a newer export of the same list does. One with no <c>itemNumber</c> is a list
+    /// kept for something else, so which column holds the number is asked.
+    /// </summary>
+    private void FitItemValuesColumns(ProductSourceSpec p)
+    {
+        IReadOnlyList<string> header = ProductSources.ItemValues(Config!, p)?.Header ?? [];
+        if (p.ItemValuesColumns.TryGetValue(ItemValueTable.ItemNumber, out string? number)
+            && number.Split('|', StringSplitOptions.TrimEntries).Any(c => header.Contains(c, StringComparer.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        p.ItemValuesColumns.Clear();
+        if (header.Count > 0 && !HasItemNumber(header))
+        {
+            p.ItemValuesColumns[ItemValueTable.ItemNumber] = string.Empty;
+        }
+    }
+
+    private void OnItemValuesColumnEdited(StationColumn row)
+    {
+        string column = row.Column.Trim();
+        bool number = row.Field == ItemValueTable.ItemNumber;
+        EditRules(p =>
+        {
+            if (column.Length == 0 && !number)
+            {
+                p.ItemValuesColumns.Remove(row.Field);
+            }
+            else
+            {
+                p.ItemValuesColumns[row.Field] = column;
+            }
+        });
+        ShowItemValues();
     }
 
     /// <summary>A file chosen for the item values, kept relative to the site when it is inside it.</summary>
@@ -1042,23 +1135,78 @@ public sealed partial class DesignerViewModel
 
     private void ShowItemValues()
     {
-        ItemValuesNote = string.Empty;
         ShowItemValuesSheets();
-        if (Config is null || SelectedStation is not { } s || ProductSources.ItemValues(Config, s.Products) is not { } table)
-        {
-            return;
-        }
+        _itemValues = Config is not null && SelectedStation is { } s ? ProductSources.ItemValues(Config, s.Products) : null;
+        ShowItemValuesColumns(_itemValues);
+        SayItemValues();
+    }
 
+    /// <summary>What the item values give, or what keeps them from it.</summary>
+    private void SayItemValues() =>
+        (ItemValuesNote, ItemValuesKind) = SelectedStation is { } s && _itemValues is { } table ? ItemValuesSaid(s.Products, table) : (string.Empty, NoticeKind.None);
+
+    private (string Note, NoticeKind Kind) ItemValuesSaid(ProductSourceSpec list, ItemValueTable table)
+    {
         if (table.Hold is { } hold)
         {
-            ItemValuesNote = ItemValuesSheets.Count > 1 && ItemValuesSheet is null
-                ? "Choose the sheet with the item values. Until then every product is held."
-                : $"Every product is held: {hold}.";
-            return;
+            return ItemValuesSheets.Count > 1 && ItemValuesSheet is null
+                ? ("Choose the sheet with the item values. Until then every product is held.", NoticeKind.Waiting)
+                : ChoosesItemValuesColumns && string.IsNullOrWhiteSpace(list.ItemValuesColumns.GetValueOrDefault(ItemValueTable.ItemNumber))
+                    ? ("Choose the column with the item number. Until then every product is held.", NoticeKind.Waiting)
+                    : ($"Every product is held: {hold}.", NoticeKind.Problem);
         }
 
+        bool look = table.Problems.Count > 0;
         string given = table.Count == 1 ? "It gives values for 1 item." : $"It gives values for {table.Count} items.";
-        ItemValuesNote = table.Problems.Count == 0 ? given : $"{given} {table.Problems[0]}";
+        if (ChoosesItemValuesColumns)
+        {
+            // A list of its own is meant to have every product; a file of corrections is not.
+            string[] missing = [.. _listRead.Select(p => p.Code).Where(c => table.For(c) is null)];
+            if (missing.Length > 0)
+            {
+                look = true;
+                given += $" {Counted.Of(missing.Length, "product")} the station reads {(missing.Length == 1 ? "is" : "are")} not in it: {string.Join(", ", missing.Take(MostMissing))}{(missing.Length > MostMissing ? " and more" : string.Empty)}.";
+            }
+        }
+
+        return (table.Problems.Count == 0 ? given : $"{given} {table.Problems[0]}", look ? NoticeKind.Caution : NoticeKind.None);
+    }
+
+    /// <summary>The most item numbers said to be missing from the item values.</summary>
+    private const int MostMissing = 5;
+
+    /// <summary>The item values' columns to choose from, and a row for each field; each made again only when it differs, so a choice being made stays.</summary>
+    private void ShowItemValuesColumns(ItemValueTable? table)
+    {
+        string[] header = [.. (table?.Header ?? []).Where(h => h.Length > 0)];
+        if (!ItemValuesHeader.SequenceEqual(header))
+        {
+            ItemValuesColumns.Clear();
+            ItemValuesHeader.Clear();
+            foreach (string column in header)
+            {
+                ItemValuesHeader.Add(column);
+            }
+        }
+
+        Dictionary<string, string> chosen = SelectedStation?.Products.ItemValuesColumns ?? [];
+        string[] fields = Config is not null && SelectedStation is { } s && chosen.Count > 0
+            ? [.. DesignFields.ProductFields(Config, s).Concat(chosen.Keys).Distinct(StringComparer.OrdinalIgnoreCase)]
+            : [];
+        (string Field, string Column)[] rows = [.. fields.Select(f => (f, chosen.GetValueOrDefault(f) ?? string.Empty))];
+        if (!ItemValuesColumns.Select(c => (c.Field, c.Column.Trim())).SequenceEqual(rows))
+        {
+            ItemValuesColumns.Clear();
+            foreach ((string field, string column) in rows)
+            {
+                ItemValuesColumns.Add(new StationColumn(field, column, OnItemValuesColumnEdited));
+            }
+        }
+
+        foreach (string p in new[] { nameof(HasItemValues), nameof(ChoosesItemValuesColumns), nameof(ItemValuesReading) })
+        {
+            OnPropertyChanged(p);
+        }
     }
 
     /// <summary>
@@ -1068,6 +1216,7 @@ public sealed partial class DesignerViewModel
     private void ShowRulePreview()
     {
         ShowColumnNotes();
+        SayItemValues();
         OnPropertyChanged(nameof(RowsRead));
         RuleViews.Clear();
         RuleRows.Clear();

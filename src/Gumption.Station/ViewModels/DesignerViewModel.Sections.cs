@@ -371,7 +371,7 @@ public sealed partial class DesignerViewModel
         if (first == "products")
         {
             string part = where.Length > "products.".Length ? where["products.".Length..].Split('.', '[')[0] : string.Empty;
-            return part is "include" or "includeAny" or "exclude" or "rules" or "cases" or "itemValues" or "itemValuesSheet" ? StationSection.Rules : StationSection.List;
+            return part is "include" or "includeAny" or "exclude" or "rules" or "cases" or "itemValues" or "itemValuesSheet" or "itemValuesColumns" ? StationSection.Rules : StationSection.List;
         }
 
         return first is "template" or "templateCodes" or "values" or "dateLabelLaws" or "packDaysBack" or "packDaysAhead" ? StationSection.Labels : StationSection.Station;

@@ -690,6 +690,15 @@ public sealed class ProductSourceSpec
     /// </summary>
     public string? ItemValuesSheet { get; set; }
 
+    /// <summary>
+    /// Field name to the item values' column that gives it, <c>itemNumber</c> among them: for a
+    /// list kept for something else, read as it is, such as a shop's own list beside its
+    /// register. One column, or <c>a|b</c> for the first that is not empty. Only the columns
+    /// named here give anything, so a price the file also has does not take the place of the
+    /// list's. Empty reads every column of the file as the field of its own name.
+    /// </summary>
+    public Dictionary<string, string> ItemValuesColumns { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     public FactsSpec? Facts { get; set; }
 
     /// <summary>The station's offline copies of its items and its facts, and how old they may be.</summary>
