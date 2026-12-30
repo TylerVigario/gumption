@@ -8,87 +8,19 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
   <!--
-    Stations' Rules (D17, D18): which of the list's rows a station reads, the rule that reads
-    each product's weight from the end of a field such as its name, the station's rules in
-    the order they run, and the item values file. A rule that cannot read a value holds its
-    product rather than guess; the products as the rules read them are on Review. Each rule
-    is a card that opens to set its fields, one at a time, and moves a place at a time, by
-    buttons a finger can take rather than by dragging. Under the rules, the examples they
-    must agree with, each a card saying whether they do and, where not, how.
+    Stations' Rules (D17, D18, D72), in three parts: the rule that reads each product's weight
+    from the end of a field such as its name, the station's rules in the order they run, and
+    the examples they must agree with. A rule that cannot read a value holds its product
+    rather than guess; the products as the rules read them are on Review. Each rule is a card
+    that opens to set its fields, one at a time, and moves a place at a time, by buttons a
+    finger can take rather than by dragging. Each example is a card saying whether the rules
+    agree with it and, where not, how.
   -->
   <UserControl.Resources>
-    <Style TargetType="TextBox" x:Key="Field" BasedOn="{StaticResource {x:Type TextBox}}">
-      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
-      <Setter Property="MinHeight" Value="52" />
-      <Setter Property="Padding" Value="8,0" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Margin" Value="0,3,0,3" />
-    </Style>
-
-    <!-- What was read or noted: taking no room when there is nothing to say. -->
-    <Style TargetType="TextBlock" x:Key="Said">
-      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-      <Style.Triggers>
-        <Trigger Property="Text" Value="">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-        <Trigger Property="Text" Value="{x:Null}">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
-
-    <!-- Beside the drop-down it removes, the same height, rather than at the far side of the page. -->
-    <Style TargetType="Button" x:Key="RowAction" BasedOn="{StaticResource KeyButton}">
-      <Setter Property="FontSize" Value="{DynamicResource Text17}" />
-      <Setter Property="Padding" Value="18,0" />
-      <Setter Property="Margin" Value="12,0,0,0" />
-    </Style>
-
-    <!-- A filter: its column, what it does with the rows it matches, and its values or its pattern. -->
-    <DataTemplate x:Key="FilterRow" DataType="{x:Type vm:RowFilter}">
-      <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource Panel}" Padding="12,8,12,4" Margin="0,4,0,4">
-        <StackPanel>
-          <TextBlock x:Name="ColumnLabel" Text="Column" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,0,0,2" />
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
-                      ItemsSource="{Binding DataContext.ListColumns, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                      AutomationProperties.LabeledBy="{Binding ElementName=ColumnLabel}" />
-            <Button Grid.Column="1" Style="{StaticResource RowAction}" Content="Remove"
-                    Command="{Binding DataContext.RemoveFilterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-          </Grid>
-          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding Uses}" SelectedItem="{Binding UseName}" Margin="0,8,0,0"
-                   Visibility="{Binding IsRowFilter, Converter={StaticResource BoolToVisibility}}"
-                   AutomationProperties.Name="What the filter does with the rows it matches" />
-          <ItemsControl ItemsSource="{Binding Values}" Focusable="False" Margin="0,4,0,0"
-                        Visibility="{Binding Picks, Converter={StaticResource BoolToVisibility}}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate DataType="{x:Type vm:FilterValue}">
-                <ToggleButton Style="{StaticResource Chip}" Content="{Binding Label}" IsChecked="{Binding Chosen}"
-                              AutomationProperties.Name="{Binding}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <StackPanel Visibility="{Binding Typed, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock x:Name="PatternLabel" Text="Pattern the values match" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,6,0,1" />
-            <TextBox Style="{StaticResource Field}" Text="{Binding PatternText, UpdateSourceTrigger=LostFocus}" FontFamily="Consolas"
-                     AutomationProperties.LabeledBy="{Binding ElementName=PatternLabel}" />
-          </StackPanel>
-          <TextBlock Text="{Binding Note}" Style="{StaticResource Said}" Foreground="{DynamicResource Muted}" />
-        </StackPanel>
-      </Border>
-    </DataTemplate>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="StationParts.xaml" />
+    </ResourceDictionary.MergedDictionaries>
 
     <!-- A card's own buttons: a finger's size, beside each other, wrapping on a narrow page. -->
     <Style TargetType="Button" x:Key="CardAction" BasedOn="{StaticResource KeyButton}">
@@ -267,152 +199,94 @@
       </Border>
     </DataTemplate>
 
+    </ResourceDictionary>
   </UserControl.Resources>
 
   <StackPanel IsEnabled="{Binding CanChangeList}">
-    <!-- Which rows -->
-    <TextBlock Style="{StaticResource SettingHeading}" Text="Which of the list's rows are read" Margin="0,18,0,0" />
-    <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Every row is read unless a filter says otherwise: choose a column, such as a department, and the values it looks for. A row is read when it matches every filter marked Must match, at least one of those marked This or another, and none marked Leave out." />
-    <ItemsControl ItemsSource="{Binding Filters}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
-    <TextBlock Text="{Binding RowsRead}" Style="{StaticResource Said}" local:Announce.Changes="Polite" />
-    <Button Style="{StaticResource Wide}" Content="Add a filter" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding AddFilterCommand}" />
+    <local:PartFold Entry="{Binding Part[Weight]}">
+      <StackPanel>
+        <!-- The weight -->
+        <TextBlock Style="{StaticResource SettingHelp}"
+                   Text="Where the list writes the weight at the end of another field, such as a name ending 12oz, a rule reads it from there and can take it off; a count, such as 6ct, too, where its unit is chosen. A product whose weight it cannot read without guessing, such as a name cut short, or ending in a pack like 2/8oz, is held, never printed, until the item values below give its weight or count." />
+        <ListBox x:Name="WeightSource" Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.WeightSources}" SelectedItem="{Binding WeightSource}"
+                 AutomationProperties.Name="Where each product's weight or count comes from" />
+        <StackPanel Visibility="{Binding HasWeightRule, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock x:Name="WeightFromLabel" Style="{StaticResource SettingLabel}" Text="Read from the end of" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+            </Grid.ColumnDefinitions>
+            <ComboBox IsEditable="True" Text="{Binding WeightFrom, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding RuleFields}" FontSize="{DynamicResource Text17}"
+                      AutomationProperties.LabeledBy="{Binding ElementName=WeightFromLabel}" />
+          </Grid>
 
-    <!-- The weight -->
-    <TextBlock Style="{StaticResource SettingHeading}" Text="Where each product's weight or count comes from" Margin="0,18,0,0" />
-    <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Where the list writes the weight at the end of another field, such as a name ending 12oz, a rule reads it from there and can take it off; a count, such as 6ct, too, where its unit is chosen. A product whose weight it cannot read without guessing, such as a name cut short, or ending in a pack like 2/8oz, is held, never printed, until the item values below give its weight or count." />
-    <ListBox x:Name="WeightSource" Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.WeightSources}" SelectedItem="{Binding WeightSource}"
-             AutomationProperties.Name="Where each product's weight or count comes from" />
-    <StackPanel Visibility="{Binding HasWeightRule, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock x:Name="WeightFromLabel" Style="{StaticResource SettingLabel}" Text="Read from the end of" />
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
-        </Grid.ColumnDefinitions>
-        <ComboBox IsEditable="True" Text="{Binding WeightFrom, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding RuleFields}" FontSize="{DynamicResource Text17}"
-                  AutomationProperties.LabeledBy="{Binding ElementName=WeightFromLabel}" />
-      </Grid>
+          <TextBlock x:Name="UnitsLabel" Style="{StaticResource SettingLabel}" Text="Units the names end in" />
+          <TextBlock Style="{StaticResource SettingHelp}" Text="Ounces as oz, pounds as lb or lbs, # for pounds only where the names use it so, and a count of pieces as ct, cnt, count, pc or pcs. Any other unit, or none, holds the product." />
+          <ItemsControl ItemsSource="{Binding WeightUnits}" Focusable="False" Margin="0,4,0,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:UnitChoice}">
+                <ToggleButton Style="{StaticResource Chip}" Content="{Binding Unit}" IsChecked="{Binding Chosen}" AutomationProperties.Name="{Binding Unit}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
-      <TextBlock x:Name="UnitsLabel" Style="{StaticResource SettingLabel}" Text="Units the names end in" />
-      <TextBlock Style="{StaticResource SettingHelp}" Text="Ounces as oz, pounds as lb or lbs, # for pounds only where the names use it so, and a count of pieces as ct, cnt, count, pc or pcs. Any other unit, or none, holds the product." />
-      <ItemsControl ItemsSource="{Binding WeightUnits}" Focusable="False" Margin="0,4,0,0">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <WrapPanel />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate DataType="{x:Type vm:UnitChoice}">
-            <ToggleButton Style="{StaticResource Chip}" Content="{Binding Unit}" IsChecked="{Binding Chosen}" AutomationProperties.Name="{Binding Unit}" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+          <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding WeightTakesOff}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        Content="Take the weight or count off the field, so it is not printed twice" />
 
-      <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding WeightTakesOff}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                    Content="Take the weight or count off the field, so it is not printed twice" />
+          <TextBlock x:Name="CutAtLabel" Style="{StaticResource SettingLabel}" Text="The most characters the list keeps in the field" />
+          <TextBlock Style="{StaticResource SettingHelp}"
+                     Text="Some registers cut a name off at a length, such as 30: a name that long may have lost the end of its weight, so a weight read from it is to check, and one not read says so. Leave it empty if the list keeps the whole of it." />
+          <TextBox Style="{StaticResource Field}" Text="{Binding WeightCutAt, UpdateSourceTrigger=LostFocus}" Width="160" HorizontalAlignment="Left"
+                   AutomationProperties.LabeledBy="{Binding ElementName=CutAtLabel}" />
 
-      <TextBlock x:Name="CutAtLabel" Style="{StaticResource SettingLabel}" Text="The most characters the list keeps in the field" />
-      <TextBlock Style="{StaticResource SettingHelp}"
-                 Text="Some registers cut a name off at a length, such as 30: a name that long may have lost the end of its weight, so a weight read from it is to check, and one not read says so. Leave it empty if the list keeps the whole of it." />
-      <TextBox Style="{StaticResource Field}" Text="{Binding WeightCutAt, UpdateSourceTrigger=LostFocus}" Width="160" HorizontalAlignment="Left"
-               AutomationProperties.LabeledBy="{Binding ElementName=CutAtLabel}" />
+          <TextBlock x:Name="WeightScopeLabel" Style="{StaticResource SettingLabel}" Text="For which products" />
+          <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.WeightScopes}" SelectedItem="{Binding WeightScope}"
+                   AutomationProperties.LabeledBy="{Binding ElementName=WeightScopeLabel}" />
+          <ItemsControl ItemsSource="{Binding WeightWhere}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
+          <local:Notice Text="{Binding WeightNote}" TextElement.FontSize="{DynamicResource Text15}" Margin="0,4,0,0" />
+        </StackPanel>
+      </StackPanel>
+    </local:PartFold>
 
-      <TextBlock x:Name="WeightScopeLabel" Style="{StaticResource SettingLabel}" Text="For which products" />
-      <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.WeightScopes}" SelectedItem="{Binding WeightScope}"
-               AutomationProperties.LabeledBy="{Binding ElementName=WeightScopeLabel}" />
-      <ItemsControl ItemsSource="{Binding WeightWhere}" ItemTemplate="{StaticResource FilterRow}" Focusable="False" />
-      <local:Notice Text="{Binding WeightNote}" TextElement.FontSize="{DynamicResource Text15}" Margin="0,4,0,0" />
-    </StackPanel>
+    <local:PartFold Entry="{Binding Part[Rules]}">
+      <StackPanel>
+        <!-- The rules, in their order -->
+        <TextBlock Style="{StaticResource SettingHelp}"
+                   Text="Each rule changes a field of every product, or of the products its filter matches, after the list's columns are read: it takes fields out of a field, replaces text in one, trims its spaces, or looks a value up in a table. A rule reads what the rules before it wrote. One that cannot give its value holds the product, unless it says otherwise." />
+        <ItemsControl ItemsSource="{Binding RuleCards}" ItemTemplate="{StaticResource RuleCardTemplate}" Focusable="False" />
+        <TextBlock Style="{StaticResource SettingLabel}" Text="Add a rule" AutomationProperties.HeadingLevel="Level3" />
+        <ItemsControl ItemsSource="{x:Static vm:RuleCard.Adds}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Style="{StaticResource Wide}" Content="{Binding Words}" Margin="0,0,8,8"
+                      Command="{Binding DataContext.AddRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Step}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </local:PartFold>
 
-    <!-- The rules, in their order -->
-    <TextBlock Style="{StaticResource SettingHeading}" Text="Rules, in the order they run" Margin="0,18,0,0" />
-    <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Each rule changes a field of every product, or of the products its filter matches, after the list's columns are read: it takes fields out of a field, replaces text in one, trims its spaces, or looks a value up in a table. A rule reads what the rules before it wrote. One that cannot give its value holds the product, unless it says otherwise." />
-    <ItemsControl ItemsSource="{Binding RuleCards}" ItemTemplate="{StaticResource RuleCardTemplate}" Focusable="False" />
-    <TextBlock Style="{StaticResource SettingLabel}" Text="Add a rule" AutomationProperties.HeadingLevel="Level3" />
-    <ItemsControl ItemsSource="{x:Static vm:RuleCard.Adds}" Focusable="False">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate>
-          <WrapPanel />
-        </ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate>
-          <Button Style="{StaticResource Wide}" Content="{Binding Words}" Margin="0,0,8,8"
-                  Command="{Binding DataContext.AddRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Step}" />
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-
-    <!-- The examples the rules must agree with -->
-    <TextBlock Style="{StaticResource SettingHeading}" Text="Examples the rules must agree with" Margin="0,18,0,0" />
-    <TextBlock Style="{StaticResource SettingHelp}"
-               Text="Each example is a product's fields as the list gives them, and what the rules must give it, or that they hold it. The rules are checked against every example whenever the station is loaded, at this computer and at each one that follows a shared site, so a rule changed to read one wrongly is an error before it prints. Keep a product as an example from Review, where what the rules give it is shown." />
-    <ItemsControl ItemsSource="{Binding ExampleCards}" ItemTemplate="{StaticResource ExampleCardTemplate}" Focusable="False" />
-    <WrapPanel>
-      <Button Style="{StaticResource Wide}" Content="Add an example" Margin="0,4,8,8" Command="{Binding AddExampleCommand}" />
-      <Button Style="{StaticResource Wide}" Content="Review products" Margin="0,4,8,8" Command="{Binding OpenSectionCommand}" CommandParameter="Review" />
-    </WrapPanel>
-
-    <!-- Item values -->
-    <TextBlock x:Name="ItemValuesLabel" Style="{StaticResource SettingHeading}" Text="Item values" Margin="0,18,0,0" />
-    <TextBlock Style="{StaticResource SettingHelp}"
-               Text="A CSV file or an Excel workbook of values given item by item, for what the list lacks or gets wrong: a column itemNumber, and one for each field it gives, such as fixedWeight in ounces, count, countAlone (yes where a count alone says enough), ingredients, noIngredientList (yes for a product that needs none), or name. Its value takes the place of the list's; but a weight or count that differs from one a rule read holds the product until one of them is corrected. A list whose columns have other names can be read as it is: choose which column gives what." />
-    <DockPanel>
-      <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseItemValues" Margin="6,3,0,3" />
-      <TextBox Style="{StaticResource Field}" Text="{Binding ItemValuesPath, UpdateSourceTrigger=LostFocus}"
-               AutomationProperties.LabeledBy="{Binding ElementName=ItemValuesLabel}" />
-    </DockPanel>
-    <StackPanel Visibility="{Binding ItemValuesIsWorkbook, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock x:Name="ItemValuesSheetLabel" Style="{StaticResource SettingLabel}" Text="Sheet with the item values" />
-      <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ItemValuesSheets}" SelectedItem="{Binding ItemValuesSheet}"
-               AutomationProperties.LabeledBy="{Binding ElementName=ItemValuesSheetLabel}" />
-    </StackPanel>
-    <StackPanel Visibility="{Binding HasItemValues, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock x:Name="ItemValuesReadingLabel" Style="{StaticResource SettingLabel}" Text="Columns read" />
-      <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.ItemValuesReadings}" SelectedItem="{Binding ItemValuesReading}"
-               AutomationProperties.LabeledBy="{Binding ElementName=ItemValuesReadingLabel}" />
-    </StackPanel>
-    <local:Notice Text="{Binding ItemValuesNote}" Kind="{Binding ItemValuesKind}" Margin="0,8,0,0" TextElement.FontSize="{DynamicResource Text15}" />
-    <StackPanel Visibility="{Binding ChoosesItemValuesColumns, Converter={StaticResource BoolToVisibility}}">
-      <TextBlock Style="{StaticResource SettingLabel}" Text="Which column gives what" AutomationProperties.HeadingLevel="Level3" />
-      <TextBlock Style="{StaticResource SettingHelp}"
-                 Text="For a list kept for something else, such as the shop's own beside its register. Pick the file's column for the item number and for each field it is to give, or type several as a|b for the first that is not empty. A field left empty stays as the product list and the rules give it." />
-      <TextBlock Text="{Binding ItemNumberFound}" local:Announce.Changes="Polite" Style="{StaticResource Said}" TextWrapping="Wrap" />
-      <ItemsControl ItemsSource="{Binding ItemNumberColumns}" Focusable="False">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <WrapPanel />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate DataType="{x:Type vm:ItemNumberColumn}">
-            <Button Style="{StaticResource Wide}" AutomationProperties.Name="{Binding Spoken}" Click="OnUseItemNumberColumn"
-                    Command="{Binding DataContext.UseItemNumberColumnCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
-              <!-- Words of its own, since an underscore in a column's name would be taken for an access key. -->
-              <TextBlock Text="{Binding Use}" TextWrapping="Wrap" />
-            </Button>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <ItemsControl x:Name="ItemValuesRows" ItemsSource="{Binding ItemValuesColumns}" Focusable="False">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate DataType="{x:Type vm:StationColumn}">
-            <StackPanel Margin="0,2">
-              <TextBlock x:Name="ValueFieldName" Text="{Binding Field}" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" />
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
-                </Grid.ColumnDefinitions>
-                <ComboBox IsEditable="True" Text="{Binding Column, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text17}"
-                          ItemsSource="{Binding DataContext.ItemValuesHeader, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                          AutomationProperties.LabeledBy="{Binding ElementName=ValueFieldName}" />
-              </Grid>
-            </StackPanel>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+    <local:PartFold Entry="{Binding Part[Examples]}">
+      <StackPanel>
+        <!-- The examples the rules must agree with -->
+        <TextBlock Style="{StaticResource SettingHelp}"
+                   Text="Each example is a product's fields as the list gives them, and what the rules must give it, or that they hold it. The rules are checked against every example whenever the station is loaded, at this computer and at each one that follows a shared site, so a rule changed to read one wrongly is an error before it prints. Keep a product as an example from Review, where what the rules give it is shown." />
+        <ItemsControl ItemsSource="{Binding ExampleCards}" ItemTemplate="{StaticResource ExampleCardTemplate}" Focusable="False" />
+        <WrapPanel>
+          <Button Style="{StaticResource Wide}" Content="Add an example" Margin="0,4,8,8" Command="{Binding AddExampleCommand}" />
+          <Button Style="{StaticResource Wide}" Content="Review products" Margin="0,4,8,8" Command="{Binding OpenSectionCommand}" CommandParameter="Review" />
+        </WrapPanel>
+      </StackPanel>
+    </local:PartFold>
   </StackPanel>
 </UserControl>

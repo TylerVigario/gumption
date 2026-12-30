@@ -1679,21 +1679,25 @@ the list to the label:
 
 - **Station**: its name, each other section with what it holds and how it stands, and
   every problem, each opening its section;
-- **List**: where its products come from, which column holds what, and the list as it
-  reads;
-- **Rules**: which of the list's rows it reads, the weight rule, the other rules, the
-  examples they must agree with and the item values (D17);
+- **List**: all that is read: where its products come from, which of the list's rows, the
+  item values, and which column gives what;
+- **Rules**: what is done to what is read: the weight rule, the other rules and the
+  examples they must agree with (D17);
 - **Review**: its products as the rules read them, the held first, each one able to be
   kept as an example;
 - **Labels**: the values its labels print, such as the packer line, the design for a
   product that names none, and the design for each kind of product.
+
+Amended 2026-12-30 (D72): the rows read and the item values moved from Rules to List, and
+the parts of List, Rules and Labels are folded to a line each. The measurements below are of
+2026-12-17, before that.
 
 - **Each section says how it stands, in words.** Its segment reads, and a screen reader
   names it, such as "Rules, 1 problem, changed", or "Review, 2 held". It is worked out
   from the whole station whenever it changes, from the configuration's own check and the
   guided setup's (D15), so a section says what the preflight and the setup say. Each
   station in the list says the same of itself.
-- **Where the problems are.** A section's problems are listed at the top of its page.
+- **Where the problems are.** A problem is said at the top of its part, and opens it (D72).
   Under the strip, a bar says "There is a problem" with a button for each section that
   has one, and opens it at its top. Station lists every problem instead.
 - **Moving between sections asks nothing and loses nothing.** A field still being typed
@@ -1771,7 +1775,8 @@ the list to the label:
     visibility;
   - **expanders on the one page**: as long when opened, and what is folded away is not
     seen. Microsoft keeps expanders for secondary content
-    ([Expander](https://learn.microsoft.com/en-us/windows/apps/design/controls/expander));
+    ([Expander](https://learn.microsoft.com/en-us/windows/apps/design/controls/expander)).
+    Within a section, D72 has them since, and says how it answers this;
   - **an index of links above the one page**, as SAP Fiori's object page has: it does not
     shorten the page, and WPF brings a section below into view at the bottom of the
     window, not the top;
@@ -3860,7 +3865,7 @@ merging it is his yes.*
 A shop whose list is a workbook (D32) had to keep its corrections in a CSV file beside it.
 
 - **A sheet of a workbook, by the file's name**, read as a facts table is (D39). With several
-  sheets the one is named, on Stations' Rules or as `itemValuesSheet`, never guessed.
+  sheets the one is named, on Stations or as `itemValuesSheet`, never guessed.
 - **Item values that cannot be read hold every product.** They were reported, and only a
   product whose rule had failed was held. But the file also corrects what the list has wrong:
   with it unread, a product given its allergens there printed the list's statement without
@@ -5143,3 +5148,75 @@ Ruled out:
   because the register's differs, so there is nothing to compare it with.
 
 - **Reopen when:** a list's right column is not suggested, or a wrong one is.
+
+## D72. The parts of a station fold to a line, and all that is read of it is on List
+
+*Built 2026-12-30. Tyler Vigario asked for "better sectioning and orginization in station
+editor", and said "continue" to the shape below.*
+
+Stations' sections (D18) had grown as settings were added. On a made-up site with a filter, a
+rule and item values, Rules was 9.7 screens tall at 800 x 552 and List 6.5. What a product's
+name comes from was asked in both: List had the product list's columns, and Rules the item
+values'.
+
+- **Each part of List, Rules and Labels is folded to a line** that says its name, what is set
+  in it, and whether it needs a look: "Rows read. Reads the rows where Dept is Bagged: 212
+  rows". It opens in place, by a target the width of the page.
+- **List has all that is read:** the product list, which of its rows, the item values, and
+  which column gives what. **Rules** has what is done to it: the weight, the rules and their
+  examples. **Labels** has what is printed, with the two choices of design in one part.
+- **One table says which column gives each field:** the product list's, and the item values'
+  beside it while only chosen columns of those are read (D70). With little room, or large
+  text, the two are one above the other.
+- **A part with something to do in it is open when its station is shown:** a problem, a choice
+  not made. So is one a person opened, from station to station. Nothing opens or folds by itself
+  while a person works, but for the columns, once a list of the shop's own is chosen to read
+  them from.
+- **A problem is said in its part, and opens it,** with the keyboard on its line. The bar under
+  the sections opens the first part with one, and so does an error the station screen leads
+  here from (D65).
+- **Folding loses nothing:** a field still being typed in is taken.
+- **The guided setup shows the product list and the columns unfolded,** in the same panels: it
+  asks each once.
+
+Measured on that site with UI Automation, in screens, before and after:
+
+| | 800 x 552 | 1024 x 720 |
+|---|---|---|
+| List | 6.5, now 1.0 | 4.1, now 1.0 |
+| Rules | 9.7, now 1.2 | 5.5, now 1.0 |
+| Labels | 3.7, now 1.0 | 2.1, now 1.0 |
+| The longest with one part open, the columns | 4.2 | 2.6 |
+
+D18 ruled out expanders on one page, "as long when opened, and what is folded away is not seen".
+The first holds only if every part is open, and one is opened to change one thing. The second is
+why each line says what is set and whether it needs a look, and why a part that does is open.
+
+Read directly on 2026-12-30:
+- [Microsoft, app settings](https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings):
+  an expander for sub-options "keeps the page compact while still surfacing advanced options.
+  Avoid nesting expanders deeper than one level".
+- [NN/g, accordions on desktop](https://www.nngroup.com/articles/accordions-on-desktop/): they
+  suit people who "need only a few pieces of information on the page", and not where the
+  audience "requires the majority or all the content on the page". One that hides too well
+  suggests "there is no valuable information".
+- [NN/g, progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/):
+  "beyond 2 disclosure levels typically have low usability". A part is one, and a rule's card
+  within it the second, which is as deep as Stations goes.
+- [GOV.UK, accordion](https://design-system.service.gov.uk/components/accordion/): "Accordions
+  hide content from the user. Not all users will notice them". Its
+  [task list](https://design-system.service.gov.uk/components/task-list/) gives each row a
+  status, as each line here has.
+
+Our own judgement: which parts go together, and that a product missing from the item values is
+said in the line and does not open the part, since a list may never have them all.
+
+Ruled out:
+- **more sections:** five is what fits a strip at 800 wide (D18);
+- **a page for each part, opened from its line and closed back:** two moves where one does, and
+  the parts beside it out of sight;
+- **opening one part folds the others:** the rows read and the columns are looked at together;
+- **remembering what was open from one day to the next:** what needs a look is a better guide.
+
+- **Reopen when:** someone cannot find a setting that is folded, or a part grows past what a
+  person will scroll.

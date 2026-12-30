@@ -14,15 +14,21 @@
     Stations (D14, D18): each station of the setup, whichever computer this is. The stations
     are listed beside the one shown, as Settings lists its sections. What a station is lies
     on the right, in five sections chosen from the strip above it: Station, its name and how
-    each part stands; List, where its products come from; Rules, which rows it reads and how
-    it reads their values; Review, its products as the rules read them; Labels, what its
-    labels print. Each says its problems and its unsaved changes in words, and one Save
+    each section stands; List, all that is read of its products; Rules, what is done to it;
+    Review, its products as the rules read them; Labels, what its labels print. List, Rules
+    and Labels hold their parts folded to a line each (D72), opened to set them. Each says
+    its problems and its unsaved changes in words, and one Save
     saves them all, as the Design screen saves, through the same working copy, published
     with it when the setup is shared. On a window too narrow for both, the station list is a
     page of its own. What only this computer keeps is in Settings, but for its database
     password, which is asked for beside the database it opens.
   -->
   <Window.Resources>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="StationParts.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- A section in the strip: its name, and under it its problems and changes, in words. -->
     <Style TargetType="ListBoxItem" x:Key="SectionItem">
       <Setter Property="MinHeight" Value="64" />
@@ -118,11 +124,6 @@
       </Button>
     </DataTemplate>
 
-    <!-- A section's own problems, at the top of its page: said, not a button, since they are here. -->
-    <DataTemplate x:Key="SectionProblem" DataType="{x:Type vm:StationProblem}">
-      <local:Notice Text="{Binding Text}" Kind="{Binding Kind}" Said="Off" IsBoxed="True" TextElement.FontSize="{DynamicResource Text15}" Margin="0,3" />
-    </DataTemplate>
-
     <!-- The station list: beside the page, or the whole width when the window is narrow. -->
     <Style TargetType="Border" x:Key="StationListPane">
       <Setter Property="Width" Value="230" />
@@ -160,6 +161,7 @@
     </Style>
 
     <local:StationStatusText x:Key="StationStatusText" />
+    </ResourceDictionary>
   </Window.Resources>
   <DockPanel>
     <Border DockPanel.Dock="Top" Background="{DynamicResource Header}" BorderBrush="{DynamicResource HeaderLine}" BorderThickness="0,0,0,1" MinHeight="64">
@@ -376,24 +378,33 @@
             </StackPanel>
           </ScrollViewer>
 
-          <!-- List: where its products come from, the same panel as the guided setup's products step. -->
+          <!-- List: all that is read, the products and the columns in the same panels as the guided setup's products step. -->
           <ScrollViewer x:Name="ListPage" Style="{StaticResource Page}">
             <ScrollViewer.Visibility>
               <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="List" />
             </ScrollViewer.Visibility>
             <StackPanel>
-              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
-              <local:ProductListPanel x:Name="ListPanel" Margin="0,8,0,0" />
+              <local:PartFold Entry="{Binding Part[ProductList]}">
+                <local:ProductListPanel x:Name="ListPanel" />
+              </local:PartFold>
+              <local:PartFold Entry="{Binding Part[RowsRead]}">
+                <local:RowFiltersPanel />
+              </local:PartFold>
+              <local:PartFold Entry="{Binding Part[ItemValues]}">
+                <local:ItemValuesPanel />
+              </local:PartFold>
+              <local:PartFold Entry="{Binding Part[Columns]}">
+                <local:ColumnsPanel />
+              </local:PartFold>
             </StackPanel>
           </ScrollViewer>
 
-          <!-- Rules: which of its rows it reads, and the rules and item values that give its products' values (D17). -->
+          <!-- Rules: what is done to what is read (D17). -->
           <ScrollViewer x:Name="RulesPage" Style="{StaticResource Page}">
             <ScrollViewer.Visibility>
               <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Rules" />
             </ScrollViewer.Visibility>
             <StackPanel>
-              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
               <local:ItemRulesPanel />
               <TextBlock Style="{StaticResource SettingHeading}" Text="Products as the rules read them" Margin="0,18,0,0" />
               <TextBlock Style="{StaticResource Note}" Text="{Binding RulesSummary}" local:Announce.Changes="Polite" FontSize="{DynamicResource Text15}" Foreground="{DynamicResource Ink}" />
@@ -408,7 +419,6 @@
               <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Review" />
             </ScrollViewer.Visibility>
             <StackPanel>
-              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
               <local:ReviewPanel />
             </StackPanel>
           </ScrollViewer>
@@ -419,108 +429,121 @@
               <Binding Path="Section" Converter="{x:Static local:SectionVisibility.Instance}" ConverterParameter="Labels" />
             </ScrollViewer.Visibility>
             <StackPanel>
-              <ItemsControl ItemsSource="{Binding SectionProblems}" ItemTemplate="{StaticResource SectionProblem}" Focusable="False" Margin="0,4,0,0" />
 
-              <TextBlock Style="{StaticResource SettingHeading}" Text="What the labels say" Margin="0,18,0,0" />
-              <TextBlock Style="{StaticResource SettingHelp}"
-                         Text="What {station.x} prints on this station's labels, such as the packer line: who made, packed or distributed the food, and where." />
-              <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="{x:Type vm:StationValue}">
-                    <StackPanel Margin="0,4">
-                      <TextBlock x:Name="ValueKey" Style="{StaticResource SettingLabel}" Text="{Binding Key}" />
-                      <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}"
-                                 Visibility="{Binding Regulated, Converter={StaticResource BoolToVisibility}}" />
-                      <TextBox Text="{Binding Value}" FontSize="{DynamicResource Text18}" MinHeight="52" VerticalContentAlignment="Center" Padding="8,4" TextWrapping="Wrap"
-                               AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
-                    </StackPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-
-              <!-- Which states' words beside a date its labels keep (D24): each the food is sold in, or none. -->
-              <TextBlock x:Name="DateLawLabel" Style="{StaticResource SettingHeading}" Text="Date-label laws" Margin="0,18,0,0" />
-              <TextBlock Style="{StaticResource SettingHelp}"
-                         Text="These states set the words beside a best-by or use-by date on food. Choose each one this station's food is sold in: a label with other words is refused, and says which to use. Gumption holds no other state's. California names &quot;packed on&quot; only for a grocery store's prepared food that also shows one of these dates." />
-              <ItemsControl ItemsSource="{Binding DateLaws}" Focusable="False" AutomationProperties.LabeledBy="{Binding ElementName=DateLawLabel}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="{x:Type vm:DateLawChoice}">
-                    <ToggleButton Style="{StaticResource Chip}" Content="{Binding Name}" IsChecked="{Binding Chosen}" AutomationProperties.Name="{Binding Name}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-
-              <!-- The days staff may date a label other than today (D25): none, unless set. -->
-              <TextBlock Style="{StaticResource SettingHeading}" Text="Pack dates staff may choose" Margin="0,18,0,0" />
-              <TextBlock Style="{StaticResource SettingHelp}"
-                         Text="A label says its food was packed the day it prints, and a best-by date counts from there. Allow days back for food packed earlier and labeled later, and days ahead for labels printed before the packing: staff then choose the day beside the design. The day has to be the one the food is packed on." />
-              <WrapPanel>
-                <StackPanel Margin="0,0,24,0">
-                  <TextBlock x:Name="PackDaysBackLabel" Style="{StaticResource SettingLabel}" Text="Days back" />
-                  <TextBox Text="{Binding PackDaysBack, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text18}" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
-                           AutomationProperties.LabeledBy="{Binding ElementName=PackDaysBackLabel}" />
-                </StackPanel>
+              <local:PartFold Entry="{Binding Part[Statements]}">
                 <StackPanel>
-                  <TextBlock x:Name="PackDaysAheadLabel" Style="{StaticResource SettingLabel}" Text="Days ahead" />
-                  <TextBox Text="{Binding PackDaysAhead, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text18}" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
-                           AutomationProperties.LabeledBy="{Binding ElementName=PackDaysAheadLabel}" />
+                  <TextBlock Style="{StaticResource SettingHelp}"
+                             Text="What {station.x} prints on this station's labels, such as the packer line: who made, packed or distributed the food, and where." />
+                  <ItemsControl ItemsSource="{Binding StationValues}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:StationValue}">
+                        <StackPanel Margin="0,4">
+                          <TextBlock x:Name="ValueKey" Style="{StaticResource SettingLabel}" Text="{Binding Key}" />
+                          <TextBlock Text="Required: a design prints it in a regulated line." Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}"
+                                     Visibility="{Binding Regulated, Converter={StaticResource BoolToVisibility}}" />
+                          <TextBox Text="{Binding Value}" FontSize="{DynamicResource Text18}" MinHeight="52" VerticalContentAlignment="Center" Padding="8,4" TextWrapping="Wrap"
+                                   AutomationProperties.LabeledBy="{Binding ElementName=ValueKey}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
-              </WrapPanel>
-              <local:Notice Text="{Binding PackDaysNote}" TextElement.FontSize="{DynamicResource Text14}" />
+              </local:PartFold>
 
-              <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
-              <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingHeading}" Text="Design for a product that names none" Margin="0,18,0,2" />
-              <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}"
-                       FontSize="{DynamicResource Text18}" AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}">
-                <ListBox.Template>
-                  <ControlTemplate TargetType="ListBox">
-                    <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-                      <ItemsPresenter />
-                    </Border>
-                  </ControlTemplate>
-                </ListBox.Template>
-                <ListBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
+              <local:PartFold Entry="{Binding Part[DateLaws]}">
+                <StackPanel>
+                  <!-- Which states' words beside a date its labels keep (D24): each the food is sold in, or none. -->
+                  <TextBlock Style="{StaticResource SettingHelp}"
+                             Text="These states set the words beside a best-by or use-by date on food. Choose each one this station's food is sold in: a label with other words is refused, and says which to use. Gumption holds no other state's. California names &quot;packed on&quot; only for a grocery store's prepared food that also shows one of these dates." />
+                  <ItemsControl ItemsSource="{Binding DateLaws}" Focusable="False" AutomationProperties.Name="Date-label laws">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:DateLawChoice}">
+                        <ToggleButton Style="{StaticResource Chip}" Content="{Binding Name}" IsChecked="{Binding Chosen}" AutomationProperties.Name="{Binding Name}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </local:PartFold>
 
-              <!-- Which design each product gets: the list's column that says which kind each is, and a design per value. -->
-              <TextBlock Style="{StaticResource SettingHeading}" Text="Which design each product gets" Margin="0,18,0,0" />
-              <TextBlock Style="{StaticResource SettingHelp}"
-                         Text="A product prints with the station's design unless the list says otherwise: choose the column that says which kind each product is, such as a department, then a design for each kind. Staff can still choose another design at the counter." />
-              <TextBlock x:Name="DesignColumnLabel" Style="{StaticResource SettingLabel}" Text="Column that says which kind" />
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
-                </Grid.ColumnDefinitions>
-                <ComboBox IsEditable="True" Text="{Binding DesignColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding ListColumns}" FontSize="{DynamicResource Text17}"
-                          AutomationProperties.LabeledBy="{Binding ElementName=DesignColumnLabel}" />
-              </Grid>
-              <TextBlock Text="{Binding DesignCodesNote}" Margin="0,4,0,0" Style="{StaticResource Note}" />
-              <ItemsControl ItemsSource="{Binding DesignCodes}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="{x:Type vm:StationDesignCode}">
-                    <StackPanel Margin="0,4">
-                      <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox ItemsSource="{Binding DataContext.DesignChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                  SelectedValuePath="Id" SelectedValue="{Binding DesignId}" DisplayMemberPath="Name" FontSize="{DynamicResource Text17}"
-                                  AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}" />
-                      </Grid>
+              <local:PartFold Entry="{Binding Part[PackDates]}">
+                <StackPanel>
+                  <!-- The days staff may date a label other than today (D25): none, unless set. -->
+                  <TextBlock Style="{StaticResource SettingHelp}"
+                             Text="A label says its food was packed the day it prints, and a best-by date counts from there. Allow days back for food packed earlier and labeled later, and days ahead for labels printed before the packing: staff then choose the day beside the design. The day has to be the one the food is packed on." />
+                  <WrapPanel>
+                    <StackPanel Margin="0,0,24,0">
+                      <TextBlock x:Name="PackDaysBackLabel" Style="{StaticResource SettingLabel}" Text="Days back" />
+                      <TextBox Text="{Binding PackDaysBack, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text18}" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
+                               AutomationProperties.LabeledBy="{Binding ElementName=PackDaysBackLabel}" />
                     </StackPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+                    <StackPanel>
+                      <TextBlock x:Name="PackDaysAheadLabel" Style="{StaticResource SettingLabel}" Text="Days ahead" />
+                      <TextBox Text="{Binding PackDaysAhead, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text18}" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
+                               AutomationProperties.LabeledBy="{Binding ElementName=PackDaysAheadLabel}" />
+                    </StackPanel>
+                  </WrapPanel>
+                  <local:Notice Text="{Binding PackDaysNote}" TextElement.FontSize="{DynamicResource Text14}" />
+                </StackPanel>
+              </local:PartFold>
+
+              <local:PartFold Entry="{Binding Part[Designs]}">
+                <StackPanel>
+                  <!-- No scroll viewer of its own, so a finger or a wheel over the designs still scrolls the page. -->
+                  <TextBlock x:Name="StationDesignLabel" Style="{StaticResource SettingLabel}" Text="Design for a product that names none" />
+                  <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Templates}" SelectedValuePath="Id" SelectedValue="{Binding StationTemplate}"
+                           FontSize="{DynamicResource Text18}" AutomationProperties.LabeledBy="{Binding ElementName=StationDesignLabel}">
+                    <ListBox.Template>
+                      <ControlTemplate TargetType="ListBox">
+                        <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                          <ItemsPresenter />
+                        </Border>
+                      </ControlTemplate>
+                    </ListBox.Template>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+
+                  <!-- Which design each product gets: the list's column that says which kind each is, and a design per value. -->
+                  <TextBlock Style="{StaticResource SettingLabel}" Text="A design for each kind of product" AutomationProperties.HeadingLevel="Level3" />
+                  <TextBlock Style="{StaticResource SettingHelp}"
+                             Text="A product prints with the station's design unless the list says otherwise: choose the column that says which kind each product is, such as a department, then a design for each kind. Staff can still choose another design at the counter." />
+                  <TextBlock x:Name="DesignColumnLabel" Style="{StaticResource SettingLabel}" Text="Column that says which kind" />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox IsEditable="True" Text="{Binding DesignColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding ListColumns}" FontSize="{DynamicResource Text17}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=DesignColumnLabel}" />
+                  </Grid>
+                  <TextBlock Text="{Binding DesignCodesNote}" Margin="0,4,0,0" Style="{StaticResource Note}" />
+                  <ItemsControl ItemsSource="{Binding DesignCodes}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:StationDesignCode}">
+                        <StackPanel Margin="0,4">
+                          <TextBlock x:Name="CodeLabel" Text="{Binding Label}" FontSize="{DynamicResource Text14}" Foreground="{DynamicResource Muted}" Margin="0,4,0,1" TextWrapping="Wrap" />
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" MaxWidth="{StaticResource ChoiceWidth}" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding DataContext.DesignChoices, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      SelectedValuePath="Id" SelectedValue="{Binding DesignId}" DisplayMemberPath="Name" FontSize="{DynamicResource Text17}"
+                                      AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}" />
+                          </Grid>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </local:PartFold>
+
             </StackPanel>
           </ScrollViewer>
         </Grid>

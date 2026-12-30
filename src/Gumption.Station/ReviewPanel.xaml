@@ -15,20 +15,10 @@
     then checks.
   -->
   <UserControl.Resources>
-    <!-- What was read or noted: taking no room when there is nothing to say. -->
-    <Style TargetType="TextBlock" x:Key="Said">
-      <Setter Property="FontSize" Value="{DynamicResource Text15}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-      <Style.Triggers>
-        <Trigger Property="Text" Value="">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-        <Trigger Property="Text" Value="{x:Null}">
-          <Setter Property="Visibility" Value="Collapsed" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+    <ResourceDictionary>
+    <ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary Source="StationParts.xaml" />
+    </ResourceDictionary.MergedDictionaries>
 
     <!--
       A product's row: a finger's height at least, the whole width, that opens under itself
@@ -63,6 +53,7 @@
         </Setter.Value>
       </Setter>
     </Style>
+    </ResourceDictionary>
   </UserControl.Resources>
 
   <StackPanel>

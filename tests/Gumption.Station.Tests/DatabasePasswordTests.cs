@@ -344,7 +344,7 @@ public sealed class DatabasePasswordTests
             Assert.True(station.Session.Ready);
             Assert.Equal(problem, station.Session.ItemsSignIn);
             Assert.StartsWith(said, station.View.SignInProblem, StringComparison.Ordinal);
-            Assert.Equal(new LoadFix(FixScreen.Stations, station.Session.Station!.Id, StationSection.List, Password: true), station.View.SignInFix);
+            Assert.Equal(new LoadFix(FixScreen.Stations, station.Session.Station!.Id, StationSection.List, StationPart.ProductList, Password: true), station.View.SignInFix);
             Assert.DoesNotContain("copy", station.View.StatusMessage, StringComparison.Ordinal); // the line above it says so
         }
 

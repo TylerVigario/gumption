@@ -525,28 +525,29 @@ public sealed class StationsTests
     }
 
     /// <summary>
-    /// Everything about a station's products is set in one panel, the same on Stations and in
-    /// the guided setup's products step, this computer's database password and a file of its
+    /// Everything about a station's products is set in the same panels on Stations and in the
+    /// guided setup's products step, its source in one and its columns in the other (D72), this computer's database password and a file of its
     /// own included: neither window asks for the list itself, and Settings holds none of it,
     /// so no two places drift apart, as they did when the Design screen's tab offered a
     /// database and the setup did not, and as Settings did with a third way to choose a file.
     /// </summary>
     [Fact]
-    public void StationsAndTheSetupSetTheListInOnePanel()
+    public void StationsAndTheSetupSetTheListInTheSamePanels()
     {
         string folder = Path.Combine(Repo.Root, "src", "Gumption.Station");
-        string panel = File.ReadAllText(Path.Combine(folder, "ProductListPanel.xaml"));
+        string panels = File.ReadAllText(Path.Combine(folder, "ProductListPanel.xaml")) + File.ReadAllText(Path.Combine(folder, "ColumnsPanel.xaml"));
         string[] asks =
         [
-            "ProductsSource", "ProductsPath", "ProductsPathNote", "ProductsSheet", "ProductsEncoding", "ProductsDelimiter", "ProductsConnection", "ProductsQuery", "StationColumns",
+            "ProductsSource", "ProductsPath", "ProductsPathNote", "ProductsSheet", "ProductsEncoding", "ProductsDelimiter", "ProductsConnection", "ProductsQuery", "FieldRows",
             "TestListCommand", "ListSummary", "UseSampleCommand", "ItemsNote", "UseStationListCommand", "AsksDatabasePassword", "ForgetDatabasePasswordCommand",
         ];
-        Assert.All(asks, ask => Assert.Matches($@"\{{Binding {ask}\b", panel));
+        Assert.All(asks, ask => Assert.Matches($@"\{{Binding {ask}\b", panels));
 
         foreach (string window in new[] { "StationsWindow.xaml", "SetupWindow.xaml" })
         {
             string text = File.ReadAllText(Path.Combine(folder, window));
             Assert.Contains("<local:ProductListPanel", text, StringComparison.Ordinal);
+            Assert.Contains("<local:ColumnsPanel", text, StringComparison.Ordinal);
             Assert.All(asks, ask => Assert.DoesNotMatch($@"Binding (Designer\.)?{ask}\b", text));
         }
 

@@ -57,6 +57,10 @@ public sealed class FarOffListTests
         Assert.True(Reading(design), design.ProductsNote);
         Assert.Equal(("Reading the list...", true), (design.ListSummary, design.ListUnread));
 
+        // Waiting is not something to do, so its part says so and stays folded (D72).
+        PartEntry list = design.Part[nameof(StationPart.ProductList)];
+        Assert.Equal(("A database: being read.", string.Empty, false), (list.Summary, list.Note, list.IsOpen));
+
         // Another station chosen meanwhile keeps its own products when the answer comes.
         design.SelectedStation = Named(design, "south");
         Assert.Null(design.ProductsNote);
@@ -71,6 +75,7 @@ public sealed class FarOffListTests
         Assert.StartsWith("A made-up product is shown, since the station's product list could not be read: ", design.ProductsNote, StringComparison.Ordinal);
         Assert.StartsWith("It cannot be read: ", design.ListSummary, StringComparison.Ordinal);
         Assert.True(design.ListUnread);
+        Assert.Equal(("A database: not read here.", "1 to check"), (list.Summary, list.Note));
 
         // Waited for once: come back to, it is not read again, until Reload.
         design.SelectedStation = Named(design, "south");
