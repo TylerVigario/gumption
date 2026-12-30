@@ -28,6 +28,19 @@ public sealed partial class StationColumn(string field, string column, Action<St
     public override string ToString() => Column.Length == 0 ? Field : $"{Field}: {Column}";
 }
 
+/// <summary>A column of the item values that holds the station's item numbers, offered to be read as theirs (D71).</summary>
+public sealed record ItemNumberColumn(string Column, int Held, int Of)
+{
+    public string Use => $"Use {Column}";
+
+    public string Says => Held == Of ? $"\"{Column}\" has all {Of} of the station's item numbers" : $"\"{Column}\" has {Held} of the station's {Of} item numbers";
+
+    /// <summary>What the button is read as, alone, by a screen reader.</summary>
+    public string Spoken => $"Use {Column} for the item number: {Says}";
+
+    public override string ToString() => Spoken;
+}
+
 /// <summary>A value a design names as <c>{station.&lt;key&gt;}</c>, such as the packer line.</summary>
 public sealed partial class StationValue(string key, string value, Action<StationValue> changed, bool regulated = false) : ObservableObject
 {

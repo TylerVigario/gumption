@@ -96,6 +96,31 @@ public sealed class ItemValuesColumnsTests
         Assert.Equal(warning is null ? [] : [(IssueSeverity.Warning, warning)], said.Select(i => (i.Severity, i.Message)));
     }
 
+    /// <summary>The column with the item numbers is known by the numbers in it, whatever it is called.</summary>
+    [Theory]
+    [InlineData("code=2", "code,ounces", "1,7", "2,8", "4,4")]                                                      // items no longer sold beside those that are
+    [InlineData("code=3;old=2", "old,code,name", "1,1,A", "2,2,B", "9,3,C")]                                        // two that do: the one with more first
+    [InlineData("code=3", "supplier,code", "1,1", ",2", ",3")]                                                     // a supplier's number that is one of the shop's by chance
+    [InlineData("", "site,code", "A,1", "B,1", "A,2", "B,2")]                                                      // a row for each site: which is the item's cannot be told
+    [InlineData("SKU=1", "SKU,name", "3,Just one corrected")]                                                      // a file of a few corrections
+    [InlineData("code=3", "count,code", "1,1", "2,2", "2,3", "1,4", "1,5", "2,6")]                                  // counts that are some items' numbers too
+    [InlineData("code=2", "code,note", "1,", "2,", ",3", ",none", ",none", ",none")]                                // rows with no number are not held against it
+    [InlineData("", "supplier,name", "1,A", "5502,B", "5503,C")]                                                   // the only match is by chance
+    [InlineData("", "supplier,name", "5501,A", "5502,B")]
+    [InlineData("", "code,name")]
+    public void TheColumnWithTheItemNumbersIsFoundByThem(string found, params string[] lines)
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllLines(dir.File("values.csv"), lines);
+        ItemValueTable table = ItemValueTable.Load(dir.File("values.csv"), null, "values.csv");
+        Assert.Equal(found, string.Join(";", table.ColumnsHolding(["1", "2", "3"]).Select(c => $"{c.Column}={c.Held}")));
+        Assert.Empty(table.ColumnsHolding([]));
+    }
+
+    [Fact]
+    public void AFileThatCannotBeReadHasNoColumnsToOffer() =>
+        Assert.Empty(ItemValueTable.Load(Path.Combine(Path.GetTempPath(), "no-such-values.csv"), null, "values.csv").ColumnsHolding(["1"]));
+
     [Fact]
     public void AStationsFileHasTheColumnsOnlyWhenSomeAreChosen()
     {

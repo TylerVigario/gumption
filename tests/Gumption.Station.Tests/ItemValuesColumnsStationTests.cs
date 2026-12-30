@@ -71,6 +71,53 @@ public sealed class ItemValuesColumnsStationTests
         Assert.Contains(design.Products, p => p.Name == "Fixed");
     }
 
+    /// <summary>The column is offered by the numbers in it, with how many it has, and is read only once a person presses it (D71).</summary>
+    [Fact]
+    public void TheColumnWithTheStationsNumbersIsOffered()
+    {
+        using var temp = new TempFolder();
+        string folder = Sites.CopyStarter(temp.File("site"));
+        string[] codes = [.. File.ReadLines(Path.Combine(folder, "sample", "products.csv")).Skip(1).Select(l => l.Split(',')[0])];
+        File.WriteAllLines(Path.Combine(folder, "ours.csv"), ["maker_no,shop_no,label name", .. codes.Skip(1).Select((c, i) => $"{900 + i},{c},Given {i}")]);
+        File.WriteAllLines(Path.Combine(folder, "theirs.csv"), ["maker_no,label name", "901,Given", "902,Given"]);
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(folder, "gumption.jsonc")).Design();
+        design.Start(null);
+
+        // With no list read there is nothing to go by, and it says how there would be.
+        design.ProductsPath = string.Empty;
+        design.ItemValuesPath = "ours.csv";
+        Assert.Empty(design.ItemNumberColumns);
+        Assert.Equal("Once the station's product list is read, on List, the column that holds its item numbers is suggested here.", design.ItemNumberFound);
+
+        design.ProductsPath = "sample/products.csv";
+        ItemNumberColumn offered = Assert.Single(design.ItemNumberColumns);
+        Assert.Equal(new ItemNumberColumn("shop_no", codes.Length - 1, codes.Length), offered);
+        Assert.Equal($"Found by the numbers in the file: \"shop_no\" has {codes.Length - 1} of the station's {codes.Length} item numbers.", design.ItemNumberFound);
+        Assert.Empty(Row(design, "itemNumber").Column);
+        Assert.Equal(NoticeKind.Waiting, design.ItemValuesKind);
+
+        design.UseItemNumberColumnCommand.Execute(offered);
+        Assert.Equal("shop_no", Row(design, "itemNumber").Column);
+        Assert.Equal("shop_no", design.SelectedStation!.Products.ItemValuesColumns["itemNumber"]);
+        Assert.Empty(design.ItemNumberColumns);
+        Assert.Empty(design.ItemNumberFound);
+
+        // The maker's number chosen instead: none of the station's is in it, so the other is offered again.
+        Row(design, "itemNumber").Column = "maker_no";
+        Assert.Equal([offered], design.ItemNumberColumns);
+        Row(design, "itemNumber").Column = "maker_no|shop_no";
+        Assert.Empty(design.ItemNumberColumns);
+
+        // A file with none of them says so, and offers nothing.
+        Row(design, "itemNumber").Column = string.Empty;
+        design.ItemValuesPath = "theirs.csv";
+        Assert.Empty(design.ItemNumberColumns);
+        Assert.Equal("No column of the file looks like the station's item numbers.", design.ItemNumberFound);
+
+        design.ItemValuesReading = DesignerViewModel.EveryColumn;
+        Assert.Empty(design.ItemNumberFound);
+    }
+
     [Fact]
     public void AFileWithAnItemNumberCanHaveItsColumnsChosenToo() => OneThread.Run(() =>
     {

@@ -379,7 +379,24 @@
       <TextBlock Style="{StaticResource SettingLabel}" Text="Which column gives what" AutomationProperties.HeadingLevel="Level3" />
       <TextBlock Style="{StaticResource SettingHelp}"
                  Text="For a list kept for something else, such as the shop's own beside its register. Pick the file's column for the item number and for each field it is to give, or type several as a|b for the first that is not empty. A field left empty stays as the product list and the rules give it." />
-      <ItemsControl ItemsSource="{Binding ItemValuesColumns}" Focusable="False">
+      <TextBlock Text="{Binding ItemNumberFound}" local:Announce.Changes="Polite" Style="{StaticResource Said}" TextWrapping="Wrap" />
+      <ItemsControl ItemsSource="{Binding ItemNumberColumns}" Focusable="False">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type vm:ItemNumberColumn}">
+            <Button Style="{StaticResource Wide}" AutomationProperties.Name="{Binding Spoken}" Click="OnUseItemNumberColumn"
+                    Command="{Binding DataContext.UseItemNumberColumnCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+              <!-- Words of its own, since an underscore in a column's name would be taken for an access key. -->
+              <TextBlock Text="{Binding Use}" TextWrapping="Wrap" />
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ItemsControl x:Name="ItemValuesRows" ItemsSource="{Binding ItemValuesColumns}" Focusable="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type vm:StationColumn}">
             <StackPanel Margin="0,2">
