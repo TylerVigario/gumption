@@ -473,7 +473,7 @@ public sealed partial class DesignerViewModel
     {
         IReadOnlyList<string> header = ProductSources.ItemValues(Config!, p)?.Header ?? [];
         if (p.ItemValuesColumns.TryGetValue(ItemValueTable.ItemNumber, out string? number)
-            && number.Split('|', StringSplitOptions.TrimEntries).Any(c => header.Contains(c, StringComparer.OrdinalIgnoreCase)))
+            && Columns(number).Any(c => header.Contains(c, StringComparer.OrdinalIgnoreCase)))
         {
             return;
         }
@@ -1141,9 +1141,72 @@ public sealed partial class DesignerViewModel
         SayItemValues();
     }
 
-    /// <summary>What the item values give, or what keeps them from it.</summary>
-    private void SayItemValues() =>
+    /// <summary>What the item values give, or what keeps them from it, and the columns that look to hold the item number.</summary>
+    private void SayItemValues()
+    {
         (ItemValuesNote, ItemValuesKind) = SelectedStation is { } s && _itemValues is { } table ? ItemValuesSaid(s.Products, table) : (string.Empty, NoticeKind.None);
+        ShowItemNumberColumns();
+    }
+
+    /// <summary>
+    /// The columns of the item values that hold the station's item numbers, to choose with one
+    /// press (D71), while none is chosen or the one chosen does not hold them. Empty until the
+    /// station's list is read, since there is nothing to go by.
+    /// </summary>
+    public ObservableCollection<ItemNumberColumn> ItemNumberColumns { get; } = [];
+
+    /// <summary>What <see cref="ItemNumberColumns"/> were found by, or how to have them found.</summary>
+    [ObservableProperty]
+    public partial string ItemNumberFound { get; set; } = string.Empty;
+
+    /// <summary>The most columns offered: a third is already more than a list has.</summary>
+    private const int MostOffered = 3;
+
+    private void ShowItemNumberColumns()
+    {
+        string[] codes = [.. _listRead.Select(p => p.Code).Distinct(StringComparer.OrdinalIgnoreCase)];
+        ItemNumberColumn[] offered = [];
+        string found = string.Empty;
+        if (ChoosesItemValuesColumns && _itemValues is { Header.Count: > 0 } table)
+        {
+            string[] chosen = Columns(SelectedStation!.Products.ItemValuesColumns.GetValueOrDefault(ItemValueTable.ItemNumber));
+            IReadOnlyList<(string Column, int Held)> holding = table.ColumnsHolding(codes);
+            if (chosen.Length == 0 && codes.Length == 0)
+            {
+                found = "Once the station's product list is read, on List, the column that holds its item numbers is suggested here.";
+            }
+            else if (!holding.Any(h => chosen.Contains(h.Column, StringComparer.OrdinalIgnoreCase)))
+            {
+                offered = [.. holding.Take(MostOffered).Select(h => new ItemNumberColumn(h.Column, h.Held, codes.Length))];
+                found = offered.Length == 0
+                    ? codes.Length > 0 && chosen.Length == 0 ? "No column of the file looks like the station's item numbers." : string.Empty
+                    : $"Found by the numbers in the file: {string.Join("; ", offered.Select(o => o.Says))}.";
+            }
+        }
+
+        if (!ItemNumberColumns.SequenceEqual(offered))
+        {
+            ItemNumberColumns.Clear();
+            foreach (ItemNumberColumn column in offered)
+            {
+                ItemNumberColumns.Add(column);
+            }
+        }
+
+        ItemNumberFound = found;
+    }
+
+    private static string[] Columns(string? chain) => (chain ?? string.Empty).Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Reads the item number from the column pressed.</summary>
+    [RelayCommand]
+    private void UseItemNumberColumn(ItemNumberColumn column)
+    {
+        if (ItemValuesColumns.FirstOrDefault(c => c.Field == ItemValueTable.ItemNumber) is { } row)
+        {
+            row.Column = column.Column;
+        }
+    }
 
     private (string Note, NoticeKind Kind) ItemValuesSaid(ProductSourceSpec list, ItemValueTable table)
     {

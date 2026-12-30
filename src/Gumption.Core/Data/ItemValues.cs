@@ -9,6 +9,8 @@ namespace Gumption.Data;
 /// </summary>
 public sealed class ItemValueTable
 {
+    private CsvTable? _table;
+
     private readonly Dictionary<string, Dictionary<string, string>> _items;
 
     private ItemValueTable(string source, Dictionary<string, Dictionary<string, string>> items, IReadOnlyList<string> problems, string? hold = null)
@@ -33,7 +35,7 @@ public sealed class ItemValueTable
     public string? Hold { get; }
 
     /// <summary>The file's own columns, as its first row names them; none while it cannot be read.</summary>
-    public IReadOnlyList<string> Header { get; private init; } = [];
+    public IReadOnlyList<string> Header => _table?.Header ?? [];
 
     /// <summary>The item numbers it gives values for.</summary>
     public IEnumerable<string> Codes => _items.Keys;
@@ -89,7 +91,7 @@ public sealed class ItemValueTable
                 : numbers.Length == 0 ? "which column holds the item number is not chosen"
                 : $"there is no column {Named(numbers)}, which holds the item number";
             problems.Add($"{shown}: {none}, so the item values give nothing");
-            return new ItemValueTable(shown, items, problems, Unread(none)) { Header = table.Header };
+            return new ItemValueTable(shown, items, problems, Unread(none)) { _table = table };
         }
 
         // A column that was chosen and is gone gives nothing, where it gave a correction.
@@ -145,7 +147,37 @@ public sealed class ItemValueTable
             problems.Add($"{shown}: {why}, so which products those rows correct is not known");
         }
 
-        return new ItemValueTable(shown, items, problems, lost is not null ? Unread(lost) : required ? Unread(why!) : null) { Header = table.Header };
+        return new ItemValueTable(shown, items, problems, lost is not null ? Unread(lost) : required ? Unread(why!) : null) { _table = table };
+    }
+
+    /// <summary>
+    /// The columns that look to hold the item numbers <paramref name="codes"/>, going by the
+    /// values in them and not by what they are called: the one holding most of them first. A
+    /// column is one when it holds at least half as many of them, each counted once, as it has
+    /// filled rows, or as there are of them, whichever is fewer: so a list that also has items
+    /// the station does not sell is found, and so is one of a few corrections. At least nine in
+    /// ten of its values differ from each other, as item numbers do, where counts or weights
+    /// that happen to be some items' numbers repeat; and it holds at least half as many as the
+    /// first does, where a supplier's own numbers match only some (D71).
+    /// </summary>
+    public IReadOnlyList<(string Column, int Held)> ColumnsHolding(IEnumerable<string> codes)
+    {
+        var wanted = new HashSet<string>(codes, StringComparer.OrdinalIgnoreCase);
+        var found = new List<(string Column, int Held)>();
+        foreach (string column in Header.Where(h => h.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            string[] filled = [.. _table!.Rows.Select(r => _table.Get(r, column).Trim()).Where(v => v.Length > 0)];
+            string[] different = [.. filled.Distinct(StringComparer.OrdinalIgnoreCase)];
+            int held = different.Count(wanted.Contains);
+            if (held > 0 && held * 2 >= Math.Min(filled.Length, wanted.Count) && different.Length * 10 >= filled.Length * 9)
+            {
+                found.Add((column, held));
+            }
+        }
+
+        // One with far fewer than the first is another number that is also some of these, as a supplier's can be.
+        int most = found.Select(f => f.Held).DefaultIfEmpty().Max();
+        return [.. found.Where(f => f.Held * 2 >= most).OrderByDescending(f => f.Held)];
     }
 
     /// <summary>The field a row's item is known by.</summary>

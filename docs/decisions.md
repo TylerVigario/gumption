@@ -5094,3 +5094,52 @@ Ruled out:
 
 - **Reopen when:** a list must be matched on more than the item number, or a shop wants the
   products missing from it held.
+
+## D71. The item number's column is suggested by the numbers in it
+
+*Built 2026-12-30. Tyler Vigario asked of D70, "shouldnt it match by product number/sku?", and
+said yes to this.*
+
+Item values are matched to products by item number alone, but which column of a shop's own list
+holds it was asked with an empty box. Gumption has the station's item numbers, so it can look.
+
+- **Stations suggests the column, with its count:** "code" has 326 of the station's 328 item
+  numbers. A person presses **Use code**. Until then nothing is read from it.
+- **It goes by the values, never by what a column is called.**
+- **A column is suggested when:**
+  - it holds at least half as many of the station's item numbers as it has filled rows, or as
+    the station has, whichever is fewer. So a list that also has items not sold here is found,
+    and so is one of a few corrections;
+  - at least nine in ten of its values differ from each other, as item numbers do. A count or a
+    weight that is also some item's number repeats;
+  - it holds at least half as many as the best one does. In one shop's list, a column of
+    supplier's part numbers had 52 of the station's 377 item numbers, and the right one all.
+- **It is suggested again when the column chosen holds none of them,** as when the supplier's
+  number was picked.
+- **It waits for the station's list.** A database is read only when Test is pressed, and until
+  then the page says what the suggestion waits for.
+
+Read directly on 2026-12-30:
+- Microsoft's
+  [semantic link](https://learn.microsoft.com/en-us/python/api/semantic-link-sempy/sempy.relationships?view=semantic-link-python)
+  suggests how tables join by coverage, "a ratio of unique values in the "from" column that are
+  found (covered by) the value in the "to" (key) column".
+- [Power Query](https://learn.microsoft.com/en-us/power-query/merge-queries-overview) shows,
+  once a person has picked the columns to join on, "an estimated number of matches".
+- [Tableau Prep](https://help.tableau.com/current/prep/en-us/prep_combine.htm) lists recommended
+  joins, each added by a click.
+- [Power BI](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-create-and-manage-relationships)
+  goes by column names, and joins by itself where it is confident.
+
+Our own judgement: the three limits above, tried on real lists of 377 and 565 products and
+their makers' files.
+
+Ruled out:
+- **choosing it without asking,** as Power BI does: a wrong one would give a product another's
+  weight, and the person who knows is there;
+- **counting numbers that match but for the zeros they begin with:** they are held as doubtful
+  (D50), and a suggestion would say they are sound;
+- **suggesting the other fields' columns too:** a name or a weight in the shop's list is there
+  because the register's differs, so there is nothing to compare it with.
+
+- **Reopen when:** a list's right column is not suggested, or a wrong one is.

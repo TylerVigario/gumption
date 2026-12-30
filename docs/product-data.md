@@ -121,8 +121,10 @@ gives what, the item number's among them, as `a|b` for the first that is not emp
 
 Then only those columns are read, so a price the list also has does not take the place of the
 register's. Stations asks for them under **Columns read**, by itself for a file with no
-`itemNumber` column, and says which products the station reads are not in the list. While
-which column holds the item number is not chosen, or a column that gave a statement the law
+`itemNumber` column, and says which products the station reads are not in the list. Once it
+has read the station's product list, it suggests the column that holds the same item numbers,
+with how many of them it has (D71); press **Use** to take it. While which column holds the
+item number is not chosen, or a column that gave a statement the law
 requires is gone, every product is held. An earlier Gumption does not know this setting, and
 holds every product for want of `itemNumber`: update every station that follows a shared site
 before publishing it there.
