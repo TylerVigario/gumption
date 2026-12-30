@@ -4999,3 +4999,47 @@ Ruled out:
   on this screen and be refused at every station.
 
 - **Reopen when:** an element can want something else that it is drawn with.
+
+## D69. Save refuses a design no station could load, where a station would read it
+
+*Built 2026-12-30. Found while building D68. Tyler Vigario agreed to it that day.*
+
+On a computer with a setup of its own, Save wrote a design with an error, such as a text whose
+size had been cleared, and said it was saved. The station there reads that file, and refuses a
+setup with an error in it whole, so it would print nothing at all, whatever the product.
+A shared site was protected: publishing refuses such a setup.
+
+- **On a computer's own setup, Save refuses it** and writes nothing. It names the design and
+  the element, with what to give it, and brings both up. A stock is refused the same way, and
+  so is one made too small for a design on it.
+- **On a shared site the change is kept on this computer, and not published,** with the same
+  words. No station reads the working copy, so unfinished work can wait there. Publishing
+  named the fault by its place in the file, such as `templates[a].zones[b]`.
+- **One that was broken before stops no other.** A design broken by hand, or by an earlier
+  Gumption's Save, does not stop a different one being saved. Save then says that this
+  computer's station still cannot load the setup, and why.
+
+Read directly on 2026-12-30:
+- [visudo](https://manpages.debian.org/trixie/sudo/visudo.8.en.html), which edits a file read
+  live, "will not save the changes if there is a syntax error", and puts the cursor on the
+  line where it is. It does let a person save it all the same, "with extreme caution".
+- [nginx](https://nginx.org/en/docs/control.html) checks a changed configuration, and if it
+  fails "rolls back changes and continues to work with old configuration".
+- Label programs that keep drafts let unfinished work be saved, and stations print what was
+  published: [Cleverence Label](https://www.cleverence.com/label/docs/management/publishing)
+  ("Everyone else keeps the last published version until you publish again") and
+  [Loftware](https://help.loftware.com/cloud/ControlCenter/Documents-and-Workflows/Workflows/Label-Production-Approval-Process.html)
+  ("Operators can only see published documents").
+
+Our own judgement: that a shared site's working copy is such a draft and a computer's own setup
+is not; and that there is no way to save it all the same, which would only stop the station.
+
+Ruled out:
+- **refusing on a shared site too,** as Save does a station with an error (D18): a label takes
+  longer to draw than a station's fields to fill, and its unfinished work would be lost when
+  the screen is closed;
+- **saving it with a warning:** the next thing the station did would be to stop;
+- **having the station leave out a design it cannot load:** a product that prints on it would
+  then print on another, or not at all, and nobody at the counter would know why.
+
+- **Reopen when:** a computer's own setup gets drafts, or people lose unfinished work there.

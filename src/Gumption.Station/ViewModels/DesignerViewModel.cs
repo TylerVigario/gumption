@@ -1218,6 +1218,15 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        // Here a station reads what Save writes, and one design it cannot load stops every
+        // label. On a shared site this is a working copy, so it is kept, and not published.
+        if (_shared is null && Unloadable(changedOnly: true) is { } broken)
+        {
+            Show(broken);
+            Status = $"Not saved: {broken.Said}";
+            return;
+        }
+
         string? localNotSaved = null;
         try
         {
@@ -1260,6 +1269,11 @@ public sealed partial class DesignerViewModel : ObservableObject
             return;
         }
 
+        if (_shared is null && Unloadable(changedOnly: false) is { } still)
+        {
+            Status += $". This computer's station still cannot load the setup: {still.Said}";
+        }
+
         if (_shared is { } shared)
         {
             _shared = shared with { Status = shared.Status with { HasChanges = true } };
@@ -1279,6 +1293,14 @@ public sealed partial class DesignerViewModel : ObservableObject
     {
         if (_shared is not { } shared || _local.Shared is not { } settings || Config is null)
         {
+            return;
+        }
+
+        if (Unloadable(changedOnly: false) is { } broken)
+        {
+            Show(broken);
+            Status = $"Not published, but kept on this computer: {broken.Said} Stations print what was published last.";
+            SiteNote = $"This computer has changes not yet published to {shared.Follower.Location}. Publish sends them.";
             return;
         }
 
@@ -1568,7 +1590,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                 z.BarSize = bars ? RegisterBarcode.BarSize(z.Zone, render.Dpi) : null;
                 z.BarcodeAdvice = bars ? Preflight.AdviceFor(t, z.Zone, render.Dpi) : null;
                 ZoneOutcome? o = render.Zones.FirstOrDefault(x => ReferenceEquals(t.Zones.FirstOrDefault(zz => zz.Id == x.ZoneId), z.Zone));
-                z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : ErrorOf(t, z.Zone);
+                z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : ErrorOf(t, z.Zone, _errors);
             }
 
             // What a station would not load does not print, though it could be drawn here.
@@ -1646,15 +1668,72 @@ public sealed partial class DesignerViewModel : ObservableObject
     }
 
     /// <summary>Why no station would load the design with this element as it is; null when nothing is wrong with it.</summary>
-    private string? ErrorOf(TemplateSpec template, ZoneSpec zone)
+    private static string? ErrorOf(TemplateSpec template, ZoneSpec zone, IEnumerable<ConfigIssue> errors) =>
+        errors.FirstOrDefault(e => IsAt(e, $"templates[{template.Id}].zones[{zone.Id}]")) is { } wrong
+            ? LabelRenderer.Unfinished(zone) ?? wrong.Message
+            : null;
+
+    private static bool IsAt(ConfigIssue issue, string at) => issue.Where.StartsWith(at, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What no station would load the setup for: the design, or the stock, and the element of it where it is one's.</summary>
+    /// <param name="Said">What is wrong, in a sentence.</param>
+    private sealed record NotLoadable(TemplateSpec? Design, ZoneSpec? Element, StockSpec? Stock, string Said);
+
+    /// <summary>
+    /// The first design or stock no station would load as it is; null when there is none. Two
+    /// of one name are left to Save, which says so itself.
+    /// </summary>
+    /// <param name="changedOnly">Only what Save would write, and the designs on a stock it would.</param>
+    private NotLoadable? Unloadable(bool changedOnly)
     {
-        string at = $"templates[{template.Id}].zones[{zone.Id}]";
-        return _errors.FirstOrDefault(e => e.Where.StartsWith(at, StringComparison.OrdinalIgnoreCase))?.Message;
+        if (Config is null)
+        {
+            return null;
+        }
+
+        Config.ResolveStocks();
+        List<ConfigIssue> errors = [.. ConfigLoader.Validate(Config).Where(i => i.Severity == IssueSeverity.Error)];
+        foreach (StockSpec s in Stocks.Where(s => !changedOnly || _dirty.Contains(s)))
+        {
+            if (Stocks.Count(o => o.Id.Equals(s.Id, StringComparison.OrdinalIgnoreCase)) == 1 && errors.FirstOrDefault(e => IsAt(e, $"stocks[{s.Id}]")) is { } wrong)
+            {
+                return new NotLoadable(null, null, s, $"no station could load the stock \"{s.Name ?? s.Id}\": {wrong.Message}.");
+            }
+        }
+
+        foreach (TemplateSpec t in Templates.Where(t => !changedOnly || _dirty.Contains(t) || _dirty.Contains(t.Stock)))
+        {
+            string design = $"no station could load the design \"{t.Name}\"";
+            if (t.Zones.FirstOrDefault(z => ErrorOf(t, z, errors) is not null) is { } zone)
+            {
+                return new NotLoadable(t, zone, null, $"{design}. Element \"{zone.Id}\": {ErrorOf(t, zone, errors)}.");
+            }
+
+            if (errors.FirstOrDefault(e => IsAt(e, $"templates[{t.Id}].")) is { } wrong)
+            {
+                return new NotLoadable(t, null, null, $"{design}: {wrong.Message}.");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Bring up what is to be put right.</summary>
+    private void Show(NotLoadable broken)
+    {
+        if (broken.Stock is { } stock)
+        {
+            SelectedStock = stock;
+            return;
+        }
+
+        SelectedTemplate = broken.Design;
+        SelectedZone = Zones.FirstOrDefault(z => z.Zone == broken.Element);
     }
 
     /// <summary>The first thing no station would load the design for, with the element it is about; null when there is none.</summary>
     private string? FirstError(TemplateSpec template) =>
-        template.Zones.Select(z => ErrorOf(template, z) is { } wrong ? $"{z.Id}: {wrong}" : null).FirstOrDefault(e => e is not null)
+        template.Zones.Select(z => ErrorOf(template, z, _errors) is { } wrong ? $"{z.Id}: {wrong}" : null).FirstOrDefault(e => e is not null)
             ?? _errors.FirstOrDefault()?.Message;
 
     private bool CanRunPreflight() => !IsPreflightRunning;
