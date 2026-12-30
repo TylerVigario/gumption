@@ -416,6 +416,23 @@ public static class ConfigLoader
             warn($"{at}.products.itemValuesSheet", $"names the sheet \"{station.Products.ItemValuesSheet}\", and \"itemValues\" is not an Excel workbook (.xlsx or .xlsm), so it is not used");
         }
 
+        if (station.Products.ItemValuesColumns.Count > 0)
+        {
+            string columns = $"{at}.products.itemValuesColumns";
+            if (string.IsNullOrWhiteSpace(station.Products.ItemValues))
+            {
+                warn(columns, "names columns of the item values, and \"itemValues\" names no file, so it is not used");
+            }
+            else if (!station.Products.ItemValuesColumns.Any(c => c.Key.Equals("itemNumber", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(c.Value)))
+            {
+                warn(columns, "does not say which column holds the \"itemNumber\"; every product is held until it does");
+            }
+            else if (!station.Products.ItemValuesColumns.Any(c => !c.Key.Equals("itemNumber", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(c.Value)))
+            {
+                warn(columns, "names no column but the item number's, so the item values give nothing");
+            }
+        }
+
         ValidateEncoding(station.Products.Encoding, $"{at}.products.encoding", error);
         if (ListDelimiters.Find(station.Products.Delimiter) is null)
         {

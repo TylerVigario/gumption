@@ -32,6 +32,9 @@ public sealed class ItemValueTable
     /// </summary>
     public string? Hold { get; }
 
+    /// <summary>The file's own columns, as its first row names them; none while it cannot be read.</summary>
+    public IReadOnlyList<string> Header { get; private init; } = [];
+
     /// <summary>The item numbers it gives values for.</summary>
     public IEnumerable<string> Codes => _items.Keys;
 
@@ -48,7 +51,11 @@ public sealed class ItemValueTable
     /// one for each field it gives. A file that cannot be read gives nothing and says why, and
     /// holds every product (<see cref="Hold"/>).
     /// </summary>
-    public static ItemValueTable Load(string path, string? sheet, string shown)
+    /// <param name="columns">
+    /// Which column gives each field (<see cref="ProductSourceSpec.ItemValuesColumns"/>), and then no
+    /// other column gives anything. None reads every column as the field of its own name.
+    /// </param>
+    public static ItemValueTable Load(string path, string? sheet, string shown, IReadOnlyDictionary<string, string>? columns = null)
     {
         CsvTable table;
         try
@@ -67,19 +74,39 @@ public sealed class ItemValueTable
             return new ItemValueTable(shown, items, problems, Unread(table.Faults[0]));
         }
 
-        if (!table.HasColumn("itemNumber"))
+        // A field's columns: one, or a|b for the first that is not empty, as the list's are.
+        bool chosen = columns is { Count: > 0 };
+        (string Field, string[] Columns)[] gives = chosen
+            ? [.. columns!.Select(c => (c.Key, c.Value.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)))]
+            : [.. table.Header.Where(h => h.Length > 0).Select(h => (h, new[] { h }))];
+        string[] numbers = gives.FirstOrDefault(g => IsItemNumber(g.Field)).Columns ?? [ItemNumber];
+        (string Field, string[] Columns)[] fields = [.. gives.Where(g => !IsItemNumber(g.Field) && g.Columns.Length > 0)];
+        string Value(string[] row, string[] from) => from.Select(c => table.Get(row, c).Trim()).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+
+        if (!numbers.Any(table.HasColumn))
         {
-            problems.Add($"{shown}: there is no itemNumber column, so the item values give nothing");
-            return new ItemValueTable(shown, items, problems, Unread("there is no itemNumber column"));
+            string none = !chosen ? "there is no itemNumber column"
+                : numbers.Length == 0 ? "which column holds the item number is not chosen"
+                : $"there is no column {Named(numbers)}, which holds the item number";
+            problems.Add($"{shown}: {none}, so the item values give nothing");
+            return new ItemValueTable(shown, items, problems, Unread(none)) { Header = table.Header };
+        }
+
+        // A column that was chosen and is gone gives nothing, where it gave a correction.
+        string? lost = null;
+        foreach ((string field, string[] from) in fields.Where(f => !f.Columns.Any(table.HasColumn)))
+        {
+            string gone = $"there is no column {Named(from)}, which gives {field}";
+            problems.Add($"{shown}: {gone}");
+            lost ??= ItemRule.Regulated.Contains(field) ? gone : null;
         }
 
         int unread = 0;
         bool required = false; // whether a row for no known item gives a statement the law requires
 
-        string[] fields = [.. table.Header.Where(h => h.Length > 0 && !h.Equals("itemNumber", StringComparison.OrdinalIgnoreCase))];
         foreach (string[] row in table.Rows)
         {
-            string code = table.Get(row, "itemNumber").Trim();
+            string code = Value(row, numbers);
             if (code.Length == 0)
             {
                 problems.Add($"{shown}: a row has no item number and gives nothing");
@@ -89,7 +116,7 @@ public sealed class ItemValueTable
             if (code.Contains(TextEncodings.Unreadable))
             {
                 unread++;
-                required |= fields.Any(f => ItemRule.Regulated.Contains(f) && table.Get(row, f).Trim().Length > 0);
+                required |= fields.Any(f => ItemRule.Regulated.Contains(f.Field) && Value(row, f.Columns).Length > 0);
                 continue;
             }
 
@@ -100,9 +127,9 @@ public sealed class ItemValueTable
             }
 
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string field in fields)
+            foreach ((string field, string[] from) in fields)
             {
-                string value = table.Get(row, field).Trim();
+                string value = Value(row, from);
                 if (value.Length > 0)
                 {
                     values[field] = value;
@@ -118,8 +145,15 @@ public sealed class ItemValueTable
             problems.Add($"{shown}: {why}, so which products those rows correct is not known");
         }
 
-        return new ItemValueTable(shown, items, problems, required ? Unread(why!) : null);
+        return new ItemValueTable(shown, items, problems, lost is not null ? Unread(lost) : required ? Unread(why!) : null) { Header = table.Header };
     }
+
+    /// <summary>The field a row's item is known by.</summary>
+    public const string ItemNumber = "itemNumber";
+
+    private static bool IsItemNumber(string field) => field.Equals(ItemNumber, StringComparison.OrdinalIgnoreCase);
+
+    private static string Named(string[] columns) => string.Join(" or ", columns.Select(c => $"\"{c}\""));
 
     private static string Unread(string why) => $"the item values could not be read, so what they correct is not known: {why}";
 }

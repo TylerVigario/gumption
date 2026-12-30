@@ -55,7 +55,7 @@ public static class ProductSources
 
     /// <summary>The station's item values, read now; null when it names none (D17).</summary>
     public static ItemValueTable? ItemValues(LabelConfig config, ProductSourceSpec spec) =>
-        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValuesSheet, spec.ItemValues);
+        string.IsNullOrWhiteSpace(spec.ItemValues) ? null : ItemValueTable.Load(config.ResolvePath(spec.ItemValues), spec.ItemValuesSheet, spec.ItemValues, spec.ItemValuesColumns);
 
     // The configuration's checks refuse an unknown name; this is for a source made without them.
     private static System.Text.Encoding Encoding(string? name, string at) =>

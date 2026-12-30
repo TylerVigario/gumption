@@ -5043,3 +5043,54 @@ Ruled out:
   then print on another, or not at all, and nobody at the counter would know why.
 
 - **Reopen when:** a computer's own setup gets drafts, or people lose unfinished work there.
+
+## D70. Item values can be read from a list kept for something else, as it is
+
+*Built 2026-12-30. A shop moving from a list of its own to its register's database wanted that
+list kept up until the move is done. Tyler Vigario said so, and merging this is his yes.*
+
+A register's names are cut short and carry the weight, and it may have no weight of its own,
+where the shop's list has both. Item values (D17) are the place for that, but the file had to
+use Gumption's names for its columns, and every column in it counted. So the list could not
+be used: its item number was `code`, and its price would have replaced the register's. A second
+file had to be made from it, and made again with each change.
+
+- **`itemValuesColumns` says which column gives each field,** the item number's among them,
+  written as the product list's `columns` are, `a|b` included.
+- **With it, no other column is read.** Without it, every column is still the field of its own
+  name, so files made for the purpose are read as they were.
+- **Stations asks when it must.** A file with no `itemNumber` column brings up the choices
+  empty, and nothing is guessed from what a column is called. A newer export of the same list
+  keeps the columns chosen.
+- **It says which products the station reads are not in the list,** where columns are chosen:
+  such a list is meant to have them all. A file of corrections is not, and is not asked to.
+- **A chosen column that is gone is said, and holds every product where it gave a statement the
+  law requires,** as a file that cannot be read does (D50). So does an item number's column not
+  yet chosen.
+
+Read directly on 2026-12-30:
+- [Google Merchant Center](https://support.google.com/merchants/answer/15000309?hl=en), of a
+  file that adds to a main one: "If a column in your supplemental data source contains ID
+  values but has a different attribute header (for example, "SKU"), you may want to map the
+  SKU column to the ID". Such a source
+  [cannot add or remove products](https://support.google.com/merchants/answer/14990942?hl=en).
+- [Power Query](https://learn.microsoft.com/en-us/power-query/merge-queries-overview) joins two
+  tables on columns a person picks: "matching column names isn't a requirement". Then the
+  person [picks which columns come
+  across](https://learn.microsoft.com/en-us/power-query/merge-queries-left-outer).
+
+Second-hand, from a search's summary: programs that keep master data choose the source that
+wins field by field, as a customer's name from one system and an address from another.
+
+Our own judgement: that choosing columns leaves out all the rest, and what holds a product.
+
+Ruled out:
+- **leaving out only the columns named,** such as the price: a column added to the list later
+  would start to print;
+- **taking `code` or `SKU` for the item number by itself:** a list may have a supplier's code
+  beside the shop's, and the wrong one would give a product another's weight;
+- **the shop's list as a second product list:** which of the two says a product is sold, and at
+  what price, would have to be settled for every row.
+
+- **Reopen when:** a list must be matched on more than the item number, or a shop wants the
+  products missing from it held.

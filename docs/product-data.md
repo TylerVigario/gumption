@@ -110,6 +110,23 @@ lacks or gets wrong: the weight or count of a product whose name has none, or th
 a name cut short. Where it gives a statement the law requires that a rule read
 differently, the product is held until one of them is corrected.
 
+**A list kept for something else can be read as it is** (D70), such as a shop's own list of
+clean names and weights beside its register's. `itemValuesColumns` says which of its columns
+gives what, the item number's among them, as `a|b` for the first that is not empty:
+
+```jsonc
+"itemValues": "our-list.csv",
+"itemValuesColumns": { "itemNumber": "code", "name": "label name", "fixedWeight": "ounces" }
+```
+
+Then only those columns are read, so a price the list also has does not take the place of the
+register's. Stations asks for them under **Columns read**, by itself for a file with no
+`itemNumber` column, and says which products the station reads are not in the list. While
+which column holds the item number is not chosen, or a column that gave a statement the law
+requires is gone, every product is held. An earlier Gumption does not know this setting, and
+holds every product for want of `itemNumber`: update every station that follows a shared site
+before publishing it there.
+
 In a workbook ([read as a list is](#from-an-excel-workbook)) with several sheets, Stations asks
 for the **Sheet with the item values** (`"itemValuesSheet": "Values"`).
 
