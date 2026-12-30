@@ -133,7 +133,11 @@ public static class Preflight
         var findings = new List<string>();
         foreach (string field in ExpectedFields)
         {
-            if (product.Get(field).Length == 0)
+            // Ingredients said not to be needed are not a gap, and missing ones the label was
+            // refused for are said already.
+            bool settled = field == AllergenStatement.IngredientsField
+                && (IngredientList.IsNotNeeded(product) || IngredientList.Refusal(template, station, product) is not null);
+            if (product.Get(field).Length == 0 && !settled)
             {
                 findings.Add($"no {field}");
             }

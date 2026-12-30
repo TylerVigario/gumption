@@ -67,7 +67,8 @@ or at two stores at two prices, is one food and several items.
 | `id` | the site's key for the food | **opaque**: never parsed, renamed or reused |
 | `version`, `status`, `effective` | one row per version of the food | a new recipe or a corrected spec sheet is a new version under the same `id` |
 | `name` | statement of identity | 21 CFR 101.3 |
-| `ingredients` | the ingredient statement, as it prints | 101.4 |
+| `ingredients` | the ingredient statement, as it prints | 101.4. Blank says that nobody has recorded it, and a label that prints ingredients is refused (D66) |
+| `noIngredientList` | `yes` for a product that needs no ingredient list | the labeler's to say. Without it, "none needed" and "not known yet" look alike |
 | `allergens` | the statement as it prints | see below |
 | `allergenList` | which allergens the food has, as data | proposed; see below |
 | `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |

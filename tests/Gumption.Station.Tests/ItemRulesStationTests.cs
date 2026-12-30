@@ -236,6 +236,35 @@ public sealed class ItemRulesStationTests
         Assert.Equal(["Gift"], design.Filters[2].Values.Where(v => v.Chosen).Select(v => v.Value));
     }
 
+    /// <summary>
+    /// A product with no ingredients recorded is held here as its label is refused at the
+    /// counter, for the design that is its own: one that prints none stops nothing (D66).
+    /// </summary>
+    [Fact]
+    public void AProductWithNoIngredientsRecordedIsHeldOnItsOwnDesign()
+    {
+        using var temp = new TempFolder();
+        string site = Copy(TwoStores, temp.File("site"));
+        File.WriteAllLines(Path.Combine(site, "items", "own.csv"),
+        [
+            "code,name,price,uom,net_wt,template,ingredients",
+            "300001,Raw Almonds,9.99,FW,8,A,Almonds.",
+            "300002,Snack Mix,9.99,FW,8,A,",
+            "300003,Snack Mix Tag,9.99,FW,8,B,", // small-footer, which prints no ingredients
+        ]);
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        design.ProductsPath = "items/own.csv";
+
+        Assert.Equal("3 products, each read as the list gives it: the station has no rules or item values.", design.RulesSummary);
+        Assert.Equal(["Held (1)", "To check (0)", "All (3)"], design.RuleViews.Select(v => v.ToString()));
+        RuleRow held = Assert.Single(design.RuleRows);
+        Assert.Equal("300002", held.Code);
+        Assert.StartsWith("no ingredients recorded, so the label would read as if the product had none: it has no facts, so give north's code a row", held.Reason, StringComparison.Ordinal);
+        Assert.Equal("1 held", design.Sections[(int)StationSection.Review].Note);
+        Assert.Equal("1 held and 0 to check, of 3 products.", design.Sections[(int)StationSection.Review].Summary);
+    }
+
     /// <summary>The north station of a site whose list has a department, a kind and a state.</summary>
     private static DesignerViewModel Kinds(TempFolder temp)
     {

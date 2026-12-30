@@ -128,18 +128,17 @@ public sealed class LabelRender
 /// <summary>Picks a product's template: its own code if a template claims it, else the station's default.</summary>
 public static class TemplateSelection
 {
-    public static TemplateSpec For(LabelConfig config, StationProfile station, Product product)
+    public static TemplateSpec For(LabelConfig config, StationProfile station, Product product) =>
+        Find(config, station, product)
+            ?? throw new InvalidOperationException($"station {station.Id} names template \"{station.Template}\", which does not exist");
+
+    /// <summary>As <see cref="For"/>, or null where the station names no design there is, as one being set up may not.</summary>
+    public static TemplateSpec? Find(LabelConfig config, StationProfile station, Product product)
     {
         string code = product.TemplateCode;
-        if (code.Length > 0 &&
-            station.TemplateCodes.TryGetValue(code, out string? id) &&
-            config.FindTemplate(id) is { } match)
-        {
-            return match;
-        }
-
-        return config.FindTemplate(station.Template)
-            ?? throw new InvalidOperationException($"station {station.Id} names template \"{station.Template}\", which does not exist");
+        return code.Length > 0 && station.TemplateCodes.TryGetValue(code, out string? id) && config.FindTemplate(id) is { } match
+            ? match
+            : config.FindTemplate(station.Template);
     }
 }
 
@@ -237,6 +236,12 @@ public sealed class LabelRenderer
                 // as a text that does not fit does, rather than stopping the whole label.
                 try
                 {
+                    if (IngredientList.Refusal(zone, context) is { } unlisted)
+                    {
+                        outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, unlisted, Regulated: zone.Regulated));
+                        continue;
+                    }
+
                     if (!FieldFormatter.IsTruthy(zone.When, context))
                     {
                         outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "condition is false"));

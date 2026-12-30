@@ -101,9 +101,10 @@ were changed to read one wrongly is not installed at any station that follows it
 
 `itemValues` names a CSV or an Excel workbook of values given item by item, in the site's
 folder so a shared site carries it: a column `itemNumber`, and one for each field it gives, such as
-`fixedWeight` in ounces, `count` and `countAlone` (D19), or `name`. Each station reads
-only the file it names, and one item number can be a different product at another store,
-so give each station a file of its own unless the stores' numbers mean the same products.
+`fixedWeight` in ounces, `count` and `countAlone` (D19), `ingredients`, `noIngredientList`
+([Ingredients](#ingredients-d66)), or `name`. Each station reads only the file it names, and
+one item number can be a different product at another store, so give each station a file of
+its own unless the stores' numbers mean the same products.
 A value the file gives takes the place of the list's and of a rule's, for what the list
 lacks or gets wrong: the weight or count of a product whose name has none, or the whole of
 a name cut short. Where it gives a statement the law requires that a rule read
@@ -388,6 +389,35 @@ labeler's to know: Gumption has no figure of its own.
 What is too small, neither law says. Shellfish is left to its own rules, which either law
 gives way to where they differ.
 
+## Ingredients (D66)
+
+A label that prints ingredients is **refused while its product has none recorded**. A blank
+can mean that the product needs no list, or that nobody has written it down yet, and the
+label would read the same either way. What refuses it says where the ingredients go: the
+product list, the facts or the item values.
+
+**A product that needs no ingredient list says so**: its `noIngredientList` is `yes`. An empty
+gift tin is one. That can come from:
+
+- a column of that name in the product list, or one that Stations maps to it under **Which
+  column holds what**;
+- the facts table, mapped the same way: `"noIngredientList": "facts.noIngredientList"`;
+- the item values, for one product;
+- a rule, for a kind of product:
+
+```json
+{ "step": "replace", "from": "dept", "where": { "dept": "^Gift tins$" },
+  "pattern": "^.*$", "with": "yes", "into": "noIngredientList" }
+```
+
+- **Which products need none is the labeler's to say.** In the US, a packaged food made of
+  two or more ingredients has to list them (21 U.S.C. 343(i)(2)). One of a single ingredient
+  can list it too, and its allergens still have to be said (343(w)(1)).
+- **Ingredients that are there always print**, whatever `noIngredientList` says.
+- **A design that prints no ingredients is not refused**, such as a shelf tag. For goods that
+  are not food, take the ingredients off the design.
+- **A blank `allergens` is to review, and the label prints.** Many foods have none to say.
+
 ## Allergens (D36)
 
 The `allergens` value is the statement as it prints, such as "Contains: Tree Nuts
@@ -473,9 +503,10 @@ long statement is read whole, with its line breaks. For statements in particular
   is there: which of them is current is not known. So does one an `include` filter cannot
   read. The data's problems name the product.
 
-A product with no facts and no ingredients from the item list or the item values is
-**held** (D20): its label would read as if the food had no ingredients. The hold says how
-to link it. A food that needs no ingredient statement is linked to a facts row with none.
+A product with no facts has no ingredients unless the item list or the item values give
+them, so a label that prints ingredients is refused for it, saying how to link it (D20). So
+is one linked to a facts row whose ingredients are blank, unless it says that it needs none
+([Ingredients](#ingredients-d66)).
 
 Facts columns are fields as `facts.<column>`. Every gap — no mapping, no current row,
 a row with no product, a statement that came from the item list instead — is a line in the

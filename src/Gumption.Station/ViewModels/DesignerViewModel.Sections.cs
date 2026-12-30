@@ -266,8 +266,7 @@ public sealed partial class DesignerViewModel
 
         HashSet<StationSection> changed = ChangedSections(s);
         string[] names = [.. s.Products.Rules.Select((r, i) => r.NameAt(i) + ": ")];
-        int held = _listRead.Count(p => p.Holds.Count > 0);
-        int check = _listRead.Count(p => p.Holds.Count == 0 && ToCheck(p, names) is not null);
+        (int held, int check) = Reviewed(s, names);
         foreach (SectionEntry entry in Sections)
         {
             int blocking = Problems.Count(p => p.Section == entry.Section && p.Blocks);

@@ -75,8 +75,8 @@ Each product is checked as the list loads, on its own design:
 | Mark | What it means |
 |---|---|
 | green disc | its label prints |
-| amber triangle | its label prints, and something about it needs a look, such as no ingredients |
-| red octagon with a cross | its label cannot print |
+| amber triangle | its label prints, and something about it needs a look, such as no allergen statement |
+| red octagon with a cross | its label cannot print, such as one with no ingredients recorded (D66) |
 | gray ring | not checked yet |
 
 The status bar counts each. Pick a product to see why it has its mark. A note under its

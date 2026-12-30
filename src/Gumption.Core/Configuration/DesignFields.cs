@@ -26,7 +26,8 @@ public static partial class DesignFields
     /// word for a count reads <c>count</c> too, and <c>{weight}</c> reads
     /// <c>uom</c> and what its formats name. A <c>{totalPrice}</c> or a
     /// <c>{barcodePrice}</c> reads <c>weighed</c> and <c>pricePer</c>, and a
-    /// <c>{packageWeight}</c> reads <c>weighed</c>. <c>{packDate}</c>, <c>{ask:…}</c>, <c>{labelNumber}</c>, <c>{station.…}</c> and a
+    /// <c>{packageWeight}</c> reads <c>weighed</c>. <c>{ingredients}</c> reads whether a
+    /// product needs none, <c>noIngredientList</c>. <c>{packDate}</c>, <c>{ask:…}</c>, <c>{labelNumber}</c>, <c>{station.…}</c> and a
     /// facts column named directly, <c>{facts.…}</c>, are not the list's.
     /// </remarks>
     public static IReadOnlyList<string> ProductFields(LabelConfig config, StationProfile station)
@@ -59,6 +60,10 @@ public static partial class DesignFields
                     break;
                 case "packageweight":
                     fields.Add(Fields.WeighedPackage.Field);
+                    break;
+                case Fields.AllergenStatement.IngredientsField:
+                    fields.Add(name);
+                    fields.Add(Fields.IngredientList.NotNeededField);
                     break;
                 default:
                     fields.Add(name);

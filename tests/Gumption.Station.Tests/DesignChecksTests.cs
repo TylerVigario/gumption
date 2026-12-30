@@ -32,7 +32,7 @@ public sealed class DesignChecksTests
         ReasonRow reason = design.PreflightReasons.Single(r => r.Brief == "no net weight or count");
         Assert.Equal((PreflightStatus.Review, "1 product", Preflight.NoNetQuantity), (reason.Status, reason.Count, reason.InFull));
         Assert.Equal("To review: no net weight or count, 1 product", reason.ToString());
-        Assert.Null(design.PreflightReasons.Single(r => r.Brief == "no ingredients").InFull); // The brief is all of it.
+        Assert.Null(design.PreflightReasons.Single(r => r.Brief == "no allergens").InFull); // The brief is all of it.
 
         FoundProduct giftBox = Assert.Single(reason.Products);
         Assert.Equal("100004  Gift Box", giftBox.ToString());
@@ -117,7 +117,7 @@ public sealed class DesignChecksTests
     {
         using var temp = new TempFolder();
         TestStation station = TestStation.Starter(temp.File("station"), temp.File("site"));
-        File.WriteAllLines(Path.Combine(temp.File("site"), "sample", "products.csv"), ["itemNumber,name,fixedWeight", .. Enumerable.Range(200001, 137).Select(i => $"{i},Nuts {i},8")]);
+        File.WriteAllLines(Path.Combine(temp.File("site"), "sample", "products.csv"), ["itemNumber,name,fixedWeight,ingredients", .. Enumerable.Range(200001, 137).Select(i => $"{i},Nuts {i},8,Almonds.")]);
         DesignerViewModel design = station.Design();
         design.Start(null);
         await design.RunPreflightCommand.ExecuteAsync(null);

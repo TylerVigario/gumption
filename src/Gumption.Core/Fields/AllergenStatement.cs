@@ -32,6 +32,9 @@ public static partial class AllergenStatement
     private static readonly Regex Unrefined = Any(Rules.UnrefinedOil.Value);
     private static readonly (string Name, Regex Words)[] NotMajor = [.. Rules.NotMajor.Value.Select(n => (n, Any([n])))];
 
+    /// <summary>Whether a text element is there to print a product's allergen statement, or with <see cref="IngredientsField"/> its ingredients, whether or not a product has any.</summary>
+    internal static bool Names(ZoneSpec zone, string field) => zone.Type == ZoneType.Text && Named(zone.Text, field) is not null;
+
     /// <summary>Whether a text element prints the product's allergen statement, or with <see cref="IngredientsField"/> its ingredients.</summary>
     public static bool Prints(ZoneSpec zone, string field, Product product) =>
         zone.Type == ZoneType.Text && Named(zone.Text, field) is { } name && product.Get(name).Trim().Length > 0;
@@ -228,8 +231,11 @@ public static partial class AllergenStatement
         return Plain($"{text[Math.Min(from, field.Index)..field.Index]}{product.Get(field.Groups[1].Value.Trim())}");
     }
 
+    /// <summary>The placeholder in <paramref name="text"/> that is the field. Text without the word has none, and is not read for its placeholders: Stations asks this of every product of a list.</summary>
     private static string? Named(string? text, string field) =>
-        FieldFormatter.Placeholders(text ?? string.Empty).Select(p => p.Name).FirstOrDefault(n => Is(n, field));
+        text?.Contains(field, StringComparison.OrdinalIgnoreCase) == true
+            ? FieldFormatter.Placeholders(text).Select(p => p.Name).FirstOrDefault(n => Is(n, field))
+            : null;
 
     private static bool Is(string name, string field) =>
         name.Trim().Equals(field, StringComparison.OrdinalIgnoreCase) || name.Trim().Equals($"facts.{field}", StringComparison.OrdinalIgnoreCase);

@@ -1933,6 +1933,8 @@ each, and a flag does not stop a label printing.
   The hold names the ways out: a row in the keys file naming its product, or ingredients
   in the item values. A food that needs no ingredient statement is linked to a facts row
   with none, so that the labeler says so rather than Gumption assuming it from a gap.
+  *Changed 2026-12-30 by D66: the label that prints ingredients is refused, not the product,
+  and a facts row with none no longer says that none are needed.*
 - **Why:**
   - Every multi-store product the research could document keeps one product master for
     the business, and lets a store set only price, stock, tax and whether it sells the
@@ -1981,7 +1983,8 @@ each, and a flag does not stop a label printing.
   - **printing a product with no facts, listed to review:** a label without its ingredient
     statement misbrands a packaged food that needs one, and a list does not stop it;
   - **a "needs no statement" mark on the item:** a facts row with no ingredients says the
-    same, where the other statements are kept, without a new setting.
+    same, where the other statements are kept, without a new setting. *It does not: such a
+    row is as often one nobody has filled in. D66 adds the mark.*
 - **What follows:** a store that took another store's rows has those products held until
   its own rows are added. `--propose-keys` lists them, and the store's rows should be added
   before a station takes this version.
@@ -4013,8 +4016,9 @@ Why it was orange was worked out for every product and shown nowhere.
   cautions in, 46 from the red, and at least 3:1 on white and on a ticked row's tint.
 - **The status bar counts each mark beside the mark**, so the key to the list is always on
   the screen.
-- **Why is said under the label**: "Prints, but: no ingredients; no allergens". In brief,
-  each finding is its first clause; a tap shows them in full, with the rule and what to do.
+- **Why is said under the label**: "Prints, but: no allergens; no net weight or count". In
+  brief, each finding is its first clause; a tap shows them in full, with the rule and what
+  to do.
 - **It is about the label on the screen**: its design, its day and what has been answered,
   which may not be the design the list was checked with. So the two can differ.
 - **A label that cannot print says only what stops it.** That is what to act on first, and
@@ -4810,3 +4814,72 @@ Ruled out:
 
 - **Reopen when:** a station is stopped by something with no button that a screen could put
   right.
+
+## D66. A label with no ingredients recorded is refused, and "none needed" is said
+
+*Built 2026-12-30. Tyler Vigario asked why missing ingredients were only to review, and said
+yes to refusing the label and having "none needed" said, after research.*
+
+A product with blank ingredients printed, and was listed to review. D20 held one with no
+facts, and took a facts row with blank ingredients to mean that none were needed. That was an
+assumption, and it was wrong. At one site, 67 products were linked to a row whose
+ingredients were blank. Every one had several ingredients on its earlier label, and nobody
+had put them in the table yet. All 67 would have printed as if they had none.
+
+- **An element that prints the ingredients is refused** for a product with none recorded, at
+  every station, with a facts table or not. What refuses it says what is missing and where it
+  goes: a link to the facts, the facts themselves, the product list or the item values.
+- **`noIngredientList`, `yes` or `no`, says that a product needs none.** It is a field like any
+  other, so the list, the facts, the item values or a rule can give it. Stations offers it
+  where a design prints ingredients. Anything but yes or no is refused, where it is needed.
+- **It is the label that is refused, not the product.** A shelf tag prints no ingredients and
+  lacks none. D20's hold stopped the tags of every product with no facts.
+- **A condition does not hide the gap.** An element there only `when` there are ingredients is
+  refused as one that is always there. One whose condition is about something else, and leaves
+  it off, is not.
+- **Stations shows such products as held**, in Review, each on its own design.
+- **A blank `allergens` stays to review.** Many foods have none to say. The allergen list
+  proposed in [data-model.md](data-model.md) is where "none" and "not known" part for them.
+
+Read directly on 2026-12-30:
+- [21 U.S.C. 343(i)](https://www.law.cornell.edu/uscode/text/21/343): a food is misbranded
+  unless its label bears, "in case it is fabricated from two or more ingredients, the common
+  or usual name of each such ingredient". So a food of one ingredient is not asked for a
+  list, and Gumption cannot tell which those are. Its allergens are still to say: FDA's
+  [labeling guide](https://www.fda.gov/media/81606/download), F14.
+- [21 CFR 101.4(a)(1)](https://www.law.cornell.edu/cfr/text/21/101.4): how they are listed.
+  [101.100(a)(2)](https://www.law.cornell.edu/cfr/text/21/101.100) lets a sign say them for food
+  sold from a bulk container, not for a package.
+- [FDA's draft guidance, ch. 11](https://www.fda.gov/media/172318/download): "we recommend that
+  you put a hold on product labels/packages that you receive, or the product labels that you
+  generate yourself, until you compare them to your food allergen label specification".
+- [FDA's letter to a peanut packer, 2017](https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/warning-letters/coleman-peanut-company-520807-08022017):
+  labels that "fail to bear a complete list of all the ingredients", as misbranded.
+- [GS1 in Europe's guideline for food data](https://gs1.eu/wp-content/uploads/2024/01/GS1iEU_1169_Guideline_2.8.pdf),
+  4.3: a field of its own says that all the allergen information on the label was given, so
+  that what is absent reads as not there, "and the data provider has not forgotten to enter
+  the allergen data". A blank is not made to mean it.
+- [Loftware's label design program](https://help.loftware.com/cloud/Designer/Dynamic-Data-Sources/Variables/Prompting.html):
+  a value can be marked required, and where it is empty "printing cannot start. An error
+  message appears."
+
+Found only in a search's summary: that BarTender has no required field of its own, and its
+users write a script that cancels the print. Not found: what grocery scale programs do.
+
+Our own judgement: the mark's name; that ingredients which are there print whatever it says;
+and that a rule may give it, since which kinds of product need none is a site's to know.
+
+Ruled out:
+- **leaving it to review:** a list of what to look at does not stop a label (D20), and with
+  no ingredients the check of their words against the allergen statement (D36) reads nothing;
+- **a word in the ingredients themselves,** such as "none": it would print, and one site's
+  "none" is another's "N/A";
+- **taking one ingredient from the name:** "Raw Almonds" may be salted;
+- **a setting that turns the check off for a station:** a design without ingredients and a
+  rule both say it more exactly, and neither lets a forgotten one through;
+- **refusing a product that has ingredients and says it needs none:** a food of one ingredient
+  may list it, and the label is right.
+
+- **What follows:** products with blank ingredients stop printing on designs that print them.
+  The preflight, and the station's list, show which.
+- **Reopen when:** the allergen list is built, since it can say the same for allergens.

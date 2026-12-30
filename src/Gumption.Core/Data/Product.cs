@@ -13,7 +13,8 @@ public sealed class Product
         List<string> notes,
         IReadOnlyList<string>? holds = null,
         IReadOnlyDictionary<string, string>? before = null,
-        IReadOnlyList<RuleChange>? changes = null)
+        IReadOnlyList<RuleChange>? changes = null,
+        string? ingredientsGoIn = null)
     {
         Code = code;
         Fields = fields;
@@ -22,6 +23,7 @@ public sealed class Product
         Holds = holds ?? [];
         Before = before ?? new Dictionary<string, string>();
         Changes = changes ?? [];
+        IngredientsGoIn = ingredientsGoIn ?? "give them in the product list or the item values";
     }
 
     /// <summary>The item number: the till system's code for the product.</summary>
@@ -47,6 +49,9 @@ public sealed class Product
     /// come from an offline copy older than the site allows. Empty for a product that may print.
     /// </summary>
     public IReadOnlyList<string> Holds { get; }
+
+    /// <summary>Where this product's ingredients would be recorded, for what refuses a label that lacks them (<see cref="Gumption.Fields.IngredientList"/>).</summary>
+    public string IngredientsGoIn { get; }
 
     /// <summary>Each field the station's rules or item values changed, and its value as the list gave it (D17).</summary>
     public IReadOnlyDictionary<string, string> Before { get; }
@@ -175,13 +180,19 @@ public static class ProductLoader
             }
 
             var notes = new List<string>();
-            bool factless = false;
+            string? ingredientsGoIn = null;
             if (facts is not null)
             {
                 string? keyed = keyColumn >= 0 ? (keyColumn < row.Length ? row[keyColumn].Trim() : string.Empty) : null;
                 FactsMatch match = facts.Find(code, keyed);
                 notes.AddRange(match.Notes);
-                factless = match.Product is null;
+                if (IngredientsAreFacts(spec))
+                {
+                    ingredientsGoIn = match.Product is { } linked
+                        ? $"its facts, {linked}, have none, so give them there or in the item values"
+                        : Unlinked(spec.Facts?.Site, keyColumn >= 0 ? facts.ItemKeyColumn : null);
+                }
+
                 if (match.Product is { } product)
                 {
                     foreach ((string column, string value) in match.Columns)
@@ -213,15 +224,10 @@ public static class ProductLoader
                 own.Add($"the item values have item {meant} and not {code}, the same number but for the zeros it begins with, so whether they are for this product is not known: write it there as the list does, in a cell formatted as Text if it is a workbook");
             }
 
-            if (factless && string.IsNullOrWhiteSpace(fields.GetValueOrDefault("ingredients")))
-            {
-                own.Add(Factless(spec.Facts?.Site, keyColumn >= 0 ? facts!.ItemKeyColumn : null));
-            }
-
             fields["itemNumber"] = code;
             AddComputed(fields);
 
-            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes));
+            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn));
         }
 
         foreach ((RowReading reading, string filter) in new[] { (RowReading.NotIncluded, "include"), (RowReading.MatchesNoneOfAny, "includeAny"), (RowReading.Excluded, "exclude") })
@@ -270,18 +276,17 @@ public static class ProductLoader
         return found;
     }
 
-    /// <summary>
-    /// What holds a product with no facts and no ingredients from anywhere else, at a station
-    /// whose statements come from a facts table (D20): its label would read as if the food
-    /// had none. Whether a food needs no ingredient statement is the labeler's to say, so it
-    /// is said by linking the product to a facts row with none, not assumed from a gap.
-    /// </summary>
-    private static string Factless(string? site, string? itemKeyColumn) =>
-        "no facts, so it would print with no ingredient statement: " +
+    /// <summary>Whether the station reads ingredients from its facts table: its map says so, or says nothing of them, so that only a design naming the facts column prints any.</summary>
+    private static bool IngredientsAreFacts(ProductSourceSpec spec) =>
+        !spec.Columns.TryGetValue("ingredients", out string? chain) || chain.Contains("facts.", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>How a product with no facts gets its ingredients, at a station whose statements come from a facts table (D20).</summary>
+    private static string Unlinked(string? site, string? itemKeyColumn) =>
+        "it has no facts, so " +
         (itemKeyColumn is not null
             ? $"name its product in the item list's {itemKeyColumn} column"
             : $"give {site ?? "this store"}'s code a row in the keys file naming its product") +
-        ", or give the item its ingredients in the item values. One that needs no ingredient statement is linked to a facts row with none";
+        ", or give its ingredients in the item values";
 
     /// <summary>
     /// The item values for <paramref name="code"/>, given after the rules: each field they

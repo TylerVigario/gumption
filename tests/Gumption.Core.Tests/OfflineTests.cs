@@ -253,12 +253,12 @@ public sealed class OfflineCopyTests
         FactsLoad first = offline.Load();
         Assert.Null(first.CopyConfirmed);
         Assert.Null(first.NotTaken);
-        Assert.Contains(first.Problems, p => p.EndsWith("has 3 fields, the header has 9", StringComparison.Ordinal));
+        Assert.Contains(first.Problems, p => p.EndsWith("has 3 fields, the header has 10", StringComparison.Ordinal));
 
         File.WriteAllText(table, whole + "walnuts,1\n");
         FactsLoad second = offline.Load();
         Assert.Null(second.NotTaken);
-        Assert.Contains(second.Problems, p => p.EndsWith("has 2 fields, the header has 9", StringComparison.Ordinal));
+        Assert.Contains(second.Problems, p => p.EndsWith("has 2 fields, the header has 10", StringComparison.Ordinal));
 
         File.WriteAllText(table, whole);
         Assert.Empty(offline.Load().Copy.Faults!);
@@ -308,7 +308,7 @@ public sealed class OfflineCopyTests
     {
         using TempFolder dir = Fixture.Temp();
         (FactsTableSource source, string table, _) = Source(dir);
-        File.WriteAllBytes(table, [.. File.ReadAllBytes(table), .. "almonds,3,draft,house,Caf"u8, 0xE9, .. ",,,,\n"u8]);
+        File.WriteAllBytes(table, [.. File.ReadAllBytes(table), .. "almonds,3,draft,house,Caf"u8, 0xE9, .. ",,,,,\n"u8]);
 
         FactsCopy copy = source.Read();
 
@@ -327,7 +327,7 @@ public sealed class OfflineCopyTests
         var offline = new OfflineFactsSource(source, new FactsCopyStore(Path.Combine(dir.Path, "copy")), new OfflineSpec(), new TestClock(T0));
         offline.Load();
         File.AppendAllText(keys, "north,100001,cashews\n");
-        File.WriteAllText(table, File.ReadAllText(table).TrimEnd() + "\nalmonds,2,current,house,Salted Almonds,\"Almonds, salt.\",Contains: Tree Nuts (Almonds).,,made-up test data\n");
+        File.WriteAllText(table, File.ReadAllText(table).TrimEnd() + "\nalmonds,2,current,house,Salted Almonds,\"Almonds, salt.\",Contains: Tree Nuts (Almonds).,,made-up test data,\n");
 
         FactsLoad load = offline.Load();
 
