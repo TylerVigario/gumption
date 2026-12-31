@@ -110,11 +110,17 @@ README's *Status* says it in short.
     touches a field;
   - whether a finger hits a product's tick box, 48 wide and the row's full height, and not
     the row beside it (D52);
+  - whether a finger finds Columns, beside the search, and its choices (D76), or opens and
+    folds the parts of a station on Stations (D72);
   - that a finger panning a list past its end no longer drags the whole window.
 - **No one at a counter has read the marks and notes of D53 and D63.** That the amber is
   told from the red was worked out from the two colors, not tried on a store's screen or by
   someone who is color-blind. Nor has anyone been asked whether "Not ready to print" is
   understood as nothing being wrong.
+- **No one at a counter has used the product list as it is since 2026-12-30.** That the size
+  after the name tells two products apart (D74) was worked out on two shops' real lists, 313
+  products and 327, and not seen at work. Nor has anyone there used Columns (D76), or been
+  asked whether what one person adds with it is in the next person's way.
 - **No one who uses a screen reader has tried Gumption.** On 2026-12-10, every screen passed
   Microsoft's automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
   with no findings, after fixes to each: fields and lists with no name, which a screen
@@ -129,7 +135,8 @@ README's *Status* says it in short.
     three buttons on the Design screen.
   - Not heard: the setup's last three steps, and Next with something missing; Settings'
     Sharing and PIN; saving a run; Earlier versions; the rest of the Design screen; and
-    Narrator on Windows 10.
+    Narrator on Windows 10. Nor what came on 2026-12-30: the sizes and chosen columns in the
+    product list's rows (D74 to D76), Columns, and the folded parts of Stations (D72).
   - NVDA and JAWS have not been run with it. What NVDA does was read in its source.
 - **No contrast theme has been turned on in Windows with Gumption open.** On 2026-12-27 its
   screens, all but Earlier versions and the setup's later pages, were each looked at in the
@@ -336,8 +343,9 @@ README's *Status* says it in short.
   LocalDB stopped, and later with the database taken offline, it printed from its copy
   and said why; when the database came back online, the next check read it again. The
   preflight report from the database was byte-identical to the one from the same items
-  in a file. Not yet tried: a register's own database, another database engine,
-  another driver, or a database on another computer. That a refused password is told apart
+  in a file. Not yet tried: a register's own database, alone or with names
+  and weights from a list beside it (D70), another database engine, another driver, or a
+  database on another computer. That a refused password is told apart
   from a database out of reach (D61) has been seen with SQL Server's driver alone. A
   database that cannot be reached was tried on 2026-12-27, at an address where nothing
   answers: the windows went on answering (D46). A share that does not answer has not been.
