@@ -396,6 +396,9 @@
               <local:PartFold Entry="{Binding Part[Columns]}">
                 <local:ColumnsPanel />
               </local:PartFold>
+              <local:PartFold Entry="{Binding Part[AlsoShown]}">
+                <local:AlsoShownPanel />
+              </local:PartFold>
             </StackPanel>
           </ScrollViewer>
 

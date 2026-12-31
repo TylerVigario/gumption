@@ -12,7 +12,7 @@ public sealed record PrintedRow(PrintedLabel Label, bool ShowDay, string? Proble
     public string When => Label.Time.ToString("ddd, MMM d, h:mm tt", CultureInfo.InvariantCulture);
 
     /// <summary>What they were called, with the size where the log says it and the name does not.</summary>
-    public string Name => Label.NameAndSize;
+    public string Name => Label.NameInFull;
 
     public string What => $"{Label.Quantity} x {Name}";
 
@@ -117,7 +117,7 @@ public sealed partial class MainViewModel
         if (HasRun)
         {
             TemplateSpec template = _session.Config!.FindTemplate(printed.Template)!;
-            line = new RunLine(printed.Code, Find(printed.Code)!.NameAndSize).Become(template, printed.Packed, PrintsDay(template), new Dictionary<string, string>(), 1);
+            line = new RunLine(printed.Code, Find(printed.Code)!.NameInFull).Become(template, printed.Packed, PrintsDay(template), new Dictionary<string, string>(), 1);
             Insert(line);
         }
 

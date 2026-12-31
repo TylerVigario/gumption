@@ -84,7 +84,7 @@ public sealed class PackDayTests
         Assert.True(view.PackDayIsNotToday);
         Assert.Equal("Packed yesterday, Dec 23", view.PackDayNote);
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.StartsWith($"{view.SelectedProduct!.NameAndSize}, packed Wed, Dec 23: ", view.StatusMessage, StringComparison.Ordinal);
+        Assert.StartsWith($"{view.SelectedProduct!.NameInFull}, packed Wed, Dec 23: ", view.StatusMessage, StringComparison.Ordinal);
         Assert.EndsWith(",2026-12-23,,2026-12-26,7.99,8 oz", Log(station)[^1], StringComparison.Ordinal);
 
         // The next product of the batch, and a list read again in the middle of it.

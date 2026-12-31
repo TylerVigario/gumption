@@ -132,13 +132,13 @@ public sealed partial class MainViewModel
             return;
         }
 
-        RunLine line = Written(new RunLine(row.Code, row.NameAndSize), row, template);
+        RunLine line = Written(new RunLine(row.Code, row.NameInFull), row, template);
         Insert(line);
         _shown = line;
         ShowRun();
         if (sameDay)
         {
-            StatusMessage = line.Quantity == 1 ? $"Ticked {row.NameAndSize}. Enter how many" : $"Ticked {line.What}";
+            StatusMessage = line.Quantity == 1 ? $"Ticked {row.NameInFull}. Enter how many" : $"Ticked {line.What}";
         }
 
         _ = RefreshPreviewAsync();
@@ -148,8 +148,8 @@ public sealed partial class MainViewModel
     public string? UntickQuestion(ProductRow row)
     {
         RunLine[] lines = [.. Run.Where(l => l.Code == row.Code)];
-        return lines.Length > 1 ? $"Untick {row.NameAndSize}? The run has {lines.Length} different labels of it, and none of them will print."
-            : lines.FirstOrDefault()?.From is { } from ? $"Untick {row.NameAndSize}? It is from the order {from.Order.Name}, which will keep it waiting."
+        return lines.Length > 1 ? $"Untick {row.NameInFull}? The run has {lines.Length} different labels of it, and none of them will print."
+            : lines.FirstOrDefault()?.From is { } from ? $"Untick {row.NameInFull}? It is from the order {from.Order.Name}, which will keep it waiting."
             : null;
     }
 
@@ -168,7 +168,7 @@ public sealed partial class MainViewModel
         }
 
         ShowRun();
-        StatusMessage = $"Unticked {row.NameAndSize}";
+        StatusMessage = $"Unticked {row.NameInFull}";
     }
 
     /// <summary>Unticks everything.</summary>

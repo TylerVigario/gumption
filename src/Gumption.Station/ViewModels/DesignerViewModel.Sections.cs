@@ -324,6 +324,7 @@ public sealed partial class DesignerViewModel
                 // Only a warning to the configuration, since the file may be on the station's own computer, but nothing here prints without it.
                 _ when entry.Part == StationPart.ItemValues && ItemValuesKind == NoticeKind.Problem => ("every product held", NoticeKind.Problem),
                 (_, > 0) => ($"{own.Length} to check", NoticeKind.Caution),
+                _ when entry.Part == StationPart.AlsoShown && AlikeNote.Length > 0 => ("to check", NoticeKind.Caution),
                 _ when entry.Part == StationPart.ItemValues => ItemValuesKind switch
                 {
                     NoticeKind.Waiting => ("to finish", NoticeKind.Waiting),
@@ -413,6 +414,7 @@ public sealed partial class DesignerViewModel
                 "include" or "includeAny" or "exclude" => StationPart.RowsRead,
                 "itemValues" or "itemValuesSheet" => StationPart.ItemValues,
                 "itemValuesColumns" or "columns" => StationPart.Columns,
+                "alsoShow" => StationPart.AlsoShown,
                 "rules" => IsWeightRule(within, s) ? StationPart.Weight : StationPart.Rules,
                 "cases" => StationPart.Examples,
                 _ => StationPart.ProductList,
@@ -520,6 +522,7 @@ public sealed partial class DesignerViewModel
         StationPart.RowsRead => RowsRead,
         StationPart.ItemValues => ItemValuesLine(s),
         StationPart.Columns => ColumnsLine(s),
+        StationPart.AlsoShown => AlsoShownLine(s),
         StationPart.Weight => WeightRule is { } rule
             ? $"Read from the end of {rule.From}, in {string.Join(" or ", rule.Units.DefaultIfEmpty("no unit yet"))}."
             : "A weight column.",

@@ -139,7 +139,7 @@
           <Border BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,0,1" Padding="0,6">
             <DockPanel>
               <TextBlock DockPanel.Dock="Left" Text="{Binding Code}" Width="110" Foreground="{DynamicResource Muted}" />
-              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
+              <TextBlock Text="{Binding NameInFull}" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
             </DockPanel>
           </Border>
         </DataTemplate>

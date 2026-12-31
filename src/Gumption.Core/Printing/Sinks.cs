@@ -539,11 +539,11 @@ internal static partial class RawPrinter
 /// <param name="Packed">The day they were dated; for a row from before the log said it, the day they printed, which was the only one they could have.</param>
 /// <param name="Entered">What staff entered, as <see cref="Fields.CounterQuestions.Written"/> writes it.</param>
 /// <param name="BestBy">The best-by date they carried; null when their design prints none, or the log is from before it said.</param>
-/// <param name="Size">The product's size when they printed; empty when it had none, or the log is from before it said.</param>
+/// <param name="Size">The product's size when they printed, and what else its list showed of it; empty when there was neither, or the log is from before it said.</param>
 public sealed record PrintedLabel(DateTime Time, string Code, string Name, string Template, int Quantity, DateOnly Packed, string Entered, DateOnly? BestBy = null, string Size = "")
 {
-    /// <summary>What to call it: as <see cref="Data.Product.NameAndSize"/> was then.</summary>
-    public string NameAndSize => Fields.ProductSize.After(Name, Size);
+    /// <summary>What to call it: as <see cref="Data.Product.NameInFull"/> was then.</summary>
+    public string NameInFull => Fields.ProductSize.After(Name, Size);
 }
 
 /// <summary>The last tag printed for a product (D29).</summary>
@@ -600,7 +600,7 @@ public sealed class PrintLog(string path, string? site = null)
             Csv(Fields.CounterQuestions.Written(answers)),
             Fields.BestByDate.Printed(template, product, packed)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Csv(Fields.ShelfTag.PrintsPrice(template) ? Fields.ShelfTag.Price(product) : string.Empty),
-            Csv(product.Size));
+            Csv(product.Detail));
 
     private void Write(IReadOnlyList<string> rows)
     {

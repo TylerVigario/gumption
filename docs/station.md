@@ -75,15 +75,19 @@ count and the weight that Gumption has for it, such as **14 oz** or **6 count, 3
 sizes of one product can be told apart; a product weighed as it is packed says **by weight**.
 One with no size has neither recorded: see [Product data](product-data.md).
 
-**Search** takes an item number, or any words of the name and the size in any order:
-`almonds 14`, `almonds 14oz` and `bars 6ct` each work. A number alone is looked for in item
-numbers and names, and not in sizes.
+A list can show up to three more things with each product, such as a color or a brand
+(D75): in a line under the name on a wide list, and after the size on a narrow one. They are
+chosen once for the station, on [Stations](sites-and-stations.md#stations), under List.
 
-Wherever else a product is named, such as in Review or a message, its size goes with it,
-unless the name has it already.
+**Search** takes an item number, or any words of the name, the size and whatever else is
+shown, in any order: `almonds 14`, `almonds 14oz`, `bars 6ct` and `shirt blue` each work. A
+number alone is looked for in item numbers and names only.
 
-If two products still have the same name and size, the list's problems say so, with their
-item numbers: on Stations, and in the [preflight](#test-printing-from-the-command-line).
+Wherever else a product is named, such as in Review or a message, its size and whatever else
+is shown go with it, unless the name has them already.
+
+If two products still look the same, the list's problems say so, with their item numbers: on
+Stations, and in the [preflight](#test-printing-from-the-command-line).
 
 ## What the marks in the list mean (D53)
 

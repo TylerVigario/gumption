@@ -5367,8 +5367,8 @@ Ruled out:
 - **putting the weight back in the name:** the label would state it twice, and in whatever way
   the name was typed;
 - **a View menu of columns at the station:** one person hides the weight, and the next picks
-  between two rows alike. What else a list shows, such as a color or a brand, is better chosen
-  for the station, on Stations; that is not built yet;
+  between two rows alike. What else a list shows, such as a color or a brand, is chosen for
+  the station, on Stations (D75);
 - **showing the size only where names repeat:** a row whose weight is missing would look like
   one that needs none, and rows would change as products come and go;
 - **a column of sizes beside the price:** they line up with each other, and on a large monitor
@@ -5376,3 +5376,57 @@ Ruled out:
 - **leaving the price to tell them apart:** it changes, and two sizes can cost the same.
 - **Reopen when:** a site sells by something other than a weight or a count, such as fluid
   ounces or a length, or sizes that differ by neither.
+
+## D75. What else the product list shows is chosen once, for the station
+
+*Built 2026-12-30. Tyler Vigario asked for the weight back in the list or a choice of columns
+(D74), and said yes to the weight first and this after it.*
+
+A size tells most products apart, and not all: two shirts differ by color, two sauces by
+brand. Which column says so differs from one list to the next, so Gumption cannot know it.
+
+- **`alsoShow` names up to three columns**, or any other fields a product has, in the order
+  they are shown. None is chosen to begin with, and nothing asks for one: the name, the size,
+  the item number and the price are always shown (D74).
+- **It is chosen on Stations**, under List, in **What else the list shows**. Each column is
+  offered with a value from it, since a heading such as `CAT2` says little alone. One that
+  every row shows already, or that holds mostly long text, is not offered.
+- **Products that look the same are said there,** with the first column that would tell all of
+  them apart, if one does. The list's own problems now point to this choice too.
+- **It is a line of its own under the name** on a wide list, so that the size stays right after
+  the name. On a narrow one it follows the size, before the item number and the price, which
+  go on to another line rather than be cut short.
+- **It goes where the size goes** (D74): wherever a product is named, in a search, in what
+  counts as looking the same, and in the print log's `size` column. A name that says all of it
+  already is left alone. A word must be the name's own word to count: Red is in RED SHIRT, and
+  not in SHREDDED WHEAT.
+- **A column that is not in the list is a problem said, and stops nothing.** It changes no label.
+
+Read directly on 2026-12-30:
+- [Quickbase](https://help.quickbase.com/docs/setting-record-picker-display-fields): its record
+  picker can "show fields that help users identify records more easily", and whoever sets it up
+  can "select up to three fields that you want to display as columns in the record picker".
+- [BarTender](https://help.seagullscientific.com/2016/en/content/Columns_PropertyPage.htm):
+  whoever designs the form can "customize the columns that appear in a Record Picker", and is
+  warned of "clipping of column data if the control width is narrow".
+- [Microsoft's Power Apps](https://learn.microsoft.com/en-us/power-apps/maker/model-Driven-apps/special-field-properties-legacy):
+  the columns shown in a lookup of one table "are set to be the first two columns included in the
+  default view".
+- [Shopify's register](https://changelog.shopify.com/posts/improved-variant-display): fields set
+  up for a variant are shown "to provide additional information about the variant such as size,
+  color or material".
+
+Our own judgement: three, for the line there is room for at 800 x 552; one line of values with
+no headings, since a color or a brand is known on sight; that a column is suggested only where
+products look the same.
+
+Ruled out:
+- **a View menu at the station** (D74): what one person hides, the next needs;
+- **choosing the columns for the shop:** the first ones in a list are as likely to be a
+  department or a tax code;
+- **a column on the screen for each, with a heading:** there is no room for one on the smallest
+  screen, and on the largest it is far from the name;
+- **asking in the guided setup:** most lists need nothing here, and one that does says so.
+
+- **Reopen when:** a list needs more than three to tell its products apart, or people ask what a
+  value in the line is.

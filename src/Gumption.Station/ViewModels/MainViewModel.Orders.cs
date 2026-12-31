@@ -157,7 +157,7 @@ public sealed partial class MainViewModel
                 : null);
             if (why is not null)
             {
-                left.Add($"{row?.NameAndSize ?? (line.Item.Length > 0 ? line.Item : "?")} ({why})");
+                left.Add($"{row?.NameInFull ?? (line.Item.Length > 0 ? line.Item : "?")} ({why})");
                 continue;
             }
 

@@ -39,7 +39,7 @@ public sealed class ProductSizeTests
     public void ANameIsFollowedByTheSizeItDoesNotSay(string name, string weight, string count, string said)
     {
         Product product = Item(name, weight, count);
-        Assert.Equal(said, product.NameAndSize);
+        Assert.Equal(said, product.NameInFull);
         Assert.Equal($"100001 {said}", product.ToString()); // As the lists to choose from show it.
     }
 
@@ -61,12 +61,12 @@ public sealed class ProductSizeTests
         Assert.Empty(Problems(dir, "1,Almonds,7.99,FW,14,A,", "2,Almonds,4.99,FW,7,A,", "3,Almonds,,FW,,A,", "4,Cashews,7.99,FW,14,A,"));
 
         Assert.Equal(
-            ["2 products have the name and size of another, so staff can tell them apart only by item number and price: \"Almonds, 14 oz\" (1, 2). Give each a name of its own, or its weight or count"],
+            ["2 products look the same in the list as another, so staff can tell them apart only by item number and price: \"Almonds, 14 oz\" (1, 2). Give each a name of its own, or its weight or count, or have the list show what tells them apart"],
             Problems(dir, "1,Almonds,7.99,FW,14,A,", "2,ALMONDS,8.99,FW,14.0,A,", "3,Almonds,,FW,7,A,"));
 
         // With many, the first few are named. Two with no name are not alike: they have nothing to be alike in.
         string said = Assert.Single(Problems(dir, [.. Enumerable.Range(1, 5).Select(i => $"{i},Almonds,,FW,,A,"), .. "BCDE".SelectMany(n => new[] { $"{n}1,{n},,FW,,A,", $"{n}2,{n},,FW,,A," }), "8,,,FW,,A,", "9,,,FW,,A,"]));
-        Assert.StartsWith("13 products have the name and size of another", said, StringComparison.Ordinal);
+        Assert.StartsWith("13 products look the same in the list as another", said, StringComparison.Ordinal);
         Assert.Contains(": \"Almonds\" (1, 2, 3, 4 and 1 more); \"B\" (B1, B2); \"C\" (C1, C2); and 2 more names. Give", said, StringComparison.Ordinal);
     }
 
@@ -84,7 +84,7 @@ public sealed class ProductSizeTests
         log.Append(north, label, 1, new PrintOutcome(true, "printed"));
 
         IReadOnlyList<PrintedLabel> printed = log.Recent("north", 10);
-        Assert.Equal(["Roasted Almonds, 7 oz", "Roasted Almonds"], printed.Select(p => p.NameAndSize));
+        Assert.Equal(["Roasted Almonds, 7 oz", "Roasted Almonds"], printed.Select(p => p.NameInFull));
         Assert.Equal("Roasted Almonds", printed[0].Name);
     }
 }

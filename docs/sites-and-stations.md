@@ -141,6 +141,10 @@ Stations sets:
   first products as they read. A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
   where a register saves its export, is read by each computer at the station there;
+- **what else the list shows** (D75) of each product, besides its name, its size, its item
+  number and its price: up to three columns, such as a color or a brand, each offered with a
+  value from it. When products look the same in the list, it says so, and names a column that
+  would tell them apart if there is one;
 - **which design each product gets**: the list's column that says which kind each product
   is, such as a department, and for each of its values a design, or the station's own.
   Each value the list's products carry is a row, with how many carry it, and so is each
@@ -190,8 +194,9 @@ It holds:
 - `products`: the product list's `kind` (`"csv"` unless set, `"excel"` or `"odbc"`) and
   `path`; for text its `encoding` (`"utf-8"` unless set, or e.g. `"windows-1252"`) and
   `delimiter` (`"comma"` unless set, or `"tab"`, `"semicolon"` or `"pipe"`), and for a
-  workbook its `sheet`; its `columns`, its `include`, `includeAny` and `exclude`
-  filters ([Product data](product-data.md)), its `rules`, their
+  workbook its `sheet`; its `columns`; `alsoShow`, up to three columns or other fields the
+  list shows of each product too, such as `["color", "brand"]` (D75); its `include`,
+  `includeAny` and `exclude` filters ([Product data](product-data.md)), its `rules`, their
   `cases` and `itemValues` ([Rules and item values](product-data.md#rules-and-item-values)), its
   `facts` join, a workbook's sheets named by `sheet` and `keysSheet`, and `offline` copy
   ([Product data](product-data.md)).
@@ -214,7 +219,8 @@ It holds:
   out of the file on a save.
 - `printLog`: the CSV every print is added to; leave it out for none. Its `packed` column
   is the day the label was dated, `entered` what staff entered for it, `bestby` the
-  best-by date it carried, `price` the price, and `size` the product's weight or count. A log
+  best-by date it carried, `price` the price, and `size` the product's weight or count
+  and what else its list showed of it (D75). A log
   begun before a column was added is given it.
 - `orders`: the folder another program leaves orders of labels in, for this station to print
   ([At the station](station.md#orders-from-another-program-d42)); leave it out for none. It
