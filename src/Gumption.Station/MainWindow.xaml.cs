@@ -62,10 +62,14 @@ public partial class MainWindow : Window
             }
             else if (e.PropertyName is nameof(MainViewModel.HasLoadErrors) or nameof(MainViewModel.NeedsSetup) or nameof(MainViewModel.ShowsLoading))
             {
-                HideUnderErrors();
+                HideWhatIsCovered();
+            }
+            else if (e.PropertyName is nameof(MainViewModel.ShowsColumns))
+            {
+                ShowColumns();
             }
         };
-        HideUnderErrors();
+        HideWhatIsCovered();
         TextSize.Rearranges(this, Arrange);
 
         // The menu's Close Gumption: closing the main window ends the program.
@@ -74,11 +78,12 @@ public partial class MainWindow : Window
 
     // ---- the menu (D15) ----
 
-    /// <summary>Esc closes the menu, as tapping beside it does.</summary>
+    /// <summary>Esc closes the menu, as tapping beside it does, and the choice of columns.</summary>
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
     {
-        if (_vm.IsMenuOpen && e.Key == System.Windows.Input.Key.Escape)
+        if ((_vm.IsMenuOpen || _vm.ShowsColumns) && e.Key == System.Windows.Input.Key.Escape)
         {
+            _vm.ShowsColumns &= _vm.IsMenuOpen; // The menu is over it.
             _vm.IsMenuOpen = false;
             e.Handled = true;
             return;
@@ -111,6 +116,35 @@ public partial class MainWindow : Window
         }
 
         _beforeMenu = null;
+    }
+
+    // ---- what else the list shows (D76) ----
+
+    /// <summary>
+    /// The keyboard goes to the choice as it opens, and back to its button as it closes,
+    /// unless it was closed by going somewhere else, such as to a product.
+    /// </summary>
+    private void ShowColumns()
+    {
+        bool inside = ColumnsPane.IsKeyboardFocusWithin;
+        HideWhatIsCovered();
+        if (_vm.ShowsColumns)
+        {
+            Dispatcher.BeginInvoke(ColumnsPane.TakeKeyboard, DispatcherPriority.Loaded);
+        }
+        else if (inside || Keyboard.FocusedElement is null or Window)
+        {
+            ColumnsButton.Focus();
+        }
+    }
+
+    /// <summary>With nothing left to clear the button is gone, and the keyboard goes back to the search it is in.</summary>
+    private void OnSearchCleared(object sender, RoutedEventArgs e)
+    {
+        if (ClearSearch.IsKeyboardFocused)
+        {
+            Search.Focus();
+        }
     }
 
     /// <summary>A number typed at the quantity's keys is typed as they would type it.</summary>
@@ -337,16 +371,16 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The errors, what the setup has yet to answer, or that the station is being read, cover the working area; what they
-    /// cover is hidden as well, so it cannot be reached by the keyboard or a screen reader
-    /// either.
+    /// The errors, what the setup has yet to answer, or that the station is being read, cover the working area, and the
+    /// choice of columns covers the label and the quantity; what they cover is hidden as well, so it cannot be reached by
+    /// the keyboard or a screen reader either.
     /// </summary>
-    private void HideUnderErrors()
+    private void HideWhatIsCovered()
     {
-        Visibility panes = _vm.HasLoadErrors || _vm.NeedsSetup || _vm.ShowsLoading ? Visibility.Hidden : Visibility.Visible;
-        ProductsPane.Visibility = panes;
-        PreviewPane.Visibility = panes;
-        QuantityPane.Visibility = panes;
+        bool all = _vm.HasLoadErrors || _vm.NeedsSetup || _vm.ShowsLoading;
+        ProductsPane.Visibility = all ? Visibility.Hidden : Visibility.Visible;
+        PreviewPane.Visibility = QuantityPane.Visibility = all || _vm.ShowsColumns ? Visibility.Hidden : Visibility.Visible;
+        ColumnsPane.Visibility = !all && _vm.ShowsColumns ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---- layout for the screen's size and shape ----
@@ -420,6 +454,7 @@ public partial class MainWindow : Window
             Place(KeyboardPane, 1, 0, 1, 5);
             Place(PreviewPane, 3, 0, 1, 1);
             Place(QuantityPane, 3, 4, 1, 1);
+            Place(ColumnsPane, 3, 0, 1, 5);
             products = width;
         }
         else
@@ -438,6 +473,7 @@ public partial class MainWindow : Window
             Place(KeyboardPane, 1, 0, 1, 3);
             Place(PreviewPane, 0, 2, 1, 1);
             Place(QuantityPane, 0, 4, 2, 1);
+            Place(ColumnsPane, 0, 2, 2, 3);
             products = width - preview - QuantityWidth - 2 * Gap;
         }
 

@@ -36,11 +36,29 @@ public sealed partial class ProductRow(Product product) : ObservableObject
     /// <summary>Its weight or its count, which tells it from another size of the same (D74).</summary>
     public string Size => Product.Size;
 
-    /// <summary>What else the station has its list show of it, such as a color (D75).</summary>
-    public string Also => Product.Also;
+    private IReadOnlyList<string> _chosen = [];
 
-    /// <summary>What messages, and the run, call it.</summary>
+    /// <summary>What else the list shows of it, such as a color: what the station has every list show (D75), and then what was chosen here (D76).</summary>
+    public string Also => string.Join(", ", new[] { Product.Also, ShownFields.Of(Product, _chosen) }.Where(s => s.Length > 0));
+
+    /// <summary>All the row shows besides its name, its item number and its price.</summary>
+    private string Detail => string.Join(", ", new[] { Size, Also }.Where(s => s.Length > 0));
+
+    /// <summary>Has it show <paramref name="columns"/> as well, chosen at this computer.</summary>
+    internal void Show(IReadOnlyList<string> columns)
+    {
+        if (!_chosen.SequenceEqual(columns))
+        {
+            _chosen = columns;
+            OnPropertyChanged(string.Empty); // All of them.
+        }
+    }
+
+    /// <summary>What messages, and the run, call it: what was chosen for this list alone is not in it.</summary>
     public string NameInFull => Product.NameInFull;
+
+    /// <summary>What the row says it is, for a screen reader.</summary>
+    public string NameInList => ProductSize.After(Name, Detail);
 
     public string PriceText => Money(Product.Price);
 
@@ -82,10 +100,10 @@ public sealed partial class ProductRow(Product product) : ObservableObject
         Code.StartsWith(search, StringComparison.OrdinalIgnoreCase) ||
         Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
         (!search.All(char.IsAsciiDigit) && search.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .All(word => Name.Contains(word, StringComparison.OrdinalIgnoreCase) || ProductSize.Has(Product.Detail, word)));
+            .All(word => Name.Contains(word, StringComparison.OrdinalIgnoreCase) || ProductSize.Has(Detail, word)));
 
     /// <summary>What a screen reader, or UI automation, calls the row.</summary>
-    public override string ToString() => Product.ToString();
+    public override string ToString() => $"{Code} {NameInList}";
 }
 
 /// <summary>How many products have a mark, as the status bar shows it.</summary>
@@ -582,6 +600,7 @@ public sealed partial class MainViewModel : ObservableObject
                 ? $"Designs from {following.Location}"
                 : _session.ConfigPath;
             VisibleProducts.Clear();
+            ShowsColumns = false;
             _swapping = false;
             NothingFound = string.Empty;
             StatusMessage = _session.Held is not null ? "Nothing prints: see above"
@@ -629,6 +648,7 @@ public sealed partial class MainViewModel : ObservableObject
                 : $"{_all.Count} products loaded{copies}" + (_session.SettingsNote is { } note ? $"; {note}" : string.Empty) + (warnings > 0 ? $", {Counted.Of(warnings, "warning")} in the preflight tool" : string.Empty);
         }
 
+        TakeColumns();
         ApplyFilter();
         _swapping = false;
         if (keepsPick)
@@ -723,6 +743,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (value is not null)
         {
+            ShowsColumns = false; // Its label is what is wanted next.
             CheckSiteForPick();
         }
 

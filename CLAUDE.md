@@ -134,6 +134,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `C:\ProgramData\Gumption\items\<station>\`, `facts\<station>\` | a station's offline copies of its item list and of its facts: the current file and the one before, and `current.json` |
 | `C:\ProgramData\Gumption\runs\<station>.json` | the runs saved by name at a station (D40), written by the station screen |
 | `C:\ProgramData\Gumption\orders-printed\<station>.json` | which rows of the orders waiting in a station's folder have printed (D42) |
+| `C:\ProgramData\Gumption\columns-shown\<station>.json` | the columns chosen for this computer's list with Columns, beside its search (D76) |
 | `C:\ProgramData\Gumption\logs\` | Gumption's own log, `gumption-<yyyymmdd>.log`, a file a day kept 90 days, each run starting with its build; beside the settings file wherever `--settings` puts it. A site's print log is often here too |
 | `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
 | `third_party/noto-sans/`, `fonts\` beside `Gumption.exe` | Gumption's own fonts (D16), Noto Sans at a release, unmodified: its README says from where. The program holds each file's hash and refuses a file that differs, so moving to another release means changing the hashes in `GumptionFonts` too; a test fails until they agree |

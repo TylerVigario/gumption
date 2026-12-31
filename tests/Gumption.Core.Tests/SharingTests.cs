@@ -99,7 +99,7 @@ public sealed class SnapshotTests
         LabelConfig config = ConfigLoader.Load(Path.Combine(site, "gumption.jsonc")).Config!;
         StationProfile station = config.Stations[0];
         station.Orders = new OrderSpec { Folder = "orders" };
-        string[] stations = [$"items/{station.Id}/current.json", $"runs/{station.Id}.json", $"orders-printed/{station.Id}.json", "orders/monday.csv", "orders/done/sunday.csv"];
+        string[] stations = [$"items/{station.Id}/current.json", $"runs/{station.Id}.json", $"orders-printed/{station.Id}.json", $"columns-shown/{station.Id}.json", "orders/monday.csv", "orders/done/sunday.csv"];
         foreach (string written in stations.Append("items/products.csv")) // The last is a site's own.
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(site, written))!);

@@ -5366,9 +5366,9 @@ narrow list; that a number alone does not look for a size.
 Ruled out:
 - **putting the weight back in the name:** the label would state it twice, and in whatever way
   the name was typed;
-- **a View menu of columns at the station:** one person hides the weight, and the next picks
-  between two rows alike. What else a list shows, such as a color or a brand, is chosen for
-  the station, on Stations (D75);
+- **letting the size be hidden:** one person hides it, and the next picks between two rows
+  alike. What else a list shows, such as a color or a brand, is chosen for the station (D75),
+  and added to at each computer (D76);
 - **showing the size only where names repeat:** a row whose weight is missing would look like
   one that needs none, and rows would change as products come and go;
 - **a column of sizes beside the price:** they line up with each other, and on a large monitor
@@ -5377,7 +5377,7 @@ Ruled out:
 - **Reopen when:** a site sells by something other than a weight or a count, such as fluid
   ounces or a length, or sizes that differ by neither.
 
-## D75. What else the product list shows is chosen once, for the station
+## D75. A station can have its lists always show more than a product's size
 
 *Built 2026-12-30. Tyler Vigario asked for the weight back in the list or a choice of columns
 (D74), and said yes to the weight first and this after it.*
@@ -5390,7 +5390,8 @@ brand. Which column says so differs from one list to the next, so Gumption canno
   the item number and the price are always shown (D74).
 - **It is chosen on Stations**, under List, in **What else the list shows**. Each column is
   offered with a value from it, since a heading such as `CAT2` says little alone. One that
-  every row shows already, or that holds mostly long text, is not offered.
+  every row shows already, that holds mostly long text or that is in the facts table is not
+  offered (D76).
 - **Products that look the same are said there,** with the first column that would tell all of
   them apart, if one does. The list's own problems now point to this choice too.
 - **It is a line of its own under the name** on a wide list, so that the size stays right after
@@ -5421,7 +5422,8 @@ no headings, since a color or a brand is known on sight; that a column is sugges
 products look the same.
 
 Ruled out:
-- **a View menu at the station** (D74): what one person hides, the next needs;
+- **leaving it all to a choice at each computer** (D76): products that look the same do so for
+  everyone, and Stations can only warn of it knowing what every list shows;
 - **choosing the columns for the shop:** the first ones in a list are as likely to be a
   department or a tax code;
 - **a column on the screen for each, with a heading:** there is no room for one on the smallest
@@ -5430,3 +5432,70 @@ Ruled out:
 
 - **Reopen when:** a list needs more than three to tell its products apart, or people ask what a
   value in the line is.
+
+## D76. Each computer's list shows more columns when someone there asks it to
+
+*Built 2026-12-30. Of D75, Tyler Vigario asked "why as a station setup procedure? shouldnt it
+be a view concern?", then what research shows, and said yes to a button on the list.*
+
+D75 put the choice behind the PIN, on Stations, and on a shared site behind Publish. That is
+right for what every list must show, and a heavy way for someone to see a department or a
+vendor in the list in front of them. D74 and D75 had ruled out a choice at the station because
+one person could hide what the next needs. Nobody can hide anything if it only adds.
+
+- **Columns, beside the search, offers the list's columns** to whoever is there, with no PIN and
+  nothing to publish. Up to three show, the station's own (D75) counted.
+- **It only adds.** The name, the size, the item number, the price and what the station has
+  every list show are always there. **Clear** goes back to that.
+- **It opens in the place of the label and the keys**, not over the list, so the list is seen to
+  change at each tap. It stays open for as many as are tapped, until Done, Esc or a product.
+- **The computer remembers it**, for that station, in `columns-shown` beside its settings. The
+  counter is shared and nobody signs in, so there is no person to keep it for. A file that
+  cannot be read shows the station's columns alone, and stops nothing.
+- **A search looks in it**, as in all a row shows. Nothing else changes: messages, Review, the
+  print log and the warning of products that look the same have the station's columns only. What
+  tells products apart is for the station to say; this is what one list shows.
+- **The facts table's columns are not offered**, here or on Stations. Two real lists came to 46
+  columns and 41. In each, 31 were the facts table's, half of them nutrients. One worth showing
+  can be mapped to a field of the station's own, and is then offered.
+- **The search's ✕ moved into its box**, and is there only while there is something to clear.
+  At 800 x 552 a third button beside the search would have left it some 120 px of the list's 310.
+
+Read directly on 2026-12-30:
+- [Microsoft's guidelines for list
+  views](https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-list-views): show the most
+  useful columns and "allow users to add or remove columns as needed", and "make those settings
+  persist so they take effect the next time the list view is displayed".
+- Nielsen Norman Group: hiding columns ["must be easy to
+  accomplish"](https://www.nngroup.com/articles/data-tables/), and ["many users don't avail
+  themselves of customization
+  features"](https://www.nngroup.com/articles/customization-of-uis-and-products/), so what shows
+  to begin with has to be good.
+- [A library system's guide to the program at its
+  desks](https://it.westchesterlibraries.org/wp-content/uploads/2025/06/Evergreen-Column-Configuration-Essentials-Guide.pdf),
+  the closest use found: "Columns in list displays are configurable in each registered
+  workstation. They should be customized and saved for the most common use."
+- [That program's own fault list](https://bugs.launchpad.net/bugs/2057692): its menu closed at
+  each tap, so "the user has to re-open the dropdown for each column".
+- [Odoo](https://www.odoo.com/documentation/18.0/developer/reference/user_interface/view_architectures.html):
+  whoever builds a list marks which columns are optional, and those are shown or hidden
+  "through a button on the view's header".
+- [Visa's design system](https://design.visa.com/patterns/dynamic-table/usage/): "Ensure that users
+  cannot hide columns that are essential to the function of the table".
+- [Nielsen Norman Group on switches](https://www.nngroup.com/articles/toggle-switch-guidelines/):
+  they "should take immediate effect and should not require the user to click Save or Submit".
+- [Microsoft's register](https://learn.microsoft.com/en-us/dynamics365/commerce/pos-screen-layouts)
+  points the other way: layouts are assigned "at the store, register, or user level", from the
+  office. Its staff sign in.
+
+Not found: a study of wrong picks from a list whose columns someone had changed.
+
+Our own judgement: that it only adds; three in all, for the line there is room for; that
+messages and the log keep to the station's columns.
+
+Ruled out:
+- **a View menu, or an entry in the menu:** two taps away from the list, and it covers it;
+- **asking for the PIN:** it changes no label, and Clear undoes it;
+- **going back by itself after a while:** a computer at one counter wants the same every day;
+- **keeping it in the site:** one computer's choice would be published to the others.
+- **Reopen when:** staff sign in to Gumption, or someone needs a column hidden.

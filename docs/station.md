@@ -75,16 +75,22 @@ count and the weight that Gumption has for it, such as **14 oz** or **6 count, 3
 sizes of one product can be told apart; a product weighed as it is packed says **by weight**.
 One with no size has neither recorded: see [Product data](product-data.md).
 
-A list can show up to three more things with each product, such as a color or a brand
-(D75): in a line under the name on a wide list, and after the size on a narrow one. They are
-chosen once for the station, on [Stations](sites-and-stations.md#stations), under List.
+**Columns**, beside the search, shows more with each product, such as a color or a brand
+(D76). Tap up to three of the list's columns, and the list changes as you do. **Clear** takes
+them out again. They show in a line under the name on a wide list, and after the size on a
+narrow one. The choice is this computer's, changes no label and needs no PIN.
+
+A station can also have every list show some of them (D75), when products look the same
+without: that is on [Stations](sites-and-stations.md#stations), under List. Those are always
+there, and count toward the three.
 
 **Search** takes an item number, or any words of the name, the size and whatever else is
 shown, in any order: `almonds 14`, `almonds 14oz`, `bars 6ct` and `shirt blue` each work. A
 number alone is looked for in item numbers and names only.
 
-Wherever else a product is named, such as in Review or a message, its size and whatever else
-is shown go with it, unless the name has them already.
+Wherever else a product is named, such as in Review or a message, its size and what the
+station has every list show go with it, unless the name has them already. What was added with
+Columns is in the list alone.
 
 If two products still look the same, the list's problems say so, with their item numbers: on
 Stations, and in the [preflight](#test-printing-from-the-command-line).
@@ -426,7 +432,7 @@ Every screen works from a keyboard alone, and what has the keyboard is outlined.
 | arrow keys | go through a list, the open menu, or the number pad |
 | Space, in the product list | ticks the product, or unticks it |
 | 0 to 9, Backspace, Delete, at the quantity | type it, take off a digit, start again |
-| Esc | closes the menu, answers a question with the choice that changes nothing, and closes About and the lists the menu opens |
+| Esc | closes the menu and the choice of columns, answers a question with the choice that changes nothing, and closes About and the lists the menu opens |
 
 A tap on a button leaves the keyboard where it was, so a field being typed in keeps it.
 
