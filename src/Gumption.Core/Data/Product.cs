@@ -1,5 +1,6 @@
 using System.Globalization;
 using Gumption.Configuration;
+using Gumption.Fields;
 
 namespace Gumption.Data;
 
@@ -30,6 +31,12 @@ public sealed class Product
     public string Code { get; }
 
     public string Name => Get("name");
+
+    /// <summary>How much of it there is, such as <c>14 oz</c>; empty when that is not known.</summary>
+    public string Size => ProductSize.Of(this);
+
+    /// <summary>What to call it where another size of it may be meant: its name, and its size if the name does not say it (D74).</summary>
+    public string NameAndSize => ProductSize.After(Name, Size);
 
     public string Price => Get("price");
 
@@ -68,7 +75,7 @@ public sealed class Product
         return new Product(code, copy, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), []);
     }
 
-    public override string ToString() => $"{Code} {Name}";
+    public override string ToString() => $"{Code} {NameAndSize}";
 }
 
 /// <param name="Products">The station's products.</param>
@@ -238,7 +245,35 @@ public static class ProductLoader
             }
         }
 
+        if (LookAlikes(products) is { } alike)
+        {
+            problems.Add($"{items.Source}: {alike}");
+        }
+
         return new ProductLoadResult(products, problems, load, itemsLoad);
+    }
+
+    /// <summary>
+    /// The products a list on the screen shows with the name and the size of another, which
+    /// staff can tell apart by no more than an item number (D74); null when there are none.
+    /// </summary>
+    private static string? LookAlikes(IEnumerable<Product> products)
+    {
+        const int mostNamed = 3, mostNumbers = 4;
+        List<Product[]> alike = [.. products.Where(p => p.Name.Length > 0)
+            .GroupBy(p => p.NameAndSize, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.ToArray())
+            .Where(g => g.Length > 1)];
+        if (alike.Count == 0)
+        {
+            return null;
+        }
+
+        IEnumerable<string> named = alike.Take(mostNamed).Select(g =>
+            $"\"{g[0].NameAndSize}\" ({string.Join(", ", g.Take(mostNumbers).Select(p => p.Code))}{(g.Length > mostNumbers ? $" and {g.Length - mostNumbers} more" : string.Empty)})");
+        return $"{alike.Sum(g => g.Length)} products have the name and size of another, so staff can tell them apart only by item number and price: {string.Join("; ", named)}" +
+            (alike.Count > mostNamed ? $"; and {alike.Count - mostNamed} more names" : string.Empty) +
+            ". Give each a name of its own, or its weight or count";
     }
 
     /// <summary>

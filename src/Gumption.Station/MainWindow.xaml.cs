@@ -361,8 +361,8 @@ public partial class MainWindow : Window
     /// <summary>Narrower than this, a landscape screen has no room for three panes side by side.</summary>
     private const double StackedBelow = 700;
 
-    /// <summary>With less room than this, a product's row puts its item number under its name.</summary>
-    private const double CompactRowsBelow = 460;
+    /// <summary>With less room than this, a product's row puts its size, item number and price under its name.</summary>
+    private const double CompactRowsBelow = 530;
 
     /// <summary>Shorter than this, the "Quantity" caption gives its line to the keys.</summary>
     private const double CaptionBelow = 480;

@@ -59,7 +59,7 @@ public sealed partial class ReasonRow : ObservableObject
 /// <summary>A product under a reason, with the finding in full where it is not the same for all of them.</summary>
 public sealed record FoundProduct(Product Product, string? Finding)
 {
-    public string Name => $"{Product.Code}  {Product.Name}";
+    public string Name => $"{Product.Code}  {Product.NameAndSize}";
 
     public override string ToString() => Finding is null ? Name : $"{Name}: {Finding}";
 }

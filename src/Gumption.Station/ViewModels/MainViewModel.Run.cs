@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Gumption.Station.ViewModels;
 
 /// <summary>One label in a run (D28): a ticked product, on a design, dated and answered as the screen had it.</summary>
+/// <param name="name">What to call it, with its size (D74).</param>
 public sealed partial class RunLine(string code, string name) : ObservableObject
 {
     private bool _showDay;
@@ -131,13 +132,13 @@ public sealed partial class MainViewModel
             return;
         }
 
-        RunLine line = Written(new RunLine(row.Code, row.Name), row, template);
+        RunLine line = Written(new RunLine(row.Code, row.NameAndSize), row, template);
         Insert(line);
         _shown = line;
         ShowRun();
         if (sameDay)
         {
-            StatusMessage = line.Quantity == 1 ? $"Ticked {row.Name}. Enter how many" : $"Ticked {line.What}";
+            StatusMessage = line.Quantity == 1 ? $"Ticked {row.NameAndSize}. Enter how many" : $"Ticked {line.What}";
         }
 
         _ = RefreshPreviewAsync();
@@ -147,8 +148,8 @@ public sealed partial class MainViewModel
     public string? UntickQuestion(ProductRow row)
     {
         RunLine[] lines = [.. Run.Where(l => l.Code == row.Code)];
-        return lines.Length > 1 ? $"Untick {row.Name}? The run has {lines.Length} different labels of it, and none of them will print."
-            : lines.FirstOrDefault()?.From is { } from ? $"Untick {row.Name}? It is from the order {from.Order.Name}, which will keep it waiting."
+        return lines.Length > 1 ? $"Untick {row.NameAndSize}? The run has {lines.Length} different labels of it, and none of them will print."
+            : lines.FirstOrDefault()?.From is { } from ? $"Untick {row.NameAndSize}? It is from the order {from.Order.Name}, which will keep it waiting."
             : null;
     }
 
@@ -167,7 +168,7 @@ public sealed partial class MainViewModel
         }
 
         ShowRun();
-        StatusMessage = $"Unticked {row.Name}";
+        StatusMessage = $"Unticked {row.NameAndSize}";
     }
 
     /// <summary>Unticks everything.</summary>

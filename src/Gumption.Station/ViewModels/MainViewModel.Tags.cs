@@ -10,7 +10,7 @@ namespace Gumption.Station.ViewModels;
 /// <summary>A product whose tag shows another price than the list has now (D29).</summary>
 public sealed record TagRow(ProductRow Product, TagPrinted Tag)
 {
-    public string Name => Product.Name;
+    public string Name => Product.NameAndSize;
 
     public string Prices => $"{Text(Tag.Price)} is now {Text(ShelfTag.Price(Product.Product))}";
 

@@ -146,6 +146,9 @@
               <Setter Property="AutomationProperties.ItemStatus" Value="{Binding StatusText}" />
               <Setter Property="MinHeight" Value="55" />
               <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <!-- The width that shows: a virtualizing panel keeps its rows as wide as it ever measured one, and in a window made smaller cuts off their ends. -->
+              <Setter Property="HorizontalAlignment" Value="Left" />
+              <Setter Property="Width" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}" />
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="ListBoxItem">
@@ -177,7 +180,7 @@
             <DataTemplate DataType="{x:Type vm:ProductRow}">
               <DockPanel>
                 <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding IsTicked, Mode=OneWay}"
-                          Checked="OnTick" Unchecked="OnTick" AutomationProperties.Name="{Binding Name, StringFormat='Tick {0}'}" />
+                          Checked="OnTick" Unchecked="OnTick" AutomationProperties.Name="{Binding NameAndSize, StringFormat='Tick {0}'}" />
                 <Grid VerticalAlignment="Center">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="22" />
@@ -194,15 +197,21 @@
                                   HorizontalAlignment="Left" VerticalAlignment="Center" />
                   <TextBlock x:Name="Code" Grid.Column="1" Grid.RowSpan="2" Text="{Binding Code}" Foreground="{DynamicResource Muted}"
                              FontSize="{DynamicResource Text17}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ProductName" Grid.Column="2" Grid.RowSpan="2" Text="{Binding Name}" FontSize="{DynamicResource Text19}"
-                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
+                  <!-- Two sizes of one product are told apart by the size, so it is on every row, right after the name, and a name too long for both is the one cut short (D74). -->
+                  <DockPanel x:Name="Named" Grid.Column="2" Grid.RowSpan="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <TextBlock x:Name="Size" DockPanel.Dock="Right" Text="{Binding Size}" Style="{StaticResource GoneWhenEmpty}" FontSize="{DynamicResource Text17}" FontWeight="SemiBold" Margin="10,0,0,0"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" FontSize="{DynamicResource Text19}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="{DynamicResource LongNames}" />
+                  </DockPanel>
                   <TextBlock x:Name="ToPrint" Grid.Column="3" Grid.RowSpan="2" Text="{Binding ToPrintText}" FontSize="{DynamicResource Text19}" FontWeight="SemiBold"
                              VerticalAlignment="Center" Margin="8,0,0,0" />
                   <TextBlock x:Name="Price" Grid.Column="4" Grid.RowSpan="2" Text="{Binding PriceText}" FontSize="{DynamicResource Text17}" MinWidth="70" Margin="8,0,0,0" TextAlignment="Right"
                              VerticalAlignment="Center" />
-                  <!-- For a narrow list: what is beside the name on a wide one, the price on a line of its own if it must be. -->
+                  <!-- For a narrow list: what is beside the name on a wide one, the size first, and the price on a line of its own if it must be. -->
                   <WrapPanel x:Name="Under" Grid.Row="1" Grid.ColumnSpan="3" Visibility="Collapsed">
                     <ContentControl Style="{StaticResource StatusMark}" Content="{Binding Status}" Width="22" HorizontalContentAlignment="Left" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Size}" Style="{StaticResource GoneWhenEmpty}" FontSize="{DynamicResource Text14}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <TextBlock Text="{Binding Code}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <TextBlock Text="{Binding PriceText}" Style="{StaticResource GoneWhenEmpty}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" />
                   </WrapPanel>
@@ -215,11 +224,12 @@
                 <!-- A narrow list: all but the tick and how many go under the name, so the name keeps its room. -->
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="compact">
                   <Setter TargetName="CodeColumn" Property="Width" Value="Auto" />
-                  <Setter TargetName="ProductName" Property="Grid.Column" Value="0" />
-                  <Setter TargetName="ProductName" Property="Grid.ColumnSpan" Value="3" />
-                  <Setter TargetName="ProductName" Property="Grid.RowSpan" Value="1" />
+                  <Setter TargetName="Named" Property="Grid.Column" Value="0" />
+                  <Setter TargetName="Named" Property="Grid.ColumnSpan" Value="3" />
+                  <Setter TargetName="Named" Property="Grid.RowSpan" Value="1" />
                   <Setter TargetName="Mark" Property="Visibility" Value="Collapsed" />
                   <Setter TargetName="Code" Property="Visibility" Value="Collapsed" />
+                  <Setter TargetName="Size" Property="Visibility" Value="Collapsed" />
                   <Setter TargetName="Price" Property="Visibility" Value="Collapsed" />
                   <Setter TargetName="Under" Property="Visibility" Value="Visible" />
                 </DataTrigger>

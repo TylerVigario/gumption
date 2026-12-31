@@ -101,7 +101,7 @@ public sealed class PrintRunTests
         Assert.Equal(["x 21", "x 8", "", ""], view.VisibleProducts.Select(p => p.ToPrintText));
 
         // Those for one roll are together, whenever they were ticked.
-        Assert.Equal(["20 x Roasted Salted Almonds", "1 x Roasted Salted Almonds", "5 x Trail Mix", "3 x Trail Mix"], view.Run.Select(l => l.What));
+        Assert.Equal(["20 x Roasted Salted Almonds, 8 oz", "1 x Roasted Salted Almonds, 8 oz", "5 x Trail Mix, 10 oz", "3 x Trail Mix, 10 oz"], view.Run.Select(l => l.What));
         Assert.Equal("Print 26 labels on 4 x 6 in label", view.RunPrintText);
         Assert.Contains("2 sizes of label", view.RunNote, StringComparison.Ordinal);
 
@@ -133,7 +133,7 @@ public sealed class PrintRunTests
         view.Quantity = "7";
         view.Entries[0].Text = "ZZ";
         view.SelectedPackDay = view.PackDays.Single(d => d.IsToday);
-        Assert.Equal("12 x Roasted Salted Almonds. 4 x 6 in label. Packed Wed, Dec 23, 2026; Lot code: A17", Assert.Single(view.Run).ToString());
+        Assert.Equal("12 x Roasted Salted Almonds, 8 oz. 4 x 6 in label. Packed Wed, Dec 23, 2026; Lot code: A17", Assert.Single(view.Run).ToString());
         Assert.False(Row(view, "100002").IsTicked);
 
         view.SelectedProduct = Row(view, "100001");
@@ -143,7 +143,7 @@ public sealed class PrintRunTests
         view.SelectedProduct = Row(view, "100001");
         view.IncrementCommand.Execute(null);
         view.Entries[0].Text = "B2";
-        Assert.Equal("13 x Roasted Salted Almonds. 4 x 6 in label. Packed Wed, Dec 23, 2026; Lot code: B2", Assert.Single(view.Run).ToString());
+        Assert.Equal("13 x Roasted Salted Almonds, 8 oz. 4 x 6 in label. Packed Wed, Dec 23, 2026; Lot code: B2", Assert.Single(view.Run).ToString());
         Assert.Equal("x 13", Row(view, "100001").ToPrintText);
     }
 
@@ -182,7 +182,7 @@ public sealed class PrintRunTests
         view.Quantity = "6";
         view.Entries[0].Text = "A17";
         view.Tick(Row(view, "100001"));
-        Assert.Equal("6 x Roasted Salted Almonds", Assert.Single(view.Run).What);
+        Assert.Equal("6 x Roasted Salted Almonds, 8 oz", Assert.Single(view.Run).What);
         Assert.Contains("Lot code: A17", view.Run[0].Details, StringComparison.Ordinal);
 
         Assert.Null(view.UntickQuestion(Row(view, "100001")));
@@ -253,8 +253,8 @@ public sealed class PrintRunTests
         station.Clock.Now = new DateTime(2026, 12, 25, 0, 5, 0, DateTimeKind.Local);
         Assert.True(view.CheckDay());
         Assert.Equal(("12", "A17", -1), (view.Quantity, view.Entries[0].Text, view.SelectedPackDay!.FromToday));
-        Assert.Equal("12 x Roasted Salted Almonds. 4 x 6 in label. Packed Thu, Dec 24, 2026; Lot code: A17", Assert.Single(view.Run).ToString());
-        Assert.StartsWith("It is a new day, and Roasted Salted Almonds is still dated", view.StatusMessage, StringComparison.Ordinal);
+        Assert.Equal("12 x Roasted Salted Almonds, 8 oz. 4 x 6 in label. Packed Thu, Dec 24, 2026; Lot code: A17", Assert.Single(view.Run).ToString());
+        Assert.StartsWith("It is a new day, and Roasted Salted Almonds, 8 oz is still dated", view.StatusMessage, StringComparison.Ordinal);
 
         view.Tick(Row(view, "100002")); // The next is today's.
         Assert.StartsWith("Packed Fri, Dec 25, 2026", view.Run[1].Details, StringComparison.Ordinal);
@@ -310,7 +310,7 @@ public sealed class PrintRunTests
         Assert.Single(printer.Sent);
         Assert.Equal(["100002", "100004"], view.Run.Select(l => l.Code));
         Assert.Equal("Not printed: out of labels", view.Run[0].Problem);
-        Assert.StartsWith("STOPPED at Trail Mix. 1 of 3 products went to the printer", view.RunNote, StringComparison.Ordinal);
+        Assert.StartsWith("STOPPED at Trail Mix, 10 oz. 1 of 3 products went to the printer", view.RunNote, StringComparison.Ordinal);
         Assert.False(view.IsBusy);
 
         printer.Refuses = null;
@@ -397,7 +397,7 @@ public sealed class PrintRunTests
 
         station.Clock.Now = new DateTime(2026, 12, 26, 6, 0, 0, DateTimeKind.Local);
         SavedRunRow saved = Assert.Single(view.SavedRuns());
-        Assert.Equal("Morning. 2 products, 23 labels: 20 x Roasted Salted Almonds, 3 x Trail Mix", saved.ToString());
+        Assert.Equal("Morning. 2 products, 23 labels: 20 x Roasted Salted Almonds, 8 oz; 3 x Trail Mix, 10 oz", saved.ToString());
         view.OpenRun(saved.Run);
         Assert.Empty(printer.Sent);
         Assert.Equal("Morning", view.RunName);
@@ -479,7 +479,7 @@ public sealed class PrintRunTests
     public void ALongSavedRunNamesItsFirstProducts()
     {
         var row = new SavedRunRow(new SavedRun("Holiday", [.. Enumerable.Range(1, 60).Select(i => new SavedRunLine($"{i}", $"Box {i}", "product-4x6", 2))]));
-        Assert.Equal("Holiday. 60 products, 120 labels: 2 x Box 1, 2 x Box 2, 2 x Box 3, 2 x Box 4, 2 x Box 5 and 55 more", row.ToString());
+        Assert.Equal("Holiday. 60 products, 120 labels: 2 x Box 1; 2 x Box 2; 2 x Box 3; 2 x Box 4; 2 x Box 5 and 55 more", row.ToString());
     }
 
     /// <summary>What a damaged file holds may still be recovered, so saving does not write over it.</summary>

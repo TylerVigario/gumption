@@ -123,7 +123,7 @@ public sealed class ExcelListTests
         StationProfile north = config.FindStation("north")!;
         north.Products.Facts = null;
         XCell[] header = ["code", "name", "price", "uom", "net_wt", "template", "ingredients", "margin"];
-        XCell[] Row(string code, XCell price, XCell margin) => [XCell.Number(code), "Roasted Almonds", price, "FW", XCell.Number("7"), "A", "Almonds.", margin];
+        XCell[] Row(string code, XCell price, XCell margin) => [XCell.Number(code), $"Roasted Almonds {code[^1]}", price, "FW", XCell.Number("7"), "A", "Almonds.", margin];
         string path = new TestWorkbook().Sheet("Items",
             header,
             Row("100001", XCell.Number("7.99"), XCell.Error("#DIV/0!")),

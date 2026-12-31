@@ -11,7 +11,10 @@ public sealed record PrintedRow(PrintedLabel Label, bool ShowDay, string? Proble
 {
     public string When => Label.Time.ToString("ddd, MMM d, h:mm tt", CultureInfo.InvariantCulture);
 
-    public string What => $"{Label.Quantity} x {Label.Name}";
+    /// <summary>What they were called, with the size where the log says it and the name does not.</summary>
+    public string Name => Label.NameAndSize;
+
+    public string What => $"{Label.Quantity} x {Name}";
 
     /// <summary>What set these apart: the day, where the design prints one, and what was entered.</summary>
     public string Details => string.Join("; ", new[]
@@ -105,7 +108,7 @@ public sealed partial class MainViewModel
         CheckDay();
         if (!_session.Ready || WhyNotAgain(printed) is not null)
         {
-            StatusMessage = $"{printed.Name} cannot be printed again as it was: {(_session.Ready ? WhyNotAgain(printed) : "nothing is loaded")}";
+            StatusMessage = $"{row.Name} cannot be printed again as it was: {(_session.Ready ? WhyNotAgain(printed) : "nothing is loaded")}";
             return false;
         }
 
@@ -114,7 +117,7 @@ public sealed partial class MainViewModel
         if (HasRun)
         {
             TemplateSpec template = _session.Config!.FindTemplate(printed.Template)!;
-            line = new RunLine(printed.Code, Find(printed.Code)!.Name).Become(template, printed.Packed, PrintsDay(template), new Dictionary<string, string>(), 1);
+            line = new RunLine(printed.Code, Find(printed.Code)!.NameAndSize).Become(template, printed.Packed, PrintsDay(template), new Dictionary<string, string>(), 1);
             Insert(line);
         }
 
@@ -126,12 +129,12 @@ public sealed partial class MainViewModel
             numbers.MustChoose = true;
             numbers.Text = set.First == set.Last ? set.First.ToString(CultureInfo.InvariantCulture) : string.Empty;
             StatusMessage = set.First == set.Last
-                ? $"{printed.Name}, {set.First} of {set.Count}, as printed {row.When}: check the label{(HasRun ? "; it is ticked with the others" : ", then press Print")}"
-                : $"{printed.Name}, a set of {set.Count} printed {row.When}: enter which to print again in {numbers.Label}, such as 7 or 7-12";
+                ? $"{row.Name}, {set.First} of {set.Count}, as printed {row.When}: check the label{(HasRun ? "; it is ticked with the others" : ", then press Print")}"
+                : $"{row.Name}, a set of {set.Count} printed {row.When}: enter which to print again in {numbers.Label}, such as 7 or 7-12";
             return true;
         }
 
-        StatusMessage = $"{printed.Name}, as printed {row.When}: check the label and the quantity{(HasRun ? "; it is ticked with the others" : ", then press Print")}";
+        StatusMessage = $"{row.Name}, as printed {row.When}: check the label and the quantity{(HasRun ? "; it is ticked with the others" : ", then press Print")}";
         return true;
     }
 

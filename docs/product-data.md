@@ -284,6 +284,10 @@ their lines, and an element that would print one is refused.
 
 ## Net quantity
 
+A product's `fixedWeight` and `count` also tell it from another size of the same in the
+station's list ([The product list](station.md#the-product-list-d74)), so a name need not say
+them. Products with the same name, weight and count are named in the data's problems.
+
 `fixedWeightGrams` is computed from `fixedWeight` in ounces, rounded down so the label
 never overstates the contents; FDA's rule allows a metric statement (21 CFR 101.7(p)), and
 the packaging law asks for one except on foods packaged at the retail store level (15

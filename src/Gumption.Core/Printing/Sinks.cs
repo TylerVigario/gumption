@@ -539,7 +539,12 @@ internal static partial class RawPrinter
 /// <param name="Packed">The day they were dated; for a row from before the log said it, the day they printed, which was the only one they could have.</param>
 /// <param name="Entered">What staff entered, as <see cref="Fields.CounterQuestions.Written"/> writes it.</param>
 /// <param name="BestBy">The best-by date they carried; null when their design prints none, or the log is from before it said.</param>
-public sealed record PrintedLabel(DateTime Time, string Code, string Name, string Template, int Quantity, DateOnly Packed, string Entered, DateOnly? BestBy = null);
+/// <param name="Size">The product's size when they printed; empty when it had none, or the log is from before it said.</param>
+public sealed record PrintedLabel(DateTime Time, string Code, string Name, string Template, int Quantity, DateOnly Packed, string Entered, DateOnly? BestBy = null, string Size = "")
+{
+    /// <summary>What to call it: as <see cref="Data.Product.NameAndSize"/> was then.</summary>
+    public string NameAndSize => Fields.ProductSize.After(Name, Size);
+}
 
 /// <summary>The last tag printed for a product (D29).</summary>
 /// <param name="Price">Its price, as <see cref="Fields.ShelfTag.Price"/> writes it.</param>
@@ -556,9 +561,9 @@ public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
 
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price,size";
 
-    /// <summary>The headers before the site, packed, entered, bestby and price columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
+    /// <summary>The headers before the site, packed, entered, bestby, price and size columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
     private static readonly string[] EarlierHeaders =
     [
         "time,station,code,name,template,quantity,ok,message",
@@ -566,6 +571,7 @@ public sealed class PrintLog(string path, string? site = null)
         "time,station,code,name,template,quantity,ok,message,site,packed",
         "time,station,code,name,template,quantity,ok,message,site,packed,entered",
         "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby",
+        "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price",
     ];
 
     /// <param name="entered">What to keep as entered, where it is not what the label was drawn with; null where it is.</param>
@@ -593,7 +599,8 @@ public sealed class PrintLog(string path, string? site = null)
             packed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Csv(Fields.CounterQuestions.Written(answers)),
             Fields.BestByDate.Printed(template, product, packed)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            Csv(Fields.ShelfTag.PrintsPrice(template) ? Fields.ShelfTag.Price(product) : string.Empty));
+            Csv(Fields.ShelfTag.PrintsPrice(template) ? Fields.ShelfTag.Price(product) : string.Empty),
+            Csv(product.Size));
 
     private void Write(IReadOnlyList<string> rows)
     {
@@ -669,7 +676,7 @@ public sealed class PrintLog(string path, string? site = null)
                     ? day
                     : DateOnly.FromDateTime(time);
                 labels.Add(new PrintedLabel(time, Get("code"), Get("name"), Get("template"), quantity, packed, Get("entered"),
-                    DateOnly.TryParseExact(Get("bestby"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly bestBy) ? bestBy : null));
+                    DateOnly.TryParseExact(Get("bestby"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly bestBy) ? bestBy : null, Get("size")));
             }
         }
 

@@ -3971,7 +3971,8 @@ turned into Add to run, and which products were in the run could be seen only by
   product yesterday. A day chosen for the batch still stays from product to product (D25).
 - **A second lot, day, weighed package or numbered set is Add another**, in Review: a box is
   ticked or not, and cannot say twice.
-- **A narrow list puts the price and the status mark under the name**, with the item number.
+- **A narrow list puts the price and the status mark under the name**, with the item number
+  and, since D74, the size.
   At 800 x 552 a name has more room than it had before the box was there.
 - **The first digit typed replaces a quantity the screen put there.** It went after the 1
   that every product starts at, so 1, 2 was 112 labels.
@@ -5297,3 +5298,81 @@ Ruled out:
 
 - **Reopen when:** one station's changes are to go without another's, someone wants to
   choose what goes, or people often change the same design at once.
+
+## D74. A product's weight or count is on every row of the list, and in what is said of it
+
+*Built 2026-12-30. Tyler Vigario found that the list no longer told one weight of a product
+from another, asked for the weight back in it or a choice of columns, and said yes to the
+weight on every row first.*
+
+A till's names often carry the weight, such as `SMOKED ALMONDS 14OZ`. A label states it as its
+net quantity (D4), so a list kept for labels leaves it out of the name. The product list showed
+the name, the item number and the price, so the 14 oz and the 7 oz were then two rows alike.
+In two real lists, 137 of 313 products and 175 of 327 had the name of another, up to three to
+a name. The weight told every one of them apart.
+
+- **The size is on every row**, always: the count and the weight Gumption already has, as
+  `6 count, 3 oz`, or `by weight` for a package weighed as it is packed (D30). There is nothing
+  to set up.
+- **It is right after the name.** It was built beside the price at first; Tyler Vigario said
+  that closer to the name would be easier to scan. A name too long for both is the one cut
+  short, so the size is shown even where the name ends with it. On a narrow list the size
+  begins the line under the name: of 274 names measured, 800 x 552 cuts 46 short that way, and
+  would cut 139 with the size beside them.
+- **It is ounces, as recorded.** How pounds are written is the design's choice (D4), and one
+  product may be on two designs. The row tells products apart; the label states the weight.
+- **It goes with the name** wherever a product is named: Review, saved runs, orders, printed
+  labels, changed prices, Checks, a message, the box to tick and what a screen reader says. It
+  is left out there when the name says it already.
+- **A search finds it.** Every word is looked for in the name and the size, so `almonds 14`,
+  `almonds 14oz` and `bars 6ct` each find one. A number alone is an item number, or in the
+  name, as before: everything of 14 oz would crowd out item 14.
+- **The print log keeps it**, in a `size` column, so a label printed before a weight was
+  corrected is still called what it was.
+- **Products that still look the same are said**, with the rest of the list's problems: those
+  with the name and the size of another, which only an item number and a price tell apart.
+- **A row is as wide as the list.** At large text, making the window smaller had left rows
+  679 px wide in a list of 292, their ends cut off, since before this. The price would have
+  gone.
+
+Read directly on 2026-12-30:
+- [ISMP's guidelines for medication
+  names on screens](https://online.ecri.org/hubfs/ISMP/Resources/ISMP_Electronic_Guidelines.pdf),
+  where picking the wrong strength does harm: "In drop-down menus and search results, the drug
+  name, dose/strength, and dosage form are all visible together, without having to scroll left
+  to right, or hover to see more details."
+- [GS1 Australia](https://www.gs1au.org/services/data-and-content/national-product-catalogue/npc-data-dictionary/data-attribute/trade-item-description):
+  in a product's description "suppliers must include the base unit Net Content / UOM".
+- [Airtable's users](https://community.airtable.com/interface-designer-12/please-upvote-make-record-picker-in-interface-forms-more-informative-46058)
+  of a picker that shows one field find it "very difficult to select the correct record when
+  there are similar names", and that fields shown beside it "are not searchable".
+- [Baymard](https://baymard.com/blog/ecommerce-search-query-types): people search with a
+  product's attributes, size among them, and a search should match an abbreviation with the
+  word by "mapping together the different terms".
+- [Nielsen Norman Group on proximity](https://www.nngroup.com/articles/gestalt-proximity/):
+  "Items close together are likely to be perceived as part of the same group", and "far-away
+  items can be easily overlooked by task-focused users".
+- [BarTender](https://support.seagullsoftware.com/hc/en-us/articles/360009418094-How-do-you-hide-columns-in-the-Record-Picker)
+  has whoever designs the form choose the columns of its record picker, not whoever prints.
+- Nielsen Norman Group: users ["rarely utilize fancy customization
+  features"](https://www.nngroup.com/articles/the-power-of-defaults/).
+
+Not found: how deli scales lay out their product lists, or a study of how often the wrong
+size is picked from a list.
+
+Our own judgement: ounces and not the label's own words; the size before the item number on a
+narrow list; that a number alone does not look for a size.
+
+Ruled out:
+- **putting the weight back in the name:** the label would state it twice, and in whatever way
+  the name was typed;
+- **a View menu of columns at the station:** one person hides the weight, and the next picks
+  between two rows alike. What else a list shows, such as a color or a brand, is better chosen
+  for the station, on Stations; that is not built yet;
+- **showing the size only where names repeat:** a row whose weight is missing would look like
+  one that needs none, and rows would change as products come and go;
+- **a column of sizes beside the price:** they line up with each other, and on a large monitor
+  are most of the list's width from the names they belong to;
+- **leaving the price to tell them apart:** it changes, and two sizes can cost the same.
+- **Reopen when:** a site sells by something other than a weight or a count, such as fluid
+  ounces or a length, or sizes that differ by neither.

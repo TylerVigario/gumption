@@ -651,7 +651,7 @@ public static partial class NetQuantity
     }
 
     /// <summary>A decimal as written, exactly, with no trailing zeros.</summary>
-    private static string Number(decimal value) =>
+    internal static string Number(decimal value) =>
         (value / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
 
     [GeneratedRegex(@"\{\s*weight\s*(:[^}]*)?\}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

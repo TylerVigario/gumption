@@ -14,7 +14,7 @@ public sealed record SavedRunRow(SavedRun Run)
     public string What => $"{Counted.Of(Run.Lines.Count, "product")}, {Counted.Of(Run.Lines.Sum(l => l.Quantity), "label")}";
 
     /// <summary>The first few of its products: a row, and a screen reader's name for it, are to know the run by.</summary>
-    public string Products => string.Join(", ", Run.Lines.Take(MostNamed).Select(l => $"{l.Quantity.ToString(CultureInfo.InvariantCulture)} x {l.Name}"))
+    public string Products => string.Join("; ", Run.Lines.Take(MostNamed).Select(l => $"{l.Quantity.ToString(CultureInfo.InvariantCulture)} x {l.Name}"))
         + (Run.Lines.Count > MostNamed ? $" and {Run.Lines.Count - MostNamed} more" : string.Empty);
 
     private const int MostNamed = 5;
@@ -113,7 +113,7 @@ public sealed partial class MainViewModel
         ShowRun();
         if (gone.Count > 0)
         {
-            RunNote = $"LEFT OUT of {saved.Name}: {string.Join(", ", gone)}. {RunNote}";
+            RunNote = $"LEFT OUT of {saved.Name}: {string.Join("; ", gone)}. {RunNote}";
         }
 
         StatusMessage = $"Opened {saved.Name}: {Counted.Of(added, "product")} ticked" + (gone.Count > 0 ? $", {gone.Count} left out" : string.Empty);
@@ -131,7 +131,7 @@ public sealed partial class MainViewModel
             }
         }
 
-        return new RunLine(row.Code, row.Name) { From = from }
+        return new RunLine(row.Code, row.NameAndSize) { From = from }
             .Become(template, today, PrintsDay(template), answers, Math.Clamp(quantity, 1, MaxQuantity), NotEntered(row, template, today, answers));
     }
 }

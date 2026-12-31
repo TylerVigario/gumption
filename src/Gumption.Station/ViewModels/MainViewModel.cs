@@ -33,6 +33,12 @@ public sealed partial class ProductRow(Product product) : ObservableObject
 
     public string Name => Product.Name;
 
+    /// <summary>Its weight or its count, which tells it from another size of the same (D74).</summary>
+    public string Size => Product.Size;
+
+    /// <summary>What messages, and the run, call it.</summary>
+    public string NameAndSize => Product.NameAndSize;
+
     public string PriceText => Money(Product.Price);
 
     internal static string Money(string price) =>
@@ -63,13 +69,20 @@ public sealed partial class ProductRow(Product product) : ObservableObject
 
     public string ToPrintText => ToPrint is { } labels ? $"x {labels.ToString(CultureInfo.InvariantCulture)}" : string.Empty;
 
+    /// <summary>
+    /// Whether <paramref name="search"/> finds it: by the start of its item number, or with
+    /// every word of it in the name or the size, so that <c>almonds 14</c> finds the 14 oz
+    /// of them. A number alone is an item number, or in the name, and no size: typed for item
+    /// 14, it would bring everything of 14 oz with it.
+    /// </summary>
     public bool Matches(string search) =>
-        search.Length == 0 ||
         Code.StartsWith(search, StringComparison.OrdinalIgnoreCase) ||
-        Name.Contains(search, StringComparison.OrdinalIgnoreCase);
+        Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+        (!search.All(char.IsAsciiDigit) && search.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .All(word => Name.Contains(word, StringComparison.OrdinalIgnoreCase) || ProductSize.Has(Size, word)));
 
     /// <summary>What a screen reader, or UI automation, calls the row.</summary>
-    public override string ToString() => $"{Code} {Name}";
+    public override string ToString() => Product.ToString();
 }
 
 /// <summary>How many products have a mark, as the status bar shows it.</summary>
@@ -726,7 +739,7 @@ public sealed partial class MainViewModel : ObservableObject
                     return;
                 }
 
-                StatusMessage = $"{value.Name} cannot print as it was ticked: {line.Problem}. Untick it, then tick it again to print it as shown here";
+                StatusMessage = $"{value.NameAndSize} cannot print as it was ticked: {line.Problem}. Untick it, then tick it again to print it as shown here";
             }
         }
 
@@ -1048,7 +1061,7 @@ public sealed partial class MainViewModel : ObservableObject
         DateOnly today = Today;
         Dictionary<string, string> answers = Answers();
         IsBusy = true;
-        StatusMessage = $"Printing {Numbers()?.Count ?? quantity} x {row.Name}...";
+        StatusMessage = $"Printing {Numbers()?.Count ?? quantity} x {row.NameAndSize}...";
         try
         {
             PrintOutcome outcome = await SendAsync(row.Product, template, packed, today, answers, quantity);
@@ -1059,7 +1072,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             string next = outcome.Ok && ClearWeight() ? ". Weigh the next package" : string.Empty;
-            StatusMessage = outcome.Ok ? $"{row.Name}{dated}: {outcome.Message}{next}" : $"NOT PRINTED: {outcome.Message}";
+            StatusMessage = outcome.Ok ? $"{row.NameAndSize}{dated}: {outcome.Message}{next}" : $"NOT PRINTED: {outcome.Message}";
         }
         finally
         {

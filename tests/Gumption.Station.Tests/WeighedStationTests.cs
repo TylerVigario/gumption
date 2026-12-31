@@ -115,7 +115,7 @@ public sealed class WeighedStationTests
         await Settled(view);
         await view.PrintCommand.ExecuteAsync(null);
         Assert.Equal(["200001 x1 1.53"], printer.Sent);
-        Assert.Equal("Sample Cheddar: sent. Weigh the next package", view.StatusMessage);
+        Assert.Equal("Sample Cheddar, by weight: sent. Weigh the next package", view.StatusMessage);
 
         // The next package has a weight of its own, and the same lot.
         await Settled(view);

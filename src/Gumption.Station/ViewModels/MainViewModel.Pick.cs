@@ -102,7 +102,7 @@ public sealed partial class MainViewModel
     {
         if (before is not null && SelectedProduct == row && !SameLabel(before, now))
         {
-            string changed = $"{row.Name}: this label just changed. Look at it again before printing";
+            string changed = $"{row.NameAndSize}: this label just changed. Look at it again before printing";
             StatusMessage = StatusMessage == _printSaid ? $"{StatusMessage}. {changed}" : changed;
         }
     }
