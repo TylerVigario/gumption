@@ -68,6 +68,23 @@ can put it right, behind the settings PIN and opened where the fault is:
 
 A file that Gumption cannot read at all has no button. The message names it.
 
+## The product list (D74)
+
+Each row has the product's name, its size, its item number and its price. The size is the
+count and the weight that Gumption has for it, such as **14 oz** or **6 count, 3 oz**, so two
+sizes of one product can be told apart; a product weighed as it is packed says **by weight**.
+One with no size has neither recorded: see [Product data](product-data.md).
+
+**Search** takes an item number, or any words of the name and the size in any order:
+`almonds 14`, `almonds 14oz` and `bars 6ct` each work. A number alone is looked for in item
+numbers and names, and not in sizes.
+
+Wherever else a product is named, such as in Review or a message, its size goes with it,
+unless the name has it already.
+
+If two products still have the same name and size, the list's problems say so, with their
+item numbers: on Stations, and in the [preflight](#test-printing-from-the-command-line).
+
 ## What the marks in the list mean (D53)
 
 Each product is checked as the list loads, on its own design:
@@ -186,6 +203,8 @@ different label is listed and not offered, saying why:
 - a best-by date that would now be later than the one first printed, because the
   product's shelf life has been lengthened. The print log's `bestby` column keeps the
   first; a print from before the log had that column cannot be compared.
+
+Each is called what it was when it printed: the log keeps the size, in its `size` column.
 
 A station with no `printLog` has nothing to list.
 

@@ -138,7 +138,7 @@ public sealed class CheckOnUseTests
         await counter.PublishDesign(old, now);
         await view.CheckSiteAsync();
         await Waiting.Until(() => view.StatusMessage.Contains("just changed", StringComparison.Ordinal));
-        Assert.Equal($"{view.SelectedProduct!.Name}: this label just changed. Look at it again before printing", view.StatusMessage);
+        Assert.Equal($"{view.SelectedProduct!.NameAndSize}: this label just changed. Look at it again before printing", view.StatusMessage);
         Assert.Equal("A1", view.Entries[0].Text);
     });
 
@@ -270,7 +270,7 @@ public sealed class CheckOnUseTests
         await counter.PublishDesign("{ask:Lot code}", "Lot {ask:Lot code}");
         await view.CheckSiteAsync();
         await Waiting.Until(() => view.StatusMessage != said);
-        Assert.Equal($"{said}. {view.SelectedProduct!.Name}: this label just changed. Look at it again before printing", view.StatusMessage);
+        Assert.Equal($"{said}. {view.SelectedProduct!.NameAndSize}: this label just changed. Look at it again before printing", view.StatusMessage);
     });
 
     [Fact]

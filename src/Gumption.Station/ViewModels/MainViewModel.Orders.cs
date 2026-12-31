@@ -157,7 +157,7 @@ public sealed partial class MainViewModel
                 : null);
             if (why is not null)
             {
-                left.Add($"{row?.Name ?? (line.Item.Length > 0 ? line.Item : "?")} ({why})");
+                left.Add($"{row?.NameAndSize ?? (line.Item.Length > 0 ? line.Item : "?")} ({why})");
                 continue;
             }
 
@@ -165,7 +165,7 @@ public sealed partial class MainViewModel
         }
 
         string leftOut = left.Count == 0 ? string.Empty
-            : $"LEFT OUT of {name}: {string.Join(", ", left.Take(MostSaid))}{(left.Count > MostSaid ? $" and {left.Count - MostSaid} more" : string.Empty)}.";
+            : $"LEFT OUT of {name}: {string.Join("; ", left.Take(MostSaid))}{(left.Count > MostSaid ? $" and {left.Count - MostSaid} more" : string.Empty)}.";
         if (lines.Count == 0)
         {
             return there > 0 ? $"{name} is in the run already. {leftOut}".TrimEnd() : $"Nothing in it can print. {leftOut}";

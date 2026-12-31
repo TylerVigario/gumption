@@ -98,7 +98,7 @@ public sealed class NumberedLabelTests
         printer.Sent.Clear();
 
         PrintedRow set = Assert.Single(await view.PrintedLabelsAsync());
-        Assert.Equal(("12 x Roasted Salted Almonds", "Label numbers: 1-12 of 12"), (set.What, set.Details));
+        Assert.Equal(("12 x Roasted Salted Almonds, 8 oz", "Label numbers: 1-12 of 12"), (set.What, set.Details));
         Assert.True(view.PrintAgain(set));
         CounterEntry numbers = view.Entries.Single(e => e.IsNumbers);
         await Settle(view);
@@ -115,7 +115,7 @@ public sealed class NumberedLabelTests
         Assert.Equal(("1", string.Empty), (view.Quantity, numbers.Text)); // The next print is not another 7.
 
         PrintedRow one = (await view.PrintedLabelsAsync())[0];
-        Assert.Equal(("1 x Roasted Salted Almonds", "Label numbers: 7 of 12"), (one.What, one.Details));
+        Assert.Equal(("1 x Roasted Salted Almonds, 8 oz", "Label numbers: 7 of 12"), (one.What, one.Details));
         Assert.True(view.PrintAgain(one));
         await Settle(view);
         await Print(view);
@@ -164,7 +164,7 @@ public sealed class NumberedLabelTests
         view.AddAnother(view.Run[1]);
         view.Quantity = "9";
         view.Entries.Single(e => e.IsNumbers).Text = "4";
-        Assert.Equal(["2 x Roasted Salted Almonds", "2 x Roasted Salted Almonds", "1 x Roasted Salted Almonds"], view.Run.Select(l => l.What));
+        Assert.Equal(["2 x Roasted Salted Almonds, 8 oz", "2 x Roasted Salted Almonds, 8 oz", "1 x Roasted Salted Almonds, 8 oz"], view.Run.Select(l => l.What));
         Assert.StartsWith("Print 5 labels", view.RunPrintText, StringComparison.Ordinal);
         view.RemoveFromRun(view.Run[2]);
         view.SaveRun("Boxes");

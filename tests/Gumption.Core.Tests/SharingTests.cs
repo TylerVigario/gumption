@@ -614,6 +614,7 @@ public sealed class SharedSiteTests
     [InlineData("time,station,code,name,template,quantity,ok,message,site,packed", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1,2026-12-08")]
     [InlineData("time,station,code,name,template,quantity,ok,message,site,packed,entered", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1,2026-12-08,Lot code: A")]
     [InlineData("time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1,2026-12-08,Lot code: A,2026-12-20")]
+    [InlineData("time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price", "2026-12-08T10:00:00,north,1,A,t,1,true,ok,site-1,2026-12-08,Lot code: A,2026-12-20,7.99")]
     public void APrintLogBegunBeforeAColumnGainsIt(string header, string row)
     {
         using var temp = Fixture.Temp();
@@ -626,9 +627,9 @@ public sealed class SharedSiteTests
         new Printing.PrintLog(path, "site-20261209T153000Z-abcdef123456").Append(station, label, 1, new Printing.PrintOutcome(true, "printed"));
 
         string[] lines = File.ReadAllLines(path);
-        Assert.Equal("time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price", lines[0]);
+        Assert.Equal("time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price,size", lines[0]);
         Assert.Equal(row, lines[1]);
-        Assert.EndsWith(",site-20261209T153000Z-abcdef123456,2026-12-07,,,7.99", lines[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",site-20261209T153000Z-abcdef123456,2026-12-07,,,7.99,7 oz", lines[^1], StringComparison.Ordinal);
         Assert.Equal(3, lines.Length);
     }
 }

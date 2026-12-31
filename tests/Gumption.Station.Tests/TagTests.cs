@@ -70,11 +70,11 @@ public sealed class TagTests
         Price(station, temp, ",6.4900,", ",6.99,");
         Price(station, temp, ",24.99,", ",22.5,");
         check = await view.CheckTagsAsync(Tag(station));
-        Assert.Equal(["Trail Mix: $6.49 is now $6.99", "Gift Box: $24.99 is now $22.50"], check.Changed.Select(t => $"{t.Name}: {t.Prices}"));
+        Assert.Equal(["Trail Mix, 10 oz: $6.49 is now $6.99", "Gift Box: $24.99 is now $22.50"], check.Changed.Select(t => $"{t.Name}: {t.Prices}"));
 
         view.AddTagsToRun(Tag(station), check.Changed);
         view.AddTagsToRun(Tag(station), check.Changed); // Pressed twice, added once.
-        Assert.Equal(["2 x Trail Mix", "1 x Gift Box"], view.Run.Select(l => l.What));
+        Assert.Equal(["2 x Trail Mix, 10 oz", "1 x Gift Box"], view.Run.Select(l => l.What));
         await view.PrintRunAsync(view.RunRoll);
         Assert.False(view.HasRun, view.RunNote);
         check = await view.CheckTagsAsync(Tag(station));
@@ -203,8 +203,8 @@ public sealed class TagTests
         File.WriteAllText(LogPath(station), "time,station,code,name,template,quantity,ok,message\n2026-12-01T09:00:00,station,100001,Name,shelf-2x1,1,true,ok\n");
         station.View.CountTagsOnShelf(Tag(station), station.Session.Products);
         string[] lines = File.ReadAllLines(LogPath(station));
-        Assert.EndsWith(",bestby,price", lines[0], StringComparison.Ordinal);
+        Assert.EndsWith(",bestby,price,size", lines[0], StringComparison.Ordinal);
         Assert.Equal(6, lines.Length);
-        Assert.EndsWith(",7.99", lines[2], StringComparison.Ordinal);
+        Assert.EndsWith(",7.99,8 oz", lines[2], StringComparison.Ordinal);
     }
 }

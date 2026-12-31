@@ -127,7 +127,7 @@ public sealed class OrderTests
         MainViewModel view = station.View;
         File.WriteAllText(Path.Combine(orders, "a.csv"), "item,quantity,design\n100001,1,\n999,2,\n100002,1,Nope\n100002,many,\n");
         Assert.Null(await view.OpenOrderAsync("a.csv"));
-        Assert.StartsWith("LEFT OUT of a.csv: 999 (not in the product list), Trail Mix (no design is called \"Nope\"), Trail Mix (\"many\" is not a number of labels). ", view.RunNote, StringComparison.Ordinal);
+        Assert.StartsWith("LEFT OUT of a.csv: 999 (not in the product list); Trail Mix, 10 oz (no design is called \"Nope\"); Trail Mix, 10 oz (\"many\" is not a number of labels). ", view.RunNote, StringComparison.Ordinal);
         await view.PrintRunAsync(view.RunRoll);
 
         OrderListRow row = Assert.Single(await view.OrdersAsync());

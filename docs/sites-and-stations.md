@@ -214,8 +214,8 @@ It holds:
   out of the file on a save.
 - `printLog`: the CSV every print is added to; leave it out for none. Its `packed` column
   is the day the label was dated, `entered` what staff entered for it, `bestby` the
-  best-by date it carried, and `price` the price. A log begun before a column was added is
-  given it.
+  best-by date it carried, `price` the price, and `size` the product's weight or count. A log
+  begun before a column was added is given it.
 - `orders`: the folder another program leaves orders of labels in, for this station to print
   ([At the station](station.md#orders-from-another-program-d42)); leave it out for none. It
   has the `folder`; where the files head their columns otherwise, `columns` with their
