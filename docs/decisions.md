@@ -5313,7 +5313,12 @@ a name. The weight told every one of them apart.
 
 - **The size is on every row**, always: the count and the weight Gumption already has, as
   `6 count, 3 oz`, or `by weight` for a package weighed as it is packed (D30). There is nothing
-  to set up. It is beside the price, and on a narrow list it begins the line under the name.
+  to set up.
+- **It is right after the name.** It was built beside the price at first; Tyler Vigario said
+  that closer to the name would be easier to scan. A name too long for both is the one cut
+  short, so the size is shown even where the name ends with it. On a narrow list the size
+  begins the line under the name: of 274 names measured, 800 x 552 cuts 46 short that way, and
+  would cut 139 with the size beside them.
 - **It is ounces, as recorded.** How pounds are written is the design's choice (D4), and one
   product may be on two designs. The row tells products apart; the label states the weight.
 - **It goes with the name** wherever a product is named: Review, saved runs, orders, printed
@@ -5344,6 +5349,9 @@ Read directly on 2026-12-30:
 - [Baymard](https://baymard.com/blog/ecommerce-search-query-types): people search with a
   product's attributes, size among them, and a search should match an abbreviation with the
   word by "mapping together the different terms".
+- [Nielsen Norman Group on proximity](https://www.nngroup.com/articles/gestalt-proximity/):
+  "Items close together are likely to be perceived as part of the same group", and "far-away
+  items can be easily overlooked by task-focused users".
 - [BarTender](https://support.seagullsoftware.com/hc/en-us/articles/360009418094-How-do-you-hide-columns-in-the-Record-Picker)
   has whoever designs the form choose the columns of its record picker, not whoever prints.
 - Nielsen Norman Group: users ["rarely utilize fancy customization
@@ -5363,6 +5371,8 @@ Ruled out:
   for the station, on Stations; that is not built yet;
 - **showing the size only where names repeat:** a row whose weight is missing would look like
   one that needs none, and rows would change as products come and go;
+- **a column of sizes beside the price:** they line up with each other, and on a large monitor
+  are most of the list's width from the names they belong to;
 - **leaving the price to tell them apart:** it changes, and two sizes can cost the same.
 - **Reopen when:** a site sells by something other than a weight or a count, such as fluid
   ounces or a length, or sizes that differ by neither.

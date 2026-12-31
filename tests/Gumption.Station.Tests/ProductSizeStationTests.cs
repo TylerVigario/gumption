@@ -84,7 +84,10 @@ public sealed class ProductSizeStationTests
         string row = screen[screen.IndexOf("<DataTemplate DataType=\"{x:Type vm:ProductRow}\">", StringComparison.Ordinal)..];
         row = row[..row.IndexOf("</DataTemplate>", StringComparison.Ordinal)];
         string under = row[row.IndexOf("x:Name=\"Under\"", StringComparison.Ordinal)..];
-        Assert.Contains("x:Name=\"Size\"", row, StringComparison.Ordinal);
+        string named = row[row.IndexOf("x:Name=\"Named\"", StringComparison.Ordinal)..];
+        named = named[..named.IndexOf("</DockPanel>", StringComparison.Ordinal)];
+        Assert.Contains("Text=\"{Binding Name}\"", named, StringComparison.Ordinal); // Side by side, at any width of list.
+        Assert.Contains("x:Name=\"Size\" DockPanel.Dock=\"Right\" Text=\"{Binding Size}\"", named, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Size}\"", under[..under.IndexOf("</WrapPanel>", StringComparison.Ordinal)], StringComparison.Ordinal);
         Assert.Contains("{Binding NameAndSize, StringFormat='Tick {0}'}", row, StringComparison.Ordinal);
 
