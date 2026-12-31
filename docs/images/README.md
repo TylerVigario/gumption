@@ -8,8 +8,8 @@ products, so they show nobody's data, and taken again when a screen they show ch
 | `station.png` | the station screen, with Trail Mix picked | 1280 x 800 |
 | `design.png` | the Design screen, on the 4 x 6 product label with its net weight line selected | 1440 x 900 |
 
-Both were taken on 2026-12-28, at 100% display scaling, like this, but for the windows'
-frames, which are those of the day before:
+`design.png` was taken on 2026-12-28 and `station.png` on 2026-12-30, at 100% display
+scaling, like this, but for the windows' frames, which are from 2026-12-27:
 
 1. **Copy `config/` to a scratch folder**, and answer its setup in its station's file:
    `products.path` is `sample/products.csv`, `values.packedBy` a made-up packer line, and

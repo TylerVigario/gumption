@@ -14,7 +14,7 @@
 
   <StackPanel>
     <TextBlock x:Name="Help" Style="{StaticResource SettingHelp}"
-               Text="Staff see each product's name, its weight or count, its item number and its price. Choose up to three more columns to show with them, such as a color or a brand. A search finds them too." />
+               Text="Staff see each product's name, its weight or count, its item number and its price. Choose up to three more columns that every list of this station shows with them, such as a color or a brand. A search finds them too. At one computer, anyone can add others with Columns, beside its search." />
     <local:Notice Text="{Binding AlikeNote}" Kind="Caution" Margin="0,8,0,0" TextElement.FontSize="{DynamicResource Text15}" />
     <ItemsControl ItemsSource="{Binding ShownColumns}" Focusable="False" Margin="0,10,0,0" AutomationProperties.Name="Columns to show">
       <ItemsControl.ItemsPanel>

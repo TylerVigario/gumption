@@ -26,7 +26,7 @@ public sealed class Product
         Before = before ?? new Dictionary<string, string>();
         Changes = changes ?? [];
         IngredientsGoIn = ingredientsGoIn ?? "give them in the product list or the item values";
-        Also = string.Join(", ", (alsoShow ?? []).Select(field => string.Join(' ', Get(field).Split(default(char[]), StringSplitOptions.RemoveEmptyEntries))).Where(value => value.Length > 0));
+        Also = ShownFields.Of(this, alsoShow ?? []);
     }
 
     /// <summary>The item number: the till system's code for the product.</summary>
@@ -37,7 +37,7 @@ public sealed class Product
     /// <summary>How much of it there is, such as <c>14 oz</c>; empty when that is not known.</summary>
     public string Size => ProductSize.Of(this);
 
-    /// <summary>What else its station has the list show of it, such as <c>Red, Acme</c> (D75); empty when that is nothing.</summary>
+    /// <summary>What else its station has every list show of it, such as <c>Red, Acme</c> (D75); empty when that is nothing.</summary>
     public string Also { get; }
 
     /// <summary>All that tells it from another of its name on the screen: its size, and what else is shown.</summary>
@@ -149,7 +149,7 @@ public static class ProductLoader
         int keyColumn = facts?.ItemKeyColumn is { } k ? items.ExactColumn(k) : -1;
 
         var products = new List<Product>(items.Rows.Count);
-        string[] alsoShow = [.. spec.AlsoShow.Select(f => f?.Trim() ?? string.Empty).Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(ProductSourceSpec.MostAlsoShown)];
+        string[] alsoShow = ShownFields.Always(spec);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         var selection = new RowSelection(spec);

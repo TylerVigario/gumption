@@ -141,10 +141,11 @@ Stations sets:
   first products as they read. A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
   where a register saves its export, is read by each computer at the station there;
-- **what else the list shows** (D75) of each product, besides its name, its size, its item
-  number and its price: up to three columns, such as a color or a brand, each offered with a
-  value from it. When products look the same in the list, it says so, and names a column that
-  would tell them apart if there is one;
+- **what else the list shows** (D75) of each product, on every computer at the station,
+  besides its name, its size, its item number and its price: up to three columns, such as a
+  color or a brand, each offered with a value from it. When products look the same in the
+  list, it says so, and names a column that would tell them apart if there is one. What one
+  computer's list shows besides is chosen [there](station.md#the-product-list-d74) (D76);
 - **which design each product gets**: the list's column that says which kind each product
   is, such as a department, and for each of its values a design, or the station's own.
   Each value the list's products carry is a row, with how many carry it, and so is each
@@ -178,7 +179,8 @@ in the file by hand. Paths in it are relative to the site, not to the `stations`
 It holds:
 
 - `id`: fixed once the station is made. Each computer's settings name the station by
-  it, its offline copies of the items and the facts and its saved runs are kept under it,
+  it, its offline copies of the items and the facts, its saved runs and the columns chosen
+  for its list are kept under it,
   and the print log records it.
 - `name`: the station screen's title, after the business's name, and what Settings →
   Station and the Design screen call it.

@@ -170,6 +170,7 @@ public static class SiteSnapshot
             paths.Add(Path.Combine(root, "items", station.Id));
             paths.Add(Path.Combine(root, "runs", $"{station.Id}.json"));
             paths.Add(Path.Combine(root, "orders-printed", $"{station.Id}.json"));
+            paths.Add(Path.Combine(root, "columns-shown", $"{station.Id}.json"));
             paths.Add(config.ResolveRuntimePath(station.Printer.OutputFolder ?? "output"));
             if (station.Products.Offline.Folder is { Length: > 0 } offline)
             {

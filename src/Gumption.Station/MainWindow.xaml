@@ -88,12 +88,46 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <TextBox x:Name="Search" Grid.Column="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search products"
-                   FontSize="{DynamicResource Text22}" MinHeight="52" VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="8,0"
-                   GotKeyboardFocus="OnSearchFocused" ToolTip="Search by item number or name" />
+                   FontSize="{DynamicResource Text22}" MinHeight="52" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                   GotKeyboardFocus="OnSearchFocused" ToolTip="Search by item number or name">
+            <TextBox.Style>
+              <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="Padding" Value="8,0,50,0" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SearchText}" Value="">
+                    <Setter Property="Padding" Value="8,0" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBox.Style>
+          </TextBox>
+          <!-- In the box, and there only while there is something to clear, so that the box keeps its room on a narrow screen. -->
+          <Button x:Name="ClearSearch" HorizontalAlignment="Right" Width="48" MinHeight="48" MinWidth="0" Margin="2" Content="✕"
+                  Command="{Binding ClearSearchCommand}" Click="OnSearchCleared" AutomationProperties.Name="Clear search" ToolTip="Clear search">
+            <Button.Style>
+              <Style TargetType="Button" BasedOn="{StaticResource KeyButton}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SearchText}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+          </Button>
           <Button Grid.Column="1" Style="{StaticResource KeyButton}" Content="⌨" Width="56"
                   Command="{Binding ToggleKeyboardCommand}" AutomationProperties.Name="On-screen keyboard" ToolTip="On-screen keyboard" />
-          <Button Grid.Column="2" Style="{StaticResource KeyButton}" Content="✕" Width="56"
-                  Command="{Binding ClearSearchCommand}" AutomationProperties.Name="Clear search" ToolTip="Clear search" />
+          <!-- What else the list shows (D76). The word is with the sign, which few would know alone; larger text has it shrink to the button (D57). -->
+          <Button x:Name="ColumnsButton" Grid.Column="2" Style="{StaticResource KeyButton}" Width="60" Command="{Binding ToggleColumnsCommand}"
+                  AutomationProperties.Name="Columns" AutomationProperties.HelpText="Choose what else the list shows with each product" ToolTip="Choose what else the list shows with each product">
+            <StackPanel>
+              <Path Data="M 1,1 H 23 V 17 H 1 Z M 8.5,1 V 17 M 15.5,1 V 17" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" HorizontalAlignment="Center" />
+              <Viewbox StretchDirection="DownOnly" MaxWidth="54" Margin="0,3,0,0">
+                <TextBlock Text="Columns" FontSize="{DynamicResource Text12}" />
+              </Viewbox>
+            </StackPanel>
+          </Button>
         </Grid>
 
         <TextBlock DockPanel.Dock="Top" Text="{Binding NothingFound}" FontSize="{DynamicResource Text15}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="4,4,4,8">
@@ -180,7 +214,7 @@
             <DataTemplate DataType="{x:Type vm:ProductRow}">
               <DockPanel>
                 <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding IsTicked, Mode=OneWay}"
-                          Checked="OnTick" Unchecked="OnTick" AutomationProperties.Name="{Binding NameInFull, StringFormat='Tick {0}'}" />
+                          Checked="OnTick" Unchecked="OnTick" AutomationProperties.Name="{Binding NameInList, StringFormat='Tick {0}'}" />
                 <Grid VerticalAlignment="Center">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="22" />
@@ -535,6 +569,9 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
           </UniformGrid>
         </Grid>
       </DockPanel>
+
+      <!-- What else the list shows (D76), in the place of the preview and the quantity while it is chosen. -->
+      <local:ListColumnsPanel x:Name="ColumnsPane" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" />
 
       <!--
         Not set up yet (D15): what the guided setup has yet to answer, in place of the
