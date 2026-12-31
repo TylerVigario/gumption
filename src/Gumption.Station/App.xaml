@@ -483,6 +483,9 @@
                 <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentLine}" />
                 <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
               </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Face" Property="Opacity" Value="0.45" />
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>

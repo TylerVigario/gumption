@@ -89,7 +89,7 @@ public sealed class ProductSizeStationTests
         Assert.Contains("Text=\"{Binding Name}\"", named, StringComparison.Ordinal); // Side by side, at any width of list.
         Assert.Contains("x:Name=\"Size\" DockPanel.Dock=\"Right\" Text=\"{Binding Size}\"", named, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Size}\"", under[..under.IndexOf("</WrapPanel>", StringComparison.Ordinal)], StringComparison.Ordinal);
-        Assert.Contains("{Binding NameAndSize, StringFormat='Tick {0}'}", row, StringComparison.Ordinal);
+        Assert.Contains("{Binding NameInFull, StringFormat='Tick {0}'}", row, StringComparison.Ordinal);
 
         // And no more of a row than shows is laid out: its end, cut off, would take the price with it.
         Assert.Contains("<Setter Property=\"Width\" Value=\"{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}\" />", screen, StringComparison.Ordinal);

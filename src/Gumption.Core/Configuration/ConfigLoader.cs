@@ -404,6 +404,10 @@ public static class ConfigLoader
         ValidatePatterns(station.Products.IncludeAny, $"{at}.products.includeAny", error);
         ValidatePatterns(station.Products.Exclude, $"{at}.products.exclude", error);
         ItemRuleCheck.Validate(station.Products, $"{at}.products", error);
+        if (station.Products.AlsoShow.Count > ProductSourceSpec.MostAlsoShown)
+        {
+            warn($"{at}.products.alsoShow", $"names {station.Products.AlsoShow.Count} columns, and the list shows the first {ProductSourceSpec.MostAlsoShown}");
+        }
 
         // A warning, not an error: the station holds its products until the file can be read.
         if (!string.IsNullOrWhiteSpace(station.Products.ItemValues) && !File.Exists(config.ResolvePath(station.Products.ItemValues)))

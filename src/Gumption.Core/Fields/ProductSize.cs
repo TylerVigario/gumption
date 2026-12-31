@@ -35,42 +35,58 @@ public static class ProductSize
     }
 
     /// <summary>
-    /// A product's name with its size after it; its name alone where that says it already, as
-    /// a till's often does: <c>SMOKED ALMONDS 14OZ</c>.
+    /// A product's name with its detail after it, the size and what else its list shows; its
+    /// name alone where that says all of it already, as a till's often does: <c>SMOKED ALMONDS 14OZ</c>.
     /// </summary>
-    public static string After(string name, string size) =>
-        size.Length == 0 || Parts(size).All(p => p.Units.Any(u => Says(name.Replace(" ", string.Empty, StringComparison.Ordinal), p.Amount + u)))
-            ? name
-            : $"{name}, {size}";
+    public static string After(string name, string detail) =>
+        detail.Length == 0 || Parts(detail).All(p => Says(name, p)) ? name : $"{name}, {detail}";
 
     /// <summary>
-    /// Whether <paramref name="word"/> is, or begins, part of <paramref name="size"/>:
-    /// <c>14</c>, <c>oz</c> or <c>14oz</c> for 14 oz, and <c>6ct</c> for 6 count.
+    /// Whether <paramref name="word"/> is, or begins, a word of <paramref name="detail"/>:
+    /// <c>14</c>, <c>oz</c> or <c>14oz</c> for 14 oz, <c>6ct</c> for 6 count, and
+    /// <c>red</c> for Dark Red.
     /// </summary>
-    public static bool Has(string size, string word) =>
-        Parts(size).Any(p => p.Units.Append(p.Amount).Concat(p.Units.Select(u => p.Amount + u)).Any(said => said.StartsWith(word, StringComparison.OrdinalIgnoreCase)));
+    public static bool Has(string detail, string word) =>
+        Parts(detail).Any(p => p.Split(BetweenWords).Append(p).Concat(RunTogether(p)).Append(AlsoTyped.GetValueOrDefault(Unit(p), p)).Any(said => said.StartsWith(word, StringComparison.OrdinalIgnoreCase)));
 
-    private static IEnumerable<(string Amount, string[] Units)> Parts(string size)
+    /// <summary>What parts the words of a value, such as Half-Zip (Blue); not a point, which 7.5 oz has.</summary>
+    private static readonly char[] BetweenWords = [' ', '-', '/', '('];
+
+    private static string[] Parts(string detail) => detail.Split(", ", StringSplitOptions.RemoveEmptyEntries);
+
+    private static string Unit(string part) => part[(part.LastIndexOf(' ') + 1)..];
+
+    /// <summary>A part with no spaces, as a size is often typed, in each way its unit is: <c>14oz</c> and <c>14ounces</c>.</summary>
+    private static IEnumerable<string> RunTogether(string part)
     {
-        foreach (string part in size.Split(", ", StringSplitOptions.RemoveEmptyEntries))
+        yield return part.Replace(" ", string.Empty, StringComparison.Ordinal);
+        if (AlsoTyped.TryGetValue(Unit(part), out string? typed))
         {
-            string[] words = part.Split(' ', 2);
-            string unit = words.Length > 1 ? words[1] : string.Empty;
-            yield return (words[0], AlsoTyped.TryGetValue(unit, out string? typed) ? [unit, typed] : [unit]);
+            yield return part[..Math.Max(0, part.LastIndexOf(' '))] + typed;
         }
     }
 
-    /// <summary>4oz is in ALMONDS4OZ, and not in ALMONDS14OZ or ALMONDS1.4OZ.</summary>
-    private static bool Says(string name, string size)
+    /// <summary>
+    /// Whether a name says a part of the detail. A size may be run into the word before it,
+    /// and 4oz is in ALMONDS4OZ, and not in ALMONDS14OZ or ALMONDS1.4OZ. Anything else is a
+    /// word of its own: Red is in RED SHIRT, and not in SHREDDED WHEAT; 4 is not in SHIRT 4XL.
+    /// </summary>
+    private static bool Says(string name, string part)
     {
-        for (int at = 0; (at = name.IndexOf(size, at, StringComparison.OrdinalIgnoreCase)) >= 0; at++)
+        bool size = char.IsAsciiDigit(part[0]) && part.Contains(' ', StringComparison.Ordinal);
+        string within = size ? name.Replace(" ", string.Empty, StringComparison.Ordinal) : name;
+        return (size ? RunTogether(part) : [part]).Any(said =>
         {
-            if (at == 0 || !(char.IsAsciiDigit(name[at - 1]) || name[at - 1] == '.'))
+            for (int at = 0; (at = within.IndexOf(said, at, StringComparison.OrdinalIgnoreCase)) >= 0; at++)
             {
-                return true;
+                char before = at == 0 ? ' ' : within[at - 1], after = at + said.Length == within.Length ? ' ' : within[at + said.Length];
+                if (size ? !(char.IsAsciiDigit(before) || before == '.') : !(char.IsLetterOrDigit(before) || char.IsLetterOrDigit(after)))
+                {
+                    return true;
+                }
             }
-        }
 
-        return false;
+            return false;
+        });
     }
 }

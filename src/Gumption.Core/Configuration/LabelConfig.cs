@@ -664,6 +664,17 @@ public sealed class ProductSourceSpec
     /// </summary>
     public Dictionary<string, string> Exclude { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The most of <see cref="AlsoShow"/> that is shown: a line under a product's name, on the smallest screen.</summary>
+    public const int MostAlsoShown = 3;
+
+    /// <summary>
+    /// What else the station's list shows of each product, in this order, besides its name, its
+    /// weight or count, its item number and its price (D75): columns of the list, or any other
+    /// field, such as a <c>color</c> or a <c>brand</c>. It is said wherever the product is
+    /// named, and searched. The first <see cref="MostAlsoShown"/> are; empty shows nothing else.
+    /// </summary>
+    public List<string> AlsoShow { get; set; } = [];
+
     /// <summary>
     /// Changes to each product's fields after the columns are mapped, in order (D17): such as
     /// a weight read off the end of the name, for a list that has it nowhere else.

@@ -15,7 +15,8 @@ public sealed class Product
         IReadOnlyList<string>? holds = null,
         IReadOnlyDictionary<string, string>? before = null,
         IReadOnlyList<RuleChange>? changes = null,
-        string? ingredientsGoIn = null)
+        string? ingredientsGoIn = null,
+        IReadOnlyList<string>? alsoShow = null)
     {
         Code = code;
         Fields = fields;
@@ -25,6 +26,7 @@ public sealed class Product
         Before = before ?? new Dictionary<string, string>();
         Changes = changes ?? [];
         IngredientsGoIn = ingredientsGoIn ?? "give them in the product list or the item values";
+        Also = string.Join(", ", (alsoShow ?? []).Select(field => string.Join(' ', Get(field).Split(default(char[]), StringSplitOptions.RemoveEmptyEntries))).Where(value => value.Length > 0));
     }
 
     /// <summary>The item number: the till system's code for the product.</summary>
@@ -35,8 +37,14 @@ public sealed class Product
     /// <summary>How much of it there is, such as <c>14 oz</c>; empty when that is not known.</summary>
     public string Size => ProductSize.Of(this);
 
-    /// <summary>What to call it where another size of it may be meant: its name, and its size if the name does not say it (D74).</summary>
-    public string NameAndSize => ProductSize.After(Name, Size);
+    /// <summary>What else its station has the list show of it, such as <c>Red, Acme</c> (D75); empty when that is nothing.</summary>
+    public string Also { get; }
+
+    /// <summary>All that tells it from another of its name on the screen: its size, and what else is shown.</summary>
+    public string Detail => Size.Length > 0 && Also.Length > 0 ? $"{Size}, {Also}" : Size + Also;
+
+    /// <summary>What to call it where another of its name may be meant: its name, and its detail if the name does not say it (D74).</summary>
+    public string NameInFull => ProductSize.After(Name, Detail);
 
     public string Price => Get("price");
 
@@ -75,7 +83,7 @@ public sealed class Product
         return new Product(code, copy, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), []);
     }
 
-    public override string ToString() => $"{Code} {NameAndSize}";
+    public override string ToString() => $"{Code} {NameInFull}";
 }
 
 /// <param name="Products">The station's products.</param>
@@ -141,6 +149,7 @@ public static class ProductLoader
         int keyColumn = facts?.ItemKeyColumn is { } k ? items.ExactColumn(k) : -1;
 
         var products = new List<Product>(items.Rows.Count);
+        string[] alsoShow = [.. spec.AlsoShow.Select(f => f?.Trim() ?? string.Empty).Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(ProductSourceSpec.MostAlsoShown)];
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         var selection = new RowSelection(spec);
@@ -234,7 +243,7 @@ public static class ProductLoader
             fields["itemNumber"] = code;
             AddComputed(fields);
 
-            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn));
+            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn, alsoShow));
         }
 
         foreach ((RowReading reading, string filter) in new[] { (RowReading.NotIncluded, "include"), (RowReading.MatchesNoneOfAny, "includeAny"), (RowReading.Excluded, "exclude") })
@@ -243,6 +252,11 @@ public static class ProductLoader
             {
                 problems.Add($"{items.Source}: {Counted.Of(rows, "row")} left out by the {filter} filter");
             }
+        }
+
+        foreach (string field in products.Count == 0 ? [] : alsoShow.Where(f => !products.Any(p => p.Fields.ContainsKey(f))))
+        {
+            problems.Add($"{items.Source}: there is no column \"{field}\", which the station's list is to show with each product");
         }
 
         if (LookAlikes(products) is { } alike)
@@ -254,27 +268,28 @@ public static class ProductLoader
     }
 
     /// <summary>
-    /// The products a list on the screen shows with the name and the size of another, which
-    /// staff can tell apart by no more than an item number (D74); null when there are none.
+    /// The products a list on the screen shows just as it does another, which staff can tell
+    /// apart by no more than an item number and a price (D74); null when there are none.
     /// </summary>
     private static string? LookAlikes(IEnumerable<Product> products)
     {
         const int mostNamed = 3, mostNumbers = 4;
-        List<Product[]> alike = [.. products.Where(p => p.Name.Length > 0)
-            .GroupBy(p => p.NameAndSize, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.ToArray())
-            .Where(g => g.Length > 1)];
+        IReadOnlyList<Product[]> alike = Alike(products);
         if (alike.Count == 0)
         {
             return null;
         }
 
         IEnumerable<string> named = alike.Take(mostNamed).Select(g =>
-            $"\"{g[0].NameAndSize}\" ({string.Join(", ", g.Take(mostNumbers).Select(p => p.Code))}{(g.Length > mostNumbers ? $" and {g.Length - mostNumbers} more" : string.Empty)})");
-        return $"{alike.Sum(g => g.Length)} products have the name and size of another, so staff can tell them apart only by item number and price: {string.Join("; ", named)}" +
+            $"\"{g[0].NameInFull}\" ({string.Join(", ", g.Take(mostNumbers).Select(p => p.Code))}{(g.Length > mostNumbers ? $" and {g.Length - mostNumbers} more" : string.Empty)})");
+        return $"{alike.Sum(g => g.Length)} products look the same in the list as another, so staff can tell them apart only by item number and price: {string.Join("; ", named)}" +
             (alike.Count > mostNamed ? $"; and {alike.Count - mostNamed} more names" : string.Empty) +
-            ". Give each a name of its own, or its weight or count";
+            ". Give each a name of its own, or its weight or count, or have the list show what tells them apart";
     }
+
+    /// <summary>The products whose name, size and whatever else the list shows are another's, each set of them together.</summary>
+    public static IReadOnlyList<Product[]> Alike(IEnumerable<Product> products) =>
+        [.. products.Where(p => p.Name.Length > 0).GroupBy(p => p.NameInFull, StringComparer.OrdinalIgnoreCase).Select(g => g.ToArray()).Where(g => g.Length > 1)];
 
     /// <summary>
     /// The list's items the item values may have meant under another number: those they do

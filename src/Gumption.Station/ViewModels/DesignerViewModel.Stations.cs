@@ -527,6 +527,12 @@ public sealed partial class DesignerViewModel
     /// </summary>
     private void ShowListRead()
     {
+        ReadListShown();
+        ShowAlsoShown();
+    }
+
+    private void ReadListShown()
+    {
         ListProducts.Clear();
         _listRead = [];
         _listAwaited = false;

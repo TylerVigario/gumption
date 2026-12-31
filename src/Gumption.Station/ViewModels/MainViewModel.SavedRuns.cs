@@ -131,7 +131,7 @@ public sealed partial class MainViewModel
             }
         }
 
-        return new RunLine(row.Code, row.NameAndSize) { From = from }
+        return new RunLine(row.Code, row.NameInFull) { From = from }
             .Become(template, today, PrintsDay(template), answers, Math.Clamp(quantity, 1, MaxQuantity), NotEntered(row, template, today, answers));
     }
 }
