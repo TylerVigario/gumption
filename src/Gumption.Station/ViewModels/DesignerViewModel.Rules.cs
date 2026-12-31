@@ -1415,11 +1415,13 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// What keeps a product's label from printing, as far as its values say: what holds it, or
-    /// that its own design prints ingredients and it has none (D66). Whether it fits is the
-    /// design's to say.
+    /// that its own design prints facts nobody has approved (D80), or ingredients and it has
+    /// none (D66). Whether it fits is the design's to say.
     /// </summary>
     private string? HeldBy(StationProfile s, Product p) =>
-        p.Holds.FirstOrDefault() ?? (TemplateSelection.Find(Config!, s, p) is { } design ? IngredientList.Refusal(design, s, p) : null);
+        p.Holds.FirstOrDefault() ?? (TemplateSelection.Find(Config!, s, p) is { } design
+            ? FactsApproval.Refusal(new FieldContext(p, s, design, DateTime.Today)) ?? IngredientList.Refusal(design, s, p)
+            : null);
 
     /// <summary>How many of the products read are held, and how many of the rest are to check.</summary>
     private (int Held, int Check) Reviewed(StationProfile s, string[] names)

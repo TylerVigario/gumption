@@ -73,6 +73,7 @@ or at two stores at two prices, is one food and several items.
 | `allergenList` | which allergens the food has, as data | proposed; see below |
 | `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |
 | `panel` | the finished Nutrition Facts panel | see below |
+| `approval` | whether somebody has approved this version, with a note of why not | built (D80) as the facts column a station names. It is the source's to keep, as Larder is to; Gumption only reads it |
 
 **Product ids are opaque.** A maker's item number can change while the food does not,
 and some sites build ids from names. So code never parses an id, and an id is never

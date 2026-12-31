@@ -448,6 +448,7 @@ public static class ConfigLoader
             ValidateEncoding(facts.Encoding, $"{at}.products.facts.encoding", error);
             ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
             ValidatePatterns(facts.Expect, $"{at}.products.facts.expect", error);
+            ValidateApproval(facts, $"{at}.products.facts", error, warn);
 
             foreach ((string name, string? path, string? sheet, string setting) in new[] { ("table", facts.Table, facts.Sheet, "sheet"), ("keys", facts.Keys, facts.KeysSheet, "keysSheet") })
             {
@@ -578,6 +579,37 @@ public static class ConfigLoader
             if (SitePattern.Problem(pattern) is { } problem)
             {
                 error($"{at}[{column}]", problem);
+            }
+        }
+    }
+
+    /// <summary>A station that asks for approved facts must say what approved is, and not be thought to ask when it does not (D80).</summary>
+    private static void ValidateApproval(FactsSpec facts, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        foreach ((string setting, string? column) in new[] { ("approvalColumn", facts.ApprovalColumn), ("approvalNoteColumn", facts.ApprovalNoteColumn) })
+        {
+            if (column is not null && string.IsNullOrWhiteSpace(column))
+            {
+                error($"{at}.{setting}", "names no column; name one of the facts table's, or take the setting out");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(facts.ApprovedValue))
+        {
+            error($"{at}.approvedValue", "is blank, so facts nobody has looked at would count as approved; say what the column holds for facts that are, such as \"approved\"");
+        }
+
+        if (facts.ApprovalColumn is null)
+        {
+            const string nothing = "does nothing until approvalColumn names the column that says which facts are approved";
+            if (facts.ApprovalNoteColumn is not null)
+            {
+                warn($"{at}.approvalNoteColumn", nothing);
+            }
+
+            if (facts.ApprovedValue != new FactsSpec { Table = string.Empty }.ApprovedValue)
+            {
+                warn($"{at}.approvedValue", nothing);
             }
         }
     }

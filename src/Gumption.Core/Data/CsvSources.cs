@@ -140,6 +140,15 @@ public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? k
             {
                 Need(table, column, "which the include filter names");
             }
+
+            if (spec.ApprovalColumn is { } approval)
+            {
+                Need(table, approval, "which says which facts are approved");
+                if (spec.ApprovalNoteColumn is { } note && !table.HasColumn(note))
+                {
+                    problems.Add($"{table.Source}: there is no column \"{note}\", which says why facts are not approved");
+                }
+            }
         }
 
         var keys = new Dictionary<(string Site, string Code), string>(SiteCodeComparer.Instance);

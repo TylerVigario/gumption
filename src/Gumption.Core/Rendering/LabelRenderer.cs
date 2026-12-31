@@ -68,6 +68,9 @@ public sealed class LabelRender
         Bitmap = bitmap;
         Zones = zones;
         Warnings = warnings;
+        Holds = FactsApproval.Refusal(new FieldContext(product, station, template, packDate) { Answers = answers }) is { } unapproved
+            ? [.. product.Holds, unapproved]
+            : product.Holds;
     }
 
     public StationProfile Station { get; }
@@ -95,8 +98,14 @@ public sealed class LabelRender
     /// <summary>Things worth knowing that do not stop the print, e.g. a fallback face.</summary>
     public IReadOnlyList<string> Warnings { get; }
 
-    /// <summary>Every zone drew, and nothing holds the product (<see cref="Product.Holds"/>).</summary>
-    public bool Printable => Product.Holds.Count == 0 && Zones.All(z => z.Status is ZoneStatus.Drawn or ZoneStatus.Hidden);
+    /// <summary>
+    /// What stops the label whatever its elements do: what holds the product
+    /// (<see cref="Product.Holds"/>), and facts nobody has approved (<see cref="FactsApproval"/>).
+    /// </summary>
+    public IReadOnlyList<string> Holds { get; }
+
+    /// <summary>Every zone drew, and nothing holds the label.</summary>
+    public bool Printable => Holds.Count == 0 && Zones.All(z => z.Status is ZoneStatus.Drawn or ZoneStatus.Hidden);
 
     public IEnumerable<ZoneOutcome> Problems => Zones.Where(z => z.Status is ZoneStatus.Refused or ZoneStatus.Missing);
 
@@ -124,12 +133,12 @@ public sealed class LabelRender
     }
 
     /// <summary>
-    /// What stops the label printing, said once: what holds the product, else the first
+    /// What stops the label printing, said once: what holds it, else the first
     /// element that cannot be drawn. Null when it prints.
     /// </summary>
     public string? WhyNotPrintable => Printable
         ? null
-        : Product.Holds.FirstOrDefault() ?? Problems.Select(p => $"{p.ZoneId}: {p.Detail}").FirstOrDefault();
+        : Holds.FirstOrDefault() ?? Problems.Select(p => $"{p.ZoneId}: {p.Detail}").FirstOrDefault();
 }
 
 /// <summary>Picks a product's template: its own code if a template claims it, else the station's default.</summary>

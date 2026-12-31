@@ -65,6 +65,12 @@ public sealed class Product
     /// </summary>
     public IReadOnlyList<string> Holds { get; }
 
+    /// <summary>
+    /// Why its facts are not approved, at a station that asks (<see cref="FactsSpec.ApprovalColumn"/>);
+    /// null where they are, or it does not. It refuses a label that prints them (<see cref="Gumption.Fields.FactsApproval"/>).
+    /// </summary>
+    public string? FactsNotApproved { get; internal init; }
+
     /// <summary>Where this product's ingredients would be recorded, for what refuses a label that lacks them (<see cref="Gumption.Fields.IngredientList"/>).</summary>
     public string IngredientsGoIn { get; }
 
@@ -113,8 +119,9 @@ public static class ProductLoader
 
     /// <summary>
     /// The products from these sources, with <paramref name="spec"/>'s column map and
-    /// filters. The spec's own paths and facts settings are not read here; they
-    /// are the sources' business.
+    /// filters. The spec's own paths, and how its facts are read, are the sources' business
+    /// and not read here; whether they are approved is asked here, so that facts read from an
+    /// offline copy made before the station asked are asked about too.
     /// </summary>
     public static ProductLoadResult Load(ProductSourceSpec spec, IItemSource itemSource, IFactsSource? factsSource, ItemValueTable? values = null) =>
         Load(spec, ItemsLoad.Read(itemSource.Load()), factsSource, values);
@@ -197,10 +204,11 @@ public static class ProductLoader
 
             var notes = new List<string>();
             string? ingredientsGoIn = null;
+            FactsMatch? match = null;
             if (facts is not null)
             {
                 string? keyed = keyColumn >= 0 ? (keyColumn < row.Length ? row[keyColumn].Trim() : string.Empty) : null;
-                FactsMatch match = facts.Find(code, keyed);
+                match = facts.Find(code, keyed);
                 notes.AddRange(match.Notes);
                 if (IngredientsAreFacts(spec))
                 {
@@ -243,7 +251,10 @@ public static class ProductLoader
             fields["itemNumber"] = code;
             AddComputed(fields);
 
-            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn, alsoShow));
+            products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn, alsoShow)
+            {
+                FactsNotApproved = FactsApproval.NotApproved(spec.Facts, match),
+            });
         }
 
         foreach ((RowReading reading, string filter) in new[] { (RowReading.NotIncluded, "include"), (RowReading.MatchesNoneOfAny, "includeAny"), (RowReading.Excluded, "exclude") })

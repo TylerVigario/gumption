@@ -267,7 +267,7 @@ public static class Preflight
             TemplateSpec template = onlyTemplate ?? TemplateSelection.For(config, station, product);
             LabelRender render = renderer.Render(station, template, product, date, rasterize: false);
 
-            string[] stops = [.. product.Holds, .. render.Problems.Select(problem => $"{problem.ZoneId}: {problem.Detail}")];
+            string[] stops = [.. render.Holds, .. render.Problems.Select(problem => $"{problem.ZoneId}: {problem.Detail}")];
             var findings = new List<string>(stops);
             findings.AddRange(Findings(station, template, product, date, render, ownDesign: onlyTemplate is null));
 
