@@ -97,7 +97,8 @@ Stations, and in the [preflight](#test-printing-from-the-command-line).
 
 ## What the marks in the list mean (D53)
 
-Each product is checked as the list loads, on its own design:
+Each product is checked as the list loads, on its usual design: the one its template code has
+at this station, or else the station's own.
 
 | Mark | What it means |
 |---|---|
@@ -115,9 +116,16 @@ label says so in brief; tap it for all of it, and again for less (D53, D63):
 | **Will not print:** red, with the octagon | what stops the label, and only that |
 | **Not ready to print:** plain, with the ring | the label waits for something to be entered, such as a lot code. Nothing is wrong |
 
-The note is about the label on the screen, so with another design or day chosen it can
-differ from the mark in the list. What an amber or a red one names is put right in the
-product list, the facts or the design: see [Product data](product-data.md).
+Choose another design for a product and its mark is for that design, as its label is, and the
+counts with it (D78). **Usual**, under the picker, then names the design it would have had,
+and the open list marks that one. The other products' marks stay as they were: the next one
+picked is on its own usual design. A ticked product keeps the design it was ticked with, and
+that design's mark. To see how every product does on one design, use
+[Checks](designs.md) on the Design screen.
+
+The note is about the label on the screen, so with another day chosen, or something still to
+enter, it can differ from the mark in the list. What an amber or a red one names is put right
+in the product list, the facts or the design: see [Product data](product-data.md).
 
 The two marks mean the same on every screen. An octagon is beside whatever stops something,
 such as a label that was not printed or a setup that was not saved, and a triangle beside

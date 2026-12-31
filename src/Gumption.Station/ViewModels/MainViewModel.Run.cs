@@ -425,5 +425,7 @@ public sealed partial class MainViewModel
         {
             row.ToPrint = ticked.TryGetValue(row.Code, out int labels) ? labels : null;
         }
+
+        ShowMarks();
     }
 }

@@ -484,7 +484,7 @@ public partial class MainWindow : Window
         // Print still says a changed day.
         bool typingOnly = typing > 0 && !stacked
             && ((_vm.EntryCount > 0 && height < TypingOnlyBelow) || height - typing < (TextSize.Of(16) * 1.35 * 5) + 40);
-        TemplatePicker.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
+        DesignChoice.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
         PackDayPicker.Visibility = typingOnly || !_vm.AsksPackDay ? Visibility.Collapsed : Visibility.Visible;
         PreviewFrame.Visibility = typingOnly ? Visibility.Collapsed : Visibility.Visible;
 

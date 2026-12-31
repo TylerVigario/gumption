@@ -21,9 +21,6 @@ public sealed partial class MainViewModel
     /// <summary>The station whose products the screen shows.</summary>
     private string? _stationShown;
 
-    /// <summary>The design the product on the screen prints on unless staff choose another.</summary>
-    private string? _ownDesign;
-
     /// <summary>Whether the lists behind the screen are being replaced, which chooses nothing for a moment.</summary>
     private bool _swapping;
 
@@ -38,7 +35,7 @@ public sealed partial class MainViewModel
 
     private Pick? Picked() =>
         SelectedProduct is { } row && SelectedTemplate is { } design && _stationShown is { } station && Today == _today
-            ? new Pick(row, station, _shown is not null || design.Id != _ownDesign ? design.Id : null, DateOnly.FromDateTime(PackDate), _shown)
+            ? new Pick(row, station, _shown is not null || design.Id != UsualDesign?.Id ? design.Id : null, DateOnly.FromDateTime(PackDate), _shown)
             : null;
 
     /// <summary>The products as just read, each in the row it had, so that the list on the screen does not move under a finger.</summary>
@@ -74,7 +71,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        _ownDesign = TemplateSelection.For(_session.Config!, _session.Station!, pick.Row.Product).Id;
+        UsualDesign = TemplateSelection.For(_session.Config!, _session.Station!, pick.Row.Product);
         _showingDays = true; // A label of the run may be dated another day than the batch.
         SelectedPackDay = PackDays.First(d => d.Date == pick.Packed);
         _showingDays = false;

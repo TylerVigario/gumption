@@ -24,7 +24,7 @@ public sealed partial class ProductRow(Product product) : ObservableObject
     internal ProductRow Renewed(Product read)
     {
         Product = read;
-        Status = null;
+        Status = OnUsualDesign = null;
         OnPropertyChanged(string.Empty); // All of them.
         return this;
     }
@@ -67,6 +67,10 @@ public sealed partial class ProductRow(Product product) : ObservableObject
             ? p.ToString("$0.00", CultureInfo.InvariantCulture)
             : string.Empty;
 
+    /// <summary>What was found of it on its usual design; null until it is checked.</summary>
+    internal PreflightStatus? OnUsualDesign { get; set; }
+
+    /// <summary>What its mark says: of the label that picking it brings up, which may be on another design (D78).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial PreflightStatus? Status { get; set; }
@@ -104,20 +108,6 @@ public sealed partial class ProductRow(Product product) : ObservableObject
 
     /// <summary>What a screen reader, or UI automation, calls the row.</summary>
     public override string ToString() => $"{Code} {NameInList}";
-}
-
-/// <summary>How many products have a mark, as the status bar shows it.</summary>
-public sealed record StatusCount(PreflightStatus Status, int Count)
-{
-    public string Text => $"{Count.ToString(CultureInfo.InvariantCulture)} {Status switch
-    {
-        PreflightStatus.Ok => "ok",
-        PreflightStatus.Review => "to check",
-        _ => "cannot print",
-    }}";
-
-    /// <summary>What a screen reader, or UI automation, calls it.</summary>
-    public override string ToString() => Text;
 }
 
 /// <summary>
@@ -338,6 +328,8 @@ public sealed partial class MainViewModel : ObservableObject
     public partial ProductRow? SelectedProduct { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsualDesignText))]
+    [NotifyPropertyChangedFor(nameof(DesignHelp))]
     public partial TemplateSpec? SelectedTemplate { get; set; }
 
     [ObservableProperty]
@@ -667,6 +659,8 @@ public sealed partial class MainViewModel : ObservableObject
         List<ProductRow> rows = _all;
         PreflightSummary = "Checking every product...";
         StatusCounts.Clear();
+        _checked = null;
+        _onOthers = [];
 
         IReadOnlyList<PreflightRow> results = await Task.Run(() => Preflight.Run(config, station, rows.Select(r => r.Product)));
 
@@ -677,14 +671,12 @@ public sealed partial class MainViewModel : ObservableObject
 
         for (int i = 0; i < rows.Count; i++)
         {
-            rows[i].Status = results[i].Status;
+            rows[i].Status = rows[i].OnUsualDesign = results[i].Status;
         }
 
+        _checked = rows;
         PreflightSummary = string.Empty;
-        foreach (PreflightStatus status in Enum.GetValues<PreflightStatus>())
-        {
-            StatusCounts.Add(new StatusCount(status, results.Count(r => r.Status == status)));
-        }
+        ShowMarks();
     }
 
     partial void OnSearchTextChanged(string value)
@@ -747,7 +739,7 @@ public sealed partial class MainViewModel : ObservableObject
             CheckSiteForPick();
         }
 
-        _ownDesign = value is not null && _session.Ready ? TemplateSelection.For(_session.Config!, _session.Station!, value.Product).Id : null;
+        UsualDesign = value is not null && _session.Ready ? TemplateSelection.For(_session.Config!, _session.Station!, value.Product) : null;
 
         _shown = null;
         NoteSaid = string.Empty; // Said again for the next product, though its note is the same.
@@ -800,6 +792,7 @@ public sealed partial class MainViewModel : ObservableObject
         LabelPrintable = false;
         ShowQuestions();
         KeepShown();
+        ShowMarks();
 
         if (SelectedProduct is not { } row || SelectedTemplate is not { } template || !_session.Ready)
         {
