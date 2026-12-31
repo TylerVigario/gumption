@@ -28,6 +28,21 @@ public sealed class BadInputScreenTests
         return to;
     }
 
+    /// <summary>It stopped the station with an error of .NET's that named nothing (D77).</summary>
+    [Fact]
+    public void AStationWithNullWhereAListBelongsSaysWhere()
+    {
+        using var temp = new TempFolder();
+        string site = Sites.CopyStarter(temp.File("site"));
+        Sites.Edit(Path.Combine(site, "stations", "station.json"), "\"products\": {", "\"products\": { \"rules\": null,");
+
+        TestStation station = TestStation.Own(temp.File("station"), Path.Combine(site, "gumption.jsonc"));
+        station.View.Initialize();
+
+        Assert.True(station.View.HasLoadErrors);
+        Assert.Equal("stations/station.json $.products.rules: null is no value for this setting: give it one, or take the setting out to have its default", station.View.LoadErrors[0]);
+    }
+
     [Fact]
     public void AStationWhoseLogoOrAccentCannotBeReadOpensWithGumptionsOwn()
     {
