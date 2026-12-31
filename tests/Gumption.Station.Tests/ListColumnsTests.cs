@@ -58,10 +58,10 @@ public sealed class ListColumnsTests
         Assert.Equal(("0 of 3 chosen", ""), (view.ColumnsCount, view.ColumnsNote));
 
         ProductRow row = view.VisibleProducts[0];
-        var changed = new List<string?>();
-        row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        int drawnAgain = 0; // Told apart from the row's status, which the check of every label sets when it gets to it.
+        row.PropertyChanged += (_, e) => drawnAgain += e.PropertyName is "" ? 1 : 0;
         Column(view, "Maker").Chosen = true;
-        Assert.Equal([string.Empty], changed); // All of it, which is what the list on the screen draws again for.
+        Assert.Equal(1, drawnAgain); // All of it, which is what the list on the screen draws again for.
         Column(view, "Color").Chosen = true;
         Assert.Equal(["Acme, Red", "Acme, Blue", "Acme"], Rows(view)); // In the order they were chosen.
         Assert.Equal("300002 Logo Shirt, Acme, Blue", view.VisibleProducts[1].ToString());
