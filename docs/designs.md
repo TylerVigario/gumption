@@ -398,6 +398,47 @@ Perishable Agricultural Commodities Act say where some foods are from.
 - "Product of USA", "Grown in Mexico" or the country alone will do, on the label or on a
   sign. For nuts and produce, a state will too.
 
+## How tall the net weight is (D79)
+
+The bigger the front of the package, the taller the letters of its net weight or count must
+be. **Front of the package the label goes on**, on the Design screen's Design tab, takes its
+size, and Gumption works out the height. The law calls that front the principal display panel,
+and measures it as 21 CFR 101.1 says:
+
+| | Give | In the design's file |
+|---|---|---|
+| **Flat**: a bag or a box | the front's width and height, a bag's seals included | `"packageFront": "6in x 9in"` |
+| **Round**: a can, a jar or a tub | the distance around it, and the height of its body without the lid, shoulder and neck; 40% of the two multiplied counts | `"10in around x 4in"` |
+| **By area**: any other shape | 40% of its whole surface, or all of a side that is plainly its front, such as the top of a round box | `"54 sq in"` or `"350 sq cm"` |
+
+| Front | Letters at least (101.7(i)) |
+|---|---|
+| up to 5 sq in | 1/16 in |
+| up to 25 sq in | 1/8 in |
+| up to 100 sq in | 3/16 in |
+| up to 400 sq in | 1/4 in |
+| larger | 1/2 in |
+
+- **It is the package that is measured, not the label**, however small the label is.
+- **Where one design goes on several sizes, give the largest:** letters taller than a smaller
+  package needs are allowed. Or give a product its own, in the field `packageFront`, written as
+  above ([Product data](product-data.md#net-quantity)). A product's own takes the place of the
+  design's, smaller or larger.
+- **It sets the elements that print a net quantity and are regulated**, and no others. On a
+  design with none it does nothing, and the configuration warns.
+- **A label whose weight line has no room for its letters is refused**, and says which front
+  asks for them. Beside an element's own **Min letter height**, the Element tab says what the
+  front asks; a height given there can only raise it more.
+- **Until a size is given, the letters are held only to 1/16 in**, and each product with a
+  weight or a count is marked to check. The starter leaves it for each site to measure.
+
+The starter's 4x6 product label has room for its weight on a front of up to 400 sq in. The line
+is at the foot of the label, in its bottom 30%, with nothing beside it and space above: on a
+front over 5 sq in the statement goes "within the bottom 30 percent of the area of the label
+panel", set apart from what is printed above or below by the height of its lettering, and to
+either side by twice the width of an N (101.7(f)). Where the label goes on the package is the
+labeler's to decide.
+
 ## A Nutrition Facts panel
 
 An element of type `nutritionFacts` draws a product's **finished** Nutrition Facts panel:
@@ -567,16 +608,6 @@ same file on every computer, and refused if the file has changed. The starter's 
 the test pattern and a new text element use them, so the starter prints on any computer
 whatever fonts it has. A face with `"source": "site"` takes one of the setup's own fonts
 (D49, below), and a face without a source is Windows'. A zone's minimum can be
-*raised*, per zone or per product, for the net-quantity statement, whose minimum grows
-with the principal display panel's area (21 CFR 101.7(i)). Where a zone takes it from a
-product field (`minLetterHeightField`) and has no `minLetterHeight` of its own, a product
-without the field is held to 1/16" and listed by the preflight, since 1/16" is a net
-quantity's only on a panel of 5 sq in or less. The starter's 4x6 product label reads
-`netQuantityMinHeight`, which its sample products do not have: it is for a site to fill in.
-A 4x6 label covers 24 sq in, so the panel it goes on needs at least 1/8" (101.7(i)), and
-the design has room for the statement at up to 1/4", the minimum for a panel of up to
-400 sq in. Its weight line is at the foot of the label, in its bottom 30%, with nothing
-beside it and space above: on a panel over 5 sq in the statement goes "within the bottom
-30 percent of the area of the label panel", set apart from what is printed above or
-below by the height of its lettering, and to either side by twice the width of an N
-(101.7(f)). Where the label goes on the package is the labeler's to decide.
+*raised*, by its `minLetterHeight` or by the product field its `minLetterHeightField` names,
+and a net quantity's is raised by the size of its package
+([above](#how-tall-the-net-weight-is-d79)).

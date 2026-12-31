@@ -46,6 +46,10 @@ README's *Status* says it in short.
   of those dots on the stock, such as how far its ink spreads, is outside what Gumption
   checks. The hinting measured is Windows 11's; a Windows 10 station's older fonts are
   checked the same way as it runs, but none was measured here.
+- **No package has been measured for its front (D79).** The size's rules are the law's and are
+  tested on made-up sizes. Whether someone with a bag and a ruler takes the front's edges as
+  meant, seals included, has not been tried. Nor has a net weight printed at 1/8 in or more
+  been measured on its stock.
 - **ZPL, EPL, TSPL, EZPL and DPL have not run on a printer.** Their encoders follow
   each vendor's manual; what the manuals leave open (EPL, TSPL, EZPL and DPL polarity)
   is a setting, settled by the first test pattern on each make. Every starter label

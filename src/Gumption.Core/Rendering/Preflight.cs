@@ -62,20 +62,34 @@ public static class Preflight
         "this design prints no net quantity for a product with a weight or a count; the principal display panel must declare one (21 CFR 101.7(a))";
 
     /// <summary>
-    /// The finding for a regulated element whose minimum letter height comes from a
-    /// product field this product leaves empty, on an element with no minimum of its own.
-    /// Its letters were held only to the general 1/16" floor, which is a net quantity's
-    /// only on a principal display panel of 5 square inches or less (21 CFR 101.7(i)).
-    /// Null when the element has its minimum, or did not print.
+    /// The finding for a regulated element that nothing gives the minimum letter height it
+    /// may need: a net quantity whose package's front nobody has given (D79), or an element
+    /// whose minimum comes from a product field this product leaves empty. Its letters were
+    /// held only to the general 1/16" floor, which is a net quantity's only on a principal
+    /// display panel of 5 square inches or less (21 CFR 101.7(i)). Null when something gives
+    /// the minimum, or the element did not print.
     /// </summary>
-    public static string? UnsetMinimum(ZoneSpec zone, Product product, LabelRender render) =>
-        zone is { Regulated: true, MinLetterHeight: null, MinLetterHeightField: { Length: > 0 } field }
-        && product.Get(field).Length == 0
-        && render.Zones.FirstOrDefault(z => z.ZoneId == zone.Id) is { Status: ZoneStatus.Drawn }
-            ? $"{zone.Id}: no minimum letter height for this product ({field} is empty), so its letters are held only to the 1/16\" floor, " +
-              $"which a net quantity may use only on a principal display panel of 5 sq in or less (21 CFR 101.7(i)); " +
+    public static string? UnsetMinimum(ZoneSpec zone, Product product, LabelRender render)
+    {
+        if (!zone.Regulated
+            || render.Zones.FirstOrDefault(z => z.ZoneId == zone.Id) is not { Status: ZoneStatus.Drawn }
+            || LetterMinimum.For(zone, render.Template, product, out _) is not { IsSaid: false })
+        {
+            return null;
+        }
+
+        if (NetQuantity.PrintsNetQuantity(zone, render.Template, product))
+        {
+            return $"{zone.Id}: the size of the package's front is not given, so the letters of the net quantity are held only to the 1/16\" floor, " +
+                   "which is enough only on a front of 5 sq in or less (21 CFR 101.7(i)); " +
+                   $"give the design its package's front, or the product its {PackageFront.Field}, such as \"6in x 9in\"";
+        }
+
+        return zone.MinLetterHeightField is { Length: > 0 } field
+            ? $"{zone.Id}: no minimum letter height for this product ({field} is empty), so its letters are held only to the 1/16\" floor; " +
               $"give the product its {field}, or the element a minLetterHeight"
             : null;
+    }
 
     /// <summary>
     /// The finding for a regulated element that names a value of the station, such as
@@ -162,9 +176,9 @@ public static class Preflight
             findings.Add(unpriced);
         }
 
-        // A per-product minimum that is not there leaves only the general floor: said,
-        // not assumed, since the panel's area is the product's, not the design's. And a
-        // regulated line the station leaves empty hides itself, so the gap is said too.
+        // A package's front that nobody has given leaves only the general floor: said, not
+        // assumed small. And a regulated line the station leaves empty hides itself, so the
+        // gap is said too.
         foreach (ZoneSpec zone in template.Zones)
         {
             if (UnsetMinimum(zone, product, render) is { } unset)

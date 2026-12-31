@@ -13,7 +13,7 @@ public partial class ColumnsPanel : UserControl
     public static readonly DependencyProperty FieldWidthProperty = DependencyProperty.Register(
         nameof(FieldWidth), typeof(GridLength), typeof(ColumnsPanel), new PropertyMetadata(new GridLength(FieldRoom)));
 
-    /// <summary>What a field's name is given at 100%: <c>noIngredientList</c> on one line, and the one longer, <c>netQuantityMinHeight</c>, on two.</summary>
+    /// <summary>What a field's name is given at 100%: <c>noIngredientList</c> on one line, and a longer one a design may name on two.</summary>
     private const double FieldRoom = 120;
 
     /// <summary>With less room than this, a field's name and its two choices do not fit side by side.</summary>

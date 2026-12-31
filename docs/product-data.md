@@ -331,7 +331,14 @@ naming the options; a word Gumption does not know is a configuration error; a to
 with no letters is a configuration warning. A new design on the Design screen starts
 with a bare `{netQuantity}`, so it asks for its form.
 
-Five checks keep the statement honest:
+**How tall the statement is depends on the front of the package** (101.7(i), D79). The design
+gives the size of the package its label goes on
+([How tall the net weight is](designs.md#how-tall-the-net-weight-is-d79)). A product in another
+package gives its own in **`packageFront`**: a column of the list, the item values or the
+facts, written `6in x 9in`, `10in around x 4in` for a round package, or `54 sq in`. One that
+cannot be read refuses the label, saying why.
+
+Six checks keep the statement honest:
 - **A design whose weight line prints ounces only** (`{fixedWeight}` in a
   `weightFormats` entry) **is refused** for a package of 1 lb or more, rather than
   printed short.
@@ -345,6 +352,8 @@ Five checks keep the statement honest:
 - **A design that prints no net quantity** for a product with a weight or a count is
   reported, for the same reason: one with no `{netQuantity}` for a count, or whose line
   shows only `when` there is a `{fixedWeight}`.
+- **A package whose front nobody has given** is reported, since its letters are then held only
+  to 1/16 in, which is enough on a front of 5 sq in or less.
 - **A count alone is refused** unless the product's `countAlone` is `yes`. It states the
   quantity only where it gives adequate information (101.7(c)), and a solid food's is in
   weight (101.7(a)); which products' counts are enough is the labeler's to judge, one by

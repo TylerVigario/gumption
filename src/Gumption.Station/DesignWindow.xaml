@@ -967,6 +967,7 @@
                             <TextBox Text="{Binding MinLetterHeightField}" AutomationProperties.LabeledBy="{Binding ElementName=MinLetterFieldLabel}" />
                           </StackPanel>
                         </Grid>
+                        <TextBlock Text="{Binding LetterNote}" Style="{StaticResource WhenSaid}" Margin="0,4,0,0" />
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="Layout" />
                         <TextBlock x:Name="AlignLabel" Style="{StaticResource FieldLabel}" Text="Align" />
@@ -1094,6 +1095,29 @@
                   <TextBox Text="{Binding TemplateId}" AutomationProperties.LabeledBy="{Binding ElementName=TemplateIdLabel}" />
                   <TextBlock x:Name="TemplateStockLabel" Style="{StaticResource FieldLabel}" Text="Printed on stock" />
                   <ComboBox ItemsSource="{Binding Stocks}" SelectedValuePath="Id" SelectedValue="{Binding TemplateStockId}" DisplayMemberPath="Display" AutomationProperties.LabeledBy="{Binding ElementName=TemplateStockLabel}" />
+
+                  <!-- The package's, not the label's: it sets how tall the net weight's letters are (D79). -->
+                  <TextBlock x:Name="FrontShapeLabel" Style="{StaticResource FieldLabel}" Text="Front of the package the label goes on" />
+                  <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.FrontShapes}" SelectedItem="{Binding FrontShape}" AutomationProperties.LabeledBy="{Binding ElementName=FrontShapeLabel}" />
+                  <TextBlock Text="{Binding FrontHelp}" Style="{StaticResource WhenSaid}" Margin="0,4,0,0" />
+                  <Grid Visibility="{Binding FrontIsGiven, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="6" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel>
+                      <TextBox DockPanel.Dock="Bottom" Text="{Binding FrontAcross}" ToolTip="{Binding FrontHint}" AutomationProperties.LabeledBy="{Binding ElementName=FrontAcrossLabel}" />
+                      <TextBlock x:Name="FrontAcrossLabel" Style="{StaticResource FieldLabel}" Text="{Binding FrontAcrossLabel}" VerticalAlignment="Bottom" />
+                    </DockPanel>
+                    <DockPanel Grid.Column="2" Visibility="{Binding FrontHasHeight, Converter={StaticResource BoolToVisibility}}">
+                      <TextBox DockPanel.Dock="Bottom" Text="{Binding FrontHeight}" ToolTip="{Binding FrontHint}" AutomationProperties.LabeledBy="{Binding ElementName=FrontHeightLabel}" />
+                      <TextBlock x:Name="FrontHeightLabel" Style="{StaticResource FieldLabel}" Text="{Binding FrontHeightLabel}" VerticalAlignment="Bottom" />
+                    </DockPanel>
+                  </Grid>
+                  <local:Notice Text="{Binding FrontError}" Margin="0,4,0,0" />
+                  <TextBlock Text="{Binding FrontResult}" Style="{StaticResource WhenSaid}" Foreground="{DynamicResource Ink}" local:Announce.Changes="Polite" Margin="0,4,0,0" />
+
                   <TextBlock x:Name="TemplateArtworkLabel" Style="{StaticResource FieldLabel}" Text="Preview artwork (overrides the stock's; never printed)" />
                   <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Browse..." Click="OnBrowseTemplateBackground" Margin="4,0,0,0" />

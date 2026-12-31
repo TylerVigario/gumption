@@ -207,10 +207,11 @@ One label stock may go on many package types.
 | `labelableArea` | square inches of the whole package available for labeling, or unknown | sets which Nutrition Facts formats and small-package rules apply [not re-read] |
 | `netQuantityPlacement` | `bottom 30%`, `elsewhere` or unknown | 101.7(f) requires the net quantity within the bottom 30% of the principal display panel, in lines parallel to its base, unless the panel is 5 sq in or less [read]. That is where the label goes on the package, which the label alone cannot show, so it is recorded per package |
 
-Today the net quantity's minimum height is a per-product field someone has to work
-out (`minLetterHeightField`). A product without it, on a zone with no minimum of its
-own, is listed by the preflight rather than held to 1/16" in silence. With the panel
-area on the package, the rule pack works it out.
+Since 2026-12-31 the rule pack works out the net quantity's minimum height from the area
+(D79). A design gives the front of the package its label goes on, and a product its own in
+`packageFront`, by its lengths or its area. One that nobody has given is listed by the
+preflight rather than held to 1/16" in silence. Until packages are a table of their own, a
+facts source gives `principalDisplayPanelArea` through that field, written `54 sq in`.
 
 ### Site
 
@@ -770,7 +771,8 @@ and claims are a fixed list.
 
 Existing configurations keep working:
 - the item list's `columns` and the `facts` join become CSV adapter configuration;
-- `minLetterHeight` and `minLetterHeightField` stay as raise-only overrides;
+- `minLetterHeight` and `minLetterHeightField` stay as raise-only overrides, which a net
+  quantity's are since the package's front sets its minimum (D79);
 - designs are unchanged, except that the net-quantity line moves from each design's
   `weightFormats` to the rule pack.
 
