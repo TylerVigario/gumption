@@ -916,7 +916,8 @@ public sealed class FactsSpec
     /// <summary>
     /// The facts column that says whether somebody has approved a product's facts, such as
     /// <c>approval</c>: a label that prints any is refused unless it holds
-    /// <see cref="ApprovedValue"/> (D80). Null, the default, does not ask.
+    /// <see cref="ApprovedValue"/> (D80). One word for a row, so for facts kept in a table: a
+    /// server may approve each fact by itself. Null, the default, does not ask.
     /// </summary>
     public string? ApprovalColumn { get; set; }
 

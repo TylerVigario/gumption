@@ -5719,6 +5719,17 @@ station could do was `expect` a value, which marks the product to check and prin
   asks it of the copy it has, though that was made before the station was told to.
 - **It is said once for a label,** and not for each element that prints a fact. Checks gathers
   the products under one reason, which is the list of what is left to approve.
+- **It answers no check of Gumption's.** D48 says that "already checked" is not an answer,
+  since a flag stays true when the wording changes under it. That holds here. An approval can
+  only stop a label: every check of its words is made as before, and finds what it found.
+- **So an approved row is not to be changed.** Gumption cannot tell that one was. The guide has
+  a change made as a new row, which starts blank. A new recipe's waits under another status
+  while the old one prints; a correction's takes its place at once, and stops the label until
+  it is approved.
+- **It is for facts in a table.** A row is one version of a product, so one approval says it. A
+  server may approve each fact by itself, which a column cannot say. How Larder will is not
+  settled, and this is not a proposal for it
+  ([`data-model.md`](data-model.md#product-what-the-food-is)).
 - **The Design screen's preview now says when a product is held.** It said that such a product
   prints, whatever held it, and the counter refused it.
 
@@ -5744,6 +5755,11 @@ Read directly on 2026-12-31:
   cannot use labels in production until they are approved and published."
   [BarTender](https://help.seagullscientific.com/2022/en/Subsystems/Print%20Station/Content/Using_Workflows.htm):
   "Only documents that are in a Production workflow state are visible" to its print station.
+- [Oracle's food specifications](https://docs.oracle.com/en/industries/retail/retail-brand-compliance-cloud/20.1/rbcpd/specifications.htm):
+  one signed off "is locked and cannot be returned back to a previous status". A change of
+  recipe is a new version, and the old one is superseded when the new one is made active. In
+  [JD Edwards](https://docs.oracle.com/en/applications/jd-edwards/supply-chain-manufacturing/9.2/eoaqm/understanding-approval-processing.html)
+  too, a change waits: "If you approve a revision, the system applies the changes".
 - [A GS1 data pool's manual](https://gs1.se/guider/dokumentation/validoo-operations-manual/): a
   buyer answers a product's data with a status of its own, "REVIEW" or "REJECTED" where it is
   not taken.
@@ -5752,11 +5768,17 @@ All three label programs approve the label's file. Not found: one whose own page
 product's data, read from a table as it prints, is approved.
 
 Our own judgement: that blank stops the label; that a product with no facts is stopped with
-them; and that the approval is the table's, so that Larder or a spreadsheet can say it alike.
+them; that the approval is the table's to keep; and that a correction stops the label while a
+new recipe does not.
 
 Ruled out:
 - **approving in Gumption:** the approval would be kept apart from the facts it is of, on one
   station or in a file of its own, and a changed row would keep it;
+- **one setting for a table and for Larder:** a server that approves each fact would have to be
+  squeezed into one word for a product, and a label would stop for a fact it does not print;
+- **printing the last approved row when the current one is not:** right for a new recipe and
+  wrong for a correction, and only whoever keeps the table knows which it is. The rows'
+  statuses let them say so already;
 - **on unless turned off:** every site with a facts table would stop printing on the day it
   updated;
 - **marking such labels to check and printing them:** `expect` does that, and a list to look at
@@ -5768,5 +5790,5 @@ Ruled out:
 - **showing it on every element that prints a fact:** a label with three of them would give the
   same reason three times.
 
-- **Reopen when:** Larder's facts can be read, with approvals of its own; or a site needs a row
-  that changes to lose its approval by itself.
+- **Reopen when:** Larder's facts can be read, with approvals of its own; or approved rows are
+  found changed in place, which a station could notice against the copy it keeps.

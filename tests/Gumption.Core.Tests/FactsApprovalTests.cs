@@ -43,6 +43,36 @@ public sealed class FactsApprovalTests
         Assert.True(Render(config, station, config.FindTemplate("standard")!, products[0]).Printable);
     }
 
+    /// <summary>
+    /// A new recipe waits as a row that is not current while the approved one prints. A
+    /// correction takes its place at once, and the label stops until that is approved.
+    /// </summary>
+    [Theory]
+    [InlineData("current", "upcoming", "Almonds.", true)]
+    [InlineData("superseded", "current", "Almonds, salt.", false)]
+    public void AnApprovedVersionPrintsWhileANewOneWaits(string old, string @new, string ingredients, bool prints)
+    {
+        (StationProfile station, LabelConfig config, IReadOnlyList<Product> products) = Read(
+            $"almonds,{old},Almonds.,Contains: Almonds.,8,,approved,\nalmonds,{@new},\"Almonds, salt.\",Contains: Almonds.,8,,,\n");
+
+        Assert.Equal(ingredients, products[0].Get("ingredients"));
+        Assert.Equal(prints, Render(config, station, config.FindTemplate("standard")!, products[0]).Printable);
+    }
+
+    /// <summary>That somebody approved the words answers nothing the checks ask of them (D48).</summary>
+    [Fact]
+    public void AnApprovalQuietsNoOtherCheck()
+    {
+        const string facts = "almonds,current,\"Almonds, peanuts, wheat flour.\",Contains: Almonds.,8,,approved,\n";
+        (StationProfile asks, LabelConfig config, IReadOnlyList<Product> approved) = Read(facts);
+        (StationProfile silent, LabelConfig without, IReadOnlyList<Product> plain) = Read(facts, f => f.ApprovalColumn = f.ApprovalNoteColumn = null);
+
+        IReadOnlyList<string> findings = Assert.Single(Preflight.Run(config, asks, [approved[0]])).Findings;
+
+        Assert.Contains(findings, f => f.Contains("peanut", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(Assert.Single(Preflight.Run(without, silent, [plain[0]])).Findings, findings);
+    }
+
     /// <summary>A shelf tag that prints what the register gives says nothing that was to be approved.</summary>
     [Fact]
     public void ALabelThatPrintsNoFactsStillPrints()
