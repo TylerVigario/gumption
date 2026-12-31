@@ -317,11 +317,11 @@ public sealed class NetQuantityTests
     [InlineData(null, null, true)]
     [InlineData("0.125in", null, false)]
     [InlineData(null, "0.125in", false)]
-    public void AMinimumLeftToAProductWithoutOneIsListed(string? perProduct, string? zoneMinimum, bool listed)
+    public void ANetQuantityWithNothingToSayHowTallItIsIsListed(string? perProduct, string? zoneMinimum, bool listed)
     {
         // 101.7(i): the net quantity's minimum grows with the principal display panel's
-        // area, and 1/16" is enough only up to 5 sq in. Where the design leaves the
-        // minimum to the product, a product without one is said, not assumed small.
+        // area, and 1/16" is enough only up to 5 sq in. Where neither the design nor the
+        // product says a height or a package's front, that is said, not assumed small.
         LabelConfig config = Fixture.Load();
         StationProfile station = config.FindStation("north")!;
         TemplateSpec design = config.FindTemplate("standard")!;
@@ -336,7 +336,7 @@ public sealed class NetQuantityTests
 
         PreflightRow row = Preflight.Run(config, station, [Product.FromFields("900001", fields)], design).Single();
 
-        string? finding = row.Findings.SingleOrDefault(f => f.StartsWith("weight: no minimum letter height for this product (netQuantityMinHeight", StringComparison.Ordinal));
+        string? finding = row.Findings.SingleOrDefault(f => f.StartsWith("weight: the size of the package's front is not given", StringComparison.Ordinal));
         Assert.Equal(listed, finding is not null);
         if (listed)
         {
@@ -347,24 +347,39 @@ public sealed class NetQuantityTests
     }
 
     [Fact]
-    public void AMinimumIsNotAskedOfALineThatDoesNotPrint()
+    public void AnotherElementsMinimumLeftToAProductWithoutOneIsListed()
+    {
+        // The package's front is the net quantity's, so an element that states none asks for
+        // the field it names, and not for a front, which would do nothing for it.
+        LabelConfig config = Fixture.Load();
+        TemplateSpec design = config.FindTemplate("standard")!;
+        design.PackageFront = PackageFront.TryParse("2in x 2in", out PackageFront? front, out _) ? front : null;
+        design.Zones.Single(z => z.Id == "ingredients").MinLetterHeightField = "ingredientsMinHeight";
+
+        string finding = Assert.Single(Preflight.Run(config, config.FindStation("north")!, [Bag(7)], design).Single().Findings);
+
+        Assert.StartsWith("ingredients: no minimum letter height for this product (ingredientsMinHeight is empty)", finding, StringComparison.Ordinal);
+        Assert.EndsWith("give the product its ingredientsMinHeight, or the element a minLetterHeight", finding, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFrontIsNotAskedOfALineThatDoesNotPrint()
     {
         LabelConfig config = Fixture.Load();
         TemplateSpec design = config.FindTemplate("standard")!;
-        design.Zones.Single(z => z.Id == "weight").MinLetterHeightField = "netQuantityMinHeight";
         Product unweighed = Product.FromFields("900002", new Dictionary<string, string> { ["name"] = "Unweighed", ["price"] = "1.00", ["uom"] = "FW" });
 
         PreflightRow row = Preflight.Run(config, config.FindStation("north")!, [unweighed], design).Single();
 
         Assert.Contains(Preflight.NoNetQuantity, row.Findings);
-        Assert.DoesNotContain(row.Findings, f => f.Contains("netQuantityMinHeight", StringComparison.Ordinal));
+        Assert.DoesNotContain(row.Findings, f => f.Contains("package's front", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void TheStartersWeightLineAsksEachProductForItsMinimum()
+    public void TheStarterAsksForTheFrontOfTheSitesPackages()
     {
-        // The starter cannot know a site's packages, so its sample list leaves the minimum
-        // for the site to fill in, and its preflight says so for every weighed product.
+        // The starter cannot know a site's packages, so its design leaves their front for the
+        // site to measure, and its preflight says so for every weighed product.
         (LabelConfig config, StationProfile station) = Repo.LoadStarter();
         IReadOnlyList<Product> products = ProductLoader.Load(config, station).Products;
         Assert.NotEmpty(products);
@@ -372,14 +387,14 @@ public sealed class NetQuantityTests
         IReadOnlyList<PreflightRow> rows = Preflight.Run(config, station, products);
 
         Assert.All(rows.Where(r => NetQuantity.TryOunces(r.Product, out _)), r =>
-            Assert.Contains(r.Findings, f => f.StartsWith("weight: no minimum letter height for this product (netQuantityMinHeight", StringComparison.Ordinal)));
+            Assert.Contains(r.Findings, f => f.StartsWith("weight: the size of the package's front is not given", StringComparison.Ordinal)));
     }
 
     [Theory]
-    [InlineData("0.125in")]
-    [InlineData("0.1875in")]
-    [InlineData("0.25in")]
-    public void TheStartersWeightLineHoldsTheMinimumsOfThePanelsA4x6LabelGoesOn(string minimum)
+    [InlineData("4in x 6in", 1.0 / 8)]
+    [InlineData("6in x 9in", 3.0 / 16)]
+    [InlineData("20in x 20in", 1.0 / 4)]
+    public void TheStartersWeightLineFitsTheFrontsA4x6LabelGoesOn(string front, double inches)
     {
         // A 4 x 6 label covers 24 sq in, so the panel it is on has more than 5, and its net
         // quantity is at least 1/8"; 3/16" on a panel over 25 sq in, and 1/4" over 100
@@ -390,12 +405,13 @@ public sealed class NetQuantityTests
         List<Product> weighed = [.. ProductLoader.Load(config, station).Products.Where(p => NetQuantity.TryOunces(p, out _))];
         Assert.NotEmpty(weighed);
         weighed.Add(Bag(15.99m));
-        Product[] withMinimum = [.. weighed.Select(p => Product.FromFields(p.Code,
-            new Dictionary<string, string>(p.Fields, StringComparer.OrdinalIgnoreCase) { ["netQuantityMinHeight"] = minimum }))];
+        Assert.True(PackageFront.TryParse(front, out PackageFront? size, out string? error), error);
+        design.PackageFront = size;
+        Assert.Equal(inches, LetterMinimum.InchesOn(size!));
 
-        IReadOnlyList<PreflightRow> rows = Preflight.Run(config, station, withMinimum, design);
+        IReadOnlyList<PreflightRow> rows = Preflight.Run(config, station, weighed, design);
 
-        Assert.Equal(withMinimum.Length, rows.Count);
+        Assert.Equal(weighed.Count, rows.Count);
         Assert.All(rows, r =>
         {
             Assert.DoesNotContain(r.Findings, f => f.StartsWith("weight:", StringComparison.Ordinal));

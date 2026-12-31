@@ -5617,3 +5617,80 @@ Ruled out:
   into five lines, and the label had no room left.
 - **Reopen when:** a business prints a batch of products on a design that is not their usual one,
   or staff take the mark of a chosen design for the usual one's.
+
+## D79. The net weight's height is worked out from the front of its package
+
+*Built 2026-12-31. Tyler Vigario had asked why no product showed "Ok". Nothing said how tall
+its net weight had to be, and he said yes to having Gumption work that out.*
+
+A net quantity's letters grow with the front of its package (21 CFR 101.7(i)). Gumption had the
+law's five heights and used none of them. Someone had to look one up, and type it in a design or
+in every product's `netQuantityMinHeight`, a height that says nothing of where it came from.
+
+- **What is given is what a person can measure: the package's front.** It is the design's
+  `packageFront`, and a product whose package is another has its own. Gumption works out the
+  area and the height.
+- **A front is flat, round, or an area.** Width times height would be wrong for a jar: across
+  and up makes about 80% of what the law counts, 40% of the height times the distance around.
+- **A design that goes on several packages gives the largest.** Taller letters than a smaller
+  one needs are allowed.
+- **A product's own front takes the place of the design's**, larger or smaller, being the same
+  fact about its own package. A letter height given beside a front may only raise what it asks.
+- **A front nobody has given is said of every net quantity held to 1/16"**, on any design.
+  Before, a design that named no product field was held to it in silence.
+- **Only a regulated element that prints a net quantity reads it.** On a design with none, the
+  configuration warns that it does nothing.
+- **It is written one way, in a design and in a list:** `6in x 9in`, `10in around x 4in`,
+  `54 sq in`. A length still needs its unit; one unit at the end does for both.
+- **The starter's product label no longer names `netQuantityMinHeight`.** Its site measures a
+  package instead.
+
+Compared on two real lists, of 313 and 328 products. On their designs as they are, every
+product's status is what it was. On two trial designs, a front of `5in x 5in` gave each product
+the status that 1/8" typed by hand gave it.
+
+Read directly on 2026-12-31:
+- [21 CFR 101.1](https://www.ecfr.gov/current/title-21/section-101.1), of a rectangular package
+  "where one entire side properly can be considered to be the principal display panel side, the
+  product of the height times the width of that side"; of a cylindrical one, "40 percent of the
+  product of the height of the container times the circumference"; of any other, "40 percent of
+  the total surface of the container", or an obvious panel's "entire top surface".
+- [21 CFR 101.7(i)](https://www.ecfr.gov/current/title-21/section-101.7): the size "shall be
+  uniform for all packages of substantially the same size".
+- The label's own size does not count.
+  [NIST Handbook 130, 2027](https://doi.org/10.6028/NIST.HB.130-2027), IV-A8.2(d): "it is not
+  the size of the label that is used to determine the minimum type size of the quantity
+  statement, but the size of the surface of the package exposed (panel) viewable to the
+  customer".
+- [NIST SP 1020](https://doi.org/10.6028/NIST.SP.1020) measures a bottle by its body, without
+  shoulder, neck, cap or heel, and says "Use of higher type size permitted".
+- FDA's [guide for its own enforcement](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cpg-sec-562200-foods-fpla-compliance)
+  lists, among the reasons for legal action, a declaration that "fails to meet the minimum
+  height requirements by l/32 inch or more". 1/16" where 1/8" is due falls short by twice that.
+- GS1's [rules for measuring packages](https://ref.gs1.org/standards/ppm/), release 3.3, 4.5.2,
+  measure a sealed bag without gussets "edge to edge including the sealed seams". They are for
+  shipping and shelves, not for the law's front.
+- [Canada](https://inspection.canada.ca/en/food-labels/labelling/industry/legibility-and-location)
+  counts a bag as "the total area of one of the surfaces", and has other heights: 1/4" over 40
+  sq in.
+
+Not found: what FDA or NIST says of a bag's seals; or a label program that works out the net
+quantity's height from the package.
+
+Our own judgement: a bag is measured as a rectangular package, its seals included. The front
+with them is the larger, so the letters are never shorter than the front without them needs.
+Which of two sizes is a package's front is the labeler's, as is measuring it.
+
+Ruled out:
+- **taking the label's size for the package's:** the handbook says not to, and the letters would
+  be too small on a larger bag;
+- **asking for the letter height in clearer words:** it leaves the looking up to a person;
+- **refusing every label until a front is given:** a label that prints today would stop for want
+  of a measurement, where a mark asks for it (D53);
+- **letting a typed height lower what the front asks:** the two would disagree, and the law's is
+  the higher;
+- **warning of a front smaller than its label:** a label may go round a jar or over an edge;
+- **the smaller type that random weight packages are allowed** (21 CFR 1.24(a)(2)): Gumption
+  takes no exemption from type size.
+- **Reopen when:** Larder gives a package's area with its facts; a rule pack for another country
+  is added; or FDA or NIST says how a bag's seals count.

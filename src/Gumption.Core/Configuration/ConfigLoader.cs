@@ -659,6 +659,13 @@ public static class ConfigLoader
             error($"{at}.zones[{dup.Key}]", "zone id is used more than once");
         }
 
+        // A package's front sets the net quantity's letters and nothing else, so one that no
+        // element reads would be taken for a check that is not made.
+        if (template.PackageFront is not null && !Fields.LetterMinimum.ReadsFront(template))
+        {
+            warn($"{at}.packageFront", "the package's front sets how tall a net quantity's letters are, and no regulated element of this design prints one, so it does nothing");
+        }
+
         // The net quantity's form is the design's: an option Gumption does not know is an
         // error; a token that does not say its letters is refused at print, so say so now.
         IEnumerable<(string Where, string? Text)> texts = template.WeightFormats

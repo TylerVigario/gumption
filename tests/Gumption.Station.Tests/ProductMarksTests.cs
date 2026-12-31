@@ -16,7 +16,7 @@ public sealed class ProductMarksTests
 {
     private const string Usual = "product-4x6";
 
-    /// <summary>A design no product's ingredients fit, and one whose weight is as tall as its panel needs.</summary>
+    /// <summary>A design no product's ingredients fit, and one that knows its package's front.</summary>
     private const string Tight = "tight-4x6", Clean = "clean-4x6";
 
     /// <summary>Adds the two designs to the starter's in <paramref name="site"/>.</summary>
@@ -25,7 +25,7 @@ public sealed class ProductMarksTests
         string designs = Path.Combine(site, "designs", "templates");
         string usual = File.ReadAllText(Path.Combine(designs, Usual + ".json"));
         Add(Tight, "Tight label", ("\"height\": \"156diu\"", "\"height\": \"8diu\""));
-        Add(Clean, "Clean label", ("\"minLetterHeightField\": \"netQuantityMinHeight\"", "\"minLetterHeight\": \"0.125in\""));
+        Add(Clean, "Clean label", ("\"stock\": \"label-4x6\",", "\"stock\": \"label-4x6\", \"packageFront\": \"4in x 6in\","));
 
         void Add(string id, string name, (string From, string To) change)
         {

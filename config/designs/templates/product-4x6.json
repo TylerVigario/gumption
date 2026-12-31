@@ -30,8 +30,7 @@
       "maxSize": "18pt",
       "align": "center",
       "vAlign": "center",
-      "regulated": true,
-      "minLetterHeightField": "netQuantityMinHeight"
+      "regulated": true
     },
     {
       "id": "rule-top",

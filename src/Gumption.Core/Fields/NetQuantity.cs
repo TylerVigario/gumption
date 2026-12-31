@@ -549,14 +549,20 @@ public static partial class NetQuantity
     /// and no weight, a <c>{netQuantity}</c>, the only field that prints a count. A zone
     /// shown only <c>when</c> the product has a <c>{fixedWeight}</c> does not show for a count.
     /// </summary>
-    public static bool DesignPrintsNetQuantity(FieldContext context)
-    {
-        bool hasWeight = TryOunces(context.Product, out _) && !WeighedPackage.Is(context.Product);
-        return context.Template.Zones.Any(z => z.Type == ZoneType.Text &&
-            WithWeightFormat(z.Text ?? string.Empty, context.Template, context.Product) is { } text &&
-            (NetQuantityField().IsMatch(text) || (hasWeight && FixedWeightField().IsMatch(text))) &&
-            Shows(z, context));
-    }
+    public static bool DesignPrintsNetQuantity(FieldContext context) =>
+        context.Template.Zones.Any(z => PrintsNetQuantity(z, context.Template, context.Product) && Shows(z, context));
+
+    /// <summary>Whether this element's text states this product's net quantity, wherever the element shows.</summary>
+    internal static bool PrintsNetQuantity(ZoneSpec zone, TemplateSpec template, Product product) =>
+        zone.Type == ZoneType.Text &&
+        WithWeightFormat(zone.Text ?? string.Empty, template, product) is { } text &&
+        (NetQuantityField().IsMatch(text) || (FixedWeightField().IsMatch(text) && TryOunces(product, out _) && !WeighedPackage.Is(product)));
+
+    /// <summary>Whether it would for some product: its own text states one, or prints a weight format that does.</summary>
+    public static bool MayPrintNetQuantity(ZoneSpec zone, TemplateSpec template) =>
+        zone.Type == ZoneType.Text && zone.Text is { } text &&
+        (WeightField().IsMatch(text) ? template.WeightFormats.Values.Prepend(text) : [text])
+            .Any(t => NetQuantityField().IsMatch(t) || FixedWeightField().IsMatch(t));
 
     private static bool Shows(ZoneSpec zone, FieldContext context)
     {

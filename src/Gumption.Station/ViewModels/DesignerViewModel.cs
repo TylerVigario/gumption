@@ -824,6 +824,8 @@ public sealed partial class DesignerViewModel : ObservableObject
         {
             OnPropertyChanged(p);
         }
+
+        ReadFront();
     }
 
     // ---- stock properties ----
@@ -1484,6 +1486,7 @@ public sealed partial class DesignerViewModel : ObservableObject
                 bool bars = z.Zone is { Type: ZoneType.Barcode, NarrowBar: not null };
                 z.BarSize = bars ? RegisterBarcode.BarSize(z.Zone, render.Dpi) : null;
                 z.BarcodeAdvice = bars ? Preflight.AdviceFor(t, z.Zone, render.Dpi) : null;
+                z.LetterNote = LetterNote(z.Zone, t, product);
                 ZoneOutcome? o = render.Zones.FirstOrDefault(x => ReferenceEquals(t.Zones.FirstOrDefault(zz => zz.Id == x.ZoneId), z.Zone));
                 z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : ErrorOf(t, z.Zone, _errors);
             }

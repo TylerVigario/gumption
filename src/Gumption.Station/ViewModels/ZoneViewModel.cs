@@ -50,6 +50,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
     [ObservableProperty]
     public partial string? BarSize { get; set; }
 
+    /// <summary>What the package's front asks of the element's letters, for the product shown (D79); empty when it asks nothing.</summary>
+    [ObservableProperty]
+    public partial string? LetterNote { get; set; }
+
     /// <summary>Set by the preview: why a register may not scan the barcode, though it prints (D34).</summary>
     [ObservableProperty]
     public partial string? BarcodeAdvice { get; set; }

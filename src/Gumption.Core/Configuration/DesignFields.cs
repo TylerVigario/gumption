@@ -77,6 +77,12 @@ public static partial class DesignFields
             fields.Add(Fields.NetQuantity.CountField);
         }
 
+        // So is a product's own package's front, which sets how tall its net quantity is (D79).
+        if (config.Templates.Any(Fields.LetterMinimum.ReadsFront))
+        {
+            fields.Add(PackageFront.Field);
+        }
+
         fields.AddRange(station.Products.Columns.Keys);
         return [.. fields.Distinct(StringComparer.OrdinalIgnoreCase).Where(f => !f.Equals(TemplateField, StringComparison.OrdinalIgnoreCase))];
     }

@@ -225,6 +225,14 @@ public sealed class TemplateSpec
     /// </summary>
     public Dictionary<string, string> WeightFormats { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The front of the package this design's label goes on, the largest where it goes on
+    /// several: it sets the least height of the net quantity's letters (D79). A product whose
+    /// package is another gives its own, in <see cref="PackageFront.Field"/>. Null until
+    /// someone has measured one, which the preflight says rather than assume a small one.
+    /// </summary>
+    public PackageFront? PackageFront { get; set; }
+
     public List<ZoneSpec> Zones { get; set; } = [];
 
     /// <summary>Provenance and intent, kept with the design rather than in a comment a save would lose.</summary>
@@ -1076,15 +1084,16 @@ public sealed class ZoneSpec
 
     /// <summary>
     /// The minimum letter height for this regulated zone. Defaults to 1/16" (21 CFR
-    /// 101.2(c)); <b>a value below that is refused</b>. Raise it for text with a higher
-    /// floor, such as the net quantity statement under 21 CFR 101.7(i).
+    /// 101.2(c)); <b>a value below that is refused</b>. A net quantity's is worked out from
+    /// <see cref="TemplateSpec.PackageFront"/>, which this may raise and never lower.
     /// </summary>
     public Length? MinLetterHeight { get; set; }
 
     /// <summary>
     /// A product field holding this zone's minimum letter height as a length, e.g.
     /// <c>"0.125in"</c>, for a floor that varies by package. Overrides
-    /// <see cref="MinLetterHeight"/> when the product has a value; never lowers the 1/16" floor.
+    /// <see cref="MinLetterHeight"/> when the product has a value; never lowers the 1/16" floor,
+    /// nor what the package's front asks of a net quantity.
     /// A product with no value, on a zone with no <see cref="MinLetterHeight"/>, is held to
     /// 1/16" and reported by the preflight (<see cref="Rendering.Preflight.UnsetMinimum"/>).
     /// </summary>

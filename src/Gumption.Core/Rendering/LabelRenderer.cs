@@ -498,21 +498,9 @@ public sealed class LabelRenderer
         DrawingContext dc, ZoneSpec zone, Rect box, string text, ResolvedFace face, Emphasis? emphasis, FaceMetrics? boldMetrics,
         TextAlignment alignment, FieldContext context, int dpi, Points? limit)
     {
-        Points requested = ComplianceRule.MinimumLetterHeight;
-        if (zone.MinLetterHeight is { } configured)
+        if (LetterMinimum.For(zone, context.Template, context.Product, out string? unreadable) is not { } minimum)
         {
-            requested = configured.ToPoints();
-        }
-
-        if (zone.MinLetterHeightField is { } field && context.Product.Get(field) is { Length: > 0 } perProduct)
-        {
-            if (!Length.TryParse(perProduct, out Length fromProduct, out string? error))
-            {
-                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
-                    $"product field \"{field}\" should hold a letter height: {error}", text, Regulated: true);
-            }
-
-            requested = fromProduct.ToPoints();
+            return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused, unreadable, text, Regulated: true);
         }
 
         // The floor in whole printer dots, raised where the face's hinting would draw its
@@ -533,7 +521,7 @@ public sealed class LabelRenderer
             }
 
             LetterCase letterCase = ComplianceRule.LetterCaseOf(letters);
-            Points letterHeight = ComplianceRule.LetterHeightAsDrawn(metrics, letterCase, requested, dpi);
+            Points letterHeight = ComplianceRule.LetterHeightAsDrawn(metrics, letterCase, minimum.Height, dpi);
             Points least = ComplianceRule.MinimumPointSize(metrics, letterCase, letterHeight);
             floor = least.Value > floor.Value ? least : floor;
         }
@@ -556,7 +544,7 @@ public sealed class LabelRenderer
             case FitResult.Refused refused:
                 return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Refused,
                     $"{refused.Reason} Needs {refused.RequiredHeight.ToInches():0.000}\" of {refused.AvailableHeight.ToInches():0.000}\" " +
-                    $"({refused.Overflow:0.00}x).",
+                    $"({refused.Overflow:0.00}x).{Because(minimum)}",
                     text, null, refused.Floor, Regulated: true) { NeedsHeight = refused.RequiredHeight };
 
             case FitResult.FaceRejected rejected:
@@ -568,6 +556,11 @@ public sealed class LabelRenderer
     }
 
     private static Points Least(Points size, Points? limit) => limit is { } most && most.Value < size.Value ? most : size;
+
+    /// <summary>Why a net quantity's letters are as tall as they are, where its package's front is why: the box may be tall enough for smaller ones.</summary>
+    private static string Because(LetterMinimum minimum) => minimum.Front is { } front
+        ? $" The package's front, {front.Description}, needs letters at least {LetterMinimum.FractionOn(front)}\" tall (21 CFR 101.7(i))."
+        : string.Empty;
 
     private static ZoneOutcome OverLimit(ZoneSpec zone, string text, Points size, Points limit) =>
         new(zone.Id, zone.Type, ZoneStatus.Refused,

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using Gumption.Configuration;
+using Gumption.Fields;
 using Gumption.Typography;
 
 namespace Gumption.Preflight;
@@ -51,7 +52,7 @@ internal static class CapacityRule
                 }
 
                 Points minHeight = ComplianceRule.LetterHeightAtResolution(
-                    zone.MinLetterHeight?.ToPoints() ?? ComplianceRule.MinimumLetterHeight, dpi);
+                    LetterMinimum.OfDesign(zone, template).Height, dpi);
 
                 var cases = new Dictionary<string, object>();
                 foreach ((string name, LetterCase letterCase) in new[] { ("mixed", LetterCase.Mixed), ("caps", LetterCase.AllCaps) })
