@@ -5499,3 +5499,57 @@ Ruled out:
 - **going back by itself after a while:** a computer at one counter wants the same every day;
 - **keeping it in the site:** one computer's choice would be published to the others.
 - **Reopen when:** staff sign in to Gumption, or someone needs a column hidden.
+
+## D77. Null in a site's files is refused where it has no meaning
+
+*Built 2026-12-30. Found while building D75: a station's file with `"rules": null`, written by
+hand, stopped the preflight with .NET's "Object reference not set to an instance of an
+object". Tyler Vigario said yes to fixing it.*
+
+With `null` put in each of 154 places in a made-up site in turn, 51 stopped Gumption with an
+error that named neither the file nor the setting. Others loaded without a word: with null for
+the facts table's `currentStatus`, labels were refused for having no facts, and the message
+pointed at the keys file.
+
+- **It is refused as the file is read,** with the file and the place, and what to do: give the
+  setting a value, or take it out to have its default. Null for an entry of a list or a map is
+  refused the same way, naming the entry.
+- **Where it has a meaning it keeps it.** An offline copy's `refuseAfterDays` is never when it is
+  null, and a facts table's `statusColumn` is none. A setting's type says which may be null.
+- **One rule covers every setting** (`NullSettings`), as D23's does, and a test tries null in
+  each. Designs and a computer's own settings are read by it too. A computer's settings with a
+  null in them count as damaged, so the copy kept of them is read (D62).
+- **A number or a choice was refused already,** in words such as "Cannot get the value of a token
+  type 'Null' as a number". It is said the same way now.
+- **A station's file with only `null` in it** is said to have nothing in it. It was passed over.
+
+Read directly on 2026-12-30. Programs do not agree:
+- **As if left out:** [Terraform](https://developer.hashicorp.com/terraform/language/expressions/types)
+  uses "the argument's default value if it has one", or raises "an error if the argument is
+  mandatory". [Kubernetes](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/)
+  prunes a null "before defaulting happens", unless the field says it may be null.
+- **As a value:** [.NET 10's own settings
+  reader](https://learn.microsoft.com/en-us/dotnet/core/compatibility/extensions/10.0/configuration-null-values-preserved)
+  puts null in the property, and 0 or no in one that cannot hold it. Before, it "didn't
+  distinguish between null values and missing values", which "led to user complaints".
+- **Refused:** [TOML](https://toml.io/en/v1.0.0), a format made for settings, has no null:
+  "Unspecified values are invalid."
+- [JSON Schema's guide](https://json-schema.org/understanding-json-schema/reference/null): "null
+  isn't equivalent to something being absent."
+- [Apache Karaf's fault list](https://issues.apache.org/jira/browse/KARAF-7435) has the same
+  fault, a null in a settings file ending in a NullPointerException, and asks for a message
+  naming the setting instead.
+- [System.Text.Json](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/nullable-annotations)
+  can refuse null by itself, but not in a list's entries or a map's.
+
+Our own judgement: to refuse. Null already differs from left out in Gumption, where it turns
+something off. Beside such a setting, nobody could tell which of the two a null meant.
+
+Ruled out:
+- **taking null as left out,** as Terraform does: null for `currentStatus` may be meant as "any",
+  as it is for `statusColumn` beside it, and the difference is what a label says is in the food;
+- **a warning, as for a setting Gumption does not know** (D23): that one does nothing, and
+  something reads this one;
+- **`RespectNullableAnnotations` alone:** it passes over lists' and maps' entries, and what it
+  says is for a programmer.
+- **Reopen when:** a program that writes sites' files for others writes null for "none".

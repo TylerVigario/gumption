@@ -71,7 +71,13 @@ public static class DesignStore
     /// <c>refuseAfterDays</c>, the copy would come back with the default.
     /// </summary>
     public static T Clone<T>(T value) =>
-        JsonSerializer.SerializeToElement(value, ConfigLoader.JsonOptions).Deserialize<T>(ConfigLoader.JsonOptions)!;
+        JsonSerializer.SerializeToElement(value, CopyOptions).Deserialize<T>(CopyOptions)!;
+
+    /// <summary>What reads the files, but for refusing null (D77): a copy is of what is here, whatever that is.</summary>
+    private static readonly JsonSerializerOptions CopyOptions = new(ConfigLoader.JsonOptions)
+    {
+        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver { Modifiers = { UnknownSettings.Keep } },
+    };
 
     /// <summary>
     /// Makes <paramref name="design"/>, a stock or a design, what <paramref name="written"/>,
@@ -260,7 +266,13 @@ public static class DesignStore
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(file), ConfigLoader.JsonOptions);
+            if (JsonSerializer.Deserialize<T>(File.ReadAllText(file), ConfigLoader.JsonOptions) is { } read)
+            {
+                return read;
+            }
+
+            issues.Add(new ConfigIssue(IssueSeverity.Error, shown ?? file, "there is nothing in it"));
+            return null;
         }
         catch (JsonException ex)
         {

@@ -129,7 +129,8 @@ public static class UnknownSettings
         }
     }
 
-    private static bool IsSettings(Type type) => type.IsClass && type.Assembly == typeof(LabelConfig).Assembly;
+    /// <summary>Whether <paramref name="type"/> is a part of the configuration, and not .NET's own.</summary>
+    internal static bool IsSettings(Type type) => type.IsClass && type.Assembly == typeof(LabelConfig).Assembly;
 
     private static string? IdOf(object? item) => item switch
     {

@@ -39,7 +39,7 @@ public static class ConfigLoader
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { UnknownSettings.Keep } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { UnknownSettings.Keep, NullSettings.Refuse } },
     };
 
     /// <param name="path">The configuration file.</param>

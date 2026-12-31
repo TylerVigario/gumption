@@ -244,6 +244,11 @@ shared site are rarely all updated at once, and any of them may save (D23). To b
 one, take it out of the file by hand. Gumption 0.4.2 and earlier say nothing of such a
 setting, and a save there takes it out.
 
+**`null` in a file written by hand** is an error wherever a setting has no meaning for it,
+naming the file and the place, such as `stations/station.json $.products.rules`. Give the
+setting a value, or take it out to have its default (D77). It has a meaning where this guide
+or another says so, such as an offline copy's `refuseAfterDays`, where it is never.
+
 `gumption.jsonc` keeps what the whole site shares, set once: its branding, the
 Settings PIN, the default station, how a station treats its copy of a shared site,
 updates, and where the designs are. A station written in its `stations`, as every
