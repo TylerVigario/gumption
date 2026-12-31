@@ -4027,7 +4027,8 @@ Why it was orange was worked out for every product and shown nowhere.
   brief, each finding is its first clause; a tap shows them in full, with the rule and what
   to do.
 - **It is about the label on the screen**: its design, its day and what has been answered,
-  which may not be the design the list was checked with. So the two can differ.
+  which may not be what the list was checked with. So the two can differ. Since D78 the
+  mark follows the design, which leaves the day and the answers.
 - **A label that cannot print says only what stops it.** That is what to act on first, and
   the rest would bury it. It was plain red text until D63.
 - **It never asks to be dismissed.** Print works as it did.
@@ -5553,3 +5554,66 @@ Ruled out:
 - **`RespectNullableAnnotations` alone:** it passes over lists' and maps' entries, and what it
   says is for a programmer.
 - **Reopen when:** a program that writes sites' files for others writes null for "none".
+
+## D78. A product's mark is for the label that picking it brings up
+
+*Built 2026-12-30. Tyler Vigario asked whether choosing another design in the picker checks the
+products again. It did not, and he said yes to putting that right.*
+
+The list was checked once, each product on its usual design (D53). Another design chosen for a
+product changed its label, the note under it and whether it printed, and left its mark as it
+was. So one screen could say "Will not print" of a product beside a mark that said it prints.
+
+- **The mark is for the label that picking the product brings up.** That is on its usual design,
+  or on another chosen for it while that label is on the screen or ticked, since picking a
+  ticked product brings its ticked label back (D52). Once neither is so, the mark goes back.
+- **Only that product is checked again.** The next one picked starts on its own usual design, so
+  no other mark was wrong.
+- **The counts are of the marks in the list.** They change with it, and a screen reader does not
+  say all three again at each choice. It says the note, as before.
+- **The usual design is named.** The open list marks it "Usual". While the label is on another,
+  a line under the picker says "Usual: Product label 4 x 6".
+- **What is found of a design is kept until the list is read again,** so going back to one costs
+  nothing. Until it is found, the mark stays as it was.
+- **The day and what is entered are not in the mark,** as before: they are the batch's, and the
+  note has them.
+
+Checking all of two real lists, of 313 and 328 products, took 2.7 and 2.5 seconds on this
+development machine, starting and reading included. A store's computer has not been timed.
+
+Read directly on 2026-12-30:
+- Label programs give the choice of design to the data. In BarTender, "the specified data
+  condition [determines which template is
+  printed](https://help.seagullscientific.com/2019/en/Content/Conditional_Templates.htm)", and
+  its Print Portal goes back "[to the label selection
+  screen](https://support.seagullsoftware.com/hc/en-us/articles/360024791734-Enable-option-to-stay-on-the-same-template-after-print-in-Print-Portal)
+  after each print job".
+- Programs with a default that can be changed in one place show where it was. Visual Studio Code
+  has a "[colored bar](https://code.visualstudio.com/docs/configure/settings)" beside a changed
+  setting. Adobe Commerce puts "Use Default Value" by an overridden field, to "[recover the
+  original inherited
+  value](https://developer.adobe.com/commerce/admin-developer/pattern-library/getting-user-input/use-default-config)".
+- [Nielsen Norman Group](https://www.nngroup.com/articles/modes/): "Mode slips happen because the
+  system doesn’t clearly indicate its status to the user".
+
+Not found: a label program that marks each product for whether it prints, or what one does with
+its marks when the design changes.
+
+Our own judgement: whose mark changes, and the word "usual".
+
+Ruled out:
+- **checking the whole list on the design chosen:** the marks would say that labels cannot print
+  which would, since each product picked goes back to its usual design. **Checks**, on the Design
+  screen, does that for whoever is judging a design (D58);
+- **leaving the design chosen on for the next product:** products have different designs for what
+  they must say, such as a warning, and the next would print without it;
+- **only saying that the marks are for the usual design:** the mark and the note would still
+  disagree about the product being looked at;
+- **marking, in the open list, which designs the product prints on:** it would have a design
+  chosen because it prints, when what makes it fit may be the statement it leaves out;
+- **an amber picker, as for a day that is not today** (D25): amber is for what needs a look, and
+  the label on the design chosen may be the better one;
+- **"Usual" in the picker itself:** at 800 x 552 with text at 225% it broke the design's name
+  into five lines, and the label had no room left.
+- **Reopen when:** a business prints a batch of products on a design that is not their usual one,
+  or staff take the mark of a chosen design for the usual one's.

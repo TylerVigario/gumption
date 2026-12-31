@@ -321,16 +321,72 @@
 
       <!-- Preview: the stock artwork (never printed) under exactly what will print, framed at the label's own shape. -->
       <DockPanel x:Name="PreviewPane" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" Grid.Column="2">
-        <ComboBox x:Name="TemplatePicker" DockPanel.Dock="Top" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
-                  DisplayMemberPath="Name" MinHeight="52" FontSize="{DynamicResource Text16}" VerticalContentAlignment="Center"
-                  Margin="0,0,0,8" AutomationProperties.Name="Template" ToolTip="Template: the product's own by default">
-          <ComboBox.ItemContainerStyle>
-            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-              <Setter Property="MinHeight" Value="56" />
-              <Setter Property="FontSize" Value="{DynamicResource Text17}" />
-            </Style>
-          </ComboBox.ItemContainerStyle>
-        </ComboBox>
+        <!--
+          Which design is the product's usual one (D78): marked in the open list, and named under
+          the picker while the label is on another. In the picker itself the mark would leave the
+          name no room on a small screen with large text.
+        -->
+        <StackPanel x:Name="DesignChoice" DockPanel.Dock="Top" Margin="0,0,0,8">
+          <ComboBox x:Name="TemplatePicker" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
+                    TextSearch.TextPath="Name" MinHeight="52" FontSize="{DynamicResource Text16}" VerticalContentAlignment="Center"
+                    AutomationProperties.Name="Design" AutomationProperties.HelpText="{Binding DesignHelp}" ToolTip="Design: the product's usual one unless you choose another">
+            <ComboBox.Resources>
+              <local:UsualDesignTag x:Key="UsualDesignTag" />
+            </ComboBox.Resources>
+            <ComboBox.ItemContainerStyle>
+              <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                <Setter Property="MinHeight" Value="56" />
+                <Setter Property="FontSize" Value="{DynamicResource Text17}" />
+                <Setter Property="AutomationProperties.Name">
+                  <Setter.Value>
+                    <MultiBinding Converter="{StaticResource UsualDesignTag}" ConverterParameter="named">
+                      <Binding />
+                      <Binding Path="DataContext.UsualDesign" RelativeSource="{RelativeSource AncestorType=ComboBox}" />
+                    </MultiBinding>
+                  </Setter.Value>
+                </Setter>
+                <Setter Property="ContentTemplate">
+                  <Setter.Value>
+                    <DataTemplate>
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" Margin="14,0,0,0">
+                          <TextBlock.Text>
+                            <MultiBinding Converter="{StaticResource UsualDesignTag}">
+                              <Binding />
+                              <Binding Path="DataContext.UsualDesign" RelativeSource="{RelativeSource AncestorType=ComboBox}" />
+                            </MultiBinding>
+                          </TextBlock.Text>
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </ComboBox.ItemContainerStyle>
+          </ComboBox>
+          <TextBlock x:Name="UsualDesignLine" Text="{Binding UsualDesignText}" AutomationProperties.Name="{Binding DesignHelp}" Foreground="{DynamicResource Muted}"
+                     FontSize="{DynamicResource Text14}" TextTrimming="CharacterEllipsis" Margin="2,4,0,0">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </Trigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </StackPanel>
         <!-- The day the label says its food was packed (D25), where the station lets staff choose one: marked while it is not today. -->
         <ComboBox x:Name="PackDayPicker" DockPanel.Dock="Top" ItemsSource="{Binding PackDays}" SelectedItem="{Binding SelectedPackDay}"
 MinHeight="52" FontSize="{DynamicResource Text15}" VerticalContentAlignment="Center" Margin="0,0,0,8" AutomationProperties.Name="Pack date"
@@ -725,7 +781,8 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
             <DataTemplate DataType="{x:Type vm:StatusCount}">
               <StackPanel Orientation="Horizontal" Margin="14,0,0,0">
                 <ContentControl Style="{StaticResource StatusMark}" Content="{Binding Status}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center" local:Announce.Changes="Polite" />
+                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text14}" VerticalAlignment="Center"
+                           local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

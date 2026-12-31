@@ -119,7 +119,8 @@ README's *Status* says it in short.
   understood as nothing being wrong.
 - **No one at a counter has used the product list as it is since 2026-12-30.** That the size
   after the name tells two products apart (D74) was worked out on two shops' real lists, 313
-  products and 327, and not seen at work. Nor has anyone there used Columns (D76), or been
+  products and 327, and not seen at work. Nor has anyone there chosen another design and been
+  asked what the product's mark then means (D78), or used Columns (D76), or been
   asked whether what one person adds with it is in the next person's way.
 - **No one who uses a screen reader has tried Gumption.** On 2026-12-10, every screen passed
   Microsoft's automated accessibility rules (Axe.Windows, through `tools/Gumption.Accessibility`)
@@ -136,7 +137,8 @@ README's *Status* says it in short.
   - Not heard: the setup's last three steps, and Next with something missing; Settings'
     Sharing and PIN; saving a run; Earlier versions; the rest of the Design screen; and
     Narrator on Windows 10. Nor what came on 2026-12-30: the sizes and chosen columns in the
-    product list's rows (D74 to D76), Columns, and the folded parts of Stations (D72).
+    product list's rows (D74 to D76), Columns, the usual design in the picker (D78), and the
+    folded parts of Stations (D72).
   - NVDA and JAWS have not been run with it. What NVDA does was read in its source.
 - **No contrast theme has been turned on in Windows with Gumption open.** On 2026-12-27 its
   screens, all but Earlier versions and the setup's later pages, were each looked at in the

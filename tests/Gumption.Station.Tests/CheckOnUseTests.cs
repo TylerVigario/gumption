@@ -193,6 +193,28 @@ public sealed class CheckOnUseTests
         Assert.Null(view.SelectedProduct);
     });
 
+    /// <summary>Its mark in the list is found again on that design, which is one of those that may have changed (D78).</summary>
+    [Fact]
+    public void AMarkOnADesignStaffChoseIsOfThatDesignAsPublished() => OneThread.Run(async () =>
+    {
+        using var temp = new TempFolder();
+        Counter counter = await Counter.Open(temp);
+        MainViewModel view = counter.View;
+        await counter.Publish(ProductMarksTests.AddDesigns);
+        await view.CheckSiteAsync();
+        await counter.Pick();
+        view.SelectedTemplate = view.Templates.Single(t => t.Id == "tight-4x6");
+        ProductRow row = view.SelectedProduct!;
+        await Waiting.Until(() => row.Status == Rendering.PreflightStatus.Blocked);
+
+        await counter.Publish(desk => Sites.Edit(Path.Combine(desk, "designs", "templates", "tight-4x6.json"), "\"height\": \"8diu\"", "\"height\": \"156diu\""));
+        await view.CheckSiteAsync();
+        Assert.Equal("tight-4x6", view.SelectedTemplate!.Id);
+        Assert.Equal("product-4x6", view.UsualDesign!.Id);
+        Assert.Contains(view.UsualDesign, view.Templates);
+        await Waiting.Until(() => row.Status == Rendering.PreflightStatus.Review);
+    });
+
     [Fact]
     public void ATickedLabelOnTheScreenIsStillTheRuns() => OneThread.Run(async () =>
     {
