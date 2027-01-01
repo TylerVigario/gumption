@@ -258,6 +258,7 @@ public sealed class StationPartsTests
     [InlineData("products.cases[1]", StationPart.Examples)]
     [InlineData("products.itemValues", StationPart.ItemValues)]
     [InlineData("products.itemValuesSheet", StationPart.ItemValues)]
+    [InlineData("products.approved", StationPart.Columns)]
     [InlineData("products.itemValuesColumns[name]", StationPart.Columns)]
     [InlineData("template", StationPart.Designs)]
     [InlineData("templateCodes[A]", StationPart.Designs)]

@@ -255,9 +255,9 @@ internal static class Program
             }
         }
 
-        IReadOnlyList<KeysProposal.Row> rows = KeysProposal.For(keys, here, there, products, namesThere);
+        IReadOnlyList<KeysProposal.Row> rows = KeysProposal.For(keys, here, there, products, namesThere, station.Products.Facts);
         string path = Path.Combine(outDir, $"proposed-keys-{station.Id}.csv");
-        File.WriteAllText(path, KeysProposal.ToCsv(keys.Header, here, there, rows), new System.Text.UTF8Encoding(true));
+        File.WriteAllText(path, KeysProposal.ToCsv(keys.Header, here, there, rows, station.Products.Facts), new System.Text.UTF8Encoding(true));
         Console.WriteLine($"  proposed keys: {there}'s rows for {Counted.Of(rows.Count, "code")} of {station.Name}'s that {here}'s rows do not list: {Path.GetFullPath(path)}");
         if (rows.Count > 0)
         {

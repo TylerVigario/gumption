@@ -1,4 +1,5 @@
 using System.Text;
+using Gumption.Configuration;
 
 namespace Gumption.Data;
 
@@ -28,15 +29,17 @@ public static class KeysProposal
         string here,
         string there,
         IEnumerable<Product> products,
-        IReadOnlyDictionary<string, string>? namesThere = null)
+        IReadOnlyDictionary<string, string>? namesThere = null,
+        FactsSpec? spec = null)
     {
+        string Column(string field) => spec?.KeysColumn(field) ?? field;
         var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var theirs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (string[] row in keys.Rows)
         {
-            string site = keys.Get(row, "site").Trim();
-            string code = keys.Get(row, "code").Trim();
-            string product = keys.Get(row, "product").Trim();
+            string site = keys.Get(row, Column("site")).Trim();
+            string code = keys.Get(row, Column("code")).Trim();
+            string product = keys.Get(row, Column("product")).Trim();
             if (code.Length == 0 || code.Contains(TextEncodings.Unreadable))
             {
                 continue;
@@ -62,14 +65,20 @@ public static class KeysProposal
     /// as they are: its <c>site</c>, <c>code</c> and <c>product</c>, and, where it has a
     /// <c>note</c> column, what they were proposed from and both stores' names for the item.
     /// </summary>
-    public static string ToCsv(IReadOnlyList<string> header, string here, string there, IEnumerable<Row> rows)
+    public static string ToCsv(IReadOnlyList<string> header, string here, string there, IEnumerable<Row> rows, FactsSpec? spec = null)
     {
-        IReadOnlyList<string> columns = header.Count > 0 ? header : ["site", "code", "product", "note"];
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // by what the file calls each
+        foreach (string field in FactsSpec.KeysFields)
+        {
+            fields.TryAdd(spec?.KeysColumn(field) ?? field, field);
+        }
+
+        IReadOnlyList<string> columns = header.Count > 0 ? header : [.. fields.Keys];
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(',', columns.Select(CsvTable.Quote)));
         foreach (Row row in rows)
         {
-            sb.AppendLine(string.Join(',', columns.Select(column => CsvTable.Quote(column.Trim().ToLowerInvariant() switch
+            sb.AppendLine(string.Join(',', columns.Select(column => CsvTable.Quote(fields.GetValueOrDefault(column.Trim()) switch
             {
                 "site" => here,
                 "code" => row.Code,

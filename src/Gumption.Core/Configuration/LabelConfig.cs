@@ -651,6 +651,15 @@ public sealed class ProductSourceSpec
     public Dictionary<string, string> Columns { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// What a row's <c>approval</c> says when somebody has approved it, for a station that maps
+    /// that field in <see cref="Columns"/> or <see cref="ItemValuesColumns"/> and so asks (D81): a
+    /// regular expression the whole of it must match, whatever its case, such as <c>yes</c>,
+    /// <c>AB|CD</c> for two people's initials, or <c>.+</c> for anything written, where the column
+    /// is filled in only as a row is approved. Blank is never approved.
+    /// </summary>
+    public string Approved { get; set; } = "approved";
+
+    /// <summary>
     /// Rows to keep: column to a regular expression its value must match, all of them.
     /// For exports that carry rows the counter should never see -- deleted items, other
     /// makers' goods. E.g. <c>{ "status": "^1 " }</c>. Empty keeps every row.
@@ -914,28 +923,30 @@ public sealed class FactsSpec
     public Dictionary<string, string> Expect { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The facts column that says whether somebody has approved a product's facts, such as
-    /// <c>approval</c>: a label that prints any is refused unless it holds
-    /// <see cref="ApprovedValue"/> (D80). One word for a row, so for facts kept in a table: a
-    /// server may approve each fact by itself. Null, the default, does not ask.
-    /// </summary>
-    public string? ApprovalColumn { get; set; }
-
-    /// <summary>What <see cref="ApprovalColumn"/> holds for facts that are approved, case ignored. Anything else, a blank included, is not.</summary>
-    public string ApprovedValue { get; set; } = "approved";
-
-    /// <summary>The facts column that says why they were turned down, or what they wait for, shown with the refusal. Null shows none.</summary>
-    public string? ApprovalNoteColumn { get; set; }
-
-    /// <summary>
-    /// The keys file, columns <c>site,code,product</c>: which product id each site's item
-    /// code is. Optional when the item list carries the id itself (<see cref="ProductColumn"/>).
+    /// The keys file, columns <c>site,code,product</c> or those <see cref="KeysColumns"/> names:
+    /// which product id each site's item code is. Optional when the item list carries the id
+    /// itself (<see cref="ProductColumn"/>).
     /// </summary>
     /// <remarks>A CSV file or a workbook, as <see cref="Table"/> is; it may be the same workbook.</remarks>
     public string? Keys { get; set; }
 
     /// <summary>The sheet of a workbook that holds the keys, as <see cref="Sheet"/> is the facts table's.</summary>
     public string? KeysSheet { get; set; }
+
+    /// <summary>
+    /// What the keys file calls its columns, where it has names of its own, such as
+    /// <c>{ "code": "PLU", "product": "Recipe" }</c>: for <c>site</c>, <c>code</c>, <c>product</c>,
+    /// and <c>note</c>, which is read by no label (<see cref="Data.KeysProposal"/>). One not named is
+    /// called that.
+    /// </summary>
+    public Dictionary<string, string> KeysColumns { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>What <see cref="KeysColumns"/> may name.</summary>
+    public static readonly IReadOnlyList<string> KeysFields = ["site", "code", "product", "note"];
+
+    /// <summary>What the keys file calls one of <see cref="KeysFields"/>.</summary>
+    public string KeysColumn(string field) =>
+        KeysColumns.TryGetValue(field, out string? column) && !string.IsNullOrWhiteSpace(column) ? column.Trim() : field;
 
     /// <summary>
     /// This station's store, as the keys file's <c>site</c> column names it: whose rows say

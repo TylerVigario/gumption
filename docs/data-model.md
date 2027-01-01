@@ -73,7 +73,7 @@ or at two stores at two prices, is one food and several items.
 | `allergenList` | which allergens the food has, as data | proposed; see below |
 | `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |
 | `panel` | the finished Nutrition Facts panel | see below |
-| `approval` | whether somebody has approved this version, with a note of why not | built for a table's row (D80); a server's is not settled, see below |
+| `approval` | whether somebody has approved this version, with a note of why not | built for a row of a table, a list or the item values (D80, D81); a server's is not settled, see below |
 
 **Product ids are opaque.** A maker's item number can change while the food does not,
 and some sites build ids from names. So code never parses an id, and an id is never
@@ -88,6 +88,9 @@ column is not the form for a server. What a station needs from one, whatever the
   differ in who has to approve;
 - **the reason with it,** so that staff read why, and never find a product missing;
 - **not approved where nothing is said.**
+
+A station that reads such a server and maps a column to `approval` as well is set up wrongly,
+and is to be told so: whoever mapped the column would believe that it still counts.
 
 Not settled, and Larder's to say: its form; whether it sends the words of a fact that is not
 approved, which a station that does not ask would print; which version it serves while a new

@@ -138,7 +138,8 @@ Stations sets:
   values; an Excel workbook and its sheet; or a database; and **Test**, which reads it.
   **Which column gives what** has a row for each field the site's designs read, offering the
   list's columns, and beside them the item values' where only chosen ones are read; then the
-  first products as they read. A file
+  first products as they read. The row for `approval` asks for somebody's approval of what a
+  label says, once a column is chosen ([Approval](product-data.md#approval-d80-d81)). A file
   in the site's folder goes with the site; one named by a full path elsewhere, such as
   where a register saves its export, is read by each computer at the station there;
 - **what else the list shows** (D75) of each product, on every computer at the station,

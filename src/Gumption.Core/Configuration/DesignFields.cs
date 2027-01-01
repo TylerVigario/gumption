@@ -27,7 +27,8 @@ public static partial class DesignFields
     /// <c>uom</c> and what its formats name. A <c>{totalPrice}</c> or a
     /// <c>{barcodePrice}</c> reads <c>weighed</c> and <c>pricePer</c>, and a
     /// <c>{packageWeight}</c> reads <c>weighed</c>. <c>{ingredients}</c> reads whether a
-    /// product needs none, <c>noIngredientList</c>. <c>{packDate}</c>, <c>{ask:…}</c>, <c>{labelNumber}</c>, <c>{station.…}</c> and a
+    /// product needs none, <c>noIngredientList</c>, and a design that prints a statement offers
+    /// <c>approval</c>, which asks nothing until it is mapped. <c>{packDate}</c>, <c>{ask:…}</c>, <c>{labelNumber}</c>, <c>{station.…}</c> and a
     /// facts column named directly, <c>{facts.…}</c>, are not the list's.
     /// </remarks>
     public static IReadOnlyList<string> ProductFields(LabelConfig config, StationProfile station)
@@ -36,7 +37,7 @@ public static partial class DesignFields
 
         foreach (string name in Names(config))
         {
-            if (name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) || name.StartsWith("facts.", StringComparison.OrdinalIgnoreCase))
+            if (name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) || IsFact(name))
             {
                 continue;
             }
@@ -56,9 +57,21 @@ public static partial class DesignFields
             fields.Add(PackageFront.Field);
         }
 
+        // Whether somebody approved a row is asked where a design prints what it says (D81); why not, once it is.
+        if (fields.Any(Data.ProductApprovals.Statements.Contains) || Names(config).Any(IsFact) || config.Templates.SelectMany(t => t.Zones).Any(z => z.Panel is { Length: > 0 }))
+        {
+            fields.Add(Data.ProductApprovals.Field);
+            if (Data.ProductApprovals.AreAsked(station.Products))
+            {
+                fields.Add(Data.ProductApprovals.NoteField);
+            }
+        }
+
         fields.AddRange(station.Products.Columns.Keys);
         return [.. fields.Distinct(StringComparer.OrdinalIgnoreCase).Where(f => !f.Equals(TemplateField, StringComparison.OrdinalIgnoreCase))];
     }
+
+    private static bool IsFact(string name) => name.StartsWith("facts.", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The product fields a placeholder of this name reads.</summary>
     private static string[] Reads(string name) => name.ToLowerInvariant() switch

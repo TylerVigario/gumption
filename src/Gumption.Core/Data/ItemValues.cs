@@ -11,6 +11,8 @@ public sealed class ItemValueTable
 {
     private CsvTable? _table;
 
+    private HashSet<string> _gives = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly Dictionary<string, Dictionary<string, string>> _items;
 
     private ItemValueTable(string source, Dictionary<string, Dictionary<string, string>> items, IReadOnlyList<string> problems, string? hold = null)
@@ -36,6 +38,9 @@ public sealed class ItemValueTable
 
     /// <summary>The file's own columns, as its first row names them; none while it cannot be read.</summary>
     public IReadOnlyList<string> Header => _table?.Header ?? [];
+
+    /// <summary>Whether it has a column for <paramref name="field"/>, filled in for an item or not.</summary>
+    public bool Gives(string field) => _gives.Contains(field);
 
     /// <summary>The item numbers it gives values for.</summary>
     public IEnumerable<string> Codes => _items.Keys;
@@ -147,7 +152,11 @@ public sealed class ItemValueTable
             problems.Add($"{shown}: {why}, so which products those rows correct is not known");
         }
 
-        return new ItemValueTable(shown, items, problems, lost is not null ? Unread(lost) : required ? Unread(why!) : null) { _table = table };
+        return new ItemValueTable(shown, items, problems, lost is not null ? Unread(lost) : required ? Unread(why!) : null)
+        {
+            _table = table,
+            _gives = new(fields.Where(f => f.Columns.Any(table.HasColumn)).Select(f => f.Field), StringComparer.OrdinalIgnoreCase),
+        };
     }
 
     /// <summary>

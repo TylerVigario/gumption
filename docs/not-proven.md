@@ -46,8 +46,8 @@ README's *Status* says it in short.
   of those dots on the stock, such as how far its ink spreads, is outside what Gumption
   checks. The hinting measured is Windows 11's; a Windows 10 station's older fonts are
   checked the same way as it runs, but none was measured here.
-- **No site prints on approved facts yet (D80).** It is tested on made-up facts, and was tried
-  on two real product lists with approvals made up. Who approves at a site, and how long that
+- **No site asks for approval yet (D80, D81).** It is tested on made-up facts, and was tried
+  on two real product lists. Who approves at a site, and how long that
   takes, is not known.
 - **No package has been measured for its front (D79).** The size's rules are the law's and are
   tested on made-up sizes. Whether someone with a bag and a ruler takes the front's edges as

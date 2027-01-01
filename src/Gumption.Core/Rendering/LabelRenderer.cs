@@ -68,7 +68,7 @@ public sealed class LabelRender
         Bitmap = bitmap;
         Zones = zones;
         Warnings = warnings;
-        Holds = FactsApproval.Refusal(new FieldContext(product, station, template, packDate) { Answers = answers }) is { } unapproved
+        Holds = Approval.Refusal(new FieldContext(product, station, template, packDate) { Answers = answers }) is { } unapproved
             ? [.. product.Holds, unapproved]
             : product.Holds;
     }
@@ -100,7 +100,7 @@ public sealed class LabelRender
 
     /// <summary>
     /// What stops the label whatever its elements do: what holds the product
-    /// (<see cref="Product.Holds"/>), and facts nobody has approved (<see cref="FactsApproval"/>).
+    /// (<see cref="Product.Holds"/>), and statements nobody has approved (<see cref="Approval"/>).
     /// </summary>
     public IReadOnlyList<string> Holds { get; }
 

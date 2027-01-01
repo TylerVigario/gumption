@@ -1415,12 +1415,12 @@ public sealed partial class DesignerViewModel
 
     /// <summary>
     /// What keeps a product's label from printing, as far as its values say: what holds it, or
-    /// that its own design prints facts nobody has approved (D80), or ingredients and it has
+    /// that its own design prints what nobody has approved (D80), or ingredients and it has
     /// none (D66). Whether it fits is the design's to say.
     /// </summary>
     private string? HeldBy(StationProfile s, Product p) =>
         p.Holds.FirstOrDefault() ?? (TemplateSelection.Find(Config!, s, p) is { } design
-            ? FactsApproval.Refusal(new FieldContext(p, s, design, DateTime.Today)) ?? IngredientList.Refusal(design, s, p)
+            ? Approval.Refusal(new FieldContext(p, s, design, DateTime.Today)) ?? IngredientList.Refusal(design, s, p)
             : null);
 
     /// <summary>How many of the products read are held, and how many of the rest are to check.</summary>
@@ -1441,7 +1441,7 @@ public sealed partial class DesignerViewModel
             int at = rules.FindIndex(r => ItemRuleSet.NewFields(r).Contains(column.Field, StringComparer.OrdinalIgnoreCase));
             if (at < 0)
             {
-                column.Note = string.Empty;
+                column.Note = column.Field.Equals(ProductApprovals.Field, StringComparison.OrdinalIgnoreCase) ? ApprovalNote(SelectedStation!.Products) : string.Empty;
                 continue;
             }
 
@@ -1455,6 +1455,11 @@ public sealed partial class DesignerViewModel
             };
         }
     }
+
+    /// <summary>What mapping the approval does, said where it is mapped: it is the one column that stops labels (D81).</summary>
+    private static string ApprovalNote(ProductSourceSpec spec) =>
+        $"{(ProductApprovals.AreAsked(spec) ? "A" : "Optional. Once a column is chosen, a")} label that prints ingredients or another statement is refused " +
+        $"unless this column has {(spec.Approved == ".+" ? "something" : $"\"{spec.Approved}\"")} in the row they come from.";
 
     /// <summary>The first note a rule made on the product, or null.</summary>
     private static string? ToCheck(Product p, string[] names) =>
