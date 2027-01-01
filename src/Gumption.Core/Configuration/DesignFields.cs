@@ -58,6 +58,12 @@ public static partial class DesignFields
             fields.Add(PackageFront.Field);
         }
 
+        // And the sizes its Nutrition Facts panel's layout rests on (D85).
+        if (config.Templates.Any(Nutrition.PanelPackage.IsRead))
+        {
+            fields.AddRange([PackageSurface.Field, PanelSpace.Field]);
+        }
+
         bool larder = station.Products.Facts is { IsLarder: true };
 
         // Whether somebody approved a row is asked where a design prints what it says (D81); why not, once it is.
@@ -72,7 +78,8 @@ public static partial class DesignFields
 
         if (larder)
         {
-            fields.RemoveAll(f => Fields.LarderLabel.Gives.Contains(f, StringComparer.OrdinalIgnoreCase));
+            string[] panels = [.. config.Templates.SelectMany(t => t.Zones).Where(z => z.Type == ZoneType.NutritionFacts).Select(z => z.Panel ?? string.Empty)];
+            fields.RemoveAll(f => Fields.LarderLabel.Gives.Concat(panels).Contains(f, StringComparer.OrdinalIgnoreCase));
         }
 
         fields.AddRange(station.Products.Columns.Keys);

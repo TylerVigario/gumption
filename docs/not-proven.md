@@ -44,8 +44,15 @@ README's *Status* says it in short.
   in every display Gumption draws, and looked at on 2026-12-23 and 2026-12-24: its
   hairlines one dot, its bars whole dots, its type at or above each face's 1/16" floor.
   How a one-dot hairline and 8-point type come out on a thermal printer's stock, and
-  whether a reader finds the panel easy to read there, is not known. No panel has come
-  from Larder, which does not make them yet.
+  whether a reader finds the panel easy to read there, is not known.
+- **No panel from Larder has printed, and no package has been measured for one (D85).** On
+  2027-01-01 the tests drew the panels of the format's made-up example in each layout that
+  Gumption chooses among. The pictures were looked at, but for the simplified display and the
+  columns for two forms of a food. The preflight read the 498 panels of the two files that
+  another program had made, none of them approved, and refused their labels with the file's
+  reasons. Larder does not make its file yet.
+  Nobody has measured a real package's surface or its space for a panel, so whether the Design
+  screen's words for them are clear to somebody with a package in hand is not known.
 - **The o is counted in the dots sent, not on the label.** The floor is raised until the
   measured letter, drawn alone, covers 1/16 in of dots at 16 positions within a dot, and a
   test counts the o's rows on a whole label at 203, 300 and 305 dpi. What the printer makes

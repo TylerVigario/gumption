@@ -233,6 +233,21 @@ public sealed class TemplateSpec
     /// </summary>
     public PackageFront? PackageFront { get; set; }
 
+    /// <summary>
+    /// How much of the package can carry labeling, where a Nutrition Facts panel's layout rests
+    /// on it (D85): one with 40 sq in or less has layouts others may not use. A product whose
+    /// package is another gives its own, in <see cref="PackageSurface.Field"/>. Null until
+    /// someone has measured one: it is then treated as a larger package, whose layouts any may use.
+    /// </summary>
+    public PackageSurface? PackageSurface { get; set; }
+
+    /// <summary>
+    /// The largest unbroken space the package has for a Nutrition Facts panel (D85): a panel lies
+    /// on its side only where no upright one fits it. A product's own is in
+    /// <see cref="PanelSpace.Field"/>. Null until someone has measured one: the panel is then upright.
+    /// </summary>
+    public PanelSpace? PanelSpace { get; set; }
+
     public List<ZoneSpec> Zones { get; set; } = [];
 
     /// <summary>Provenance and intent, kept with the design rather than in a comment a save would lose.</summary>

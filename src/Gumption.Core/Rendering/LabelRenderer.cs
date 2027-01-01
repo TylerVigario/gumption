@@ -45,6 +45,9 @@ public sealed record ZoneOutcome(
 
     /// <summary>The same of its width, for text on one line, and for text turned on its side, whose lines stack across the label.</summary>
     public Diu? NeedsWidth { get; init; }
+
+    /// <summary>What is worth a look in an element that printed, for the preflight (<see cref="Preflight.Findings"/>). Null for nothing.</summary>
+    public string? Advice { get; init; }
 }
 
 /// <summary>A rendered label, or the reasons it cannot be printed.</summary>
@@ -266,7 +269,7 @@ public sealed class LabelRenderer
 
                     if (!FieldFormatter.IsTruthy(zone.When, context))
                     {
-                        outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, "condition is false"));
+                        outcomes.Add(new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, (zone.Type == ZoneType.NutritionFacts ? NotNeeded(context.Product) : null) ?? "condition is false"));
                         continue;
                     }
 
@@ -678,6 +681,10 @@ public sealed class LabelRenderer
     /// </summary>
     internal static double Slack(ZoneSpec zone) => zone.Regulated && zone.Type == ZoneType.Text ? 0 : 0.01;
 
+    /// <summary>Why a product at a station that reads Larder's file prints no panel, where the file says it needs none.</summary>
+    private static string? NotNeeded(Product product) =>
+        product.OfLarder?.Panel is { IsNotNeeded: true } none ? $"Larder's file says this package needs no panel: {none.Says}" : null;
+
     /// <summary>
     /// A Nutrition Facts panel, from the product's finished panel (D22). Regulated throughout:
     /// both faces are measured, and a panel that does not fit is refused, never shrunk.
@@ -687,13 +694,35 @@ public sealed class LabelRenderer
         ZoneOutcome Refused(string reason, string? text = null) =>
             new(zone.Id, zone.Type, ZoneStatus.Refused, reason, text, Regulated: true);
 
-        string field = zone.Panel ?? string.Empty;
-        string json = field.Length == 0 ? string.Empty : context.Product.Get(field);
-        if (json.Trim().Length == 0)
+        // Larder's panel has its words and figures, and no layout: that is chosen below (D85).
+        LarderNutritionFacts? larder = null;
+        string json = string.Empty;
+        if (context.Product.OfLarder is { } label)
         {
-            return Refused(field.Length == 0
-                ? "the element names no product field holding the panel: give panel, e.g. \"facts.panel\""
-                : $"the product has no Nutrition Facts panel in {field}: give it one, or hide the element with a condition for products that need none");
+            if (NotNeeded(context.Product) is { } none)
+            {
+                return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, none, Regulated: true);
+            }
+
+            if (label.Panel is not { IsReady: true, Panel: { } words })
+            {
+                // Why is among the product's holds, which stop the label, and is not said twice.
+                const string None = "Larder's file has no Nutrition Facts panel to print here";
+                return context.Product.Holds.Count > 0 ? new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Hidden, None, Regulated: true) : Refused(None);
+            }
+
+            larder = words;
+        }
+        else
+        {
+            string field = zone.Panel ?? string.Empty;
+            json = field.Length == 0 ? string.Empty : context.Product.Get(field);
+            if (json.Trim().Length == 0)
+            {
+                return Refused(field.Length == 0
+                    ? "the element names no product field holding the panel: give panel, e.g. \"facts.panel\""
+                    : $"the product has no Nutrition Facts panel in {field}: give it one, or hide the element with a condition for products that need none");
+            }
         }
 
         if (zone.PanelGraphics is null)
@@ -706,16 +735,27 @@ public sealed class LabelRenderer
             return Refused($"\"{zone.PanelGraphics}\" is not graphics Gumption draws a panel with; use {string.Join(" or ", PanelGraphicsNames.All.Select(n => $"\"{n}\""))}");
         }
 
-        NutritionPanel? panel = NutritionPanel.Parse(json, out string? unreadable);
-        if (panel is null)
+        NutritionPanel? panel = null;
+        if (larder is null)
         {
-            return Refused(unreadable!);
+            panel = NutritionPanel.Parse(json, out string? unreadable);
+            if (panel is null)
+            {
+                return Refused(unreadable!);
+            }
+
+            if (panel.Problem() is { } problem)
+            {
+                return Refused(problem, panel.Heading);
+            }
         }
 
-        if (panel.Problem() is { } problem)
+        if (PanelPackage.Of(context.Template, context.Product, out string? unmeasured) is not { } package)
         {
-            return Refused(problem, panel.Heading);
+            return Refused(unmeasured!);
         }
+
+        string? heading = panel?.Heading ?? larder?.Headings.Title;
 
         var faces = new List<ResolvedFace>();
         foreach ((string name, FaceConfig? config) in new[] { ("face", zone.Face), ("bold face", zone.BoldFace) })
@@ -729,12 +769,12 @@ public sealed class LabelRenderer
             if (resolved is null || !resolved.Measurable || resolved.UsedFallback)
             {
                 return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Missing,
-                    $"{name}: {resolved?.Unmeasurable ?? resolved?.Note ?? "the face could not be built"}", panel.Heading, Regulated: true);
+                    $"{name}: {resolved?.Unmeasurable ?? resolved?.Note ?? "the face could not be built"}", heading, Regulated: true);
             }
 
             if (TextFitter.Rejects(resolved.Metrics!) is { } rejected)
             {
-                return Refused($"{name}: {rejected.Reason}", panel.Heading);
+                return Refused($"{name}: {rejected.Reason}", heading);
             }
 
             if (resolved.Note is not null)
@@ -745,12 +785,25 @@ public sealed class LabelRenderer
             faces.Add(resolved);
         }
 
-        (PanelDrawer.Layout? layout, string? refusal) = PanelDrawer.Lay(
-            panel, faces[0].Metrics!, faces[1].Metrics!, box, dpi, Typography.Rules.RulePack.UsFda.NutritionFacts.AppendixB, out double? height);
+        PanelGraphicsRules graphics = RulePack.UsFda.NutritionFacts.AppendixB;
+        PanelDrawer.Layout? layout;
+        string? refusal, advice;
+        double? height;
+        if (larder is null)
+        {
+            (layout, refusal) = PanelDrawer.Lay(panel!, faces[0].Metrics!, faces[1].Metrics!, box, dpi, graphics, out height);
+            advice = package.Misuse(panel!.Display);
+        }
+        else
+        {
+            var stock = new Size(context.Template.Stock.Width.ToDiu().Value, context.Template.Stock.Height.ToDiu().Value);
+            (panel, layout, refusal, height, advice) = new PanelChoice(faces[0].Metrics!, faces[1].Metrics!, dpi, graphics).For(larder, package, box, stock);
+        }
+
         Diu? needs = height is { } tall ? new Diu(tall) : null;
         if (layout is null)
         {
-            return Refused(refusal!, panel.Heading) with { NeedsHeight = needs };
+            return Refused(refusal!, heading) with { NeedsHeight = needs };
         }
 
         foreach (Rect rule in layout.Rules)
@@ -763,9 +816,10 @@ public sealed class LabelRenderer
             dc.DrawText(text, origin);
         }
 
-        string columns = panel.Columns is { Count: > 0 } c ? $", in {c.Count} columns ({string.Join(", ", c.Select(column => column.Heading))})" : string.Empty;
-        string summary = $"{panel.Heading}: {panel.Nutrients.Count} nutrients, {panel.VitaminsAndMinerals.Count} vitamins and minerals{columns}";
-        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true, Words: PanelDrawer.Words(layout)) { NeedsHeight = needs };
+        string columns = panel!.Columns is { Count: > 0 } c ? $", in {c.Count} columns ({string.Join(", ", c.Select(column => column.Heading))})" : string.Empty;
+        string chosen = larder is null ? string.Empty : $", in {PanelDisplays.NameOf(panel.Display!)}";
+        string summary = $"{panel.Heading}{chosen}: {panel.Nutrients.Count} nutrients, {panel.VitaminsAndMinerals.Count} vitamins and minerals{columns}";
+        return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, null, summary, layout.SmallestSize, layout.SmallestFloor, Regulated: true, Words: PanelDrawer.Words(layout)) { NeedsHeight = needs, Advice = advice };
     }
 
     private ZoneOutcome DrawImage(DrawingContext dc, ZoneSpec zone, Rect box)

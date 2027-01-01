@@ -168,7 +168,8 @@ public sealed record LarderSite(string Id, string Name);
 /// <param name="Product">The product's id; null for an item that is no product here, such as a gift card.</param>
 /// <param name="From">The first day it holds; null for always.</param>
 /// <param name="Version">The one version to print, whatever the day; null for the day's own.</param>
-public sealed record LarderEntry(string Item, string? Product, DateOnly? From = null, int? Version = null);
+/// <param name="Contents">What one package of it holds; null for an item that is no product here.</param>
+public sealed record LarderEntry(string Item, string? Product, DateOnly? From = null, int? Version = null, LarderContents? Contents = null);
 
 public sealed record LarderProduct(string Product, LarderStop[] Stops, LarderVersion[] Versions)
 {
@@ -202,7 +203,7 @@ public sealed record LarderStop(string Reason, DateOnly Since, JsonElement Versi
 /// <param name="Differs">How it differs from the one before.</param>
 /// <param name="Marks">How its stock can be told apart, where the maker says.</param>
 public sealed record LarderVersion(
-    int Version, string Change, string Name, LarderFront Front, LarderStatements Statements, JsonElement From = default, string? Differs = null, LarderMark[]? Marks = null)
+    int Version, string Change, string Name, LarderFront Front, LarderStatements Statements, LarderPanel[] Panels, JsonElement From = default, string? Differs = null, LarderMark[]? Marks = null)
 {
     /// <summary>Its first day, where one is given.</summary>
     public DateOnly? FirstDay => From.ValueKind == JsonValueKind.String && DateOnly.TryParseExact(From.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day) ? day : null;
@@ -212,7 +213,13 @@ public sealed record LarderVersion(
         : Marks?.Contains(null!) == true ? "it has an empty mark"
         : Front.Problem() is { } front ? $"front: {front}"
         : Statements.Problem() is { } statements ? $"statements: {statements}"
+        : Panels.Contains(null!) ? "it has an empty panel"
+        : Panels.Select(p => p.Problem()).FirstOrDefault(p => p is not null) is { } panel ? $"panels: {panel}"
+        : Panels.Where((p, i) => Panels.Take(i).Any(before => before.Contents.Equals(p.Contents))).FirstOrDefault() is { } twice ? $"it has two panels for a package of {twice.Contents}"
         : null;
+
+    /// <summary>The panel for a package that holds this; null where there is none.</summary>
+    public LarderPanel? PanelFor(LarderContents contents) => Panels.FirstOrDefault(p => p.Contents.Equals(contents));
 }
 
 /// <param name="Kind">What the stock is told by, such as <c>best_by</c> or <c>lot</c>.</param>
@@ -234,7 +241,7 @@ public abstract record LarderPart(string State, LarderReason[]? Reasons)
     /// <summary>What is missing from a part that is ready; null for nothing.</summary>
     protected abstract string? Missing();
 
-    internal string? Problem() => Reasons?.Contains(null!) == true ? "it has an empty reason" : IsReady ? Missing() : null;
+    internal virtual string? Problem() => Reasons?.Contains(null!) == true ? "it has an empty reason" : IsReady ? Missing() : null;
 }
 
 /// <summary>The food's name, and the claims the label may make.</summary>
@@ -287,6 +294,9 @@ public sealed record LarderStatement(string Kind, LarderPrinted Statement)
     public const string Ingredients = "ingredients";
     public const string Contains = "contains";
     public const string Advisory = "advisory";
+
+    /// <summary>Where to ask for the nutrition information, on a small package that goes without its panel: Gumption's own name for it, since Larder has it with the panel.</summary>
+    public const string NutritionContact = "nutrition_contact";
 }
 
 /// <param name="Words">Words of the ingredients that look like an allergen and are not one.</param>

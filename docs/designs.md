@@ -501,8 +501,9 @@ it is made, by Larder or by the site; how it prints is Gumption's (D22):
   101.9's tabular samples measure, and their columns an em apart; the lines between dual
   columns as the hairline is, as 101.9(e)'s samples measure.
 
-The panel names its display (D22), and Gumption draws thirteen, every one GS1 has a code
-for, refusing any other:
+A finished panel names its display (D22), and one from Larder prints in the display Gumption
+chooses ([below](#which-layout-a-panel-from-larder-has-d85)). Gumption draws thirteen, every one
+GS1 has a code for, and refuses any other:
 
 | Display | Drawn as |
 |---|---|
@@ -598,6 +599,48 @@ and about the same height; in the tabular display, about 2" more. Side by side, 
 and "Potassium" written out make the pairs the panel's widest lines, 2.45" in Arial. An aggregate panel of
 three foods is about as tall as one column and needs 3.9" of width in Arial, 3.3" in
 Arial Narrow and 4.0" in Noto Sans: on a label 4" wide, all of it or more.
+
+### Which layout a panel from Larder has (D85)
+
+Larder's file has a panel's words and figures, and no layout. Gumption prints it in the first
+layout that the package may have and the element has room for:
+
+1. **Upright:** the standard vertical display, or dual columns where the panel has two; then
+   side by side. Any package may have these.
+2. **On its side:** the tabular display, where the package has no room for an upright panel.
+3. **For a small package:** the small tabular display, then the linear one, where less than 12
+   sq in of the package can carry labeling, or where 40 sq in or less can and neither of the
+   others fits it. A column for the whole container, or for one unit, is left off.
+
+Short forms, such as "Total Carb.", print only where the full words do not fit and the law
+allows them: on a package with 40 sq in or less, and a few on the side-by-side and dual-column
+displays.
+
+**Most designs need nothing more.** Where the panel prints upright, there is nothing to
+measure. For a package too short or too small for that, measure **the package, not the label**,
+and give it on the Design screen's Design tab:
+
+| | Give | In the design's file |
+|---|---|---|
+| **Package space width** and **height** | the package's largest smooth side that a panel could go on, as the package stands, without seals, folds and seams | `"panelSpace": "9in x 2.5in"` |
+| **Surface of a small package that can carry labeling** | every side that a label could go on and a shopper sees, added up. Leave out seals and folds, clear windows, lids, necks and shoulders, and the bottom of a can or a jar | `"packageSurface": "36 sq in"` or `"230 sq cm"` |
+
+- **Where one design goes on several packages, give the largest,** which allows the least. Or
+  give a product its own, in fields of the same names ([Product
+  data](product-data.md#from-larder-d84)).
+- **Until they are given, a panel prints upright or not at all.** The refusal says how much
+  room it needs, and what to measure if the package has none.
+- **How much room is enough is judged with the panel itself,** in the design's faces, down to
+  potassium. That is about 4.1 in in Arial. The law speaks of "approximately 3 in", so a
+  package with between 3 and 4 in is a case to look at: leave the space empty to keep its panel
+  upright.
+- **A linear panel is marked to check** where the label is large enough for a tabular one. Make
+  the element larger if the rest of the label leaves room.
+- **A food that needs no panel prints without one,** and the element needs no condition for it.
+  A small package then has to say where to ask for the figures. Larder has those words, and
+  they print with its other statements, or at `{statement:nutrition_contact}`.
+
+On the Element tab, a panel's element says which layout the product shown prints in.
 
 ## How the legal type size binds the build
 

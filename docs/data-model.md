@@ -108,8 +108,9 @@ would be one. Meat and poultry are still USDA's.
   serving size and servings per container chosen, and what appears and what is left off.
   Which display the package has room for is Gumption's to choose, since Larder does not know
   the package. Gumption draws it, and refuses a panel it cannot draw or whose content is
-  incomplete. It does not compute it again. Not built: until it is, a design with a panel is
-  refused at a station that reads Larder's file (D84).
+  incomplete. It does not compute it again. *Built 2027-01-01 (D85):* the package's surface and
+  its space for a panel are the design's, or a product's own. Larder may come to send the
+  surface with an item, which would be the product's own.
 - **Without Larder,** a site supplies the panel's figures as they should print, as a
   previous label program would have taken them.
 - **The panel's inputs are Larder's design:** figures with their basis and precision,
@@ -752,6 +753,6 @@ Code changes, in this order:
    whole copy; and on 2026-12-15, the items have a copy too;
 3. **done, 2026-11-09, for fixed weights:** Gumption's `us-fda` pack as data, holding
    today's printing rules, and `{netQuantity}` composing the statement from it;
-4. **done, 2027-01-01, but for the panel:** the Larder facts source, which reads the file
-Larder makes for a store (D84);
+4. **done, 2027-01-01:** the Larder facts source, which reads the file Larder makes for a store
+   (D84), its panels included (D85);
 5. packages, product versions and claims, as the facts sources provide them.

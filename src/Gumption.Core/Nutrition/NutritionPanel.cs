@@ -544,6 +544,21 @@ public static class PanelDisplays
     /// </summary>
     public static bool IsTabular(string display) => display is Tabular or TabularSmallPackages;
 
+    /// <summary>What a display is called, in words: "the tabular display".</summary>
+    public static string NameOf(string display) => display switch
+    {
+        Standard or VoluntaryElements or Infants or Children => "the standard vertical display",
+        SideBySide => "the side-by-side display",
+        Simplified => "the simplified display",
+        Tabular => "the tabular display",
+        TabularSmallPackages => "the tabular display for small packages",
+        LinearSmallPackages => "the linear display",
+        DualColumn or DualColumnTwoForms => "the dual-column display",
+        TabularDualColumn => "the tabular dual-column display",
+        Aggregate => "the aggregate display",
+        _ => display,
+    };
+
     /// <summary>Whether the display sets each line's figures in two or more columns, one for each of <see cref="NutritionPanel.Columns"/>.</summary>
     public static bool IsDual(string display) => display is DualColumn or DualColumnTwoForms or TabularDualColumn or Aggregate;
 }

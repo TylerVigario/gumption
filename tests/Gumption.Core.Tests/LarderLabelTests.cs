@@ -364,19 +364,6 @@ public sealed class LarderLabelTests
         Assert.Empty(Preflight.Findings(label, ownDesign: false));
     }
 
-    [Fact]
-    public void APanelIsRefusedUntilOneCanBeDrawn()
-    {
-        using var store = new LarderStore();
-
-        LabelRender label = Render(store, "1001", design: d => d.Zones.Add(new ZoneSpec
-        {
-            Id = "panel", Type = ZoneType.NutritionFacts, Panel = "facts.panel", X = Length.Zero, Y = Length.Parse("360diu"), Width = Length.Parse("1in"), Height = Length.Parse("1in"),
-        }));
-
-        Assert.Contains("this design prints a Nutrition Facts panel, and this version of Gumption does not draw one from Larder's file yet", label.Holds);
-    }
-
     /// <summary>A design shared by stations of both kinds prints at each: Larder's own fields are empty where there is no file of its.</summary>
     [Fact]
     public void AtAStationWithATableLardersFieldsAreEmpty()
