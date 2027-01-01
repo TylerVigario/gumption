@@ -578,8 +578,10 @@ With everything in one spreadsheet, and a name written where somebody has approv
 A label that prints ingredients or another statement is then refused, saying why, unless the
 row they come from is approved.
 
-**What counts as approved** is `approved`, in the station's `products`. It is a regular
-expression, and the whole of the cell must match it, in capitals or not:
+**What counts as approved** is asked on Stations once the column is chosen: the word
+"approved", anything written, or other words, with a comma between them. In the station's file
+it is `approved`, in `products`: a regular expression that the whole of the cell must match, in
+capitals or not. To take nothing but dates, write the pattern there.
 
 | `approved` | Counts |
 |---|---|

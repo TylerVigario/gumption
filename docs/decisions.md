@@ -5826,8 +5826,13 @@ And where the facts table's columns could have any name, the keys file's could n
 - **A facts column that is mapped and is not there is a fault,** as a list's is, so the station
   keeps the copy it has. D80 did this for the approval alone. Without it, a table that lost its
   allergens column gave labels that said nothing of allergens.
-- **Stations offers it beside the other fields,** saying what choosing a column does.
-  `approved` and `keysColumns` are set in the station's file.
+- **Stations offers it beside the other fields,** saying what choosing a column does, and then
+  asks what counts as approved: the word "approved", anything written, or words typed with a
+  comma between them. Without that, a column of names chosen on the screen would stop every
+  label until somebody edited a file. Until other words are typed, only "approved" counts.
+- **A pattern in the station's file is shown there as one,** and kept until another choice is
+  made. Nothing asks for a regular expression on the screen.
+- **`keysColumns` is set in the station's file,** as the rest of a facts table's setup is.
 
 Tried on the made-up stores. With renamed facts columns, and with a renamed keys file, every
 product came out as with the files unchanged. With a name for an approval, and with one
@@ -5847,6 +5852,13 @@ Read directly on 2027-01-01:
   lets a site choose the column an approval is recorded in, and "the value that appears in the
   approval status column" when approved. Its own name for the column has the approver's in it:
   "John Doe approval".
+- Importers that read a tick box from a file fix the words that count.
+  [GravityKit](https://www.gravitykit.com/docs/gravityimport/allow-for-non-standard-imported-values-for-checkbox-fields/)
+  takes "1", "true" or "yes", and leaves a box unticked for anything else, or nothing.
+  [NetSuite](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_N453857.html)
+  takes TRUE, YES, T or Y, in English only. Neither fits a column of names.
+- [GOV.UK's design system](https://design-system.service.gov.uk/components/radios/) shows a
+  related question when the choice it belongs to is made, and asks that it be kept simple.
 - [Google Sheets](https://support.google.com/docs/answer/7684717) has tick boxes that hold any
   two values a person types.
 - [SharePoint](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-wssfo3/4342322d-6fab-4dc5-8ccd-b808a5e25acf)
@@ -5875,6 +5887,8 @@ Ruled out:
 - **a list of words that are never approved,** such as `no` or `rejected`, for a site that
   takes anything written: no list is complete, and one would be trusted as if it were. The
   guide says which columns `.+` is for;
+- **a fixed list of words that mean yes,** as the importers have: it is in one language, and
+  leaves out names and dates;
 - **letting a rule work the approval out:** it could give one that nobody gave, and the pattern
   does what such a rule would be for;
 - **a converter for every layout of facts:** there is no end to them.

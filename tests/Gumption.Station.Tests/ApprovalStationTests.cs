@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Gumption.Configuration;
 using Gumption.Rendering;
 using Gumption.Station.ViewModels;
@@ -7,16 +8,21 @@ using static Gumption.Station.Tests.Waiting;
 
 namespace Gumption.Station.Tests;
 
-/// <summary>Facts nobody has approved, as staff at the counter and whoever sets the station up are told of them (D80).</summary>
+/// <summary>What nobody has approved, as staff at the counter and whoever sets the station up are told of it (D80, D81).</summary>
 public sealed class ApprovalStationTests
 {
     private const string Blank = "its facts are not approved: \"approval\" is blank (almonds)";
 
     /// <summary>The north station, asking for approved facts: its almonds' as given, and every other product's approved.</summary>
-    private static RunningStation Asking(TempFolder temp, string almonds, string note = "")
+    private static RunningStation Asking(TempFolder temp, string almonds, string note = "", string? approved = null)
     {
         var north = new RunningStation(temp);
         Sites.Edit(Path.Combine(north.Site, "gumption.jsonc"), "\"ingredients\": \"facts.ingredients|ingredients\"", "\"ingredients\": \"facts.ingredients|ingredients\", \"approval\": \"facts.approval\", \"approvalNote\": \"facts.why\"");
+        if (approved is not null)
+        {
+            Sites.Edit(Path.Combine(north.Site, "gumption.jsonc"), "\"columns\": {", $"\"approved\": {JsonSerializer.Serialize(approved)}, \"columns\": {{");
+        }
+
         Approve(north, almonds, note);
         return north;
     }
@@ -97,7 +103,7 @@ public sealed class ApprovalStationTests
         StationColumn approval = Assert.Single(design.StationColumns, c => c.Field == "approval");
 
         Assert.Equal(
-            ("", "Optional. Once a column is chosen, a label that prints ingredients or another statement is refused unless this column has \"approved\" in the row they come from."),
+            ("", "Optional. Once a column is chosen, a label that prints ingredients or another statement is refused unless the row they come from is approved."),
             (approval.Column, approval.Note));
         Assert.Contains("facts.approval", design.ListColumns);
         Assert.DoesNotContain(design.RuleRows, r => r.Status == "Held");
@@ -114,6 +120,94 @@ public sealed class ApprovalStationTests
         await design.ListBeingRead;
         Assert.DoesNotContain(design.RuleRows, r => r.Status == "Held");
         Assert.False(design.SelectedStation!.Products.Columns.ContainsKey("approval"));
+    });
+
+    /// <summary>What counts as approved is chosen beside the column, in words, and the products are read again with each choice.</summary>
+    [Fact]
+    public void WhatCountsAsApprovedIsChosenThere() => OneThread.Run(async () =>
+    {
+        using var temp = new TempFolder();
+        var north = new RunningStation(temp);
+        Approve(north, "Ann B.");
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(north.Site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        ProductSourceSpec spec = design.SelectedStation!.Products;
+        Assert.False(design.AsksApproval);
+
+        StationColumn approval = Assert.Single(design.StationColumns, c => c.Field == "approval");
+        approval.Column = "facts.approval";
+        Assert.True(design.AsksApproval);
+        Assert.Equal((DesignerViewModel.TheWordApproved, false, ""), (design.ApprovedChoice, design.TypesApproved, design.ApprovedNote));
+        Assert.DoesNotContain(DesignerViewModel.APattern, design.ApprovedChoices);
+        Assert.True(await IsHeld());
+
+        design.ApprovedChoice = DesignerViewModel.AnythingWritten;
+        Assert.Equal(".+", spec.Approved);
+        Assert.Contains("\"rejected\" count too", design.ApprovedNote, StringComparison.Ordinal);
+        Assert.False(await IsHeld());
+
+        // Nothing typed yet, it is as strict as it was.
+        var told = new HashSet<string?>();
+        design.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        design.ApprovedChoice = DesignerViewModel.OtherWords;
+        Assert.Superset(new HashSet<string?> { "AsksApproval", "ApprovedChoices", "ApprovedChoice", "TypesApproved", "ApprovedWords", "ApprovedNote" }, told);
+        Assert.Equal(("approved", true, "approved"), (spec.Approved, design.TypesApproved, design.ApprovedWords));
+        Assert.True(await IsHeld());
+
+        // Another station has a choice of its own, though as yet both say the same.
+        StationProfile here = design.SelectedStation!;
+        design.SelectedStation = design.Stations.First(s => s != here);
+        Assert.Equal(DesignerViewModel.TheWordApproved, design.ApprovedChoice);
+        design.SelectedStation = here;
+        Assert.Equal(DesignerViewModel.OtherWords, design.ApprovedChoice);
+
+        design.ApprovedWords = " ann b. ,, C|D,Ann B.";
+        Assert.Equal((@"ann b\.|C\|D", "ann b., C|D", DesignerViewModel.OtherWords), (spec.Approved, design.ApprovedWords, design.ApprovedChoice));
+        Assert.False(await IsHeld());
+
+        design.ApprovedWords = " , ";
+        Assert.Equal(("approved", "approved"), (spec.Approved, design.ApprovedWords));
+        Assert.True(await IsHeld());
+
+        design.ApprovedChoice = DesignerViewModel.TheWordApproved;
+        Assert.Equal(("approved", false), (spec.Approved, design.TypesApproved));
+
+        // With the column taken out again, a choice that is left is still shown, since the configuration warns of it.
+        design.ApprovedChoice = DesignerViewModel.AnythingWritten;
+        approval.Column = string.Empty;
+        Assert.True(design.AsksApproval);
+        design.ApprovedChoice = DesignerViewModel.TheWordApproved;
+        Assert.False(design.AsksApproval);
+
+        async Task<bool> IsHeld()
+        {
+            await design.ListBeingRead;
+            return design.RuleRows.Any(r => r is { Code: "100001", Status: "Held" });
+        }
+    });
+
+    /// <summary>A pattern written in the file is shown as one and kept, and a word there is shown as a word.</summary>
+    [Theory]
+    [InlineData("yes", DesignerViewModel.OtherWords, "yes")]
+    [InlineData("Approved", DesignerViewModel.TheWordApproved, "Approved")]
+    [InlineData("AB|CD", DesignerViewModel.OtherWords, "AB, CD")]
+    [InlineData(".+", DesignerViewModel.AnythingWritten, "")]
+    [InlineData(@"\d{4}-\d\d-\d\d", DesignerViewModel.APattern, "")]
+    [InlineData("Smith, Ann", DesignerViewModel.APattern, "")]
+    public void WhatTheFileSaysIsShown(string approved, string choice, string words) => OneThread.Run(async () =>
+    {
+        using var temp = new TempFolder();
+        RunningStation north = Asking(temp, "approved", approved: approved);
+        DesignerViewModel design = TestStation.Own(temp.File("station"), Path.Combine(north.Site, "gumption.jsonc"), new LocalSettings { Station = "north" }).Design();
+        design.Start(null);
+        await design.ListBeingRead;
+
+        Assert.Equal((true, choice, words), (design.AsksApproval, design.ApprovedChoice, design.ApprovedWords));
+        Assert.Contains(choice, design.ApprovedChoices);
+        design.ApprovedChoice = choice;
+        design.ApprovedChoice = null!;
+        Assert.Equal(approved, design.SelectedStation!.Products.Approved);
+        Assert.Equal(choice == DesignerViewModel.APattern, design.ApprovedNote.Contains(approved, StringComparison.Ordinal));
     });
 
     /// <summary>A product held for any other reason was said to print here, and refused at the counter.</summary>

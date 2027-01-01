@@ -1110,37 +1110,7 @@ public sealed partial class DesignerViewModel
             return null;
         }
 
-        var values = new List<string>();
-        var part = new StringBuilder();
-        string inner = pattern[4..^2];
-        for (int i = 0; i < inner.Length; i++)
-        {
-            if (inner[i] == '\\' && i + 1 < inner.Length)
-            {
-                part.Append(inner, i, 2);
-                i++;
-            }
-            else if (inner[i] == '|')
-            {
-                values.Add(part.ToString());
-                part.Clear();
-            }
-            else
-            {
-                part.Append(inner[i]);
-            }
-        }
-
-        values.Add(part.ToString());
-        try
-        {
-            string[] unescaped = [.. values.Select(Regex.Unescape)];
-            return Pattern(unescaped) == pattern ? new HashSet<string>(unescaped, StringComparer.Ordinal) : null;
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
+        return SitePattern.Words(pattern[4..^2]) is { } values && Pattern(values) == pattern ? new HashSet<string>(values, StringComparer.Ordinal) : null;
     }
 
     private void ShowItemValuesSheets()
@@ -1435,6 +1405,7 @@ public sealed partial class DesignerViewModel
     /// <summary>Each field a rule gives says so beside its column: for every product, or for those its where matches.</summary>
     private void ShowColumnNotes()
     {
+        ShowApproved();
         List<ItemRule> rules = SelectedStation?.Products.Rules ?? [];
         foreach (StationColumn column in StationColumns)
         {
@@ -1459,7 +1430,95 @@ public sealed partial class DesignerViewModel
     /// <summary>What mapping the approval does, said where it is mapped: it is the one column that stops labels (D81).</summary>
     private static string ApprovalNote(ProductSourceSpec spec) =>
         $"{(ProductApprovals.AreAsked(spec) ? "A" : "Optional. Once a column is chosen, a")} label that prints ingredients or another statement is refused " +
-        $"unless this column has {(spec.Approved == ".+" ? "something" : $"\"{spec.Approved}\"")} in the row they come from.";
+        "unless the row they come from is approved.";
+
+    public const string TheWordApproved = "The word \"approved\"";
+
+    public const string AnythingWritten = "Anything written";
+
+    public const string OtherWords = "Other words";
+
+    /// <summary>Offered only where the station's file has one, so that it is seen, and kept until another is chosen.</summary>
+    public const string APattern = "A pattern";
+
+    private static readonly string Approved = new ProductSourceSpec().Approved;
+
+    private const string Anything = ".+";
+
+    /// <summary>The station whose own words are being typed, which may as yet be only "approved".</summary>
+    private string? _typesApproved;
+
+    /// <summary>Whether the station asks for approval, and so what counts as approved is asked; or its file says so to no effect.</summary>
+    public bool AsksApproval => SelectedStation is { Products: { } p } && (ProductApprovals.AreAsked(p) || p.Approved != Approved);
+
+    public IReadOnlyList<string> ApprovedChoices =>
+        ApprovedChoice == APattern ? [TheWordApproved, AnythingWritten, OtherWords, APattern] : [TheWordApproved, AnythingWritten, OtherWords];
+
+    /// <summary>What a row's approval says when somebody has approved it (D81): what the station's <c>approved</c> is, in words.</summary>
+    public string ApprovedChoice
+    {
+        get => SelectedStation is not { } s ? TheWordApproved
+            : s.Products.Approved == Anything ? AnythingWritten
+            : ApprovedList(s.Products) is not { } words ? APattern
+            : _typesApproved == s.Id || words is not [var one] || !one.Equals(Approved, StringComparison.OrdinalIgnoreCase) ? OtherWords
+            : TheWordApproved;
+        set
+        {
+            if (SelectedStation is not { } s || string.IsNullOrEmpty(value) || value == ApprovedChoice)
+            {
+                return;
+            }
+
+            // Words of its own start from those that count now, or from the one that does when nothing is said.
+            _typesApproved = value == OtherWords ? s.Id : null;
+            SetApproved(value == AnythingWritten ? Anything : Approved);
+        }
+    }
+
+    /// <summary>Whether the words that count are typed, and so asked for.</summary>
+    public bool TypesApproved => ApprovedChoice == OtherWords;
+
+    /// <summary>The words that count, with commas between them. None at all would be a mistake, so that is the word "approved".</summary>
+    public string ApprovedWords
+    {
+        get => string.Join(", ", SelectedStation is { } s ? ApprovedList(s.Products) ?? [] : []);
+        set
+        {
+            if (SelectedStation is null || value is null || value == ApprovedWords)
+            {
+                return;
+            }
+
+            string[] words = [.. value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
+            SetApproved(words.Length == 0 ? Approved : SitePattern.AnyOf(words));
+        }
+    }
+
+    /// <summary>What the choice takes, where that is more than it says.</summary>
+    public string ApprovedNote => ApprovedChoice switch
+    {
+        AnythingWritten => "\"No\" and \"rejected\" count too, so this is only for a column that is filled in when somebody approves the row, such as with a name or a date.",
+        APattern => $"The station's file has a regular expression: {SelectedStation?.Products.Approved}. Another choice takes its place.",
+        _ => string.Empty,
+    };
+
+    /// <summary>The words an <c>approved</c> lists, or null for a pattern, or words that a list with commas cannot show.</summary>
+    private static IReadOnlyList<string>? ApprovedList(ProductSourceSpec spec) =>
+        SitePattern.Words(spec.Approved) is { } words && words.All(w => w.Length > 0 && w == w.Trim() && !w.Contains(',')) ? words : null;
+
+    private void SetApproved(string approved)
+    {
+        EditRules(p => p.Approved = approved);
+        ShowApproved();
+    }
+
+    private void ShowApproved()
+    {
+        foreach (string p in new[] { nameof(AsksApproval), nameof(ApprovedChoices), nameof(ApprovedChoice), nameof(TypesApproved), nameof(ApprovedWords), nameof(ApprovedNote) })
+        {
+            OnPropertyChanged(p);
+        }
+    }
 
     /// <summary>The first note a rule made on the product, or null.</summary>
     private static string? ToCheck(Product p, string[] names) =>

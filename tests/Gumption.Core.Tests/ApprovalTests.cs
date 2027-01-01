@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Fields;
@@ -718,4 +719,36 @@ public sealed class ApprovalTests
 
         public FactsLoad Load() => new(copy, copy.Problems, CopyConfirmed: DateTimeOffset.UtcNow);
     }
+
+    /// <summary>Words a person types are kept as a pattern for just them, and read back as they were typed.</summary>
+    [Theory]
+    [InlineData("yes", "yes")]
+    [InlineData("AB|CD", "AB", "CD")]
+    [InlineData(@"Ann B\.|C\|D|\(ok\)|#1|a\\b|50%]", "Ann B.", "C|D", "(ok)", "#1", @"a\b", "50%]")]
+    public void WordsAreAPatternForJustThem(string pattern, params string[] words)
+    {
+        Assert.Equal(pattern, SitePattern.AnyOf(words));
+        Assert.Equal(words, SitePattern.Words(pattern));
+        Assert.All(words, w => Assert.Matches(SitePattern.Create(ProductApprovals.Whole(pattern)), w));
+        Assert.Equal(words, SitePattern.Words(string.Join('|', words.Select(Regex.Escape))));
+    }
+
+    [Fact]
+    public void AWordWithATabInItIsReadBackToo() => Assert.Equal(["a\tb\nc\rd\fe"], SitePattern.Words(Regex.Escape("a\tb\nc\rd\fe"))!);
+
+    /// <summary>A pattern that says more than words is never shown as if it were some.</summary>
+    [Theory]
+    [InlineData(".+")]
+    [InlineData(@"\d")]
+    [InlineData(@"a\b")]
+    [InlineData(@"\_")]
+    [InlineData("a*")]
+    [InlineData("a?")]
+    [InlineData("(a|b)")]
+    [InlineData("[ab]")]
+    [InlineData("a{2}")]
+    [InlineData("^a")]
+    [InlineData("a$")]
+    [InlineData("a\\")]
+    public void APatternIsNotWords(string pattern) => Assert.Null(SitePattern.Words(pattern));
 }
