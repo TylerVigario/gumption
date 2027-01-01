@@ -1059,6 +1059,7 @@
                                    Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text12}" TextWrapping="Wrap" />
                         <TextBlock x:Name="PanelFieldLabel" Style="{StaticResource FieldLabel}" Text="Product field holding the panel (e.g. facts.panel)" />
                         <TextBox Text="{Binding Panel}" AutomationProperties.LabeledBy="{Binding ElementName=PanelFieldLabel}" />
+                        <TextBlock Text="{Binding PanelNote}" Style="{StaticResource WhenSaid}" Foreground="{DynamicResource Ink}" Margin="0,4,0,0" />
                         <TextBlock x:Name="PanelGraphicsLabel" Style="{StaticResource FieldLabel}" Text="Bars, hairlines and box" />
                         <ListBox Style="{StaticResource Choices}" ItemsSource="{x:Static vm:DesignerViewModel.PanelGraphicsChoices}" SelectedValuePath="Value" SelectedValue="{Binding PanelGraphics}"
                                  DisplayMemberPath="Label" AutomationProperties.LabeledBy="{Binding ElementName=PanelGraphicsLabel}" />
@@ -1117,6 +1118,37 @@
                   </Grid>
                   <local:Notice Text="{Binding FrontError}" Margin="0,4,0,0" />
                   <TextBlock Text="{Binding FrontResult}" Style="{StaticResource WhenSaid}" Foreground="{DynamicResource Ink}" local:Announce.Changes="Polite" Margin="0,4,0,0" />
+
+                  <!-- The package's again: which layouts the law lets its Nutrition Facts panel have (D85). -->
+                  <StackPanel Visibility="{Binding HasPanel, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="Package the Nutrition Facts panel goes on" />
+                    <StackPanel Visibility="{Binding HasPanelSpace, Converter={StaticResource BoolToVisibility}}">
+                      <TextBlock Style="{StaticResource WhenSaid}" Margin="0,4,0,0"
+                                 Text="A panel from Larder prints upright unless the package has no room for one. Give the space only for a package too short for an upright panel, such as a pie box or a tray: its largest smooth side, as the package stands. Leave out seals and folds, and do not measure the label." />
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="6" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel>
+                          <TextBox DockPanel.Dock="Bottom" Text="{Binding PanelSpaceWidth}" ToolTip="e.g. 9in or 228mm" AutomationProperties.LabeledBy="{Binding ElementName=PanelSpaceWidthLabel}" />
+                          <TextBlock x:Name="PanelSpaceWidthLabel" Style="{StaticResource FieldLabel}" Text="Package space width" VerticalAlignment="Bottom" />
+                        </DockPanel>
+                        <DockPanel Grid.Column="2">
+                          <TextBox DockPanel.Dock="Bottom" Text="{Binding PanelSpaceHeight}" ToolTip="e.g. 2.5in or 63mm" AutomationProperties.LabeledBy="{Binding ElementName=PanelSpaceHeightLabel}" />
+                          <TextBlock x:Name="PanelSpaceHeightLabel" Style="{StaticResource FieldLabel}" Text="Package space height" VerticalAlignment="Bottom" />
+                        </DockPanel>
+                      </Grid>
+                      <local:Notice Text="{Binding PanelSpaceError}" Margin="0,4,0,0" />
+                      <TextBlock Text="{Binding PanelSpaceResult}" Style="{StaticResource WhenSaid}" Foreground="{DynamicResource Ink}" local:Announce.Changes="Polite" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <TextBlock x:Name="PackageSurfaceLabel" Style="{StaticResource FieldLabel}" Text="Surface of a small package that can carry labeling" />
+                    <TextBox Text="{Binding PackageSurfaceText}" ToolTip="e.g. 36 sq in or 230 sq cm" AutomationProperties.LabeledBy="{Binding ElementName=PackageSurfaceLabel}" />
+                    <TextBlock Text="{x:Static vm:DesignerViewModel.PackageSurfaceHelp}" Style="{StaticResource WhenSaid}" Margin="0,4,0,0" />
+                    <local:Notice Text="{Binding PackageSurfaceError}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding PackageSurfaceResult}" Style="{StaticResource WhenSaid}" Foreground="{DynamicResource Ink}" local:Announce.Changes="Polite" Margin="0,4,0,0" />
+                  </StackPanel>
 
                   <TextBlock x:Name="TemplateArtworkLabel" Style="{StaticResource FieldLabel}" Text="Preview artwork (overrides the stock's; never printed)" />
                   <DockPanel>

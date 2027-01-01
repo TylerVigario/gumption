@@ -675,7 +675,13 @@ In the station's file that is two settings, and no others of `facts` are used:
   card, prints on a design that says nothing of a food.
 - **A rule nobody has answered**, such as whether a state asks for a warning, marks the product
   to check, and its label prints.
-- **Nutrition Facts panels from Larder are not drawn yet.** A design with one is refused.
+- **Its Nutrition Facts panels print in a layout that the package may have**
+  ([Designs](designs.md#which-layout-a-panel-from-larder-has-d85)). Where packages differ, the
+  list can say so of each product: `packageSurface`, such as `36 sq in`, and `panelSpace`, such
+  as `9in x 2.5in`, each in place of the design's.
+- **A panel is for one size of package.** Larder has one for each size that a food is packed
+  in. Where the list's weight or count is another, the label is refused until one of the two is
+  corrected. Where the list says neither, the product is marked to check.
 
 The file is taken whole or not at all. One that is cut short, in another format or made before
 the one the station has is not read, and the station prints from [its copy](#offline), saying
@@ -688,9 +694,9 @@ A Nutrition Facts element draws the panel in the product field it names, such as
 `facts.panel` for a facts table's `panel` column ([Designs](designs.md#a-nutrition-facts-panel)).
 The field holds the **finished** panel as JSON: every word and figure as it prints, already
 rounded and worded, in the order it prints. Gumption never rounds, works out a percent Daily
-Value or picks a word, so a panel prints exactly as whatever made it decided (D22). Larder
-is to make these; a site without it writes them from its own figures, one per product or
-one shared by several.
+Value or picks a word, so a panel prints exactly as whatever made it decided (D22). A site
+writes them from its own figures, one per product or one shared by several. A station that
+reads Larder's file needs none of this: its panels come [with the rest](#from-larder-d84).
 
 ```json
 {

@@ -207,7 +207,7 @@ public static partial class NetQuantity
     public const string CountAloneField = "countAlone";
 
     /// <summary>Grams per avoirdupois ounce, exactly (NIST).</summary>
-    private const decimal GramsPerOunce = 28.349523125m;
+    internal const decimal GramsPerOunce = 28.349523125m;
 
     /// <summary>Each pounds form and the word that names it in a token.</summary>
     private static readonly (PoundsStyle Style, string Word)[] PoundsForms =

@@ -40,7 +40,9 @@ Section numbers below are of 21 CFR, unless they say otherwise.
    it is a correction, nothing prints, as the version before it was wrong and isn't in the file.
 
 **The panel has to be for the package in hand.** Compare its `contents` with the net quantity on the
-label as weights, so that 16 oz is 1 lb, and refuse the label if they differ. A count without a
+label as weights, so that 16 oz is 1 lb, and refuse the label if they differ. Between ounces and grams, convert to the finer of
+the two and take the figure rounded or cut off: a packer may round a converted weight down (NIST Handbook 130, Uniform
+Packaging and Labeling Regulation, 6.13), so 1 lb is 454 g or 453 g. A count without a
 `measure` is compared by the count alone. No version has two panels for the same contents. The number of servings,
 and whether a column for the whole container is needed, follow from it (101.9(b)(6), (8) and (12)). An item
 whose `contents` are `unknown` has its statements and no panel, so a design with a panel is refused.
@@ -92,7 +94,9 @@ a code for each nutrient, so the program knows which short form stands for which
 - Short forms such as `Total carb.` are those listed in 101.9(j)(13)(ii)(B), only where it allows them, and
   the headings as FDA's own sample of that display has them.
 - On a small package in one of those two displays the footnote may be left out (101.9(j)(13)(i)), and so
-  may a column for the container (101.9(b)(12)(i)(A)).
+  may a column for the container or for one unit (101.9(b)(12)(i)(A), and (b)(2)(i)(D), which follows it). Any other
+  column stays. On a simplified panel the same goes for its `% DV = % Daily Value` line, and not for `notSignificant`,
+  which (f)(4) asks for.
 
 Nothing else may be left out or put another way, and no figure is worked out again.
 

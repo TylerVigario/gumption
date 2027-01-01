@@ -105,6 +105,37 @@
       "cite": "21 CFR 101.9(d)(1)(iii)-(iv), (d)(3)(ii); for \"per serving\" under \"Calories\", the tabular sample labels of (d)(11)(iii) and (j)(13)(ii)(A)(1); for the column headings of (e)(1), (d)(4), whose \"Amount per serving\" they stand in for, as the dual-column samples of (e)(5) and (e)(6)(i) set them. The linear sample of (j)(13)(ii)(A)(2) sets \"Amount per serving\" and the percent Daily Values in regular type; (d)(1)(iv) says they shall be bold, and they are. The aggregate sample of (d)(13)(ii) sets each food's weight in regular type; (d)(3)(ii) says the serving size shall be bold, and it is. Each food's identity there is regular: (d)(1)(iv) does not list it",
       "text": "No other information shall be highlighted"
     },
+    "smallPackages": {
+      "upToSquareInches": {
+        "value": 40,
+        "cite": "21 CFR 101.9(j)(13)(ii)(A) and (B)",
+        "text": "if the product has a total surface area available to bear labeling of 40 or less square inches and the package shape or size cannot accommodate a standard vertical column or tabular display on any label panel"
+      },
+      "smallestUnderSquareInches": {
+        "value": 12,
+        "cite": "21 CFR 101.9(j)(13)(ii)(A)",
+        "text": "if the product has a total surface area available to bear labeling of less than 12 square inches"
+      },
+      "shortForms": {
+        "value": {
+          "Serving size": "Serv. size",
+          "Saturated Fat": "Sat. Fat",
+          "Monounsaturated Fat": "Monounsat. Fat",
+          "Polyunsaturated Fat": "Polyunsat. Fat",
+          "Cholesterol": "Cholest.",
+          "Total Carbohydrate": "Total Carb.",
+          "Dietary Fiber": "Fiber",
+          "Soluble Fiber": "Sol. Fiber",
+          "Insoluble Fiber": "Insol. Fiber",
+          "Sugar Alcohol": "Sugar Alc.",
+          "Vitamin": "Vit.",
+          "Potassium": "Potas.",
+          "Includes": "Incl."
+        },
+        "cite": "21 CFR 101.9(j)(13)(ii)(B), with the periods and capitals of its samples; \"Total Carb.\" and \"Incl.\" on the dual-column displays of any package, and \"Vit.\" and \"Potas.\" on the side-by-side display",
+        "text": "Using any of the following abbreviations"
+      }
+    },
     "displays": {
       "US_FDA_NFP_2020_STANDARD": {
         "cite": "21 CFR 101.9(d)(12), the standard vertical display",

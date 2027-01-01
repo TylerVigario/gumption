@@ -34,7 +34,7 @@ public enum PackageFrontShape
 /// </para>
 /// </remarks>
 [JsonConverter(typeof(PackageFrontJsonConverter))]
-public sealed partial record PackageFront
+public sealed record PackageFront
 {
     /// <summary>The product field that gives a product's own, for one whose package is not the design's.</summary>
     public const string Field = "packageFront";
@@ -87,7 +87,7 @@ public sealed partial record PackageFront
         front = null;
         if (shape == PackageFrontShape.Area)
         {
-            Match area = AreaPattern().Match(first ?? string.Empty);
+            Match area = PackageSurface.AreaPattern().Match(first ?? string.Empty);
             if (!area.Success)
             {
                 error = $"\"{first?.Trim()}\" is not an area with its unit; write it as \"54 sq in\" or \"350 sq cm\"";
@@ -192,10 +192,7 @@ public sealed partial record PackageFront
         return true;
     }
 
-    private static string Unit(string length) => length[(length.TrimEnd([.. "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"]).Length)..];
-
-    [GeneratedRegex(@"^\s*(?<number>\d+(\.\d+)?|\.\d+)\s*sq\.?\s*(?<unit>in|cm)\.?\s*$", RegexOptions.IgnoreCase)]
-    private static partial Regex AreaPattern();
+    internal static string Unit(string length) => length[(length.TrimEnd([.. "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"]).Length)..];
 }
 
 internal sealed class PackageFrontJsonConverter : JsonConverter<PackageFront>

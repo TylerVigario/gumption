@@ -782,6 +782,18 @@ public static class ConfigLoader
             warn($"{at}.packageFront", "the package's front sets how tall a net quantity's letters are, and no regulated element of this design prints one, so it does nothing");
         }
 
+        // So do the sizes a Nutrition Facts panel's layout rests on, in a design that has none (D85).
+        if (!Nutrition.PanelPackage.IsRead(template))
+        {
+            foreach ((string name, object? given) in new[] { ("packageSurface", (object?)template.PackageSurface), ("panelSpace", template.PanelSpace) })
+            {
+                if (given is not null)
+                {
+                    warn($"{at}.{name}", "this says which layouts the package's Nutrition Facts panel may have, and this design has none, so it does nothing");
+                }
+            }
+        }
+
         // The net quantity's form is the design's: an option Gumption does not know is an
         // error; a token that does not say its letters is refused at print, so say so now.
         IEnumerable<(string Where, string? Text)> texts = template.WeightFormats

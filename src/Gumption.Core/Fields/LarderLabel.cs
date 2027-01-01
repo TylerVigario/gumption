@@ -1,6 +1,7 @@
 using System.Globalization;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Nutrition;
 
 namespace Gumption.Fields;
 
@@ -17,8 +18,12 @@ namespace Gumption.Fields;
 /// <param name="Product">The product's id in Larder; empty where the item has none.</param>
 /// <param name="Recipe">The recipe the label is for; null for a shelf tag, which is for every one.</param>
 /// <param name="Statements">What the label has to print, in order; empty where the design prints no statements.</param>
-public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnlyList<LarderStatement> Statements)
+/// <param name="Panel">The Nutrition Facts panel for the package in hand, or that it needs none; null where the design prints none, or there is none for it.</param>
+public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnlyList<LarderStatement> Statements, LarderPanel? Panel = null)
 {
+    /// <summary>The field a facts table has its finished panel in, which a condition may ask for (D22).</summary>
+    private const string PanelField = "panel";
+
     /// <summary>The field of the claims a label may make, each with what goes beside it.</summary>
     public const string ClaimsField = "claims";
 
@@ -49,6 +54,7 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
             fields[field] = fields[$"facts.{field}"] = string.Empty;
         }
 
+        SetPanel(string.Empty);
         var holds = new List<string>();
         if (needs.Columns.Count > 0)
         {
@@ -117,18 +123,27 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
             }
         }
 
+        LarderPanel? panel = null;
+        if (needs.Panel)
+        {
+            panel = PanelOf(recipe, entry.Contents, template, product, holds);
+            SetPanel(panel is { IsReady: true, Panel: { } drawn } ? drawn.Headings.Title : string.Empty);
+        }
+
+        // What a small package prints in place of its panel: on the label that would have had it, or that has the rest of what it must say.
+        LarderStatement[] contact = (needs.Panel || needs.Statements) && Contact(recipe, entry.Contents) is { } words ? [new(LarderStatement.NutritionContact, new(words))] : [];
         if (!needs.Statements)
         {
-            return Done(new(id, recipe, []));
+            return Done(new(id, recipe, contact, panel));
         }
 
         holds.AddRange(recipe.Statements.WhyNot.Select(why => $"the statements are not ready: {why}"));
         if (!recipe.Statements.IsReady)
         {
-            return Done(new(id, recipe, []));
+            return Done(new(id, recipe, [], panel));
         }
 
-        var label = new LarderLabel(id, recipe, recipe.Statements.ToPrint);
+        var label = new LarderLabel(id, recipe, [.. recipe.Statements.ToPrint, .. contact], panel);
         foreach (string field in Gives.Where(f => f != ClaimsField))
         {
             // What a condition asks of a warning is whether there is one, whichever field prints it.
@@ -139,14 +154,15 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
         fields[IngredientList.NotNeededField] = recipe.Statements.NeedsNoIngredients ? "yes" : string.Empty;
         return Done(label);
 
-        Product Done(LarderLabel label)
-        {
-            if (needs.Panel)
-            {
-                holds.Add("this design prints a Nutrition Facts panel, and this version of Gumption does not draw one from Larder's file yet");
-            }
+        Product Done(LarderLabel label) => product.With(label, fields, holds);
 
-            return product.With(label, fields, holds);
+        // What a condition asks of a panel is whether there is one, whichever field it names.
+        void SetPanel(string to)
+        {
+            foreach (string field in template.Zones.Where(z => z.Type == ZoneType.NutritionFacts).Select(z => z.Panel?.Trim() ?? string.Empty).Append(PanelField).Append($"facts.{PanelField}").Where(f => f.Length > 0))
+            {
+                fields[field] = to;
+            }
         }
 
         LarderVersion Chosen(LarderVersion[] of)
@@ -173,6 +189,67 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
             return of[^1]; // To be looked at while the choice is made. It cannot print.
         }
     }
+
+    /// <summary>
+    /// The panel of a recipe for the package in hand, with what stops a label that prints it: a
+    /// panel for another size of package has other servings, and may lack a column this one needs
+    /// (21 CFR 101.9(b)(6), (8) and (12)).
+    /// </summary>
+    private static LarderPanel? PanelOf(LarderVersion recipe, LarderContents? contents, TemplateSpec template, Product product, List<string> holds)
+    {
+        if (contents is not { IsSaid: true })
+        {
+            holds.Add("Larder's file does not say how much a package of this item holds, so which Nutrition Facts panel is for it is not known");
+            return null;
+        }
+
+        if (PackageContents.Differs(contents, product) is { } listed)
+        {
+            holds.Add($"Larder's Nutrition Facts panel is for a package of {contents}, and the product list has {listed}: correct whichever is wrong");
+        }
+
+        if (recipe.PanelFor(contents) is not { } panel)
+        {
+            holds.Add($"Larder's file has no Nutrition Facts panel of this recipe for a package of {contents}");
+            return null;
+        }
+
+        if (!panel.IsNotNeeded)
+        {
+            holds.AddRange(panel.WhyNot.Select(why => $"the Nutrition Facts panel is not ready: {why}"));
+        }
+        // Here and not where the panel is drawn: a design may hide the element of a product that has none.
+        else if (panel.Because == LarderPanel.SmallPackage
+            && (PanelPackage.Of(template, product, out string? unread) is { } package ? package.NotSmallest(panel) : unread) is { } wrong)
+        {
+            holds.Add(wrong);
+        }
+
+        return panel;
+    }
+
+    /// <summary>What is worth a look in a label at a station that reads Larder's file, of the panel its package has: what nothing could be held against, and what another label of the package has to print.</summary>
+    internal static IEnumerable<string> PanelFindings(TemplateSpec template, Product product, DateTime packDate)
+    {
+        if (product is not { Larder: { } item, OfLarder: { Recipe: { } recipe } label } || item.On(DateOnly.FromDateTime(packDate)) is not { Contents: { IsSaid: true } contents })
+        {
+            yield break;
+        }
+
+        if (label.Panel is { IsReady: true } && PackageContents.AreNotCompared(contents, product))
+        {
+            yield return $"the Nutrition Facts panel is for a package of {contents}, and the product list does not say how much a package holds: check that it is the one in hand";
+        }
+
+        if (label.Statements.Count == 0 && Needs.Of(template) is { Panel: false, Statements: false } && Contact(recipe, contents) is { } words)
+        {
+            yield return $"this package goes without its Nutrition Facts panel, so one of its labels has to say where to ask (21 CFR 101.9(j)(13)(i)(A)), and this design has no place for it: \"{words}\"";
+        }
+    }
+
+    /// <summary>Where to ask for the nutrition information of a small package that goes without its panel; null for any other.</summary>
+    internal static string? Contact(LarderVersion recipe, LarderContents? contents) =>
+        contents is { IsSaid: true } && recipe.PanelFor(contents) is { IsNotNeeded: true, Contact: { Length: > 0 } words } ? words : null;
 
     /// <summary>The recipes that stock on hand on a day may be of, the oldest first: the item's own where it names one, and otherwise each that had begun, or may have.</summary>
     internal static LarderVersion[] OnHand(LarderProduct food, LarderEntry entry, DateOnly day) =>
@@ -248,7 +325,7 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
                 claims,
                 statements,
                 panel,
-                [.. names.Where(n => n.StartsWith("facts.", StringComparison.OrdinalIgnoreCase) && !Gives.Any(g => Is(n, g)))]);
+                [.. names.Where(n => n.StartsWith("facts.", StringComparison.OrdinalIgnoreCase) && !Gives.Append(PanelField).Any(g => Is(n, g)))]);
         }
 
         private static bool Is(string name, string field) => StatementPlace.Plain(name).Equals(field, StringComparison.OrdinalIgnoreCase);
@@ -279,7 +356,7 @@ public static class RecipeQuestion
     {
         var day = DateOnly.FromDateTime(packDate);
         if (product.Larder is not { Recipe: null, File: { } file } item || item.On(day) is not { Product: { } id } entry || file.Product(id, out _) is not { } food
-            || LarderLabel.Needs.Of(template) is { Front: false, Statements: false })
+            || LarderLabel.Needs.Of(template) is { Front: false, Statements: false, Panel: false })
         {
             return [];
         }

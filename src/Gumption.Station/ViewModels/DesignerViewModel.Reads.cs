@@ -102,7 +102,7 @@ public sealed partial class DesignerViewModel
             return under;
         }
 
-        // Noted before it begins: one that ends at once takes its own note away.
+        // Noted before it begins: it takes its own note away when it ends.
         var done = new TaskCompletionSource();
         _reads[key] = done.Task;
         _ = ReadAsync(key, DesignStore.Clone(spec), sheets, done);
@@ -121,7 +121,9 @@ public sealed partial class DesignerViewModel
             Task<(ItemList?, Exception?)> list = Task.Run(() => items ? Try(() => ProductSources.Items(config, spec).Load()) : default);
             Task<(FactsLoad?, Exception?)> table = Task.Run(() => facts ? Try(() => ProductSources.Facts(config, spec)!.Load()) : default);
             Task<string[]> names = Task.Run(() => workbook is null ? [] : SheetsOf(workbook));
-            await Task.WhenAll(list, table, names);
+
+            // Never shown before this returns, however soon it is read: who asked may be filling a list it would fill too.
+            await Task.WhenAll(list, table, names).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding);
             if (opened != _opened)
             {
                 return;

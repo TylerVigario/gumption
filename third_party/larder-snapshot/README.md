@@ -22,5 +22,6 @@ Larder's author is Gumption's, and gives these files here under Gumption's licen
 AGPL-3.0-or-later.
 
 **Never edit them here.** When the format changes, replace all three, change the date and the
-hashes, and read what changed before changing what reads it: `LarderFile` in
-`src/Gumption.Core/Data/`, and `LarderLabel` and `StatementPlace` in `src/Gumption.Core/Fields/`.
+hashes, and read what changed before changing what reads it: `LarderFile` and `LarderPanel` in
+`src/Gumption.Core/Data/`, `LarderLabel`, `StatementPlace` and `PackageContents` in
+`src/Gumption.Core/Fields/`, and `PanelWords` in `src/Gumption.Core/Nutrition/`.

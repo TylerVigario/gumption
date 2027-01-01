@@ -217,6 +217,8 @@ public static class Preflight
         }
 
         findings.AddRange(StatementPlace.Findings(template, render, new FieldContext(product, station, template, date) { Answers = render.Answers }));
+        findings.AddRange(render.Zones.Where(z => z is { Status: ZoneStatus.Drawn, Advice: not null }).Select(z => $"{z.ZoneId}: {z.Advice}"));
+        findings.AddRange(LarderLabel.PanelFindings(template, product, date));
 
         // Only where a facts table is configured is the item list the second-best source;
         // for a site without one, the item list is where statements belong.

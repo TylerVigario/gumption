@@ -189,7 +189,23 @@ public sealed class NutritionFactsRules
     /// </summary>
     public required PanelGraphicsRules AppendixB { get; init; }
 
+    /// <summary>What a package with little room for labeling may have that others may not (D85).</summary>
+    public required SmallPackageRules SmallPackages { get; init; }
+
     public bool IsBold(string part) => Bold.Value.Contains(part, StringComparer.Ordinal);
+}
+
+/// <summary>Which packages are small, by how much of them can carry labeling, and the short forms their panels may have.</summary>
+public sealed class SmallPackageRules
+{
+    /// <summary>A package with this much or less may have the small displays where no other fits it, and the short forms.</summary>
+    public required Cited<double> UpToSquareInches { get; init; }
+
+    /// <summary>A package with less than this may have the small displays whatever fits it.</summary>
+    public required Cited<double> SmallestUnderSquareInches { get; init; }
+
+    /// <summary>The words, and the short form of each, as FDA's samples write it.</summary>
+    public required Cited<Dictionary<string, string>> ShortForms { get; init; }
 }
 
 /// <summary>One display's type, where 21 CFR 101.9 sets it apart from the others. Every size is a minimum, in points.</summary>

@@ -827,6 +827,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         }
 
         ReadFront();
+        ReadPanelPackage();
     }
 
     // ---- stock properties ----
@@ -1464,6 +1465,8 @@ public sealed partial class DesignerViewModel : ObservableObject
             CanvasResized?.Invoke(this, EventArgs.Empty);
         }
         OnPropertyChanged(nameof(StockDots));
+        OnPropertyChanged(nameof(HasPanel)); // An element was added or taken out.
+        OnPropertyChanged(nameof(HasPanelSpace));
         Artwork = Art(t.EffectivePreviewBackground);
 
         if (t.Stock.IsMissing)
@@ -1491,6 +1494,15 @@ public sealed partial class DesignerViewModel : ObservableObject
                 z.LetterNote = LetterNote(z.Zone, t, product);
                 ZoneOutcome? o = render.Zones.FirstOrDefault(x => ReferenceEquals(t.Zones.FirstOrDefault(zz => zz.Id == x.ZoneId), z.Zone));
                 z.Problem = o is { Status: ZoneStatus.Refused or ZoneStatus.Missing } ? o.Detail : ErrorOf(t, z.Zone, _errors);
+                z.PanelNote = z.IsNutritionFacts && product.Larder is not null
+                    ? "This station's panels are Larder's, whatever this field is, each in the first layout that fits and that the package may have: see the Design tab." + o switch
+                    {
+                        { Status: ZoneStatus.Drawn, Advice: { } advice } => $" For this product, {advice}.",
+                        { Status: ZoneStatus.Drawn } => $" For this product: {o.Text}.",
+                        { Status: ZoneStatus.Hidden, Detail: { } why } => $" For this product, none prints: {why}",
+                        _ => string.Empty,
+                    }
+                    : string.Empty;
             }
 
             // What a station would not load does not print, though it could be drawn here.

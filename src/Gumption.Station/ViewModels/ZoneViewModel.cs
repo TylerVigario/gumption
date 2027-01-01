@@ -55,6 +55,10 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
     [ObservableProperty]
     public partial string? LetterNote { get; set; }
 
+    /// <summary>Set by the preview: the layout a panel from Larder prints in for the product shown (D85); empty for any other.</summary>
+    [ObservableProperty]
+    public partial string? PanelNote { get; set; }
+
     /// <summary>Set by the preview: why a register may not scan the barcode, though it prints (D34).</summary>
     [ObservableProperty]
     public partial string? BarcodeAdvice { get; set; }

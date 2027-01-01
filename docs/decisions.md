@@ -2073,7 +2073,8 @@ them, and how label and scale software fits one to a label.*
   `facts.panel`): the finished panel as JSON, in the format `gumption.nutrition-panel/1`
   (`data-model.md`, *The panel*). Every word and figure comes as it prints. What is bold,
   the type sizes, the rules and the spacing are Gumption's, from 101.9(d) and the design.
-- **The display comes with the panel.** Which of FDA's displays a package may use rests on
+- **The display comes with a finished panel.** (For Larder's, which names none, Gumption
+  chooses it since 2027-01-01: D85.) Which of FDA's displays a package may use rests on
   its whole surface available for labeling (the 40 and 12 sq in tests of 101.9(j)(13)),
   its claims and its exemptions, none of which a label shows. The panel names its display
   by GS1's code. Gumption draws the displays the `us-fda` pack holds sizes for: the standard
@@ -2082,7 +2083,7 @@ them, and how label and scale software fits one to a label.*
   displays, the linear display, the three dual-column displays, two vertical and one
   tabular, and the aggregate display (added after the first was merged: the tabular the
   same day, the others the day after): every display GS1 has a code for. It refuses any
-  other, and never changes display to make a panel fit.
+  other, and never changes a finished panel's display to make it fit.
 - **Each part's type is the larger of 101.9(d)'s size and the 1/16" floor**, in whole
   printer dots. 101.2(b) names 101.9 among what 101.2(c)'s floor covers, and the floor's
   only relief, 101.2(f), is not one a label takes. So the footnote's 6 point prints at
@@ -2234,7 +2235,8 @@ them, and how label and scale software fits one to a label.*
     depend on what comes before and after a part, and on Added Sugars' place in Total
     Sugars' parentheses, so a part's text would change with its neighbours;
   - **abbreviating a name to make a panel fit**, such as "Total Carbohydrate" to "Total
-    Carb.": 101.9(j)(13)(ii)(B) allows it, but a word is the panel's maker's to choose. At
+    Carb.": 101.9(j)(13)(ii)(B) allows it, but a word is the panel's maker's to choose. (Larder
+    leaves the short forms to Gumption, so its panels have them where D85 says.) At
     the 1/16" floor a tabular panel in Arial needs about 5.3" of width and with the
     abbreviations in Arial Narrow about 4.4", so a site that needs them writes them in.
 - **The Design screen starts a panel with its field and both faces, and no graphics**
@@ -6135,9 +6137,7 @@ what form; and which products must not be sold.
 - **The format is Larder's.** `third_party/larder-snapshot` has it, and its example is what the
   tests read.
 
-Not built yet: the Nutrition Facts panel. The file has its figures, and which display a package
-has room for is then Gumption's to choose, which needs the area a label can go on. A design
-with a panel is refused at such a station.
+The Nutrition Facts panel came after the rest, in D85.
 
 Read directly on 2027-01-01:
 - [21 CFR 101.22(i)](https://www.ecfr.gov/current/title-21/section-101.22): the words on a
@@ -6194,3 +6194,122 @@ Ruled out:
 
 - **Reopen when:** Larder can make the file; its format changes; the file is served at an
   address; or staff choose the wrong recipe.
+
+## D85. A panel from Larder prints in the layout its package may have
+
+*Built 2027-01-01. Tyler Vigario said yes to drawing Larder's panels as the step after its
+statements (D84). The two programs had agreed that the layout is Gumption's to choose, and
+settled the questions this raised before it was finished.*
+
+Larder's file has what a Nutrition Facts panel says, and for which size of package. It does not
+say which of FDA's displays to print it in, since Larder knows the food and not the package.
+The law lets any package have an upright panel, and lets only some have another. So the package
+has to be measured, and Gumption chooses.
+
+- **Upright first, and everything in full.** Gumption tries the displays in the law's order,
+  and takes the first that the package may have and the element has room for: the standard
+  vertical display or the dual columns, then the side-by-side. Short forms, such as "Total
+  Carb.", are tried only where the full words do not fit, and only those the law lists for that
+  display.
+- **On its side only where the package has no room for an upright one.** A design gives the
+  package's largest unbroken space (`panelSpace`), and Gumption lays the panel out in it, in
+  the design's own faces. Where no upright panel fits it up to potassium, the tabular display
+  may print.
+- **The small displays only on a small package.** A design gives the surface that can carry
+  labeling (`packageSurface`). Under 12 sq in, the small tabular and linear displays may print.
+  At 40 sq in or less they may where neither an upright nor a tabular panel fits the space.
+- **What nobody has measured allows nothing.** The panel is then upright or refused, and the
+  refusal says what to measure. Any package may have an upright panel, so a site that measures
+  nothing is never wrong.
+- **A product's own package takes the design's place,** in fields of the same names, since one
+  design goes on several sizes.
+- **The panel has to be for the package in hand.** Larder's file has one panel for each size a
+  food is packed in, and the servings differ. Where the list's weight or count is another, the
+  label is refused. Ounces and grams are compared as weights, rounded or cut off as the finer
+  of the two is written. Where the list does not say how much a package holds, the product is
+  marked to check.
+- **A food that needs no panel prints without one,** where Larder says so and why. If the
+  reason is a small package, and the design says the package has 12 sq in or more, the label is
+  refused: one of the two is wrong. The refusal is the product's and not the element's, or a
+  design that hides the element of a product with no panel would hide it too.
+- **A small package without its panel says where to ask,** in Larder's words, as the law has
+  it. They print with the other statements. A label with no place for them is refused if it
+  prints statements or has a panel's element, and otherwise marked to check.
+- **A small package's panel may leave off the whole container's column,** and the column for
+  one unit. No other column is ever left off: such a panel is upright or on its side, or
+  refused.
+- **The station shows the choice.** On the Design screen the element says which display the
+  product's panel prints in. A linear panel on a label that has room for a tabular one is
+  marked to check.
+- **A site's own finished panel still names its display** (D22), and nothing about it is
+  chosen. One in a small package's display is marked to check where the design says the package
+  is larger.
+
+Found on the way, and mended: on the Design screen a list on another computer could show its
+products twice, when the answer came back before the screen had finished asking.
+
+Read directly on 2027-01-01:
+- [21 CFR 101.9](https://www.ecfr.gov/current/title-21/section-101.9): (d)(11)(iii), "If there
+  is not sufficient continuous vertical space (i.e., approximately 3 in) to accommodate the
+  required components of the nutrition label up to and including the mandatory declaration of
+  potassium, the nutrition label may be presented in a tabular display"; (j)(13)(i) and (ii),
+  the 12 and 40 sq in of "total surface area available to bear labeling"; (j)(13)(ii)(A),
+  linear "only if the label will not accommodate a tabular display"; (j)(13)(ii)(B), the short
+  forms, and which of them other displays may have; (b)(12)(i)(A) and (b)(2)(i)(D), the columns
+  a small package need not have.
+- [58 FR 44063, August 18,
+  1993](https://www.govinfo.gov/content/pkg/FR-1993-08-18/pdf/FR-1993-08-18.pdf), on the pages
+  themselves, where FDA says what counts. At 44075: an area counts "if it is technologically
+  feasible and practicable to apply a label to the surface area, and it is an area likely to be
+  seen by the consumer under normal handling conditions". Left out are "crimps, seals, and
+  folds of flexible plastic packages", "shoulders, necks, and caps of bottles and jars", the
+  bottoms of cans and jars, and clear windows. At 44067: the packages with too little height
+  were "pie boxes", bags with a seam down the middle, and plastic milk jugs. At 44068: an
+  upright panel may also be turned "at a right angle to the base of the package".
+- [21 CFR 101.2(d)(1)](https://www.ecfr.gov/current/title-21/section-101.2): in judging whether
+  there is space, "any vignettes, designs, and other nonmandatory label information shall not
+  be considered".
+- [NIST Handbook 130, 2025](https://nvlpubs.nist.gov/nistpubs/hb/2025/NIST.HB.130-2025.pdf),
+  packaging regulation, 6.13: "the packer may round the converted values down to avoid
+  overstating the net contents". So 8 oz may say 226 g or 227 g.
+- [ESHA's guide to
+  Genesis](https://esharesearch.atlassian.net/wiki/display/GENFOOD/Choosing+a+Format), a
+  program that makes panels: a person chooses the format, by rules it lists for them.
+
+Second-hand:
+[Datacor](https://www.datacor.com/resources/navigating-the-2019-fda-label-formatting-rules)
+says of its LabelCalc that it "ensures that the correct Nutrition Facts label is used for the
+corresponding package size", and not how. Not found: a scale or a label program whose own pages
+say how it chooses the display.
+
+Our own judgement:
+- that "sufficient space" is what the panel needs as Gumption prints it. Its type is raised to
+  1/16 inch (D22), and today's panel has larger calories than the one FDA measured in 1993. So
+  an upright panel up to potassium needs about 4.1 inches in Arial, and a package with between
+  3 and 4 may have a tabular one. Somebody who reads "approximately 3 in" as the limit gives no
+  space;
+- that an element too small for the display its package has room for is refused, and not given
+  a smaller one, unless less than 12 sq in of the package can carry labeling;
+- that the space is judged with the panel upright in it. A panel turned on its side is allowed
+  and never asked for, and Gumption does not turn one.
+
+Ruled out:
+- **choosing by the label's size:** the law measures the package, and a small label on a large
+  bag would get a small package's panel;
+- **asking whether the package has 3 inches, yes or no:** the answer depends on the panel, and
+  a panel with two columns or a longer list needs more;
+- **asking for the surface in bands, such as "12 to 40 sq in":** a measured figure stays true
+  when a law's limits change;
+- **working the surface out from the front** (D79): a front of more than 40 sq in would change
+  nothing, since a package nobody has measured is treated as a large one, and a smaller front
+  says nothing of the back;
+- **Larder naming the display:** it does not know the package, and the same food goes in
+  several;
+- **printing the small display wherever it fits:** it is the harder to read, and the law lets
+  few packages have it;
+- **a mark on every label whose package needs a panel elsewhere:** the front of a package would
+  always be marked, for something nobody could clear.
+
+- **Reopen when:** FDA changes the displays or the limits; Larder sends a package's surface
+  with its items, which would fill the product's own; or a store's package has a space that the
+  panel's layout here judges wrongly.
