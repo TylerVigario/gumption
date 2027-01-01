@@ -488,7 +488,10 @@ without asking. Soybean oil is not asked about unless the list calls it one of t
 prints the ingredients and not a product's `{warnings}` is said too.
 
 "May contain" and "made in a facility that" are not a "Contains" statement and are not
-checked.
+checked. **Give an advisory a sentence or a line of its own** (D83), as in "Contains: Almonds.
+Bagged in a store that also packs peanuts." The statement ends at its full stop, and what
+follows declares nothing. In the statement's own sentence, after a comma or in parentheses,
+only the usual wordings are told apart from it.
 
 ## Facts
 

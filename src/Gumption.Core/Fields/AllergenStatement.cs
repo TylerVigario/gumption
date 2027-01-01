@@ -41,7 +41,7 @@ public static partial class AllergenStatement
 
     /// <summary>Whether what a text element prints of the product's allergens is a "Contains" statement, whose type size the law sets.</summary>
     public static bool IsStatement(ZoneSpec zone, Product product) =>
-        Prints(zone, Field, product) && Statement(WithoutAdvice(Printed(zone, product))) is not null;
+        Prints(zone, Field, product) && Statement(Printed(zone, product)) is not null;
 
     /// <summary>
     /// What is wrong with how a label says its allergens, from the elements that print on it.
@@ -62,7 +62,7 @@ public static partial class AllergenStatement
         }
 
         string? statement = null;
-        foreach (string text in statements.Select(z => WithoutAdvice(Printed(z, product))))
+        foreach (string text in statements.Select(z => Printed(z, product)))
         {
             (string Names, bool Capital)? said = Statement(text);
             if (said is { } names)
@@ -70,7 +70,8 @@ public static partial class AllergenStatement
                 statement = $"{statement} {names.Names}";
             }
 
-            if (said is { Capital: false } || (said is null && Said(text)))
+            // "Contains sulfites" is no statement of allergens, and begins as it should.
+            if (said is { Capital: false } || (said is null && Said(Contains().Match(text) is { Success: true } first ? text[..first.Index] : text)))
             {
                 yield return $"allergens: the statement does not begin with \"{Rules.FirstWord.Value}\" ({Rules.FirstWord.Cite})";
             }
@@ -128,10 +129,65 @@ public static partial class AllergenStatement
     /// What a text says after "Contains", and whether that has its capital; null where it names
     /// no allergen after one, as in "contains sulfites".
     /// </summary>
-    private static (string Names, bool Capital)? Statement(string text) =>
-        Contains().Match(text) is { Success: true } contains && text[(contains.Index + contains.Length)..] is var names && Said(names)
-            ? (names, contains.Value[0] == 'C')
-            : null;
+    /// <remarks>
+    /// It ends with its sentence or at a semicolon, so that what a store writes after it, such as
+    /// "Peanuts are packed here too.", is never read as part of it, however that is worded. It
+    /// goes on where there are only more names, as in "Contains: Milk. Soy.", and in a sentence
+    /// that begins with "Contains".
+    /// </remarks>
+    private static (string Names, bool Capital)? Statement(string text)
+    {
+        string? names = null;
+        bool capital = false;
+        bool next = false; // Whether the sentence before this one was the statement's.
+        foreach (string sentence in Sentences(text).Select(s => Free().Replace(WithoutAdvice(Plain(s)), " ")))
+        {
+            Match contains = Contains().Match(sentence);
+            if (names is null ? contains.Success : contains.Success && !Letters().IsMatch(sentence[..contains.Index]))
+            {
+                capital = names is null ? contains.Value[0] == 'C' : capital;
+                string[] parts = sentence[(contains.Index + contains.Length)..].Split(';');
+                names = $"{names} {string.Join(';', parts.Where((p, i) => i == 0 || IsOnlyNames(p)))}";
+                next = true;
+            }
+            else
+            {
+                next = next && IsOnlyNames(sentence);
+                names = next ? $"{names} {sentence}" : names;
+            }
+        }
+
+        return names is not null && Said(names) ? (names, capital) : null;
+    }
+
+    /// <summary>Whether a text has words, and none but allergens' names and what joins them.</summary>
+    private static bool IsOnlyNames(string text)
+    {
+        string rest = All.Aggregate(FishOrShellfish().Replace(text, " "), (t, a) => a.Remove(t));
+        rest = NotMajor.Aggregate(rest, (t, n) => n.Words.Replace(t, " "));
+        return Letters().IsMatch(text) && !Letters().IsMatch(Filler().Replace(TreeNut().Replace(rest, " "), " "));
+    }
+
+    /// <summary>
+    /// The sentences of a text, each with its full stop. A line ends one too, unless it breaks
+    /// off in the middle; "Blue No. 1" and a full stop in parentheses do not, and a missing
+    /// space after one, as in "Soy.May contain", does not hide it.
+    /// </summary>
+    private static IEnumerable<string> Sentences(string text)
+    {
+        int from = 0;
+        foreach (Match end in SentenceEnd().Matches(text))
+        {
+            string sentence = text[from..(end.Index + end.Length)];
+            if (sentence.Count(c => c is '(' or '[') <= sentence.Count(c => c is ')' or ']'))
+            {
+                yield return sentence;
+                from = end.Index + end.Length;
+            }
+        }
+
+        yield return text[from..];
+    }
 
     /// <summary>The groups a statement names without a kind of any in it.</summary>
     private static IEnumerable<(string Group, Allergen[] Kinds)> Unnamed(string statement, bool otherNut)
@@ -146,10 +202,7 @@ public static partial class AllergenStatement
         Match[] groups = [.. FishOrShellfish().Matches(statement).Cast<Match>()];
         if (groups.Length > 0 && !Seafood.Any(s => s.IsNamed(statement)))
         {
-            string rest = FishOrShellfish().Replace(statement.Split(". ")[0], " ");
-            rest = All.Aggregate(rest, (text, a) => a.Remove(text));
-            rest = NotMajor.Aggregate(rest, (text, n) => n.Words.Replace(text, " "));
-            if (!Letters().IsMatch(Filler().Replace(TreeNut().Replace(rest, " "), " ")))
+            if (IsOnlyNames(statement))
             {
                 foreach (string group in groups.Select(g => g.Value).Distinct(StringComparer.OrdinalIgnoreCase))
                 {
@@ -169,7 +222,7 @@ public static partial class AllergenStatement
     /// <summary>Ingredients without what only sounds like an allergen: "oat milk", "wheat-free", an oil and what it is from, "may contain".</summary>
     private static string Ingredients(string text) => OilWords().Replace(WithOils(text), " "); // The oils are read apart: Oils.
 
-    private static string WithOils(string text) => PlantMilk().Replace(Free().Replace(WithoutAdvice(Plain(text)), " "), "$1");
+    private static string WithOils(string text) => PlantMilk().Replace(Free().Replace(string.Join(' ', Sentences(text).Select(s => WithoutAdvice(Plain(s)))), " "), "$1");
 
     /// <summary>
     /// The oils a list names, each with what it says of how it is refined. A highly refined oil
@@ -222,13 +275,13 @@ public static partial class AllergenStatement
         return text;
     }
 
-    /// <summary>The statement as an element prints it: the product's value, after the design's own words before it.</summary>
+    /// <summary>The statement as an element prints it: the product's value, after the design's own words before it, with its lines.</summary>
     private static string Printed(ZoneSpec zone, Product product)
     {
         string text = zone.Text!;
         Match field = Placeholder().Matches(text).First(m => Is(m.Groups[1].Value, Field));
         int from = text.LastIndexOf('}', Math.Max(field.Index - 1, 0)) + 1;
-        return Plain($"{text[Math.Min(from, field.Index)..field.Index]}{product.Get(field.Groups[1].Value.Trim())}");
+        return WithoutBold($"{text[Math.Min(from, field.Index)..field.Index]}{product.Get(field.Groups[1].Value.Trim())}").Trim();
     }
 
     /// <summary>The placeholder in <paramref name="text"/> that is the field. Text without the word has none, and is not read for its placeholders: Stations asks this of every product of a list.</summary>
@@ -243,9 +296,12 @@ public static partial class AllergenStatement
     /// <summary>One line, without bold tags or accents, so "pi\u00F1on" is found.</summary>
     private static string Plain(string text)
     {
-        string flat = Spaces().Replace(text.Replace(BoldRuns.OpenTag, "", StringComparison.OrdinalIgnoreCase).Replace(BoldRuns.CloseTag, "", StringComparison.OrdinalIgnoreCase), " ");
+        string flat = Spaces().Replace(WithoutBold(text), " ");
         return string.Concat(flat.Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)).Trim();
     }
+
+    private static string WithoutBold(string text) =>
+        text.Replace(BoldRuns.OpenTag, "", StringComparison.OrdinalIgnoreCase).Replace(BoldRuns.CloseTag, "", StringComparison.OrdinalIgnoreCase);
 
     private static string And(string[] items) => items.Length == 1 ? items[0] : $"{string.Join(", ", items[..^1])} and {items[^1]}";
 
@@ -272,7 +328,17 @@ public static partial class AllergenStatement
     [GeneratedRegex(@"\b(?:[Cc]ontains|CONTAINS)\b", RegexOptions.CultureInvariant)]
     private static partial Regex Contains();
 
-    [GeneratedRegex(@"\bmay\s+(?:also\s+)?contain|\bmight\s+(?:also\s+)?(?:contain|have)|\bcome\s+into\s+contact\b|\b(?:(?:hand)?made|produced|processed|manufactured|prepared|packed|packaged)\s+(?:in|on|with|using)\b|\b(?:facility|kitchen|equipment|handles)\b|\bshares\s+|\btraces?\s+of\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    /// <summary>
+    /// Where an advisory begins. "Made in", "packed on" and the like are one only where a place or
+    /// a machine follows: "cocoa processed with alkali", "cheese made with skim milk" and "packed
+    /// in peanut oil" are ingredients, and so is all that comes after them.
+    /// </summary>
+    [GeneratedRegex(
+        @"\bmay\s+(?:also\s+)?contain|\bmight\s+(?:also\s+)?(?:contain|have)|\bcome\s+into\s+contact\b|\bshares\s+|\btraces?\s+of\b" +
+        @"|\b(?:facility|facilities|factory|factories|kitchen|equipment|machinery|premises|handles|where)\b" +
+        @"|\b(?:(?:hand)?made|produced|processed|manufactured|prepared|packed|packaged|bagged)\s+(?:in|on|at|with|using)\s+(?:(?:an?|the|our)\s+)?(?:\w+\s+)?(?:bakery|plant|stores?|shop|lines?|machines?|environment|building|room|area|site|warehouse|same|shared)\b(?!-)" +
+        @"|\b(?:that|which|we|also|stores?|shop|bakery)\s+(?:also\s+)?(?:pack(?:age)?|bag|handle|process|produce|manufacture|make|bake|use|sell)(?:e?s)?\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Advice();
 
     [GeneratedRegex(@"(?<!\b(?:pine|pinon|brazil|bush|macadamia|cola|kola)[\s-])\b(?:tree[\s-]*)?nuts?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -286,6 +352,10 @@ public static partial class AllergenStatement
 
     [GeneratedRegex(@"\p{L}")]
     private static partial Regex Letters();
+
+    /// <summary>A full stop with a space or a capital after it, and a line that does not break off in the middle.</summary>
+    [GeneratedRegex(@"(?<!\bno)[.!](?=\s|$)\s*|(?<=[\p{L})\]]{2}[.!])(?=(?-i:\p{Lu})\p{L})|(?<!(?:[,:;&(\[]|\b(?:and|or|contains?))[^\S\n]*)\n\s*(?=(?-i:\p{Lu}))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SentenceEnd();
 
     [GeneratedRegex(@"\b\w+(?:\s+nut)?[\s-]free\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Free();

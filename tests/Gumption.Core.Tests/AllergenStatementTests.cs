@@ -64,6 +64,23 @@ public sealed class AllergenStatementTests
     [InlineData("Anchovies, salt", "Contains: Fish (anchovy), milk")]
     [InlineData("Tuna", "Contains tuna fish")]
     [InlineData("Pollock, crab", "Contains fish (pollock), crustacean shellfish (crab)")]
+    [InlineData("Milk, soy, almonds", "Contains: Milk. Soy. Tree Nuts (Almonds).")] // Only names, so it goes on.
+    [InlineData("Milk, soy, almonds", "Contains: Milk; Soy; Almonds.")]
+    [InlineData("Milk, soy", "Contains milk.\nContains soy.")]
+    [InlineData("Milk, soy", "Contains: Milk.Contains: Soy.")]
+    [InlineData("Milk, Brazil nuts, soy", "Contains: Milk, Brazil\nNuts, Soy.")] // A line that breaks off in the middle.
+    [InlineData("Milk, soy", "Contains:\nMilk,\nSoy Lecithin")]
+    [InlineData("Whey, soy", "Contains\nMilk, Soy Lecithin")]
+    [InlineData("Milk, soy", "Contains: Milk, Yellow No. 5 Lake, Soy.")]
+    [InlineData("Milk, almonds", "Contains: Milk (incl. Whey. Casein), Almonds.")]
+    [InlineData("Raisins", "Contains sulfites. Peanuts are packed here too.")] // It begins as it should, and names no allergen.
+    [InlineData("Raisins", "Bagged in a store that also packs peanuts.")]
+    [InlineData("Almonds. Bagged in a store that also packs peanuts.", "Contains almonds.")]
+    [InlineData("Almonds. We pack peanuts.", "Contains almonds.")]
+    [InlineData("Almonds. Bagged on the same scale as peanuts.", "Contains almonds.")]
+    [InlineData("Almonds (from a grower that packs peanuts)", "Contains almonds.")]
+    [InlineData("Almonds (packed where peanuts are), salt", "Contains almonds.")]
+    [InlineData("Wheat", "Contains wheat produced in a nut free facility.")]
     public void AStatementThatNamesEachPasses(string ingredients, string allergens) =>
         Assert.Empty(Findings(ingredients, allergens));
 
@@ -96,8 +113,41 @@ public sealed class AllergenStatementTests
     [InlineData("Milk", "contains milk", "the statement does not begin with \"Contains\"")]
     [InlineData("Whey, salt", "", "whey is made from milk, and nothing on the label says milk")]
     [InlineData("Whey, coconut milk", "None", "whey is made from milk, and nothing on the label says milk")]
+    [InlineData("Milk, peanuts", "Contains milk. May contain tree nuts. Peanuts.", "have peanuts, and")] // The advisory's, not the statement's.
+    [InlineData("Milk, soy", "contains milk. Contains soy.", "the statement does not begin with \"Contains\"")]
+    [InlineData("May contain soy\nAlmonds, peanuts", "Contains almonds.", "have peanuts, and")]
+    [InlineData("Milk", "Milk. Contains sulfites.", "the statement does not begin with \"Contains\"")]
+    [InlineData("Almonds (packed where peanuts are), walnuts", "Contains almonds.", "have walnuts, and")]
     public void AStatementThatDoesNotIsSaid(string ingredients, string allergens, string says) =>
         Assert.Contains(says, Assert.Single(Findings(ingredients, allergens)), StringComparison.Ordinal);
+
+    /// <summary>What a store writes after its statement declares nothing, in its own words or a manufacturer's.</summary>
+    [Theory]
+    [InlineData(". Bagged in a store that also packs peanuts.")]
+    [InlineData(". Peanuts are packed here too.")]
+    [InlineData(".Not for anyone with a peanut allergy.")]
+    [InlineData(". The store contains peanuts.")]
+    [InlineData("\nThe same scoops are used for peanuts")]
+    [InlineData("\r\nPeanuts are sold loose in this store")]
+    [InlineData("! Peanuts are packed here too.")]
+    [InlineData("; peanuts are packed here too.")]
+    [InlineData(", bagged in a store that also packs peanuts.")]
+    [InlineData(" (our bakery uses peanuts).")]
+    [InlineData(" - packed by hand where peanuts are packed")]
+    [InlineData(", packed on a line with peanuts")]
+    public void WhatComesAfterTheStatementIsNotPartOfIt(string after) =>
+        Assert.Contains("the ingredients have peanuts, and the \"Contains\" statement does not name it", Assert.Single(Findings("Almonds, peanuts", $"Contains: Almonds{after}")), StringComparison.Ordinal);
+
+    /// <summary>"Processed with", "made with" and "packed in" are in many ingredient lists, and what comes after them is still food.</summary>
+    [Theory]
+    [InlineData("Sugar, cocoa processed with alkali, almonds, peanuts")]
+    [InlineData("Almonds, cheese made with skim milk, peanuts", "Contains: Almonds, Milk.")]
+    [InlineData("Almonds, apples prepared with lemon juice, peanuts")]
+    [InlineData("Almonds, olives packed in water, peanuts")]
+    [InlineData("Almonds, bacon with no nitrates except that naturally occurring in celery, peanuts")]
+    [InlineData("Almonds, turmeric which imparts color, peanuts")]
+    public void AnIngredientIsNotTakenForAnAdvisory(string ingredients, string allergens = "Contains: Almonds.") =>
+        Assert.Contains("the ingredients have peanuts, and", Assert.Single(Findings(ingredients, allergens)), StringComparison.Ordinal);
 
     /// <summary>The first word may be the design's, before the value or on the line above it, and bold.</summary>
     [Theory]
