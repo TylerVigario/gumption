@@ -6000,3 +6000,85 @@ Ruled out:
 
 - **Reopen when:** facts come from a database's query or from a server; or a site needs
   `include` or `expect` and has nobody to edit a file.
+
+## D83. A "Contains" statement ends at its sentence, and an ingredient is not an advisory
+
+*Built 2027-01-01. Found while checking a site's list against the rules for its statements.
+Tyler Vigario had asked that every change be researched at length first; merging it is his
+yes.*
+
+D36 reads a label's words in two parts: what it declares, and advisory words such as "may
+contain", which declare nothing. It told them apart by a list of words, and was wrong both
+ways.
+
+- **Peanuts could be declared by a sentence that only warns of them.** With peanuts in the
+  ingredients, "Contains: Almonds. Bagged in a store that also packs peanuts." passed as a
+  statement that names them. The list knew "packed in" and not "bagged in".
+- **Ingredients could be skipped as if they only warned.** "Processed with" was on the list, so
+  after "cocoa processed with alkali" the rest of the sentence was not read: peanuts later in
+  the ingredients, and not in the statement, were never said. "Cheese made with skim milk" and
+  "tuna packed in water" did the same.
+
+So:
+
+- **A statement ends at its sentence,** or at a semicolon or the end of a line. What follows is
+  no part of it, however it is worded. A store writes its own words, and no list would have
+  them all.
+- **It goes on where there are only more names,** as in "Contains: Milk. Soy.", and in a
+  sentence that begins with "Contains". Labels have both.
+- **What ends a sentence is read off real labels.** "Soy, Wheat.This product" ends one with no
+  space. "Yellow No. 5" does not, nor a full stop in parentheses, nor a line that breaks off
+  after a comma.
+- **"Made in", "packed on" and the like begin an advisory only before a place or a machine:** a
+  facility, a store, a line, shared equipment. "That also packs" and "where" begin one too.
+- **The same words are used for the ingredients,** where some sites write their advisory.
+- **What is still missed is an advisory inside the statement's own sentence** in words that are
+  not known, as in "Contains: Almonds, peanuts are packed here too." It cannot be told from a
+  list of names, and the guide says to give an advisory a sentence of its own.
+
+This is D48's first question, so a facts source's list of allergens will answer it where there
+is one. The words are for a site that has none.
+
+Measured on the ingredients of USDA's branded foods: 2,010,212 foods, of whose texts 120,752
+that differ have words like these.
+
+- Of 5,858 statements 11 are read differently. Ten wrong findings went and none came.
+- Of 40,250 lists, every third one, 153 have a new finding, each for whey or caseinate with
+  nothing on the label that says milk, and 49 lost one that was wrong, since the label does.
+- In every second text, 16,033 passages are read again. The 34 of them with any word an
+  advisory might have were read one by one: two are, and neither names an allergen.
+- 12 sentences a store might write were put after 552 of the statements, with peanuts added to
+  the ingredients. As a sentence of its own, or after a semicolon, the peanuts were said for
+  98%, from 24%. The rest are statements like "Contains sulfites", with which naming peanuts in
+  the ingredients is enough. After a comma or in parentheses it is 57%.
+
+That file has makers' words and hardly any store's. The 12 sentences are made up.
+
+Read directly on 2027-01-01:
+- [21 U.S.C. 343(w)(1)](https://www.law.cornell.edu/uscode/text/21/343): "the word “Contains”,
+  followed by the name of the food source from which the major food allergen is derived".
+- [FDA's guidance on food allergens, edition 5](https://www.fda.gov/media/117410/download),
+  which is not binding. D.12: the law "does not address the use of allergen advisory
+  statements", among them those about "the preparation and packaging of the food in a retail or
+  food service establishment". D.14: an advisory "implies that the product is not intended to
+  contain the major food allergen".
+- [FDA's questions and
+  answers](https://www.fda.gov/food/food-allergensgluten-free-guidance-documents-regulatory-information/frequently-asked-questions-food-allergen-labeling-guidance-industry):
+  a "Contains" statement "signals the use of major food allergen ingredients in a food", and
+  both kinds for one allergen give "inconsistent allergen information".
+- [Pieretti and others, 2009](https://pubmed.ncbi.nlm.nih.gov/19596145/), its abstract: of
+  20,241 products 17% had an advisory, and 744 looked at closely had "25 different types of
+  advisory terminology".
+- [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets/), its branded foods of
+  2026-10-29.
+
+Ruled out:
+- **only adding words to the list:** it knew nearly all that makers write, and 3 of the 12
+  sentences above;
+- **cutting a statement at any word that is no allergen's:** "enriched", "lecithin" and every
+  fish are such words, and what follows them may be an allergen;
+- **cutting at "that", "which", "we" and "our" wherever they are:** ingredient lists have them,
+  as in "nitrates except that naturally occurring in celery";
+- **refusing the label:** D36's reasons.
+- **Reopen when:** a site's own advisory is read as part of its statement, or Larder sends a
+  list of allergens.
