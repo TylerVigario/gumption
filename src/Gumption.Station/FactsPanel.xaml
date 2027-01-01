@@ -1,0 +1,140 @@
+<UserControl x:Class="Gumption.Station.FactsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Gumption.Station"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DesignerViewModel}">
+  <!--
+    Stations' List (D82): the table of product facts, which of its rows are in use, and how the
+    list's products find theirs, by a column of the list or by a linking file. Which column of
+    the facts gives what is chosen beside the product list's, as any other.
+  -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="StationParts.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style TargetType="ComboBox" x:Key="ColumnChoice" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="IsEditable" Value="True" />
+        <Setter Property="FontSize" Value="{DynamicResource Text17}" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <TextBlock Style="{StaticResource SettingHelp}"
+               Text="A CSV file or an Excel workbook that keeps what each product is, such as its ingredients and allergens, with a row for each product. Several stores can share one, whatever item number each gives a product. Left empty, the product list has them itself." />
+    <TextBlock x:Name="FactsLabel" Style="{StaticResource SettingLabel}" Text="File of product facts" />
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseFacts" Margin="6,3,0,3"
+              AutomationProperties.Name="Choose file of product facts..." />
+      <TextBox Style="{StaticResource Field}" Text="{Binding FactsPath, UpdateSourceTrigger=LostFocus}"
+               AutomationProperties.LabeledBy="{Binding ElementName=FactsLabel}" />
+    </DockPanel>
+
+    <StackPanel Visibility="{Binding HasFacts, Converter={StaticResource BoolToVisibility}}">
+      <local:Notice Text="{Binding FactsFileNote}" Kind="{Binding FactsKind}" Margin="0,8,0,0" TextElement.FontSize="{DynamicResource Text15}" />
+
+      <StackPanel Visibility="{Binding FactsIsWorkbook, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="FactsSheetLabel" Style="{StaticResource SettingLabel}" Text="Sheet with the facts" />
+        <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding FactsSheets}" SelectedItem="{Binding FactsSheet}"
+                 AutomationProperties.LabeledBy="{Binding ElementName=FactsSheetLabel}" />
+      </StackPanel>
+
+      <TextBlock x:Name="FactsProductLabel" Style="{StaticResource SettingLabel}" Text="Column that names the product" />
+      <ComboBox Style="{StaticResource ColumnChoice}" Text="{Binding FactsProductColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding FactsHeader}"
+                AutomationProperties.LabeledBy="{Binding ElementName=FactsProductLabel}" />
+
+      <TextBlock x:Name="FactsStatusLabel" Style="{StaticResource SettingLabel}" Text="Column that says a row is in use" />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="For a file that keeps a product's old rows beside the one in use. Left empty, every row is in use." />
+      <ComboBox Style="{StaticResource ColumnChoice}" Text="{Binding FactsStatusColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding FactsHeader}"
+                AutomationProperties.LabeledBy="{Binding ElementName=FactsStatusLabel}" />
+      <StackPanel Visibility="{Binding HasFactsStatus, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="FactsInUseLabel" Style="{StaticResource SettingLabel}" Text="What it says in a row in use" />
+        <ComboBox Style="{StaticResource ColumnChoice}" Text="{Binding FactsInUse, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding FactsStatuses}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=FactsInUseLabel}" />
+      </StackPanel>
+
+      <TextBlock x:Name="FactsLinkLabel" Style="{StaticResource SettingLabel}" Text="Facts found by" />
+      <TextBlock Style="{StaticResource SettingHelp}"
+                 Text="A column of the product list, which may be the item number itself, or a linking file, which says which product each store's item numbers are." />
+      <ListBox Style="{StaticResource Segmented}" ItemsSource="{x:Static vm:DesignerViewModel.FactsLinks}" SelectedItem="{Binding FactsLink}"
+               AutomationProperties.LabeledBy="{Binding ElementName=FactsLinkLabel}" />
+
+      <StackPanel Visibility="{Binding LinksByColumn, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="FactsListColumnLabel" Style="{StaticResource SettingLabel}" Text="Column of the product list that names the product" />
+        <ComboBox x:Name="ListColumnBox" Style="{StaticResource ColumnChoice}" Text="{Binding FactsListColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding OwnColumns}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=FactsListColumnLabel}" />
+        <TextBlock Text="{Binding FactsOffered}" local:Announce.Changes="Polite" Style="{StaticResource Said}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding FactsOffers}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:FactsMatchOffer}">
+              <Button Style="{StaticResource Wide}" Margin="0,6,8,0" AutomationProperties.Name="{Binding Spoken}" Click="OnUseFactsMatch"
+                      Command="{Binding DataContext.UseFactsMatchCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                <!-- Words of its own, since an underscore in a column's name would be taken for an access key. -->
+                <TextBlock Text="{Binding Use}" TextWrapping="Wrap" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Visibility="{Binding LinksByFile, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="KeysLabel" Style="{StaticResource SettingLabel}" Text="Linking file" />
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource Wide}" Content="Choose file..." Click="OnChooseKeys" Margin="6,3,0,3"
+                  AutomationProperties.Name="Choose linking file..." />
+          <TextBox Style="{StaticResource Field}" Text="{Binding KeysPath, UpdateSourceTrigger=LostFocus}"
+                   AutomationProperties.LabeledBy="{Binding ElementName=KeysLabel}" />
+        </DockPanel>
+        <StackPanel Visibility="{Binding KeysIsWorkbook, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock x:Name="KeysSheetLabel" Style="{StaticResource SettingLabel}" Text="Sheet with the links" />
+          <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding KeysSheets}" SelectedItem="{Binding KeysSheet}"
+                   AutomationProperties.LabeledBy="{Binding ElementName=KeysSheetLabel}" />
+        </StackPanel>
+        <TextBlock x:Name="KeysStoreLabel" Style="{StaticResource SettingLabel}" Text="Linking file's column of stores" />
+        <ComboBox Style="{StaticResource ColumnChoice}" Text="{Binding KeysStoreColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding KeysHeader}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=KeysStoreLabel}" />
+        <TextBlock x:Name="KeysItemLabel" Style="{StaticResource SettingLabel}" Text="Linking file's column of item numbers" />
+        <ComboBox Style="{StaticResource ColumnChoice}" Text="{Binding KeysItemColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding KeysHeader}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=KeysItemLabel}" />
+        <TextBlock x:Name="KeysProductLabel" Style="{StaticResource SettingLabel}" Text="Linking file's column of products" />
+        <ComboBox Style="{StaticResource ColumnChoice}" Text="{Binding KeysProductColumn, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding KeysHeader}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=KeysProductLabel}" />
+        <TextBlock x:Name="StoreLabel" Style="{StaticResource SettingLabel}" Text="Store this station is at" />
+        <TextBlock Style="{StaticResource SettingHelp}"
+                   Text="As the linking file names it. Only that store's rows are read, since one item number can be a different product at each store." />
+        <ComboBox Style="{StaticResource ColumnChoice}" Text="{Binding FactsStore, UpdateSourceTrigger=LostFocus}" ItemsSource="{Binding Stores}"
+                  AutomationProperties.LabeledBy="{Binding ElementName=StoreLabel}" />
+      </StackPanel>
+
+      <!-- What came of the link, under it, where the last choice was made. -->
+      <local:Notice Text="{Binding FactsLinkNote}" Kind="{Binding FactsKind}" Margin="0,8,0,0" TextElement.FontSize="{DynamicResource Text15}" />
+
+      <StackPanel Visibility="{Binding FactsIsText, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="FactsEncodingLabel" Style="{StaticResource SettingLabel}" Text="Facts saved as" />
+        <TextBlock Style="{StaticResource SettingHelp}" Text="How the CSV files chosen here were saved. Accented letters read wrong when this is wrong." />
+        <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding FactsEncodings}" SelectedItem="{Binding FactsEncoding}"
+                 AutomationProperties.LabeledBy="{Binding ElementName=FactsEncodingLabel}" />
+      </StackPanel>
+
+      <StackPanel Visibility="{Binding HasFactsFields, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Style="{StaticResource SettingLabel}" Text="Fields the facts can give" />
+        <TextBlock Text="{Binding FactsFields}" Style="{StaticResource Said}" TextWrapping="Wrap" />
+        <Button Style="{StaticResource Wide}" Content="Read them from the facts" HorizontalAlignment="Left" Margin="0,8,0,0"
+                Command="{Binding ReadFactsFieldsCommand}" />
+      </StackPanel>
+
+      <!-- What no screen sets is said where the rest is, so a product it leaves out is no riddle. -->
+      <TextBlock Text="{Binding FactsAlso}" Style="{StaticResource Said}" TextWrapping="Wrap" Margin="0,12,0,0" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

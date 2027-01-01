@@ -30,6 +30,7 @@ public sealed class StationPartsTests
         Assert.Empty(Open(design));
         Assert.Equal($"items/north.csv: {read} products read.", Line(StationPart.ProductList));
         Assert.Equal(design.RowsRead, Line(StationPart.RowsRead));
+        Assert.Equal($"facts/products.csv: for {read - 1} of {read} products.", Line(StationPart.Facts));
         Assert.Equal("None.", Line(StationPart.ItemValues));
         Assert.Equal("10 columns of the list chosen, the rest by their own names.", Line(StationPart.Columns));
         Assert.Equal("A weight column.", Line(StationPart.Weight));
@@ -249,7 +250,7 @@ public sealed class StationPartsTests
     [InlineData("products.path", StationPart.ProductList)]
     [InlineData("products.columns", StationPart.Columns)]
     [InlineData("products.odbc.query", StationPart.ProductList)]
-    [InlineData("products.facts.encoding", StationPart.ProductList)]
+    [InlineData("products.facts.encoding", StationPart.Facts)]
     [InlineData("products.offline.checkMinutes", StationPart.ProductList)]
     [InlineData("products.include", StationPart.RowsRead)]
     [InlineData("products.includeAny[dept]", StationPart.RowsRead)]

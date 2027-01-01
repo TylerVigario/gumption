@@ -71,6 +71,9 @@ public sealed class Product
     /// </summary>
     public ProductApprovals? Approvals { get; internal init; }
 
+    /// <summary>Why this product has no row of the facts table; null where it has one, or its station has no such table.</summary>
+    public string? NoFacts { get; internal init; }
+
     /// <summary>Where this product's ingredients would be recorded, for what refuses a label that lacks them (<see cref="Gumption.Fields.IngredientList"/>).</summary>
     public string IngredientsGoIn { get; }
 
@@ -256,6 +259,7 @@ public static class ProductLoader
             products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn, alsoShow)
             {
                 Approvals = approvals?.Of(code, raw, match, mapped!, outcome, fields),
+                NoFacts = match is { Product: null } ? match.Notes[^1] : null,
             });
         }
 

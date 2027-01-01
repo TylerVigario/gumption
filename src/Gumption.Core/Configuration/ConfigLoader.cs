@@ -90,14 +90,16 @@ public static class ConfigLoader
     /// What is wrong with one station, as the whole configuration's check finds it: for a
     /// screen that edits it and says which of its parts each problem is in (D18).
     /// </summary>
-    public static IReadOnlyList<ConfigIssue> ValidateStation(LabelConfig config, StationProfile station)
+    /// <param name="isThere">Whether a file a station reads is there; <see cref="File.Exists"/> if null. A screen does not look for one on another computer, which takes 21 seconds when that computer is off.</param>
+    public static IReadOnlyList<ConfigIssue> ValidateStation(LabelConfig config, StationProfile station, Func<string, bool>? isThere = null)
     {
         var issues = new List<ConfigIssue>();
         ValidateStation(
             config,
             station,
             (where, message) => issues.Add(new(IssueSeverity.Error, where, message)),
-            (where, message) => issues.Add(new(IssueSeverity.Warning, where, message)));
+            (where, message) => issues.Add(new(IssueSeverity.Warning, where, message)),
+            isThere ?? File.Exists);
         return issues;
     }
 
@@ -169,7 +171,7 @@ public static class ConfigLoader
 
         foreach (StationProfile station in config.Stations)
         {
-            ValidateStation(config, station, Error, Warn);
+            ValidateStation(config, station, Error, Warn, File.Exists);
         }
 
         foreach (TemplateSpec template in config.Templates)
@@ -279,7 +281,8 @@ public static class ConfigLoader
         LabelConfig config,
         StationProfile station,
         Action<string, string> error,
-        Action<string, string> warn)
+        Action<string, string> warn,
+        Func<string, bool> isThere)
     {
         string at = StationStore.Where(config, station);
         WarnOfUnknown(station, at, warn);
@@ -395,7 +398,7 @@ public static class ConfigLoader
         {
             error($"{at}.products.kind", $"\"{station.Products.Path}\" is not an Excel workbook (.xlsx or .xlsm): for a file of text, set \"kind\" to \"csv\"");
         }
-        else if (config.ResolvePath(station.Products.Path) is var products && !File.Exists(products))
+        else if (config.ResolvePath(station.Products.Path) is var products && !isThere(products))
         {
             warn($"{at}.products.path", $"\"{products}\" cannot be found on this computer; the station prints from its offline copy of the list if it has one, and nothing until it can read the list if not");
         }
@@ -411,7 +414,7 @@ public static class ConfigLoader
         }
 
         // A warning, not an error: the station holds its products until the file can be read.
-        if (!string.IsNullOrWhiteSpace(station.Products.ItemValues) && !File.Exists(config.ResolvePath(station.Products.ItemValues)))
+        if (!string.IsNullOrWhiteSpace(station.Products.ItemValues) && !isThere(config.ResolvePath(station.Products.ItemValues)))
         {
             warn($"{at}.products.itemValues", $"\"{config.ResolvePath(station.Products.ItemValues)}\" cannot be found; every product is held until it can be read, since what it corrects is not known");
         }
@@ -444,6 +447,14 @@ public static class ConfigLoader
             error($"{at}.products.delimiter", $"\"{station.Products.Delimiter}\" is not a separator Gumption reads; use {ListDelimiters.Names}");
         }
 
+        foreach ((string field, string from) in station.Products.Facts is null ? station.Products.Columns : [])
+        {
+            if (from.Contains("facts.", StringComparison.OrdinalIgnoreCase))
+            {
+                warn($"{at}.products.columns[{field}]", $"names a column of the facts table (\"{from}\"), and the station has none");
+            }
+        }
+
         if (station.Products.Facts is { } facts)
         {
             ValidateEncoding(facts.Encoding, $"{at}.products.facts.encoding", error);
@@ -463,7 +474,7 @@ public static class ConfigLoader
 
                 // A warning, not an error: a facts table on a share that cannot be reached
                 // now is what the station's offline copy is for.
-                if (path is not null && !File.Exists(config.ResolvePath(path)))
+                if (path is not null && !isThere(config.ResolvePath(path)))
                 {
                     warn($"{at}.products.facts.{name}", $"\"{config.ResolvePath(path)}\" cannot be read now; the station prints from its offline copy of the facts if it has one");
                 }
@@ -619,11 +630,6 @@ public static class ConfigLoader
             {
                 warn($"{at}.columns[{ProductApprovals.NoteField}]", nothing);
             }
-        }
-
-        if (products.Facts is null && products.Columns.TryGetValue(ProductApprovals.Field, out string? from) && from.Contains("facts.", StringComparison.OrdinalIgnoreCase))
-        {
-            warn($"{at}.columns[{ProductApprovals.Field}]", $"names a column of the facts table (\"{from}\"), and the station has none");
         }
     }
 

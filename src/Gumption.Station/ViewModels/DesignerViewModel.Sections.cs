@@ -325,7 +325,7 @@ public sealed partial class DesignerViewModel
                 _ when entry.Part == StationPart.ItemValues && ItemValuesKind == NoticeKind.Problem => ("every product held", NoticeKind.Problem),
                 (_, > 0) => ($"{own.Length} to check", NoticeKind.Caution),
                 _ when entry.Part == StationPart.AlsoShown && AlikeNote.Length > 0 => ("to check", NoticeKind.Caution),
-                _ when entry.Part == StationPart.ItemValues => ItemValuesKind switch
+                _ when entry.Part is StationPart.ItemValues or StationPart.Facts => (entry.Part == StationPart.Facts ? FactsKind : ItemValuesKind) switch
                 {
                     NoticeKind.Waiting => ("to finish", NoticeKind.Waiting),
                     NoticeKind.Caution => ("to check", NoticeKind.Caution),
@@ -344,7 +344,9 @@ public sealed partial class DesignerViewModel
         var problems = new List<StationProblem>();
         IReadOnlyList<SetupGap> gaps = [.. StationSetup.Gaps(Config!, s).Where(g => g.Step == SetupStep.Products)];
         string at = StationStore.Where(Config!, s);
-        foreach (ConfigIssue issue in ConfigLoader.ValidateStation(Config!, s))
+        // A file on another computer is not looked for here, where the window would wait for
+        // it: the list and the facts say for themselves what came of reading them (D46).
+        foreach (ConfigIssue issue in ConfigLoader.ValidateStation(Config!, s, path => ProductSources.IsElsewhere(path) || File.Exists(path)))
         {
             string where = issue.Where.StartsWith(at, StringComparison.Ordinal) ? issue.Where[at.Length..].TrimStart('.') : issue.Where;
             bool error = issue.Severity == IssueSeverity.Error;
@@ -412,6 +414,7 @@ public sealed partial class DesignerViewModel
             return within.Split('.', '[')[0] switch
             {
                 "include" or "includeAny" or "exclude" => StationPart.RowsRead,
+                "facts" => StationPart.Facts,
                 "itemValues" or "itemValuesSheet" => StationPart.ItemValues,
                 "itemValuesColumns" or "columns" or "approved" => StationPart.Columns,
                 "alsoShow" => StationPart.AlsoShown,
@@ -520,6 +523,7 @@ public sealed partial class DesignerViewModel
     {
         StationPart.ProductList => $"{Source(s)}.",
         StationPart.RowsRead => RowsRead,
+        StationPart.Facts => FactsLine(),
         StationPart.ItemValues => ItemValuesLine(s),
         StationPart.Columns => ColumnsLine(s),
         StationPart.AlsoShown => AlsoShownLine(s),
@@ -554,7 +558,7 @@ public sealed partial class DesignerViewModel
     private string ListLine(StationProfile s)
     {
         int filters = s.Products.Include.Count + s.Products.IncludeAny.Count + s.Products.Exclude.Count;
-        return string.Join(", ", new[] { Source(s), filters > 0 ? Counted.Of(filters, "filter") : string.Empty, HasItemValues ? "item values" : string.Empty }.Where(p => p.Length > 0)) + ".";
+        return string.Join(", ", new[] { Source(s), filters > 0 ? Counted.Of(filters, "filter") : string.Empty, HasFacts ? "product facts" : string.Empty, HasItemValues ? "item values" : string.Empty }.Where(p => p.Length > 0)) + ".";
     }
 
     private string ItemValuesLine(StationProfile s)

@@ -5832,7 +5832,7 @@ And where the facts table's columns could have any name, the keys file's could n
   label until somebody edited a file. Until other words are typed, only "approved" counts.
 - **A pattern in the station's file is shown there as one,** and kept until another choice is
   made. Nothing asks for a regular expression on the screen.
-- **`keysColumns` is set in the station's file,** as the rest of a facts table's setup is.
+- **`keysColumns` is set on Stations,** with the rest of the facts' setup (D82).
 
 Tried on the made-up stores. With renamed facts columns, and with a renamed keys file, every
 product came out as with the files unchanged. With a name for an approval, and with one
@@ -5895,3 +5895,108 @@ Ruled out:
 
 - **Reopen when:** a station can read its facts from a database's query or a server; or a site
   has words of its own in a list, such as storage, that are for approving.
+
+## D82. A station's product facts are set up on Stations
+
+*Built 2027-01-01. Tyler Vigario saw that parts of the facts' setup were set in the station's
+file and not on a screen, asked why, since a list's columns are matched on one, and said yes to
+building the rest of it on Stations.*
+
+A station's product list, its columns and its item values were chosen on Stations. Its facts
+were not: which file, which rows of it are in use, which column names the product, the file
+that links each store's item numbers to products, and which store the station is at. Whoever
+set a station up wrote all of that by hand. Its columns could then be chosen on the screen, but
+were offered only once some product had found its row.
+
+- **Product facts is a part of List,** between the rows read and the item values, which is
+  where the facts come in on the way to a label. Folded, it says the file and how many of the
+  station's products have facts. It asks for the file, and shows the rest once there is one.
+- **A product finds its facts by a column of the list or by a linking file.** The column may be
+  the item number's own, so a shop with one spreadsheet of products and one of ingredients
+  needs nothing more. *Linking file* is what the screen calls `keys`, which says what it is
+  for.
+- **Columns that match are suggested by what is in them,** as the item values' are (D71), and
+  not by their names. The facts' column has a value of its own in nearly every row in use. The
+  list's has at least half as many of those products as there are of either, so a department's
+  few numbers are not taken for products. Item numbers are compared as text: 0071 is not 71.
+  Nothing is matched until somebody presses it.
+- **How many products have facts is said where the link is made,** with the first five that
+  have none, and why. Some have none on purpose, so this is worth a look and no more.
+- **Several rows in use for one product are said there too.** A label reads the first of them.
+  A person who leaves *Column that says a row is in use* empty, over a file that keeps old
+  recipes, would otherwise print an old one, and only the preflight's report said so.
+- **A file just chosen that has no `status` column has every row in use.** That is asked once
+  of each file. If a column set goes missing later, the part says so and changes nothing, since
+  a station that took every row then would print old ones.
+- **The store is chosen from the ones in the linking file.** It is the file's word for the
+  store, and a name typed a little differently finds nothing.
+- **Fields that nothing gives, and the facts have a column named for, can be read with one
+  press.** The approval is left out: choosing a column for it stops every label not approved
+  (D81). The part that shows which column gives what then opens.
+- **Taking the file out, or changing how the facts are linked, forgets nothing** until the
+  station is opened again: what was set comes back with the file.
+- **A list with a `product` column of its own can use a linking file.** `productColumn` goes
+  before the linking file, and a register may head its names `product`. `productColumn` can be
+  null, which reads none, and Stations sets that when a linking file is chosen.
+- **`include` and `expect` stay in the station's file,** and the part says what they are set
+  to. They are patterns, for a table that holds rows meant for something else.
+- **A file on another computer is not looked for by the window.** Stations checks a station
+  after each change, and the check looked for each of its files. On a computer that is off that
+  took 21 s here, for a list as for facts. The list and the facts are read away from the window
+  (D46), and say what came of it.
+
+The guided setup does not ask for facts. It asks what a station cannot print without, and a
+list can have its ingredients itself.
+
+Tried on the made-up stores and on a real list of 313 products, with its facts and its links on
+another computer's share: 225 had facts, and the first of the others were named.
+
+Read directly on 2027-01-01:
+- [Power Query](https://learn.microsoft.com/en-us/power-query/merge-queries-overview), which
+  links tables for Excel, says after the columns are chosen "an estimated number of matches at
+  the bottom of the dialog box". It has suggestions for "column-pair-mapping between both
+  tables", which a person selects. "Column headers don't need to match between tables."
+  [Excel's page](https://support.microsoft.com/en-us/office/merge-queries-power-query-fd157620-5470-4c0f-b132-7ca2616d17f9)
+  says what the number is for: "whether the Merge operation was correct or whether you need to
+  make changes".
+- [Tableau](https://help.tableau.com/current/pro/desktop/en-us/relate_tables.htm) relates
+  tables by itself from "existing key constraints and matching fields", and "if it can't
+  determine the matching fields or multiple fields match between the tables, you’ll need to
+  define the relationship manually".
+- [AppSheet](https://support.google.com/appsheet/answer/10106510) infers a reference from
+  names, as from a Customers table to a column called Customer Name.
+- [Access](https://support.microsoft.com/en-us/office/create-edit-or-delete-a-relationship-dfa453a7-0b6d-4c34-a128-fdebc7e686af):
+  "the common fields are not required to have the same names, although it is often the case
+  that they do."
+- [Excel](https://support.microsoft.com/en-us/office/keeping-leading-zeros-and-large-numbers-1bf7b935-36e1-4985-842f-5dfa51f85fe7)
+  "automatically removes leading zeros", product codes' among them.
+- [Dynamics 365](https://learn.microsoft.com/en-us/dynamics365/supply-chain/production-control/bill-of-material-bom)
+  gives an error when a version of a formula is made active while another is, "to prevent an
+  ambiguous activation".
+- [BarTender](https://help.seagullscientific.com/2021/en/Content/Managed/DatabaseSetup.html)
+  picks the records to print with a filter that "compares a database field to a value", and has
+  a person join a second database by hand.
+  [Loftware](https://help.loftware.com/cloud/Designer/Dynamic-Data-Sources/Databases/Database-Wizard/Excel-Files.html)
+  ends its wizard with "a preview of the data retrieved from the database".
+
+Not found: a label program whose pages say how many of its products another table matches.
+
+Our own judgement: that a match is suggested and not made; the half that a match must reach;
+that several rows in use are said and not refused, as they always have been; and the words on
+the screen.
+
+Ruled out:
+- **suggesting columns by their names,** as AppSheet does: a register's `product` is often the
+  name of the product, and the facts' is its id;
+- **linking by itself when only one pair matches,** as Tableau does: the wrong link prints
+  another product's allergens;
+- **refusing a product with several rows in use:** it may be right, and would be a change to
+  what prints, which is a decision of its own;
+- **asking for `include` and `expect` on the screen:** the rows read of the list have filters,
+  but few sites share a table with another use, and a part that asks everything is harder to
+  finish;
+- **a plain field for the store's name:** it is a choice of the few in the file;
+- **one more step in the guided setup:** see above.
+
+- **Reopen when:** facts come from a database's query or from a server; or a site needs
+  `include` or `expect` and has nobody to edit a file.

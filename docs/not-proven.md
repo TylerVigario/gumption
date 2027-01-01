@@ -49,6 +49,9 @@ README's *Status* says it in short.
 - **No site asks for approval yet (D80, D81).** It is tested on made-up facts, and was tried
   on two real product lists. Who approves at a site, and how long that
   takes, is not known.
+- **Nobody has set a site's facts up on Stations yet (D82).** The screen was driven by a script
+  on made-up files, and opened on one real list whose facts are on a share. Whether somebody
+  who keeps a shop's spreadsheets finds the way through it alone has not been tried.
 - **No package has been measured for its front (D79).** The size's rules are the law's and are
   tested on made-up sizes. Whether someone with a bag and a ruler takes the front's edges as
   meant, seals included, has not been tried. Nor has a net weight printed at 1/8 in or more

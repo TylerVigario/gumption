@@ -75,6 +75,12 @@ public sealed partial class DesignerViewModel
         _reads.Clear();
         _lists.Clear();
         _facts.Clear();
+        _factsTables.Clear();
+        _factsNow = null;
+        _factsAside.Clear();
+        _keysAside.Clear();
+        _factsToFit.Clear();
+        _linking.Clear();
         _sheets.Clear();
         _productsFailed.Clear();
         _productWanted = null;
