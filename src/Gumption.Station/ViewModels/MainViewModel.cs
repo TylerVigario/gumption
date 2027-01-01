@@ -442,6 +442,26 @@ public sealed partial class MainViewModel : ObservableObject
         {
             await LoadBetweenPrintsAsync();
         }
+
+        ShowAge(); // It grows while nothing else changes.
+    }
+
+    /// <summary>What to say of how old the product list and the facts are (D86); empty while there is nothing to.</summary>
+    [ObservableProperty]
+    public partial string AgeNote { get; set; } = string.Empty;
+
+    /// <summary>Whether no label prints for it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AgeMark))]
+    public partial bool AgeHolds { get; set; }
+
+    /// <summary>The mark beside it: a product's that stops, or that is to review.</summary>
+    public PreflightStatus AgeMark => AgeHolds ? PreflightStatus.Blocked : PreflightStatus.Review;
+
+    private void ShowAge()
+    {
+        (IReadOnlyList<string> said, AgeHolds) = _session.AgeNotes(_session.Clock.GetUtcNow());
+        AgeNote = string.Join(" ", said);
     }
 
     private static bool Reloads(SourceCheck check) => check is SourceCheck.Changed or SourceCheck.Unreachable or SourceCheck.NotTaken;
@@ -567,6 +587,7 @@ public sealed partial class MainViewModel : ObservableObject
             ? $"{DatabaseSignInException.Say(signIn)}. Products and prices are as of {asOf.ToLocalTime():d MMM HH:mm}."
             : string.Empty;
         SignInFix = LoadFix.ForSignIn(_session);
+        ShowAge();
         _siteCheck.Stop();
         _sourcesCheck.Stop();
         _dayCheck.Stop();
@@ -632,7 +653,7 @@ public sealed partial class MainViewModel : ObservableObject
         int warnings = _session.Issues.Count(i => i.Severity == IssueSeverity.Warning) + _session.DataProblems.Count;
         string copies = string.Concat(
             _session.ItemsFromCopy && SignInProblem.Length == 0 && _session.ItemsConfirmed is { } items ? $"; items from this station's copy, confirmed {OfflineAge(items)} ago" : string.Empty,
-            _session.FactsFromCopy && _session.FactsConfirmed is { } facts ? $"; facts from this station's copy, confirmed {OfflineAge(facts)} ago" : string.Empty);
+            _session.FactsFromCopy && _session.FactsConfirmed is { } facts ? $"; facts from this station's copy, {(_session.FactsMade is null ? $"confirmed {OfflineAge(facts)} ago" : $"{OfflineAge(facts)} old")}" : string.Empty);
         if (!keepsPick || StatusMessage != _printSaid) // What became of a print is not talked over by a load nobody asked for.
         {
             StatusMessage = _session.RouteWarnings.Count > 0

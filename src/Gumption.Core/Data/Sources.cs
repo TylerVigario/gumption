@@ -48,12 +48,14 @@ public interface IFactsSource
 /// <param name="Hold">When set, no label prints, and this says why, e.g. the offline copy is too old.</param>
 /// <param name="CopyConfirmed">When the facts came from the offline copy: when that copy was last confirmed current. Null when the source was read.</param>
 /// <param name="NotTaken">When the source was read but what it held was not taken, since it is not a whole table: its faults. The facts are then the offline copy's. Null otherwise.</param>
+/// <param name="AsOf">When the facts were so: when they were last read, or, for Larder's file, when it was made (D86). Null from a source with no offline copy behind it.</param>
 public sealed record FactsLoad(
     FactsCopy Copy,
     IReadOnlyList<string> Problems,
     string? Hold = null,
     DateTimeOffset? CopyConfirmed = null,
-    IReadOnlyList<string>? NotTaken = null)
+    IReadOnlyList<string>? NotTaken = null,
+    DateTimeOffset? AsOf = null)
 {
     public static FactsLoad Read(FactsCopy copy) => new(copy, copy.Problems);
 }
@@ -157,6 +159,11 @@ public sealed class ItemList : IKeptCopy<ItemList>
 
         return -1;
     }
+
+    /// <summary>Null: a list does not say when it was so, and is as old as its last read.</summary>
+    public DateTimeOffset? MadeAt => null;
+
+    public string ContentHash() => OfflineCopies.Hash(ToJson());
 
     /// <summary>The list as stored: indented JSON, UTF-8.</summary>
     public byte[] ToJson() =>

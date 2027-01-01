@@ -698,10 +698,12 @@ public sealed partial class DesignerViewModel
     /// <summary>When Larder made the file, how many of the station's products it lists, and some of those it does not.</summary>
     private (string, NoticeKind) LarderFound(LarderFile file)
     {
-        string made = $"Made {file.MadeAt.LocalDateTime.ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture)}.";
+        // How old it is matters as much as what is in it (D86): one nobody makes any more reads as well as ever.
+        IReadOnlyList<string> age = OfflineFactsSource.Notes(SelectedStation!.Products.Offline, file.MadeAt, _clock.GetUtcNow());
+        string made = string.Join(" ", age.Prepend($"Made {file.MadeAt.LocalDateTime.ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture)}."));
         if (_listRead.Count == 0)
         {
-            return ($"{made} Once the station's product list is read, how many of its products the file lists is said here.", NoticeKind.None);
+            return ($"{made} Once the station's product list is read, how many of its products the file lists is said here.", age.Count == 0 ? NoticeKind.None : NoticeKind.Caution);
         }
 
         string[] without = [.. _listRead.Where(p => p.Larder is not { IsListed: true }).Select(p => p.Code)];
@@ -710,7 +712,7 @@ public sealed partial class DesignerViewModel
             : $"It lists {_listRead.Count - without.Length} of the station's {Counted.Of(_listRead.Count, "product")}. Without: {(without.Length > MostMissing ? $"{string.Join(", ", without.Take(MostMissing))} and {without.Length - MostMissing} more" : Listed(without))}.";
         string wrong = file.Problems.Count == 0 ? string.Empty
             : $" {Counted.Of(file.Problems.Count, "product")} in it cannot be read, the first: {file.Problems[0]}.";
-        return ($"{made} {listed}{wrong}", without.Length + file.Problems.Count == 0 ? NoticeKind.Good : NoticeKind.Caution);
+        return ($"{made} {listed}{wrong}", without.Length + file.Problems.Count + age.Count == 0 ? NoticeKind.Good : NoticeKind.Caution);
     }
 
     /// <summary>How many of the station's products have facts, as Power Query says how many rows a merge matches, and some of those that have none.</summary>

@@ -22,6 +22,19 @@ Section numbers below are of 21 CFR, unless they say otherwise.
 | which statements there are, and how the law has them print | where things go, within what the law asks               |
 | whether each part is approved                              | the net quantity, and the company's name and address    |
 
+## How old a file is
+
+`madeAt` is the moment the facts were read: everything in the file was so then. Each time the file is made it is
+new, even if nothing else has changed. Without that, a file that nobody makes any more would look current for ever,
+and a new stop would never reach the station.
+
+- **A station goes by the file's age.** It warns when the file is old, and then holds its labels. When it does
+  each is the store's setting, and the file says nothing of it. Reading the same file again doesn't make it newer.
+- **A file copied by hand** ages like any other, as a stop can be missing from it just the same.
+- **A new `madeAt` by itself is no change** to the labels. Whatever compares two files leaves it out.
+- **Whoever makes the file** writes it under another name in the same folder, and then renames it over the old one,
+  so that no station reads half a file.
+
 ## Finding what prints
 
 1. **The item.** Look the item number up as text, zeros and all. Of several entries, take the one with
