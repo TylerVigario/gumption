@@ -972,10 +972,11 @@ public sealed class FactsSpec
 
     /// <summary>
     /// An item-list column holding the product id directly. When the item list has it,
-    /// it is used instead of the keys file and the fallback site. Matched by exact
-    /// header, since item lists often have a differently-cased column for the name.
+    /// it is used instead of the keys file. Matched by exact header, since item lists often
+    /// have a differently-cased column for the name. Null reads none: for a list with a column
+    /// of that name which holds something else, beside a keys file.
     /// </summary>
-    public string ProductColumn { get; set; } = "product";
+    public string? ProductColumn { get; set; } = "product";
 }
 
 public enum ZoneType

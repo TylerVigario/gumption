@@ -339,7 +339,7 @@ public sealed class FactsTableSource(
         static bool Unread(string value) => value.Contains(TextEncodings.Unreadable);
     }
 
-    private static List<(string Column, Regex Pattern)> Patterns(Dictionary<string, string> patterns) =>
+    internal static List<(string Column, Regex Pattern)> Patterns(IEnumerable<KeyValuePair<string, string>> patterns) =>
         patterns.Select(kv => (kv.Key, SitePattern.Create(kv.Value))).ToList();
 
     private sealed class SiteCodeComparer : IEqualityComparer<(string Site, string Code)>

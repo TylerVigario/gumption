@@ -493,7 +493,13 @@ checked.
 ## Facts
 
 Statements kept in their own table — ingredients, allergens, warnings, one row per
-product or per version of one — join in through `facts`:
+product or per version of one — join in through `facts`. **Stations** sets it up, on List,
+under **Product facts** (D82): choose the file, say which of its rows are in use, and say how
+a product finds its facts, by a column of the product list or by a **linking file**, which is
+what the screen calls `keys`. While no product has found any, it suggests the columns that
+hold the same numbers. It says how many of the station's products have facts, and names some
+that have none, and any with several rows in use, of which a label reads the first. Then
+**Read them from the facts** maps the fields that nothing gives yet. In the station's file:
 
 - **`table`** — the facts table; only rows whose `statusColumn` (default `status`) is
   `currentStatus` (default `current`) are used.
@@ -515,7 +521,8 @@ product or per version of one — join in through `facts`:
   those that are to the keys file as they are, and give each that is not a row of this
   store's own with no product.
 - Or the item list carries the product id itself (`productColumn`, default `product`,
-  matched by exact header).
+  matched by exact header). Where the list has that column it goes before the keys file; for
+  a list whose `product` is something else, such as the name, `null` reads none.
 - **The table's own columns can have any name.** `keyColumn` (default `product`) is the one
   that names the product, and the station's `columns` map the rest: `"ingredients": "facts.Made
   of"`. One that is mapped and not there is a fault, and the station prints from its copy.

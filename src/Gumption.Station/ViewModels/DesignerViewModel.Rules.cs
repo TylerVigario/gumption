@@ -1293,6 +1293,7 @@ public sealed partial class DesignerViewModel
     {
         ShowColumnNotes();
         SayItemValues();
+        ShowFacts();
         OnPropertyChanged(nameof(RowsRead));
         RuleViews.Clear();
         RuleRows.Clear();

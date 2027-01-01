@@ -390,6 +390,9 @@
               <local:PartFold Entry="{Binding Part[RowsRead]}">
                 <local:RowFiltersPanel />
               </local:PartFold>
+              <local:PartFold Entry="{Binding Part[Facts]}">
+                <local:FactsPanel />
+              </local:PartFold>
               <local:PartFold Entry="{Binding Part[ItemValues]}">
                 <local:ItemValuesPanel />
               </local:PartFold>

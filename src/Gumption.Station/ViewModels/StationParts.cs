@@ -12,6 +12,9 @@ public enum StationPart
     /// <summary>Which of the list's rows it reads.</summary>
     RowsRead,
 
+    /// <summary>The table of product facts, and how the list's products find theirs (D82).</summary>
+    Facts,
+
     /// <summary>The file of values given item by item (D17), such as a shop's own list (D70).</summary>
     ItemValues,
 
@@ -146,7 +149,7 @@ public sealed partial class PartEntry(StationPart part) : StationEntry(NameOf(pa
     /// <summary>The section a part is in: List for all that is read, Rules for what is done to it, Labels for what is printed.</summary>
     public static StationSection SectionOf(StationPart part) => part switch
     {
-        StationPart.ProductList or StationPart.RowsRead or StationPart.ItemValues or StationPart.Columns or StationPart.AlsoShown => StationSection.List,
+        StationPart.ProductList or StationPart.RowsRead or StationPart.Facts or StationPart.ItemValues or StationPart.Columns or StationPart.AlsoShown => StationSection.List,
         StationPart.Weight or StationPart.Rules or StationPart.Examples => StationSection.Rules,
         _ => StationSection.Labels,
     };
@@ -155,6 +158,7 @@ public sealed partial class PartEntry(StationPart part) : StationEntry(NameOf(pa
     {
         StationPart.ProductList => "Product list",
         StationPart.RowsRead => "Rows read",
+        StationPart.Facts => "Product facts",
         StationPart.ItemValues => "Item values",
         StationPart.Columns => "Which column gives what",
         StationPart.AlsoShown => "What else the list shows",

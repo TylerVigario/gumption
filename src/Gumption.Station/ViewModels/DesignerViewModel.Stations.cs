@@ -979,6 +979,7 @@ public sealed partial class DesignerViewModel
         StationValues.Clear();
 
         // The columns to choose from first: a row's choice is never left without its list.
+        TakeFacts();
         ShowListColumns();
         if (Config is not null && SelectedStation is { } s)
         {
@@ -1055,14 +1056,15 @@ public sealed partial class DesignerViewModel
     }
 
     /// <summary>
-    /// The columns the station's list has, and the facts columns its products were given. A
-    /// database's are those it gave when last read; settings not read yet wait for Test.
+    /// The columns the station's list has, and its facts table's. A database's are those it gave
+    /// when last read; settings not read yet wait for Test.
     /// </summary>
     private void ShowListColumns()
     {
-        ListColumns.Clear();
         if (Config is null || SelectedStation is not { } s)
         {
+            ListColumns.Clear();
+            OwnColumns.Clear();
             return;
         }
 
@@ -1080,11 +1082,11 @@ public sealed partial class DesignerViewModel
             _logger.LogDebug(ex, "The columns of {Station}'s list could not be read", s.Id);
         }
 
-        IEnumerable<string> facts = Products.SelectMany(p => p.Fields.Keys).Where(k => k.StartsWith("facts.", StringComparison.OrdinalIgnoreCase));
-        foreach (string column in header.Concat(facts).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            ListColumns.Add(column);
-        }
+        // The facts' own header, so a column is offered before any product has found its row.
+        IEnumerable<string> facts = (_factsNow?.Facts.Header ?? []).Select(c => $"facts.{c}")
+            .Concat(Products.SelectMany(p => p.Fields.Keys).Where(k => k.StartsWith("facts.", StringComparison.OrdinalIgnoreCase)));
+        Refill(ListColumns, [.. header.Concat(facts).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)]);
+        Refill(OwnColumns, [.. (ItemsRead(s.Products)?.Header ?? []).Where(c => c.Length > 0).Distinct(StringComparer.Ordinal)]);
     }
 
     private void OnColumnEdited(StationColumn row)
@@ -1220,13 +1222,15 @@ public sealed partial class DesignerViewModel
             _products[s.Id] = [Placeholder()];
         }
 
-        ShowProductsKept(s);
         if (refill)
         {
+            ShowProductsKept(s);
             ShowStation();
         }
         else
         {
+            TakeFacts();
+            ShowProductsKept(s);
             ShowListRead();
             ShowRulePreview();
         }
