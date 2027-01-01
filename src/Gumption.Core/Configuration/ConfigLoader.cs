@@ -455,7 +455,15 @@ public static class ConfigLoader
             }
         }
 
-        if (station.Products.Facts is { } facts)
+        if (station.Products.Facts is { IsLarder: true } larder)
+        {
+            ValidateLarder(station.Products, larder, $"{at}.products", error, warn);
+            if (!isThere(config.ResolvePath(larder.Table)))
+            {
+                warn($"{at}.products.facts.table", $"\"{config.ResolvePath(larder.Table)}\" cannot be read now; the station prints from its offline copy of the facts if it has one");
+            }
+        }
+        else if (station.Products.Facts is { } facts)
         {
             ValidateEncoding(facts.Encoding, $"{at}.products.facts.encoding", error);
             ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
@@ -595,6 +603,63 @@ public static class ConfigLoader
             {
                 error($"{at}[{column}]", problem);
             }
+        }
+    }
+
+    /// <summary>
+    /// A station whose facts are Larder's file (D84): it says which store it is at, and maps no
+    /// column of a facts table, which the file has none of, nor an approval, since the file has
+    /// only what somebody approved.
+    /// </summary>
+    private static void ValidateLarder(ProductSourceSpec products, FactsSpec facts, string at, Action<string, string> error, Action<string, string> warn)
+    {
+        if (string.IsNullOrWhiteSpace(facts.Site))
+        {
+            error($"{at}.facts.site", "does not say which store this station is at, by the id in the file's own site; Larder's file is for one store, and the same item number can be another product at another");
+        }
+
+        foreach ((string setting, Dictionary<string, string> columns) in new[] { ("columns", products.Columns), ("itemValuesColumns", products.ItemValuesColumns) })
+        {
+            if (!string.IsNullOrWhiteSpace(columns.GetValueOrDefault(ProductApprovals.Field)))
+            {
+                error($"{at}.{setting}[{ProductApprovals.Field}]", "asks which rows are approved, and Larder's file has only what was approved there: take it out");
+            }
+        }
+
+        foreach ((string field, string from) in products.Columns)
+        {
+            if (from.Contains("facts.", StringComparison.OrdinalIgnoreCase))
+            {
+                error($"{at}.columns[{field}]", $"names a column of a facts table (\"{from}\"), and Larder's file has none: its words print by themselves, so take it out");
+            }
+            else if (Fields.LarderLabel.Gives.Contains(field, StringComparer.OrdinalIgnoreCase) && from.Length > 0)
+            {
+                warn($"{at}.columns[{field}]", "is not used at this station, whose labels say what Larder's file has");
+            }
+        }
+
+        var unset = new FactsSpec { Table = facts.Table };
+        string[] unused =
+        [
+            .. new (string Name, bool IsSet)[]
+            {
+                ("sheet", !string.IsNullOrWhiteSpace(facts.Sheet)),
+                ("keyColumn", facts.KeyColumn != unset.KeyColumn),
+                ("statusColumn", facts.StatusColumn is not null && facts.StatusColumn != unset.StatusColumn),
+                ("currentStatus", facts.CurrentStatus != unset.CurrentStatus),
+                ("include", facts.Include.Count > 0),
+                ("expect", facts.Expect.Count > 0),
+                ("keys", !string.IsNullOrWhiteSpace(facts.Keys)),
+                ("keysSheet", !string.IsNullOrWhiteSpace(facts.KeysSheet)),
+                ("keysColumns", facts.KeysColumns.Count > 0),
+                ("encoding", facts.Encoding != unset.Encoding),
+                ("fallbackSite", !string.IsNullOrWhiteSpace(facts.FallbackSite)),
+                ("productColumn", facts.ProductColumn is not null && facts.ProductColumn != unset.ProductColumn),
+            }.Where(s => s.IsSet).Select(s => s.Name),
+        ];
+        if (unused.Length > 0)
+        {
+            warn($"{at}.facts", $"{string.Join(", ", unused)} {(unused.Length == 1 ? "is" : "are")} for a table, and not used with Larder's file");
         }
     }
 
@@ -766,6 +831,11 @@ public static class ConfigLoader
                     error(where, unsaid);
                 }
 
+                if (name.Equals(Fields.StatementPlace.One, StringComparison.OrdinalIgnoreCase) && Fields.StatementPlace.Problem(format) is { } which)
+                {
+                    error(where, which);
+                }
+
                 if (name.Equals(Fields.LabelNumbers.NumberField, StringComparison.OrdinalIgnoreCase) && text!.Contains($"(21){{{name}", StringComparison.Ordinal))
                 {
                     warn(where, $"(21) is a serial number, which GS1 says is never on two of the same item; {{{name}}} starts again at 1 with every print");
@@ -789,7 +859,7 @@ public static class ConfigLoader
         }
     }
 
-    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a barcode's price, digits or text, a station value or the weight.</summary>
+    /// <summary>A placeholder whose format is a number format: a product field, not a date, the net quantity, a barcode's price, digits or text, a statement, a station value or the weight.</summary>
     private static bool IsNumberPlaceholder(string name) =>
         !name.StartsWith("station.", StringComparison.OrdinalIgnoreCase) &&
         !name.Equals("packDate", StringComparison.OrdinalIgnoreCase) &&
@@ -799,6 +869,7 @@ public static class ConfigLoader
         !name.Equals(Fields.BarcodePrice.Field, StringComparison.OrdinalIgnoreCase) &&
         !name.Equals(Fields.BarcodePrice.DigitsField, StringComparison.OrdinalIgnoreCase) &&
         !name.Equals(Fields.Gs1Barcode.Field, StringComparison.OrdinalIgnoreCase) &&
+        !name.Equals(Fields.StatementPlace.One, StringComparison.OrdinalIgnoreCase) &&
         !name.Equals(Fields.NetQuantity.Field, StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateZone(
@@ -1029,7 +1100,8 @@ public static class ConfigLoader
             return;
         }
 
-        if (!runs)
+        // Larder says which words of a statement are bold, so its fields may need one with no run here (D84).
+        if (!runs && !Fields.StatementPlace.MayBeBold(zone.Text))
         {
             warn(path, $"the text has no bold run, {Fields.BoldRuns.OpenTag}...{Fields.BoldRuns.CloseTag}, so boldFace is not used");
             return;

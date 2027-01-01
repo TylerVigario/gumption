@@ -145,14 +145,16 @@ public static class Preflight
     /// have. Not what stops it: that is the render's and the product's own holds to say.
     /// </summary>
     /// <param name="ownDesign">Whether the design is the product's own, not one chosen for it.</param>
-    public static IReadOnlyList<string> Findings(StationProfile station, TemplateSpec template, Product product, DateTime date, LabelRender render, bool ownDesign)
+    public static IReadOnlyList<string> Findings(LabelRender render, bool ownDesign)
     {
+        (StationProfile station, TemplateSpec template, Product product, DateTime date) = (render.Station, render.Template, render.Product, render.PackDate);
         var findings = new List<string>();
         foreach (string field in ExpectedFields)
         {
             // Ingredients said not to be needed are not a gap, and missing ones the label was
-            // refused for are said already.
-            bool settled = field == AllergenStatement.IngredientsField
+            // refused for are said already. Larder's file says which a food has none of.
+            bool settled = field is AllergenStatement.IngredientsField or AllergenStatement.Field && product.OfLarder is not null
+                || field == AllergenStatement.IngredientsField
                 && (IngredientList.IsNotNeeded(product) || IngredientList.Refusal(template, station, product) is not null);
             if (product.Get(field).Length == 0 && !settled)
             {
@@ -214,9 +216,11 @@ public static class Preflight
             findings.Add(unwarned);
         }
 
+        findings.AddRange(StatementPlace.Findings(template, render, new FieldContext(product, station, template, date) { Answers = render.Answers }));
+
         // Only where a facts table is configured is the item list the second-best source;
         // for a site without one, the item list is where statements belong.
-        foreach (string field in station.Products.Facts is null ? [] : new[] { "ingredients", "allergens" })
+        foreach (string field in station.Products.Facts is null || product.OfLarder is not null ? [] : new[] { "ingredients", "allergens" })
         {
             if (product.Sources.TryGetValue(field, out string? source) && !source.StartsWith("facts.", StringComparison.OrdinalIgnoreCase))
             {
@@ -265,17 +269,25 @@ public static class Preflight
         foreach (Product product in products)
         {
             TemplateSpec template = onlyTemplate ?? TemplateSelection.For(config, station, product);
+            (string Recipe, PreflightRow Row)[] each = [.. RecipeQuestion.Each(product, template, date).Select(e => (e.Recipe, Row(e.Product, template)))];
+            rows.Add(each.Length == 1 ? each[0].Row : OfEach(product, template, each));
+        }
+
+        return rows;
+
+        PreflightRow Row(Product product, TemplateSpec template)
+        {
             LabelRender render = renderer.Render(station, template, product, date, rasterize: false);
 
             string[] stops = [.. render.Holds, .. render.Problems.Select(problem => $"{problem.ZoneId}: {problem.Detail}")];
             var findings = new List<string>(stops);
-            findings.AddRange(Findings(station, template, product, date, render, ownDesign: onlyTemplate is null));
+            findings.AddRange(Findings(render, ownDesign: onlyTemplate is null));
 
             PreflightStatus status = !render.Printable
                 ? PreflightStatus.Blocked
                 : findings.Count > 0 ? PreflightStatus.Review : PreflightStatus.Ok;
 
-            rows.Add(new PreflightRow(product, template, status, findings)
+            return new PreflightRow(product, template, status, findings)
             {
                 Stops = stops,
                 Needs =
@@ -284,10 +296,32 @@ public static class Preflight
                         .Where(z => z.Type is ZoneType.Text or ZoneType.NutritionFacts && z.Status != ZoneStatus.Hidden)
                         .Select(z => new ElementNeed(z.ZoneId, z.NeedsHeight, z.NeedsWidth)),
                 ],
-            });
+            };
         }
+    }
 
-        return rows;
+    /// <summary>
+    /// A product whose stock on hand may be of more than one recipe (D84), from a row for each:
+    /// stopped only where every recipe is, since staff choose, and what is said of some of them
+    /// names which.
+    /// </summary>
+    private static PreflightRow OfEach(Product product, TemplateSpec template, (string Recipe, PreflightRow Row)[] each)
+    {
+        bool blocked = each.All(e => e.Row.Status == PreflightStatus.Blocked);
+        string[] stops = blocked ? Said(row => row.Stops) : [];
+        string[] findings = [.. stops, .. Said(row => row.Findings).Except(stops)];
+        return new PreflightRow(product, template, blocked ? PreflightStatus.Blocked : findings.Length > 0 ? PreflightStatus.Review : PreflightStatus.Ok, findings)
+        {
+            Stops = stops,
+            Needs = [.. each.SelectMany(e => e.Row.Needs).GroupBy(n => n.ZoneId)
+                .Select(g => new ElementNeed(g.Key, g.Select(n => n.Height).MaxBy(h => h?.Value), g.Select(n => n.Width).MaxBy(w => w?.Value)))],
+        };
+
+        string[] Said(Func<PreflightRow, IReadOnlyList<string>> of) =>
+        [
+            .. each.SelectMany(e => of(e.Row).Select(said => each.All(other => of(other.Row).Contains(said)) ? said : $"recipe {e.Recipe}: {said}"))
+                .Distinct(),
+        ];
     }
 
     /// <summary>

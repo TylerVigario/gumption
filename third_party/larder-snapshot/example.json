@@ -1,0 +1,1755 @@
+{
+	"format": "larder.snapshot/1",
+	"madeAt": "2027-01-15T06:30:00-08:00",
+	"site": {
+		"id": "north",
+		"name": "Example Market, North Street",
+		"disclosureRules": ["us-bioengineered", "us-ca-prop65"]
+	},
+	"items": [
+		{
+			"item": "1001",
+			"product": "example:roasted-almonds",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "8",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1002",
+			"product": "example:roasted-almonds",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "2.5",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1003",
+			"product": "example:roasted-almonds",
+			"contents": {
+				"kind": "random_weight"
+			}
+		},
+		{
+			"item": "1004",
+			"product": "example:potato-chips",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "5",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1005",
+			"product": "example:trail-mix",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "10",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1006",
+			"product": "example:trail-mix",
+			"version": 1,
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "10",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1007",
+			"product": "example:sugar-free-mints",
+			"contents": {
+				"kind": "count",
+				"count": 24,
+				"measure": {
+					"amount": "2",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1008",
+			"product": "example:cherry-chews",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "6",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1009",
+			"product": "example:potato-chips",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "5",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1009",
+			"from": "2027-02-01",
+			"product": "example:walnut-halves",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "1",
+					"unit": "lb"
+				}
+			}
+		},
+		{
+			"item": "1010",
+			"product": "example:coffee-beans",
+			"contents": {
+				"kind": "fixed_weight",
+				"measure": {
+					"amount": "12",
+					"unit": "oz"
+				}
+			}
+		},
+		{
+			"item": "1011",
+			"product": "example:walnut-halves",
+			"contents": {
+				"kind": "unknown"
+			}
+		},
+		{
+			"item": "0012",
+			"product": null
+		}
+	],
+	"products": [
+		{
+			"product": "example:roasted-almonds",
+			"stops": [],
+			"versions": [
+				{
+					"version": 1,
+					"change": "first",
+					"name": "Roasted and salted almonds",
+					"front": {
+						"state": "ready",
+						"hash": "sha256:49a2f40d525fc075e5df0ce339826a7a49b2f48ba8b25e946387635d5d1cd40d",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							}
+						],
+						"identity": {
+							"words": "Roasted and salted almonds",
+							"beside": []
+						},
+						"claims": []
+					},
+					"statements": {
+						"state": "ready",
+						"hash": "sha256:d39b41cdedc675b2325c936e0433fcc56463218e1e5822605ea7eceab3fe7668",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							},
+							{
+								"set": "us-allergens",
+								"edition": "2023-01-01"
+							}
+						],
+						"statements": [
+							{
+								"kind": "ingredients",
+								"statement": {
+									"words": "Almonds, salt."
+								}
+							},
+							{
+								"kind": "contains",
+								"statement": {
+									"words": "Contains: Almonds.",
+									"place": "beside_ingredients"
+								}
+							},
+							{
+								"kind": "advisory",
+								"statement": {
+									"words": "Made on equipment that also handles peanuts."
+								}
+							},
+							{
+								"kind": "storage",
+								"statement": {
+									"words": "Store in a cool, dry place."
+								}
+							}
+						],
+						"allergens": [
+							{
+								"allergen": "tree nuts",
+								"food": "almonds",
+								"presence": "contains"
+							},
+							{
+								"allergen": "peanuts",
+								"food": "peanuts",
+								"presence": "shared_equipment"
+							}
+						],
+						"cleared": [],
+						"disclosures": [
+							{
+								"rules": {
+									"set": "us-bioengineered",
+									"edition": "2022-01-01"
+								},
+								"needed": "no"
+							},
+							{
+								"rules": {
+									"set": "us-ca-prop65",
+									"edition": "2025-01-01"
+								},
+								"needed": "no"
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "8",
+									"unit": "oz"
+								}
+							},
+							"state": "ready",
+							"hash": "sha256:e24c4ca3258eb5998392ff00b7e803345a237818bdcd03935a4b975eb003e0f2",
+							"rules": [
+								{
+									"set": "us-nutrition-facts",
+									"edition": "2016-05-27"
+								}
+							],
+							"panel": {
+								"form": "standard",
+								"headings": {
+									"title": "Nutrition Facts",
+									"servingSize": "Serving size",
+									"amountPerServing": "Amount per serving",
+									"calories": "Calories",
+									"dailyValue": "% Daily Value*"
+								},
+								"servings": {
+									"words": "About 8 servings per container",
+									"number": "about 8"
+								},
+								"servingSize": {
+									"words": "1/4 cup (30g)",
+									"metric": {
+										"amount": "30",
+										"unit": "g"
+									}
+								},
+								"columns": [
+									{
+										"per": "serving",
+										"heading": null,
+										"calories": {
+											"words": "180",
+											"amount": 180
+										}
+									}
+								],
+								"nutrients": [
+									{
+										"nutrient": "total_fat",
+										"name": "Total Fat",
+										"level": 0,
+										"values": [
+											{
+												"words": "16g",
+												"amount": "16",
+												"unit": "g",
+												"dailyValue": 21
+											}
+										]
+									},
+									{
+										"nutrient": "saturated_fat",
+										"name": "Saturated Fat",
+										"level": 1,
+										"values": [
+											{
+												"words": "1g",
+												"amount": "1",
+												"unit": "g",
+												"dailyValue": 5
+											}
+										]
+									},
+									{
+										"nutrient": "trans_fat",
+										"name": "Trans Fat",
+										"level": 1,
+										"values": [
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									},
+									{
+										"nutrient": "cholesterol",
+										"name": "Cholesterol",
+										"level": 0,
+										"values": [
+											{
+												"words": "0mg",
+												"amount": "0",
+												"unit": "mg",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "sodium",
+										"name": "Sodium",
+										"level": 0,
+										"values": [
+											{
+												"words": "95mg",
+												"amount": "95",
+												"unit": "mg",
+												"dailyValue": 4
+											}
+										]
+									},
+									{
+										"nutrient": "total_carbohydrate",
+										"name": "Total Carbohydrate",
+										"level": 0,
+										"values": [
+											{
+												"words": "6g",
+												"amount": "6",
+												"unit": "g",
+												"dailyValue": 2
+											}
+										]
+									},
+									{
+										"nutrient": "dietary_fiber",
+										"name": "Dietary Fiber",
+										"level": 1,
+										"values": [
+											{
+												"words": "3g",
+												"amount": "3",
+												"unit": "g",
+												"dailyValue": 11
+											}
+										]
+									},
+									{
+										"nutrient": "total_sugars",
+										"name": "Total Sugars",
+										"level": 1,
+										"values": [
+											{
+												"words": "1g",
+												"amount": "1",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									},
+									{
+										"nutrient": "added_sugars",
+										"name": "Added Sugars",
+										"lead": "Includes",
+										"level": 2,
+										"values": [
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "protein",
+										"name": "Protein",
+										"level": 0,
+										"values": [
+											{
+												"words": "6g",
+												"amount": "6",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									}
+								],
+								"vitaminsAndMinerals": [
+									{
+										"nutrient": "vitamin_d",
+										"name": "Vitamin D",
+										"values": [
+											{
+												"words": "0mcg",
+												"amount": "0",
+												"unit": "mcg",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "calcium",
+										"name": "Calcium",
+										"values": [
+											{
+												"words": "80mg",
+												"amount": "80",
+												"unit": "mg",
+												"dailyValue": 6
+											}
+										]
+									},
+									{
+										"nutrient": "iron",
+										"name": "Iron",
+										"values": [
+											{
+												"words": "1.1mg",
+												"amount": "1.1",
+												"unit": "mg",
+												"dailyValue": 6
+											}
+										]
+									},
+									{
+										"nutrient": "potassium",
+										"name": "Potassium",
+										"values": [
+											{
+												"words": "220mg",
+												"amount": "220",
+												"unit": "mg",
+												"dailyValue": 4
+											}
+										]
+									}
+								],
+								"notSignificant": null,
+								"footnote": "*The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice."
+							}
+						},
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "2.5",
+									"unit": "oz"
+								}
+							},
+							"state": "ready",
+							"hash": "sha256:32b01eb564bac054485acc70a59d4eb317a81e87c987229f87bc761318a87295",
+							"rules": [
+								{
+									"set": "us-nutrition-facts",
+									"edition": "2016-05-27"
+								}
+							],
+							"panel": {
+								"form": "standard",
+								"headings": {
+									"title": "Nutrition Facts",
+									"servingSize": "Serving size",
+									"amountPerServing": null,
+									"calories": "Calories",
+									"dailyValue": "% Daily Value*"
+								},
+								"servings": {
+									"words": "About 2.5 servings per container",
+									"number": "about 2.5"
+								},
+								"servingSize": {
+									"words": "1/4 cup (30g)",
+									"metric": {
+										"amount": "30",
+										"unit": "g"
+									}
+								},
+								"columns": [
+									{
+										"per": "serving",
+										"heading": "Per serving",
+										"calories": {
+											"words": "180",
+											"amount": 180
+										}
+									},
+									{
+										"per": "container",
+										"heading": "Per container",
+										"calories": {
+											"words": "430",
+											"amount": 430
+										}
+									}
+								],
+								"nutrients": [
+									{
+										"nutrient": "total_fat",
+										"name": "Total Fat",
+										"level": 0,
+										"values": [
+											{
+												"words": "16g",
+												"amount": "16",
+												"unit": "g",
+												"dailyValue": 21
+											},
+											{
+												"words": "38g",
+												"amount": "38",
+												"unit": "g",
+												"dailyValue": 49
+											}
+										]
+									},
+									{
+										"nutrient": "saturated_fat",
+										"name": "Saturated Fat",
+										"level": 1,
+										"values": [
+											{
+												"words": "1g",
+												"amount": "1",
+												"unit": "g",
+												"dailyValue": 5
+											},
+											{
+												"words": "3g",
+												"amount": "3",
+												"unit": "g",
+												"dailyValue": 15
+											}
+										]
+									},
+									{
+										"nutrient": "trans_fat",
+										"name": "Trans Fat",
+										"level": 1,
+										"values": [
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": null
+											},
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									},
+									{
+										"nutrient": "cholesterol",
+										"name": "Cholesterol",
+										"level": 0,
+										"values": [
+											{
+												"words": "0mg",
+												"amount": "0",
+												"unit": "mg",
+												"dailyValue": 0
+											},
+											{
+												"words": "0mg",
+												"amount": "0",
+												"unit": "mg",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "sodium",
+										"name": "Sodium",
+										"level": 0,
+										"values": [
+											{
+												"words": "95mg",
+												"amount": "95",
+												"unit": "mg",
+												"dailyValue": 4
+											},
+											{
+												"words": "230mg",
+												"amount": "230",
+												"unit": "mg",
+												"dailyValue": 10
+											}
+										]
+									},
+									{
+										"nutrient": "total_carbohydrate",
+										"name": "Total Carbohydrate",
+										"level": 0,
+										"values": [
+											{
+												"words": "6g",
+												"amount": "6",
+												"unit": "g",
+												"dailyValue": 2
+											},
+											{
+												"words": "14g",
+												"amount": "14",
+												"unit": "g",
+												"dailyValue": 5
+											}
+										]
+									},
+									{
+										"nutrient": "dietary_fiber",
+										"name": "Dietary Fiber",
+										"level": 1,
+										"values": [
+											{
+												"words": "3g",
+												"amount": "3",
+												"unit": "g",
+												"dailyValue": 11
+											},
+											{
+												"words": "7g",
+												"amount": "7",
+												"unit": "g",
+												"dailyValue": 25
+											}
+										]
+									},
+									{
+										"nutrient": "total_sugars",
+										"name": "Total Sugars",
+										"level": 1,
+										"values": [
+											{
+												"words": "1g",
+												"amount": "1",
+												"unit": "g",
+												"dailyValue": null
+											},
+											{
+												"words": "3g",
+												"amount": "3",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									},
+									{
+										"nutrient": "added_sugars",
+										"name": "Added Sugars",
+										"lead": "Includes",
+										"level": 2,
+										"values": [
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": 0
+											},
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "protein",
+										"name": "Protein",
+										"level": 0,
+										"values": [
+											{
+												"words": "6g",
+												"amount": "6",
+												"unit": "g",
+												"dailyValue": null
+											},
+											{
+												"words": "14g",
+												"amount": "14",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									}
+								],
+								"vitaminsAndMinerals": [
+									{
+										"nutrient": "vitamin_d",
+										"name": "Vitamin D",
+										"values": [
+											{
+												"words": "0mcg",
+												"amount": "0",
+												"unit": "mcg",
+												"dailyValue": 0
+											},
+											{
+												"words": "0mcg",
+												"amount": "0",
+												"unit": "mcg",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "calcium",
+										"name": "Calcium",
+										"values": [
+											{
+												"words": "80mg",
+												"amount": "80",
+												"unit": "mg",
+												"dailyValue": 6
+											},
+											{
+												"words": "190mg",
+												"amount": "190",
+												"unit": "mg",
+												"dailyValue": 15
+											}
+										]
+									},
+									{
+										"nutrient": "iron",
+										"name": "Iron",
+										"values": [
+											{
+												"words": "1.1mg",
+												"amount": "1.1",
+												"unit": "mg",
+												"dailyValue": 6
+											},
+											{
+												"words": "2.6mg",
+												"amount": "2.6",
+												"unit": "mg",
+												"dailyValue": 15
+											}
+										]
+									},
+									{
+										"nutrient": "potassium",
+										"name": "Potassium",
+										"values": [
+											{
+												"words": "220mg",
+												"amount": "220",
+												"unit": "mg",
+												"dailyValue": 4
+											},
+											{
+												"words": "520mg",
+												"amount": "520",
+												"unit": "mg",
+												"dailyValue": 10
+											}
+										]
+									}
+								],
+								"notSignificant": null,
+								"footnote": "*The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice."
+							}
+						},
+						{
+							"contents": {
+								"kind": "random_weight"
+							},
+							"state": "ready",
+							"hash": "sha256:5e667e75766a35dec0207baca710ca5476b6e6bd9447ccf6e3022dbd7c1bd3a1",
+							"rules": [
+								{
+									"set": "us-nutrition-facts",
+									"edition": "2016-05-27"
+								}
+							],
+							"panel": {
+								"form": "standard",
+								"headings": {
+									"title": "Nutrition Facts",
+									"servingSize": "Serving size",
+									"amountPerServing": "Amount per serving",
+									"calories": "Calories",
+									"dailyValue": "% Daily Value*"
+								},
+								"servings": {
+									"words": "Varied servings per container",
+									"number": "varied"
+								},
+								"servingSize": {
+									"words": "1/4 cup (30g)",
+									"metric": {
+										"amount": "30",
+										"unit": "g"
+									}
+								},
+								"columns": [
+									{
+										"per": "serving",
+										"heading": null,
+										"calories": {
+											"words": "180",
+											"amount": 180
+										}
+									}
+								],
+								"nutrients": [
+									{
+										"nutrient": "total_fat",
+										"name": "Total Fat",
+										"level": 0,
+										"values": [
+											{
+												"words": "16g",
+												"amount": "16",
+												"unit": "g",
+												"dailyValue": 21
+											}
+										]
+									},
+									{
+										"nutrient": "saturated_fat",
+										"name": "Saturated Fat",
+										"level": 1,
+										"values": [
+											{
+												"words": "1g",
+												"amount": "1",
+												"unit": "g",
+												"dailyValue": 5
+											}
+										]
+									},
+									{
+										"nutrient": "trans_fat",
+										"name": "Trans Fat",
+										"level": 1,
+										"values": [
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									},
+									{
+										"nutrient": "cholesterol",
+										"name": "Cholesterol",
+										"level": 0,
+										"values": [
+											{
+												"words": "0mg",
+												"amount": "0",
+												"unit": "mg",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "sodium",
+										"name": "Sodium",
+										"level": 0,
+										"values": [
+											{
+												"words": "95mg",
+												"amount": "95",
+												"unit": "mg",
+												"dailyValue": 4
+											}
+										]
+									},
+									{
+										"nutrient": "total_carbohydrate",
+										"name": "Total Carbohydrate",
+										"level": 0,
+										"values": [
+											{
+												"words": "6g",
+												"amount": "6",
+												"unit": "g",
+												"dailyValue": 2
+											}
+										]
+									},
+									{
+										"nutrient": "dietary_fiber",
+										"name": "Dietary Fiber",
+										"level": 1,
+										"values": [
+											{
+												"words": "3g",
+												"amount": "3",
+												"unit": "g",
+												"dailyValue": 11
+											}
+										]
+									},
+									{
+										"nutrient": "total_sugars",
+										"name": "Total Sugars",
+										"level": 1,
+										"values": [
+											{
+												"words": "1g",
+												"amount": "1",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									},
+									{
+										"nutrient": "added_sugars",
+										"name": "Added Sugars",
+										"lead": "Includes",
+										"level": 2,
+										"values": [
+											{
+												"words": "0g",
+												"amount": "0",
+												"unit": "g",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "protein",
+										"name": "Protein",
+										"level": 0,
+										"values": [
+											{
+												"words": "6g",
+												"amount": "6",
+												"unit": "g",
+												"dailyValue": null
+											}
+										]
+									}
+								],
+								"vitaminsAndMinerals": [
+									{
+										"nutrient": "vitamin_d",
+										"name": "Vitamin D",
+										"values": [
+											{
+												"words": "0mcg",
+												"amount": "0",
+												"unit": "mcg",
+												"dailyValue": 0
+											}
+										]
+									},
+									{
+										"nutrient": "calcium",
+										"name": "Calcium",
+										"values": [
+											{
+												"words": "80mg",
+												"amount": "80",
+												"unit": "mg",
+												"dailyValue": 6
+											}
+										]
+									},
+									{
+										"nutrient": "iron",
+										"name": "Iron",
+										"values": [
+											{
+												"words": "1.1mg",
+												"amount": "1.1",
+												"unit": "mg",
+												"dailyValue": 6
+											}
+										]
+									},
+									{
+										"nutrient": "potassium",
+										"name": "Potassium",
+										"values": [
+											{
+												"words": "220mg",
+												"amount": "220",
+												"unit": "mg",
+												"dailyValue": 4
+											}
+										]
+									}
+								],
+								"notSignificant": null,
+								"footnote": "*The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice."
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"product": "example:potato-chips",
+			"stops": [],
+			"versions": [
+				{
+					"version": 1,
+					"change": "first",
+					"name": "Potato chips",
+					"front": {
+						"state": "ready",
+						"hash": "sha256:4a01562e0160ea136c6aea2a9ba484c7ede1017c1f6dcb12461a9b4e4456bb88",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							}
+						],
+						"identity": {
+							"words": "Potato chips",
+							"beside": []
+						},
+						"claims": []
+					},
+					"statements": {
+						"state": "ready",
+						"hash": "sha256:426e2c2a6563fd9cd20246750dbf3a261e462f6602e3f60db9442edee5fdddb3",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							},
+							{
+								"set": "us-allergens",
+								"edition": "2023-01-01"
+							}
+						],
+						"statements": [
+							{
+								"kind": "ingredients",
+								"statement": {
+									"words": "Potatoes, peanut oil, salt."
+								}
+							},
+							{
+								"kind": "advisory",
+								"statement": {
+									"words": "May contain milk."
+								}
+							}
+						],
+						"allergens": [
+							{
+								"allergen": "milk",
+								"food": "milk",
+								"presence": "may_contain"
+							}
+						],
+						"cleared": [
+							{
+								"allergen": "peanuts",
+								"words": "peanut oil",
+								"because": "highly_refined_oil"
+							}
+						],
+						"disclosures": [
+							{
+								"rules": {
+									"set": "us-bioengineered",
+									"edition": "2022-01-01"
+								},
+								"needed": "yes",
+								"statement": {
+									"words": "Contains a bioengineered food ingredient",
+									"place": "front_or_beside_company"
+								}
+							},
+							{
+								"rules": {
+									"set": "us-ca-prop65",
+									"edition": "2025-01-01"
+								},
+								"needed": "unknown"
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "5",
+									"unit": "oz"
+								}
+							},
+							"state": "not_ready",
+							"reasons": [
+								{
+									"code": "unchecked",
+									"says": "Nobody has checked the panel's figures against the maker's sheet."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"product": "example:trail-mix",
+			"stops": [],
+			"versions": [
+				{
+					"version": 1,
+					"change": "first",
+					"from": "2025-06-01",
+					"name": "Chocolate trail mix",
+					"front": {
+						"state": "ready",
+						"hash": "sha256:51d221db1e31e5a14c74facbfcae91bda69a392f8e44695292e25f187849b619",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							}
+						],
+						"identity": {
+							"words": "Chocolate trail mix",
+							"beside": []
+						},
+						"claims": []
+					},
+					"statements": {
+						"state": "ready",
+						"hash": "sha256:a23badd5ee953ead85d9b6cd6ddba4cfb1dc1203de405c82abb9f4316486f7d5",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							},
+							{
+								"set": "us-allergens",
+								"edition": "2023-01-01"
+							}
+						],
+						"statements": [
+							{
+								"kind": "ingredients",
+								"statement": {
+									"words": "Raisins, peanuts, dark chocolate (sugar, chocolate liquor, cocoa butter), cashews."
+								}
+							},
+							{
+								"kind": "contains",
+								"statement": {
+									"words": "Contains: Peanuts, cashews.",
+									"place": "beside_ingredients"
+								}
+							},
+							{
+								"kind": "advisory",
+								"statement": {
+									"words": "Packed in a store that also packs milk and sesame."
+								}
+							},
+							{
+								"kind": "pieces",
+								"statement": {
+									"words": "May contain pieces of shell."
+								}
+							}
+						],
+						"allergens": [
+							{
+								"allergen": "peanuts",
+								"food": "peanuts",
+								"presence": "contains"
+							},
+							{
+								"allergen": "tree nuts",
+								"food": "cashews",
+								"presence": "contains"
+							},
+							{
+								"allergen": "milk",
+								"food": "milk",
+								"presence": "same_facility"
+							},
+							{
+								"allergen": "sesame",
+								"food": "sesame",
+								"presence": "same_facility"
+							}
+						],
+						"cleared": [],
+						"disclosures": [
+							{
+								"rules": {
+									"set": "us-bioengineered",
+									"edition": "2022-01-01"
+								},
+								"needed": "no"
+							},
+							{
+								"rules": {
+									"set": "us-ca-prop65",
+									"edition": "2025-01-01"
+								},
+								"needed": "yes",
+								"statement": {
+									"words": "WARNING: Consuming this product can expose you to chemicals including lead, which is known to the State of California to cause birth defects or other reproductive harm. For more information go to www.P65Warnings.ca.gov/food.",
+									"bold": "WARNING:",
+									"boxed": true
+								}
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "10",
+									"unit": "oz"
+								}
+							},
+							"state": "not_ready",
+							"reasons": [
+								{
+									"code": "figure_missing",
+									"says": "The maker's sheet gives no figure for vitamin D."
+								}
+							]
+						}
+					]
+				},
+				{
+					"version": 2,
+					"change": "new_recipe",
+					"from": "2027-01-10",
+					"name": "Chocolate trail mix",
+					"differs": "Has almonds in place of cashews.",
+					"marks": [
+						{
+							"kind": "best_by",
+							"detail": "2027-10-01 or later"
+						}
+					],
+					"front": {
+						"state": "ready",
+						"hash": "sha256:8b89cd45862f161b49a10df22347d5c85bdfbf6040fa3454e5fdb7556efc55f4",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							}
+						],
+						"identity": {
+							"words": "Chocolate trail mix",
+							"beside": []
+						},
+						"claims": []
+					},
+					"statements": {
+						"state": "not_ready",
+						"reasons": [
+							{
+								"code": "unchecked",
+								"says": "Nobody has checked the ingredients against the new sheet."
+							},
+							{
+								"code": "disclosure_unanswered",
+								"says": "Nobody has confirmed whether it is bioengineered. It has corn syrup, so it is presumed to be."
+							},
+							{
+								"code": "allergens_unconfirmed",
+								"says": "Nobody has confirmed that the list of allergens is whole."
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "10",
+									"unit": "oz"
+								}
+							},
+							"state": "not_ready",
+							"reasons": [
+								{
+									"code": "no_facts",
+									"says": "No figures have been entered for this recipe."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"product": "example:sugar-free-mints",
+			"stops": [],
+			"versions": [
+				{
+					"version": 2,
+					"change": "correction",
+					"from": "2026-11-20",
+					"name": "Sugar free mints",
+					"differs": "The notice about sorbitol was missing.",
+					"front": {
+						"state": "ready",
+						"hash": "sha256:bf9cd31e3b37a3d9bdfa3116dd6cc59aff42328642342dab74026cfd81497e65",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							}
+						],
+						"identity": {
+							"words": "Mints",
+							"beside": []
+						},
+						"claims": [
+							{
+								"claim": "sugar free",
+								"kind": "nutrient_content",
+								"words": "Sugar free",
+								"beside": [
+									{
+										"words": "Not a low calorie food"
+									}
+								]
+							}
+						]
+					},
+					"statements": {
+						"state": "ready",
+						"hash": "sha256:8fb053673301e2899534f7ed8dbbe21510d10df73bc21f5805c8bc72a540f1b9",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							},
+							{
+								"set": "us-allergens",
+								"edition": "2023-01-01"
+							}
+						],
+						"statements": [
+							{
+								"kind": "ingredients",
+								"statement": {
+									"words": "Sorbitol, natural flavor, magnesium stearate."
+								}
+							},
+							{
+								"kind": "ingredient_notice",
+								"statement": {
+									"words": "Excess consumption may have a laxative effect."
+								}
+							}
+						],
+						"allergens": [],
+						"cleared": [],
+						"disclosures": [
+							{
+								"rules": {
+									"set": "us-bioengineered",
+									"edition": "2022-01-01"
+								},
+								"needed": "no"
+							},
+							{
+								"rules": {
+									"set": "us-ca-prop65",
+									"edition": "2025-01-01"
+								},
+								"needed": "no"
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "count",
+								"count": 24,
+								"measure": {
+									"amount": "2",
+									"unit": "oz"
+								}
+							},
+							"state": "not_ready",
+							"reasons": [
+								{
+									"code": "not_approved",
+									"says": "Nobody has approved the panel since its serving size changed."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"product": "example:cherry-chews",
+			"stops": [
+				{
+					"reason": "Has a color that this store no longer sells.",
+					"since": "2027-01-02",
+					"versions": [1],
+					"shelfTags": "refused"
+				}
+			],
+			"versions": [
+				{
+					"version": 1,
+					"change": "first",
+					"name": "Cherry chews",
+					"front": {
+						"state": "ready",
+						"hash": "sha256:ca400898a3ee5852e5768bd606e767a4cf3086c1c6c2dc7b13371559e8770153",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							}
+						],
+						"identity": {
+							"words": "Cherry chews",
+							"beside": [
+								{
+									"words": "Artificially flavored"
+								}
+							]
+						},
+						"claims": []
+					},
+					"statements": {
+						"state": "ready",
+						"hash": "sha256:239e7aab9119d2eb04693272994baaf0bc60569912cdc2070a8193c7aac94e37",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							},
+							{
+								"set": "us-allergens",
+								"edition": "2023-01-01"
+							}
+						],
+						"statements": [
+							{
+								"kind": "ingredients",
+								"statement": {
+									"words": "Corn syrup, sugar, modified corn starch, citric acid, artificial flavor, Red 3."
+								}
+							}
+						],
+						"allergens": [],
+						"cleared": [],
+						"disclosures": [
+							{
+								"rules": {
+									"set": "us-bioengineered",
+									"edition": "2022-01-01"
+								},
+								"needed": "yes",
+								"statement": {
+									"words": "Contains a bioengineered food ingredient",
+									"place": "front_or_beside_company"
+								}
+							},
+							{
+								"rules": {
+									"set": "us-ca-prop65",
+									"edition": "2025-01-01"
+								},
+								"needed": "no"
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "6",
+									"unit": "oz"
+								}
+							},
+							"state": "not_ready",
+							"reasons": [
+								{
+									"code": "choice_not_made",
+									"says": "This store has not chosen how to word trace amounts."
+								}
+							]
+						}
+					]
+				},
+				{
+					"version": 2,
+					"change": "new_recipe",
+					"from": null,
+					"name": "Cherry chews",
+					"differs": "Colored with beet juice in place of Red 3.",
+					"front": {
+						"state": "not_ready",
+						"reasons": [
+							{
+								"code": "claim_unconfirmed",
+								"says": "The sheet says \"fat free\", and nobody has confirmed it."
+							}
+						]
+					},
+					"statements": {
+						"state": "not_ready",
+						"reasons": [
+							{
+								"code": "claim_unconfirmed",
+								"says": "The sheet says \"fat free\", and nobody has confirmed it."
+							},
+							{
+								"code": "needs_wording",
+								"says": "The beet color needs its wording for this label."
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "6",
+									"unit": "oz"
+								}
+							},
+							"state": "not_ready",
+							"reasons": [
+								{
+									"code": "claim_unconfirmed",
+									"says": "The sheet says \"fat free\", and nobody has confirmed it."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"product": "example:walnut-halves",
+			"stops": [],
+			"versions": [
+				{
+					"version": 1,
+					"change": "first",
+					"name": "Walnut halves",
+					"front": {
+						"state": "not_ready",
+						"reasons": [
+							{
+								"code": "not_approved",
+								"says": "Nobody has approved the name on the front."
+							}
+						]
+					},
+					"statements": {
+						"state": "ready",
+						"hash": "sha256:a89f9b312346e2d2e043d3f498225883badce3b15735789a13379ad96cb0bb61",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							},
+							{
+								"set": "us-allergens",
+								"edition": "2023-01-01"
+							}
+						],
+						"statements": [
+							{
+								"kind": "pieces",
+								"statement": {
+									"words": "May contain pieces of shell."
+								}
+							}
+						],
+						"notNeeded": ["ingredients"],
+						"allergens": [
+							{
+								"allergen": "tree nuts",
+								"food": "walnuts",
+								"presence": "contains"
+							}
+						],
+						"cleared": [],
+						"disclosures": [
+							{
+								"rules": {
+									"set": "us-bioengineered",
+									"edition": "2022-01-01"
+								},
+								"needed": "no"
+							},
+							{
+								"rules": {
+									"set": "us-ca-prop65",
+									"edition": "2025-01-01"
+								},
+								"needed": "no"
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "1",
+									"unit": "lb"
+								}
+							},
+							"state": "not_ready",
+							"reasons": [
+								{
+									"code": "serving_missing",
+									"says": "The maker's sheet is per 100 g, and nobody has weighed a cup."
+								},
+								{
+									"code": "rejected",
+									"says": "The figures are for walnut pieces, which weigh more to the cup."
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"product": "example:coffee-beans",
+			"stops": [],
+			"versions": [
+				{
+					"version": 1,
+					"change": "first",
+					"name": "Whole coffee beans",
+					"front": {
+						"state": "ready",
+						"hash": "sha256:96dab283c1c5623ffaea679d7f63b52b457f7c096fc7eed55b247488928d0d32",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							}
+						],
+						"identity": {
+							"words": "Whole bean coffee",
+							"beside": []
+						},
+						"claims": []
+					},
+					"statements": {
+						"state": "ready",
+						"hash": "sha256:f1dad1e5b3fd4d196deb48e8ed6b62b1643aefc50cfff05ab9963fc65d658c6d",
+						"rules": [
+							{
+								"set": "us-wording",
+								"edition": "2026-01-01"
+							},
+							{
+								"set": "us-allergens",
+								"edition": "2023-01-01"
+							}
+						],
+						"statements": [
+							{
+								"kind": "storage",
+								"statement": {
+									"words": "Keep in a closed container."
+								}
+							}
+						],
+						"notNeeded": ["ingredients"],
+						"allergens": [],
+						"cleared": [],
+						"disclosures": [
+							{
+								"rules": {
+									"set": "us-bioengineered",
+									"edition": "2022-01-01"
+								},
+								"needed": "no"
+							},
+							{
+								"rules": {
+									"set": "us-ca-prop65",
+									"edition": "2025-01-01"
+								},
+								"needed": "no"
+							}
+						]
+					},
+					"panels": [
+						{
+							"contents": {
+								"kind": "fixed_weight",
+								"measure": {
+									"amount": "12",
+									"unit": "oz"
+								}
+							},
+							"state": "not_needed",
+							"hash": "sha256:0ec2715749ec48f424afa007d1261ce3045488c8ffcf7cf05d31d87f2058d369",
+							"rules": [
+								{
+									"set": "us-nutrition-facts",
+									"edition": "2016-05-27"
+								}
+							],
+							"because": "next_to_nothing",
+							"says": "Coffee beans have next to nothing of every nutrient, and the label makes no claim."
+						}
+					]
+				}
+			]
+		}
+	]
+}

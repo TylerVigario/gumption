@@ -15,11 +15,12 @@ namespace Gumption.Fields;
 /// inside a run or outside one, so nothing from an item list, a facts source, item values
 /// or a station's values can make text bold, or has to be written differently because a
 /// label may bold it. A facts source keeps its statements as plain text, which anything
-/// else that reads them can use as they are.
+/// else that reads them can use as they are. Larder's file says beside a statement which of its
+/// words the law has in bold, and those alone are added (<see cref="LarderLabel.Text"/>, D84).
 /// </para>
 /// <para>
 /// Between expansion and drawing, a run is held as two characters from Unicode's private
-/// use area, which no field's value keeps (<see cref="FieldFormatter.ExpandText"/>).
+/// use area, which no field's own value keeps (<see cref="FieldFormatter.ExpandText"/>).
 /// </para>
 /// </remarks>
 public static class BoldRuns

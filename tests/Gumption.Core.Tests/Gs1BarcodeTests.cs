@@ -379,7 +379,7 @@ public sealed class Gs1BarcodeTests
     {
         (LabelConfig config, TemplateSpec design) = Design("{gs1Text}", Code("(01){ask:Case GTIN}(13){ask:Packed on}"), Code("(10){packDate:yyjjj}-{ask:Lot code}(37){ask:How many}", id: "lot"));
         LabelRender label = new LabelRenderer(config).Render(
-            config.FindStation("north")!, design, Item(), Packed, answers: CounterQuestions.StandIns(design, Item()));
+            config.FindStation("north")!, design, Item(), Packed, answers: CounterQuestions.StandIns(design, Item(), Packed));
         Assert.Equal("(01)00000000000000(13)000000", Says(label));
         Assert.Equal("(10)26359-Lotcode(37)0", Says(label, "lot"));
     }

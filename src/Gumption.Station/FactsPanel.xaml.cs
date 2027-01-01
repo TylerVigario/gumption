@@ -13,11 +13,11 @@ public partial class FactsPanel : UserControl
         InitializeComponent();
     }
 
-    private void OnChooseFacts(object sender, RoutedEventArgs e) => Choose("Product facts", (vm, file) => vm.ChooseFacts(file));
+    private void OnChooseFacts(object sender, RoutedEventArgs e) => Choose("Product facts", "*.csv;*.txt;*.xlsx;*.xlsm;*.json", (vm, file) => vm.ChooseFacts(file));
 
-    private void OnChooseKeys(object sender, RoutedEventArgs e) => Choose("Linking file", (vm, file) => vm.ChooseKeys(file));
+    private void OnChooseKeys(object sender, RoutedEventArgs e) => Choose("Linking file", "*.csv;*.txt;*.xlsx;*.xlsm", (vm, file) => vm.ChooseKeys(file));
 
-    private void Choose(string what, Action<DesignerViewModel, string> use)
+    private void Choose(string what, string files, Action<DesignerViewModel, string> use)
     {
         if (DataContext is not DesignerViewModel vm)
         {
@@ -26,7 +26,7 @@ public partial class FactsPanel : UserControl
 
         var dialog = new OpenFileDialog
         {
-            Filter = $"{what} (*.csv;*.txt;*.xlsx;*.xlsm)|*.csv;*.txt;*.xlsx;*.xlsm|All files|*.*",
+            Filter = $"{what} ({files})|{files}|All files|*.*",
             InitialDirectory = vm.Config?.BaseDirectory,
         };
         bool chosen = Window.GetWindow(this) is { } owner ? dialog.ShowDialog(owner) == true : dialog.ShowDialog() == true;

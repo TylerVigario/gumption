@@ -561,9 +561,9 @@ public sealed class PrintLog(string path, string? site = null)
 {
     private static readonly object Gate = new();
 
-    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price,size";
+    private const string Header = "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price,size,recipe";
 
-    /// <summary>The headers before the site, packed, entered, bestby, price and size columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
+    /// <summary>The headers before the site, packed, entered, bestby, price, size and recipe columns. A log begun with one gets the columns added; its earlier rows leave them out.</summary>
     private static readonly string[] EarlierHeaders =
     [
         "time,station,code,name,template,quantity,ok,message",
@@ -572,6 +572,7 @@ public sealed class PrintLog(string path, string? site = null)
         "time,station,code,name,template,quantity,ok,message,site,packed,entered",
         "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby",
         "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price",
+        "time,station,code,name,template,quantity,ok,message,site,packed,entered,bestby,price,size",
     ];
 
     /// <param name="entered">What to keep as entered, where it is not what the label was drawn with; null where it is.</param>
@@ -600,7 +601,8 @@ public sealed class PrintLog(string path, string? site = null)
             Csv(Fields.CounterQuestions.Written(answers)),
             Fields.BestByDate.Printed(template, product, packed)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Csv(Fields.ShelfTag.PrintsPrice(template) ? Fields.ShelfTag.Price(product) : string.Empty),
-            Csv(product.Detail));
+            Csv(product.Detail),
+            Csv(product.OfLarder?.Written ?? string.Empty));
 
     private void Write(IReadOnlyList<string> rows)
     {

@@ -165,6 +165,20 @@ capitals.
 
 The print log's `entered` column keeps what each label was given, as `Lot code: A17`.
 
+### Which recipe (D84)
+
+A food's recipe changes, and for a while stock of both is on hand. Where a station reads
+[Larder's file](product-data.md#from-larder-d84), and stock of more than one recipe may be
+there, **Which recipe** is asked over the preview. Open it to see each recipe and how to tell
+its stock: from which day, what differs, or a best-by date or lot to look for. Nothing prints
+until one is chosen, since the two may have different allergens. The preview shows the newest
+meanwhile.
+
+It is not asked for a shelf tag, for a product with one recipe, or where Larder says which one
+an item number is. A recipe whose words are not approved can be chosen, and the label says what
+it waits for. The print log's `recipe` column keeps the product and the recipe, such as
+`example:trail-mix 2`.
+
 ## Numbered labels (D41)
 
 Where a design prints which label of the print each is, such as "Box 3 of 12"

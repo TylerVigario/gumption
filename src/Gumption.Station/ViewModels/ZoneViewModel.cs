@@ -20,7 +20,8 @@ namespace Gumption.Station.ViewModels;
 /// it was shown is not an edit, and raises nothing: leaving a field hands its text back,
 /// and so does closing the on-screen keyboard on it.
 /// </remarks>
-public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null) : ObservableObject
+/// <param name="readsLarder">Whether the station shown reads Larder's file, which says what of a statement is bold (D84).</param>
+public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null, Func<bool>? readsLarder = null) : ObservableObject
 {
     /// <summary>Whether a drag or a nudge has moved it since it was last snapped.</summary>
     private bool _moved;
@@ -278,8 +279,11 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
 
     public bool LacksBoldFace => Zone.BoldFace is null;
 
-    /// <summary>Whether the bold face's section shows: for text with a bold run, or with a bold face to remove.</summary>
-    public bool ShowsBoldFace => IsText && (HasBoldRun || HasBoldFace);
+    /// <summary>Whether the text prints words that Larder's file may have in bold, at a station that reads one (D84).</summary>
+    public bool MayBeBold => readsLarder?.Invoke() == true && Fields.StatementPlace.MayBeBold(Zone.Text);
+
+    /// <summary>Whether the bold face's section shows: for text with a bold run, or that may have one, or with a bold face to remove.</summary>
+    public bool ShowsBoldFace => IsText && (HasBoldRun || HasBoldFace || MayBeBold);
 
     /// <summary>What is missing or unused between the text's bold runs, or the panel, and the bold face, or empty.</summary>
     public string BoldFaceNote => (IsNutritionFacts, HasBoldRun, HasBoldFace) switch
@@ -287,11 +291,25 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
         (true, _, false) => "A panel's headings and main nutrients print bold (21 CFR 101.9(d)(1)(iv)), and there is no face to print them in, so a label with it is refused. Set one, then change it as needed.",
         (true, _, true) => string.Empty,
         (_, true, false) => "The text has a bold run and no face to print it in, so a label with it is refused. Set one, then change it as needed.",
+        (_, false, false) when MayBeBold => "Larder says which words of a statement are bold, and there is no face to print them in, so a label with such a statement is refused. Set one, then change it as needed.",
+        (_, false, true) when Fields.StatementPlace.MayBeBold(Zone.Text) => string.Empty,
         (_, false, true) => "Nothing in the text is bold, so this face is not used. Put <b> and </b> around what should print in it, or remove it.",
         _ => string.Empty,
     };
 
     public bool HasBoldFaceNote => BoldFaceNote.Length > 0;
+
+    /// <summary>Shows the bold face's section, or hides it, as the station now shown needs.</summary>
+    public void ShowBoldFaceAgain()
+    {
+        if (IsText && Fields.StatementPlace.MayBeBold(Zone.Text))
+        {
+            foreach (string name in BoldNames)
+            {
+                OnPropertyChanged(name);
+            }
+        }
+    }
 
     /// <summary>
     /// Give the element a bold face: the face above, at weight Bold, for the designer to

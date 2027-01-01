@@ -78,6 +78,7 @@ public sealed partial class DesignerViewModel
         _factsTables.Clear();
         _factsNow = null;
         _factsAside.Clear();
+        _tableAside.Clear();
         _keysAside.Clear();
         _factsToFit.Clear();
         _linking.Clear();

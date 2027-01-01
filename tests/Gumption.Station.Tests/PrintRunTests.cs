@@ -3,6 +3,7 @@ using Gumption.Rendering;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
 using Xunit;
+using static Gumption.Station.Tests.Waiting;
 
 namespace Gumption.Station.Tests;
 
@@ -46,14 +47,6 @@ public sealed class PrintRunTests
     }
 
     private static ProductRow Row(MainViewModel view, string code) => view.VisibleProducts.Single(p => p.Code == code);
-
-    private static async Task Settled(MainViewModel view)
-    {
-        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
-        {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
-        }
-    }
 
     /// <summary>Ticks a product, or adds another label of one ticked already, and fills in the rest on the screen.</summary>
     private static async Task Add(MainViewModel view, string code, int quantity, string? design = null, string lot = "")

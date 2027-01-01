@@ -139,6 +139,7 @@ Code loads after it. **Nothing about a particular site goes in this file**: it s
 | `third_party/press/` | press, the document kit, at a release; replaced whole by its installer, never edited here |
 | `third_party/noto-sans/`, `fonts\` beside `Gumption.exe` | Gumption's own fonts (D16), Noto Sans at a release, unmodified: its README says from where. The program holds each file's hash and refuses a file that differs, so moving to another release means changing the hashes in `GumptionFonts` too; a test fails until they agree |
 | `third_party/gs1-syntax-dictionary/` | GS1's list of application identifiers (D35) at a release, unmodified, built into `Gumption.Core.dll`: its README says from where and how to move it |
+| `third_party/larder-snapshot/` | the format of the file Larder makes for a store (D84), and its example, which the tests read: its README says what to do when the format changes. Nothing of it ships |
 | `third_party/velopack/` | the notices of what Velopack's executables are built from, and of the WiX Toolset's parts of the MSI (D11), written by `tools/notices/velopack.ps1` when Velopack's version moves, never by hand |
 | `CHANGELOG.md`, `ReleasedVersion` in `Directory.Build.props` | what each release changed, and the last release's version, written by the release workflow when it records a release (D12), never by hand |
 | `out\site\` | what a run of Gumption from this source tree uses: a copy of the starter, made the first time, so trying Gumption never changes `config\` (D7); delete it to start again; git-ignored |

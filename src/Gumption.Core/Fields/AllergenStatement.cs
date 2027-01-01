@@ -32,6 +32,11 @@ public static partial class AllergenStatement
     private static readonly Regex Unrefined = Any(Rules.UnrefinedOil.Value);
     private static readonly (string Name, Regex Words)[] NotMajor = [.. Rules.NotMajor.Value.Select(n => (n, Any([n])))];
 
+    /// <summary>The ingredients without the words somebody looked into in Larder and found to be no allergen, such as a highly refined peanut oil (D84).</summary>
+    private static string Uncleared(string ingredients, Product product) =>
+        (product.OfLarder?.Recipe?.Statements.Cleared ?? []).Where(c => c.Words.Length > 0)
+            .Aggregate(ingredients, (text, cleared) => text.Replace(cleared.Words, " ", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Whether a text element is there to print a product's allergen statement, or with <see cref="IngredientsField"/> its ingredients, whether or not a product has any.</summary>
     internal static bool Names(ZoneSpec zone, string field) => zone.Type == ZoneType.Text && Named(zone.Text, field) is not null;
 
@@ -77,7 +82,7 @@ public static partial class AllergenStatement
             }
         }
 
-        string listed = product.Get(list is null ? IngredientsField : Named(list.Text, IngredientsField)!);
+        string listed = Uncleared(product.Get(list is null ? IngredientsField : Named(list.Text, IngredientsField)!), product);
         string ingredients = Ingredients(listed);
         if (statement is null)
         {

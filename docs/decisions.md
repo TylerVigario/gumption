@@ -2015,7 +2015,8 @@ text, and before this a text element had one face.
   closed twice or inside another is an error as the design loads.
 - **Only the design's own text is read for runs.** A field's value prints as it is,
   inside a run or outside one. A field inside a run prints bold, so a signal word can be
-  the design's text or a value of its own.
+  the design's text or a value of its own. Larder's file says beside a statement which of its
+  first words are bold, and those print in `boldFace` too (D84): still no markup in a value.
 - **`boldFace` has no default.** It is named as `face` is, usually the same family at
   weight Bold, with its own file. While a run has none, the configuration warns, and a
   label that prints the run is refused.
@@ -3716,8 +3717,10 @@ Ruled out:
 - **taking sesame oil for sesame without asking:** likely right, but a charity's word is not
   the law's, and the question reaches the same answer;
 - **refusing the label:** D36's reasons.
-- **Reopen when:** FDA says more of what "highly refined" covers, Larder sends an ingredient's
-  allergens from the supplier's sheet, or soybean oil turns out to need the question.
+- **Since D84,** the answer may come from Larder's file instead, and the ingredients then need
+  not say it.
+- **Reopen when:** FDA says more of what "highly refined" covers, or soybean oil turns out to
+  need the question.
 
 ## D48. The facts source knows the food, and Gumption checks the label against it
 
@@ -3759,10 +3762,10 @@ What that makes of today's checks:
 
 | Check | Question | With an answer from the facts |
 |---|---|---|
-| Allergens the words give away (D36), oils (D47) | first | the food's list is compared with the label instead (proposed, [`data-model.md`](data-model.md#product-what-the-food-is)) |
+| Allergens the words give away (D36), oils (D47) | first | words that Larder's file says name no allergen are not asked about (D84); comparing the food's list with the label is not built ([`data-model.md`](data-model.md#product-what-the-food-is)) |
 | "Contains" as the law words it, each nut named (D36) | second | no change |
 | A Proposition 65 warning's words (D37) | second | no change: it never says whether one is needed |
-| Bioengineered food, origin (D38) | first | not checked, and still not: the words come with the facts |
+| Bioengineered food, origin (D38) | first | not checked, and still not: the words come with the facts, and are then refused if the design has no place for them (D84) |
 | Statements the design leaves off | second | no change |
 | A Nutrition Facts panel is whole and can be drawn (D22) | second and third | no change: its figures are never worked out again |
 | Type sizes, the net quantity, date wording (D24), barcodes | third | no change |
@@ -3799,7 +3802,7 @@ Ruled out:
 - **both programs sharing one list of allergen words:** D3 ruled out shared rules. The words
   decide nothing where there is an answer, so the two need not agree;
 - **building the list now:** nothing sends one yet, and Larder should be able to change the
-  proposal while that is free.
+  proposal while that is free. Larder's file has since taken its place (D84).
 - **Reopen when:** Larder's design disagrees, or a check is wanted that fits none of the three.
 
 ## D49. A site's own fonts go with its setup
@@ -5724,10 +5727,8 @@ station could do was `expect` a value, which marks the product to check and prin
   a change made as a new row, which starts blank. A new recipe's waits under another status
   while the old one prints; a correction's takes its place at once, and stops the label until
   it is approved.
-- **It is for rows.** A row is one version of a product, so one approval says it. A
-  server may approve each fact by itself, which a column cannot say. How Larder will is not
-  settled, and this is not a proposal for it
-  ([`data-model.md`](data-model.md#product-what-the-food-is)).
+- **It is for rows.** A row is one version of a product, so one approval says it. Larder
+  approves each part of a label by itself, which a column cannot say, and its file does (D84).
 - **The Design screen's preview now says when a product is held.** It said that such a product
   prints, whatever held it, and the counter refused it.
 
@@ -5788,8 +5789,8 @@ Ruled out:
 - **showing it on every element that prints a fact:** a label with three of them would give the
   same reason three times.
 
-- **Reopen when:** Larder's facts can be read, with approvals of its own; or approved rows are
-  found changed in place, which a station could notice against the copy it keeps.
+- **Reopen when:** approved rows are found changed in place, which a station could notice
+  against the copy it keeps.
 
 ## D81. An approval is a field like the others, and is of the row it is in
 
@@ -6082,3 +6083,114 @@ Ruled out:
 - **refusing the label:** D36's reasons.
 - **Reopen when:** a site's own advisory is read as part of its statement, or Larder sends a
   list of allergens.
+
+## D84. A station can print from Larder's file
+
+*Built 2027-01-01. Tyler Vigario said yes to reading the format Larder now has for a label
+program, and to keeping a copy of it here. The two programs had agreed it question by question
+before it was read.*
+
+A facts table gives one set of words for a product, and somebody's approval of a whole row.
+Larder makes each store a file that says more: which product each item number is, and from
+which day; each recipe of it, and how its stock is told from another's; the finished words of
+its label, part by part, approved or with what they wait for; where each must print, and in
+what form; and which products must not be sold.
+
+- **The file is a station's facts,** chosen under Product facts as a table is (D82), and told
+  from one by its name, which ends in `.json`. The station says which store it is at, and no
+  file for another store is read, since one item number can be two products.
+- **Its words are the label's alone.** What the list or the item values have of the same kind
+  is put aside, so nothing that nobody approved prints beside what somebody did. The price,
+  the size and the barcode are still the list's. So is the name on the screens, which staff
+  know a product by.
+- **The file is taken whole, or the station prints from its copy.** One cut short, in another
+  format, or with an item twice is not read. A product that is not as the format has it is held
+  by itself, since one bad product is no reason to stop a store.
+- **A file older than the one the station has is not taken.** What was stopped since would
+  print again. A copy dated in the future was made by a wrong clock and bars nothing.
+- **A label waits for the parts it prints.** The front and the statements are approved apart,
+  and a shelf tag with the register's name waits for neither.
+- **A stop stops for as long as the file has it.** Its date is for staff to read. A shelf tag
+  is stopped only where the file says so, and while no recipe that may be on the shelf can be
+  sold.
+- **Staff say which recipe is in hand,** wherever stock of two may be. None is taken unasked:
+  the newest is wrong for a shelf of older stock, and the two may differ by an allergen. It is
+  a question like a lot code (D26), so a label printed again, a saved run and the print log
+  have it too.
+- **Every statement has one place, and a label without it is refused.** `{ingredients}`,
+  `{allergens}` and `{warnings}` print theirs, `{statement:storage}` any other by its kind, and
+  `{statements}` whatever has no place of its own. A kind that Larder adds later still prints,
+  or still refuses.
+- **What must be right beside the name or a claim prints on the line under it,** in the same
+  element, so no design can put something between.
+- **A statement that must be in a box by itself is refused in an element it shares.** That its
+  box is drawn, and that a statement is where the law puts it, are findings: Gumption sees one
+  label, and not the package.
+- **An answer ends a question, as D48 has it.** Words the file says name no allergen, such as a
+  highly refined oil, are not asked about (D47). A rule that nobody has answered is said, and
+  the label prints. Where the answer is one a label must wait for, Larder does not call the
+  statements ready.
+- **The recipe is a drop-down at the counter.** Buttons for two recipes were tried. On the
+  smallest screen they left the label no room, and it is what staff check the choice by.
+- **The format is Larder's.** `third_party/larder-snapshot` has it, and its example is what the
+  tests read.
+
+Not built yet: the Nutrition Facts panel. The file has its figures, and which display a package
+has room for is then Gumption's to choose, which needs the area a label can go on. A design
+with a panel is refused at such a station.
+
+Read directly on 2027-01-01:
+- [21 CFR 101.22(i)](https://www.ecfr.gov/current/title-21/section-101.22): the words on a
+  flavor go beside the name "without any intervening written, printed, or graphic matter".
+- [21 CFR 101.13(h)(4)(ii)](https://www.ecfr.gov/current/title-21/section-101.13): what a claim
+  must disclose is "immediately adjacent to the nutrient content claim and may have no
+  intervening material", with a few exceptions.
+- [21 U.S.C. 343(w)(1)(A)](https://www.law.cornell.edu/uscode/text/21/343): the "Contains"
+  statement is "printed immediately after or is adjacent to the list of ingredients".
+- [7 CFR 66.100(d)](https://www.ecfr.gov/current/title-7/section-66.100): the bioengineered
+  disclosure goes "directly adjacent to the statement identifying the name and location" of the
+  company, or on the principal display panel, or on another panel where neither has room.
+- [9 CFR 317.2(l)](https://www.ecfr.gov/current/title-9/section-317.2): raw meat's safe
+  handling information "shall be set off by a border", a box that is not California's.
+- [FDA staff on allergen
+  recalls](https://www.food-safety.com/articles/4312-learning-from-fda-food-allergen-recalls-and-reportable-foods),
+  2014: "use of the wrong package or the incorrect label for a product was the most common
+  problem", often where packages "for similar products made with different allergens" look
+  alike; and a check that the label matches the product "can be carried out in seconds". Two
+  recipes of one food are as alike as packages get.
+- [A later count of recalls](https://pubmed.ncbi.nlm.nih.gov/36940660/), its abstract: errors
+  in labeling were 71.1% of recalls for a major allergen whose cause is known, 914 of 1,286.
+- [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259#section-4): the names in a JSON object
+  "SHOULD be unique", and readers differ over ones that are not. So a name given twice is a
+  fault here, and not the last of the two.
+
+Not found: a label program or a scale's whose own pages say how it prints the older of two
+recipes while stock of it lasts, or keeps a recalled item's label from printing. The search was
+short.
+
+Our own judgement: that the newest recipe is shown while none is chosen; that a tag is stopped
+only when no recipe can be sold; that an older file is refused; that the front is told by the
+net quantity, which belongs on it; that a place is a finding and a missing statement a refusal;
+and that words the file clears of one allergen are then read for none.
+
+Ruled out:
+- **taking the newest recipe, or the one in date:** the day a recipe began does not say what is
+  on the shelf;
+- **two item numbers for two recipes:** a store's register has one, and its shelf has both;
+- **mapping the file's parts to fields, as a table's columns are:** the parts are fixed, and a
+  part left unmapped would print nothing and say nothing;
+- **falling back on the list's words where Larder's are not ready:** they are what nobody
+  approved;
+- **a setting that says the facts are Larder's:** the file's name does, and a setting could
+  disagree with it;
+- **leaving a stopped product out of the list:** staff would look for it, and not know why it
+  is gone;
+- **refusing a label over a statement's place:** the back label of a package may be right
+  beside a front that Gumption never sees;
+- **drawing the box by itself:** where it goes is the design's, and a box that moves with its
+  words would cover something else;
+- **reading the format before telling Larder:** it may still change, and a station in a store
+  would then refuse its file.
+
+- **Reopen when:** Larder can make the file; its format changes; the file is served at an
+  address; or staff choose the wrong recipe.

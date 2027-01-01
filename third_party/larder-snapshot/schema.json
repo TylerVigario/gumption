@@ -1,0 +1,970 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"format": { "type": "string", "const": "larder.snapshot/1" },
+		"madeAt": {
+			"type": "string",
+			"format": "date-time",
+			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+			"description": "When it was made, with its offset from UTC."
+		},
+		"site": {
+			"type": "object",
+			"properties": {
+				"id": { "type": "string", "pattern": "^\\S+$" },
+				"name": { "$ref": "#/$defs/Line" },
+				"disclosureRules": {
+					"type": "array",
+					"items": { "type": "string", "pattern": "^\\S+$" },
+					"description": "The sets of rules every label here is held against, such as the bioengineered food disclosure or a state's warnings."
+				}
+			},
+			"required": ["id", "name", "disclosureRules"],
+			"additionalProperties": false
+		},
+		"items": {
+			"type": "array",
+			"items": { "$ref": "#/$defs/Item" },
+			"description": "An item number that is not here is not listed."
+		},
+		"products": { "type": "array", "items": { "$ref": "#/$defs/Product" } }
+	},
+	"required": ["format", "madeAt", "site", "items", "products"],
+	"additionalProperties": false,
+	"title": "Larder snapshot, version 1",
+	"description": "One site's finished labels, for a label program to print from. Rules that a JSON Schema can't state are in the format's description.",
+	"$defs": {
+		"Line": {
+			"type": "string",
+			"pattern": "^\\S+(?: \\S+)*$",
+			"description": "One line of text: single spaces, none at either end, in Unicode form NFC, with no invisible characters."
+		},
+		"Item": {
+			"type": "object",
+			"properties": {
+				"item": {
+					"type": "string",
+					"pattern": "^\\S+$",
+					"description": "The register's item number, as text, with its zeros."
+				},
+				"from": {
+					"description": "The first day this holds. Left out: always.",
+					"type": "string",
+					"format": "date",
+					"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+				},
+				"product": {
+					"anyOf": [{ "type": "string", "pattern": "^\\S+$" }, { "type": "null" }],
+					"description": "The product, or null for an item that is no product here, such as a gift card."
+				},
+				"version": {
+					"description": "The one version to print, whatever the date.",
+					"type": "integer",
+					"exclusiveMinimum": 0,
+					"maximum": 9007199254740991
+				},
+				"contents": {
+					"description": "What one package of it holds. Only an item that is no product here has none.",
+					"oneOf": [
+						{ "$ref": "#/$defs/Contents" },
+						{
+							"type": "object",
+							"properties": { "kind": { "type": "string", "const": "unknown" } },
+							"required": ["kind"],
+							"additionalProperties": false,
+							"description": "Nobody has said what a package holds, so no panel can be matched to it."
+						}
+					]
+				}
+			},
+			"required": ["item", "product"],
+			"additionalProperties": false
+		},
+		"Contents": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": { "type": "string", "const": "fixed_weight" },
+						"measure": { "$ref": "#/$defs/Measure" }
+					},
+					"required": ["kind", "measure"],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": { "kind": { "type": "string", "const": "random_weight" } },
+					"required": ["kind"],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": { "type": "string", "const": "count" },
+						"count": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+						"measure": { "$ref": "#/$defs/Measure" }
+					},
+					"required": ["kind", "count"],
+					"additionalProperties": false
+				}
+			],
+			"description": "What one package holds: a set weight or measure, a weight taken as it is packed, or a count."
+		},
+		"Measure": {
+			"type": "object",
+			"properties": {
+				"amount": { "$ref": "#/$defs/Decimal" },
+				"unit": { "type": "string", "enum": ["g", "kg", "oz", "lb", "mL", "L", "fl oz"] }
+			},
+			"required": ["amount", "unit"],
+			"additionalProperties": false
+		},
+		"Decimal": {
+			"type": "string",
+			"pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]*[1-9])?$",
+			"description": "An exact figure as text, such as `1.5`. Never `1.50`."
+		},
+		"Product": {
+			"type": "object",
+			"properties": {
+				"product": {
+					"type": "string",
+					"pattern": "^\\S+$",
+					"description": "Its permanent id, compared as text and never read."
+				},
+				"stops": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"reason": { "description": "Why, in a sentence for staff.", "$ref": "#/$defs/Line" },
+							"since": {
+								"type": "string",
+								"format": "date",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+							},
+							"versions": {
+								"anyOf": [
+									{ "type": "string", "const": "all" },
+									{
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"type": "integer",
+											"exclusiveMinimum": 0,
+											"maximum": 9007199254740991
+										}
+									}
+								]
+							},
+							"shelfTags": { "type": "string", "enum": ["refused", "allowed"] }
+						},
+						"required": ["reason", "since", "versions", "shelfTags"],
+						"additionalProperties": false
+					},
+					"description": "What may not be sold here now, whatever is ready. `since` is for staff to read."
+				},
+				"versions": {
+					"minItems": 1,
+					"type": "array",
+					"items": { "$ref": "#/$defs/Version" },
+					"description": "The oldest first."
+				}
+			},
+			"required": ["product", "stops", "versions"],
+			"additionalProperties": false
+		},
+		"Version": {
+			"type": "object",
+			"properties": {
+				"version": { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+				"change": {
+					"type": "string",
+					"enum": ["first", "correction", "new_recipe"],
+					"description": "A correction replaces the version before it for all stock. A new recipe is for the stock made to it."
+				},
+				"from": {
+					"description": "Its first day. Null: nobody knows it, so ask which recipe is in hand. Only the first version listed may leave it out.",
+					"anyOf": [
+						{
+							"type": "string",
+							"format": "date",
+							"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+						},
+						{ "type": "null" }
+					]
+				},
+				"name": {
+					"description": "What the food is called, for staff to know it by.",
+					"$ref": "#/$defs/Line"
+				},
+				"differs": {
+					"description": "How it differs from the version before.",
+					"$ref": "#/$defs/Line"
+				},
+				"marks": {
+					"description": "How its stock can be told apart, where the maker says.",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"kind": { "type": "string", "enum": ["item_number", "lot", "best_by"] },
+							"detail": { "$ref": "#/$defs/Line" }
+						},
+						"required": ["kind", "detail"],
+						"additionalProperties": false
+					}
+				},
+				"front": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"state": { "type": "string", "const": "ready" },
+								"hash": {
+									"type": "string",
+									"pattern": "^sha256:[0-9a-f]{64}$",
+									"description": "What was approved: the facts and the finished words of this part. The same hash is the same approval."
+								},
+								"rules": {
+									"type": "array",
+									"items": { "$ref": "#/$defs/RuleEdition" },
+									"description": "The editions this was worked out by."
+								},
+								"identity": {
+									"type": "object",
+									"properties": {
+										"words": {
+											"description": "The name of the food, such as `Trail mix`.",
+											"$ref": "#/$defs/Line"
+										},
+										"beside": {
+											"type": "array",
+											"items": { "$ref": "#/$defs/Printed" },
+											"description": "What must be right beside it, such as `Artificially flavored`."
+										}
+									},
+									"required": ["words", "beside"],
+									"additionalProperties": false,
+									"description": "The statement of identity, for the front of the package."
+								},
+								"claims": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"claim": {
+												"description": "The claim, such as `sugar free`.",
+												"$ref": "#/$defs/Line"
+											},
+											"kind": { "type": "string", "enum": ["nutrient_content", "health", "other"] },
+											"words": { "description": "It as it prints.", "$ref": "#/$defs/Line" },
+											"beside": {
+												"type": "array",
+												"items": { "$ref": "#/$defs/Printed" },
+												"description": "What must be right beside it wherever it prints."
+											}
+										},
+										"required": ["claim", "kind", "words", "beside"],
+										"additionalProperties": false
+									},
+									"description": "The claims this label may make. Each is confirmed."
+								}
+							},
+							"required": ["state", "hash", "rules", "identity", "claims"],
+							"additionalProperties": false,
+							"description": "Somebody approved this name and these claims."
+						},
+						{
+							"type": "object",
+							"properties": {
+								"state": { "type": "string", "const": "not_ready" },
+								"reasons": {
+									"minItems": 1,
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"code": {
+												"type": "string",
+												"enum": [
+													"no_facts",
+													"unchecked",
+													"rejected",
+													"claim_unconfirmed",
+													"choice_not_made",
+													"not_approved",
+													"needs_wording"
+												]
+											},
+											"says": {
+												"description": "One sentence that staff can act on.",
+												"$ref": "#/$defs/Line"
+											}
+										},
+										"required": ["code", "says"],
+										"additionalProperties": false
+									},
+									"description": "Every reason, and not only the first."
+								}
+							},
+							"required": ["state", "reasons"],
+							"additionalProperties": false,
+							"description": "It may not print. It has no words, so that none can print by mistake."
+						}
+					]
+				},
+				"statements": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"state": { "type": "string", "const": "ready" },
+								"hash": {
+									"type": "string",
+									"pattern": "^sha256:[0-9a-f]{64}$",
+									"description": "What was approved: the facts and the finished words of this part. The same hash is the same approval."
+								},
+								"rules": {
+									"type": "array",
+									"items": { "$ref": "#/$defs/RuleEdition" },
+									"description": "The editions this was worked out by."
+								},
+								"statements": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"kind": {
+												"type": "string",
+												"enum": [
+													"ingredients",
+													"contains",
+													"advisory",
+													"ingredient_notice",
+													"sulfites",
+													"juice",
+													"pieces",
+													"infant_honey",
+													"safe_handling",
+													"storage",
+													"caution"
+												]
+											},
+											"statement": { "$ref": "#/$defs/Printed" }
+										},
+										"required": ["kind", "statement"],
+										"additionalProperties": false
+									},
+									"description": "Whole sentences in the order they print. The ingredients come without their heading."
+								},
+								"notNeeded": {
+									"description": "What the label does without, because the food needs none.",
+									"maxItems": 1,
+									"type": "array",
+									"items": { "type": "string", "const": "ingredients" }
+								},
+								"allergens": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"allergen": {
+												"anyOf": [
+													{
+														"type": "string",
+														"enum": [
+															"milk",
+															"eggs",
+															"fish",
+															"crustacean shellfish",
+															"tree nuts",
+															"wheat",
+															"peanuts",
+															"soybeans",
+															"sesame"
+														]
+													},
+													{ "type": "null" }
+												],
+												"description": "The law's name for it, or null for a food that is not a major allergen."
+											},
+											"food": {
+												"description": "The food itself, such as `almonds`.",
+												"$ref": "#/$defs/Line"
+											},
+											"presence": {
+												"type": "string",
+												"enum": ["contains", "may_contain", "shared_equipment", "same_facility"]
+											}
+										},
+										"required": ["allergen", "food", "presence"],
+										"additionalProperties": false
+									},
+									"description": "Empty says that somebody checked and there are none."
+								},
+								"cleared": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"allergen": {
+												"type": "string",
+												"enum": [
+													"milk",
+													"eggs",
+													"fish",
+													"crustacean shellfish",
+													"tree nuts",
+													"wheat",
+													"peanuts",
+													"soybeans",
+													"sesame"
+												]
+											},
+											"words": {
+												"description": "The words as the ingredients here have them.",
+												"$ref": "#/$defs/Line"
+											},
+											"because": {
+												"type": "string",
+												"enum": ["highly_refined_oil", "fda_exempted", "not_the_allergen"]
+											}
+										},
+										"required": ["allergen", "words", "because"],
+										"additionalProperties": false
+									},
+									"description": "Words of the ingredients that look like an allergen and are not one."
+								},
+								"disclosures": {
+									"type": "array",
+									"items": {
+										"oneOf": [
+											{
+												"type": "object",
+												"properties": {
+													"rules": { "$ref": "#/$defs/RuleEdition" },
+													"needed": { "type": "string", "const": "yes" },
+													"statement": { "$ref": "#/$defs/Printed" }
+												},
+												"required": ["rules", "needed", "statement"],
+												"additionalProperties": false
+											},
+											{
+												"type": "object",
+												"properties": {
+													"rules": { "$ref": "#/$defs/RuleEdition" },
+													"needed": { "type": "string", "enum": ["no", "unknown"] }
+												},
+												"required": ["rules", "needed"],
+												"additionalProperties": false
+											}
+										]
+									},
+									"description": "The answer to each of the site's `disclosureRules`, so that none is left out in silence."
+								}
+							},
+							"required": [
+								"state",
+								"hash",
+								"rules",
+								"statements",
+								"allergens",
+								"cleared",
+								"disclosures"
+							],
+							"additionalProperties": false,
+							"description": "Somebody approved these facts and these words."
+						},
+						{
+							"type": "object",
+							"properties": {
+								"state": { "type": "string", "const": "not_ready" },
+								"reasons": {
+									"minItems": 1,
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"code": {
+												"type": "string",
+												"enum": [
+													"no_facts",
+													"unchecked",
+													"rejected",
+													"claim_unconfirmed",
+													"choice_not_made",
+													"not_approved",
+													"allergens_unconfirmed",
+													"disclosure_unanswered",
+													"needs_wording"
+												]
+											},
+											"says": {
+												"description": "One sentence that staff can act on.",
+												"$ref": "#/$defs/Line"
+											}
+										},
+										"required": ["code", "says"],
+										"additionalProperties": false
+									},
+									"description": "Every reason, and not only the first."
+								}
+							},
+							"required": ["state", "reasons"],
+							"additionalProperties": false,
+							"description": "It may not print. It has no words, so that none can print by mistake."
+						}
+					]
+				},
+				"panels": {
+					"type": "array",
+					"items": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"contents": { "$ref": "#/$defs/Contents" },
+									"state": { "type": "string", "const": "ready" },
+									"hash": {
+										"type": "string",
+										"pattern": "^sha256:[0-9a-f]{64}$",
+										"description": "What was approved: the facts and the finished words of this part. The same hash is the same approval."
+									},
+									"rules": {
+										"type": "array",
+										"items": { "$ref": "#/$defs/RuleEdition" },
+										"description": "The editions this was worked out by."
+									},
+									"panel": { "$ref": "#/$defs/NutritionFacts" }
+								},
+								"required": ["contents", "state", "hash", "rules", "panel"],
+								"additionalProperties": false,
+								"description": "Somebody approved these facts and this panel."
+							},
+							{
+								"type": "object",
+								"properties": {
+									"contents": { "$ref": "#/$defs/Contents" },
+									"state": { "type": "string", "const": "not_needed" },
+									"hash": {
+										"type": "string",
+										"pattern": "^sha256:[0-9a-f]{64}$",
+										"description": "What was approved: the facts and the finished words of this part. The same hash is the same approval."
+									},
+									"rules": {
+										"type": "array",
+										"items": { "$ref": "#/$defs/RuleEdition" },
+										"description": "The editions this was worked out by."
+									},
+									"because": {
+										"type": "string",
+										"enum": [
+											"small_retailer",
+											"low_volume",
+											"eaten_or_made_here",
+											"next_to_nothing",
+											"raw_produce_or_fish",
+											"small_package",
+											"other"
+										],
+										"description": "The exemption in 21 CFR 101.9(j): (1), (18), (2) or (3), (4), (10), (13)."
+									},
+									"says": {
+										"description": "Why, in a sentence for staff.",
+										"$ref": "#/$defs/Line"
+									},
+									"contact": {
+										"description": "Where to ask for the nutrition information, which a small package without a panel prints.",
+										"$ref": "#/$defs/Line"
+									}
+								},
+								"required": ["contents", "state", "hash", "rules", "because", "says"],
+								"additionalProperties": false,
+								"description": "Somebody approved that this label goes without a panel."
+							},
+							{
+								"type": "object",
+								"properties": {
+									"state": { "type": "string", "const": "not_ready" },
+									"reasons": {
+										"minItems": 1,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"code": {
+													"type": "string",
+													"enum": [
+														"no_facts",
+														"unchecked",
+														"rejected",
+														"claim_unconfirmed",
+														"choice_not_made",
+														"not_approved",
+														"figure_missing",
+														"serving_missing"
+													]
+												},
+												"says": {
+													"description": "One sentence that staff can act on.",
+													"$ref": "#/$defs/Line"
+												}
+											},
+											"required": ["code", "says"],
+											"additionalProperties": false
+										},
+										"description": "Every reason, and not only the first."
+									},
+									"contents": { "$ref": "#/$defs/Contents" }
+								},
+								"required": ["state", "reasons", "contents"],
+								"additionalProperties": false
+							}
+						]
+					},
+					"description": "One for each size of package. The servings, and whether the whole container has a column, follow from what it holds."
+				}
+			},
+			"required": ["version", "change", "name", "front", "statements", "panels"],
+			"additionalProperties": false,
+			"description": "One version of a food that may be on hand, or soon is."
+		},
+		"RuleEdition": {
+			"type": "object",
+			"properties": {
+				"set": {
+					"type": "string",
+					"pattern": "^\\S+$",
+					"description": "The rule set, such as `us-wording`."
+				},
+				"edition": { "type": "string", "pattern": "^\\S+$", "description": "Its dated edition." }
+			},
+			"required": ["set", "edition"],
+			"additionalProperties": false,
+			"description": "One edition of a set of rules."
+		},
+		"Printed": {
+			"type": "object",
+			"properties": {
+				"words": { "$ref": "#/$defs/Line" },
+				"bold": {
+					"description": "The words it begins with that must be bold, which may be all of them.",
+					"$ref": "#/$defs/Line"
+				},
+				"boxed": {
+					"description": "It must be set off in a box.",
+					"type": "boolean",
+					"const": true
+				},
+				"place": {
+					"description": "Where it must be: on the principal display panel, right after or beside the ingredients, or either on that panel or right beside the name and address of the company. Left out: where any required statement may be.",
+					"type": "string",
+					"enum": ["front", "beside_ingredients", "front_or_beside_company"]
+				}
+			},
+			"required": ["words"],
+			"additionalProperties": false,
+			"description": "Words as they print, and how the law has them printed."
+		},
+		"NutritionFacts": {
+			"type": "object",
+			"properties": {
+				"form": {
+					"type": "string",
+					"enum": ["standard", "simplified"],
+					"description": "Simplified: the food has next to nothing of most nutrients."
+				},
+				"headings": {
+					"type": "object",
+					"properties": {
+						"title": { "$ref": "#/$defs/Line" },
+						"servingSize": { "$ref": "#/$defs/Line" },
+						"amountPerServing": { "anyOf": [{ "$ref": "#/$defs/Line" }, { "type": "null" }] },
+						"calories": { "$ref": "#/$defs/Line" },
+						"dailyValue": { "$ref": "#/$defs/Line" }
+					},
+					"required": ["title", "servingSize", "amountPerServing", "calories", "dailyValue"],
+					"additionalProperties": false,
+					"description": "The panel's fixed words in full, such as `% Daily Value*`."
+				},
+				"servings": {
+					"anyOf": [{ "$ref": "#/$defs/Servings" }, { "type": "null" }],
+					"description": "Null where none is stated, or where each food of several has its own."
+				},
+				"servingSize": {
+					"anyOf": [{ "$ref": "#/$defs/ServingSize" }, { "type": "null" }],
+					"description": "Null where each food of several has its own."
+				},
+				"columns": { "minItems": 1, "type": "array", "items": { "$ref": "#/$defs/Column" } },
+				"nutrients": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"nutrient": {
+								"type": "string",
+								"enum": [
+									"total_fat",
+									"saturated_fat",
+									"trans_fat",
+									"polyunsaturated_fat",
+									"monounsaturated_fat",
+									"cholesterol",
+									"sodium",
+									"fluoride",
+									"total_carbohydrate",
+									"dietary_fiber",
+									"soluble_fiber",
+									"insoluble_fiber",
+									"total_sugars",
+									"added_sugars",
+									"sugar_alcohol",
+									"protein"
+								]
+							},
+							"name": { "$ref": "#/$defs/Line" },
+							"lead": {
+								"description": "A word before the amount, which then comes before the name: `Includes 2g Added Sugars`.",
+								"$ref": "#/$defs/Line"
+							},
+							"level": {
+								"type": "number",
+								"enum": [0, 1, 2],
+								"description": "How far it is indented."
+							},
+							"values": {
+								"minItems": 1,
+								"type": "array",
+								"items": { "anyOf": [{ "$ref": "#/$defs/Value" }, { "type": "null" }] },
+								"description": "One for each column, in their order. Null: the column has nothing on this line."
+							}
+						},
+						"required": ["nutrient", "name", "level", "values"],
+						"additionalProperties": false
+					}
+				},
+				"vitaminsAndMinerals": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"nutrient": {
+								"type": "string",
+								"enum": [
+									"vitamin_d",
+									"calcium",
+									"iron",
+									"potassium",
+									"vitamin_a",
+									"vitamin_c",
+									"vitamin_e",
+									"vitamin_k",
+									"thiamin",
+									"riboflavin",
+									"niacin",
+									"vitamin_b6",
+									"folate",
+									"vitamin_b12",
+									"biotin",
+									"pantothenic_acid",
+									"phosphorus",
+									"iodine",
+									"magnesium",
+									"zinc",
+									"selenium",
+									"copper",
+									"manganese",
+									"chromium",
+									"molybdenum",
+									"chloride",
+									"choline"
+								]
+							},
+							"name": { "$ref": "#/$defs/Line" },
+							"values": {
+								"minItems": 1,
+								"type": "array",
+								"items": { "anyOf": [{ "$ref": "#/$defs/Value" }, { "type": "null" }] },
+								"description": "One for each column, in their order. Null: the column has nothing on this line."
+							}
+						},
+						"required": ["nutrient", "name", "values"],
+						"additionalProperties": false
+					}
+				},
+				"notSignificant": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"nutrients": {
+									"minItems": 1,
+									"type": "array",
+									"items": {
+										"type": "string",
+										"enum": [
+											"total_fat",
+											"saturated_fat",
+											"trans_fat",
+											"cholesterol",
+											"sodium",
+											"total_carbohydrate",
+											"dietary_fiber",
+											"total_sugars",
+											"added_sugars",
+											"protein",
+											"vitamin_d",
+											"calcium",
+											"iron",
+											"potassium"
+										]
+									}
+								},
+								"words": {
+									"anyOf": [{ "$ref": "#/$defs/Line" }, { "type": "null" }],
+									"description": "The statement that names them, or null on a simplified panel that needs none."
+								}
+							},
+							"required": ["nutrients", "words"],
+							"additionalProperties": false
+						},
+						{ "type": "null" }
+					],
+					"description": "What is left out because there is next to none. Null: nothing is."
+				},
+				"footnote": {
+					"anyOf": [{ "$ref": "#/$defs/Line" }, { "type": "null" }],
+					"description": "Null where the law asks for none."
+				},
+				"caloriesPerGram": {
+					"type": "object",
+					"properties": {
+						"heading": { "$ref": "#/$defs/Line" },
+						"amounts": {
+							"minItems": 1,
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"name": { "$ref": "#/$defs/Line" },
+									"amount": { "$ref": "#/$defs/Line" }
+								},
+								"required": ["name", "amount"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": ["heading", "amounts"],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"form",
+				"headings",
+				"servings",
+				"servingSize",
+				"columns",
+				"nutrients",
+				"vitaminsAndMinerals",
+				"notSignificant",
+				"footnote"
+			],
+			"additionalProperties": false,
+			"description": "What a Nutrition Facts panel says, with every word in full and the figure behind it. Its layout is for the program that draws it."
+		},
+		"Servings": {
+			"type": "object",
+			"properties": {
+				"words": {
+					"description": "Such as `About 8 servings per container`.",
+					"$ref": "#/$defs/Line"
+				},
+				"number": {
+					"description": "The number by itself, as the words have it: `about 8`, or `varied`.",
+					"$ref": "#/$defs/Line"
+				}
+			},
+			"required": ["words", "number"],
+			"additionalProperties": false
+		},
+		"ServingSize": {
+			"type": "object",
+			"properties": {
+				"words": { "description": "Such as `1/4 cup (30g)`.", "$ref": "#/$defs/Line" },
+				"metric": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"amount": { "$ref": "#/$defs/Decimal" },
+								"unit": { "type": "string", "enum": ["g", "mL"] }
+							},
+							"required": ["amount", "unit"],
+							"additionalProperties": false
+						},
+						{ "type": "null" }
+					],
+					"description": "The metric quantity in the words, or null where a single serving has none."
+				}
+			},
+			"required": ["words", "metric"],
+			"additionalProperties": false
+		},
+		"Column": {
+			"type": "object",
+			"properties": {
+				"per": {
+					"type": "string",
+					"enum": ["serving", "container", "unit", "quantity", "prepared", "group", "food"],
+					"description": "What its figures are for: a serving, the container, one unit, a set quantity such as 100 g, the food as prepared, a group of people, or one food of several."
+				},
+				"heading": {
+					"anyOf": [{ "$ref": "#/$defs/Line" }, { "type": "null" }],
+					"description": "Such as `Per container`. Null on a panel of one column."
+				},
+				"calories": {
+					"type": "object",
+					"properties": {
+						"words": { "$ref": "#/$defs/Line" },
+						"amount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+					},
+					"required": ["words", "amount"],
+					"additionalProperties": false
+				},
+				"servings": { "$ref": "#/$defs/Servings" },
+				"servingSize": { "$ref": "#/$defs/ServingSize" }
+			},
+			"required": ["per", "heading", "calories"],
+			"additionalProperties": false
+		},
+		"Value": {
+			"type": "object",
+			"properties": {
+				"words": {
+					"description": "The amount as it prints in full, such as `less than 1g`.",
+					"$ref": "#/$defs/Line"
+				},
+				"amount": { "$ref": "#/$defs/Decimal" },
+				"unit": { "type": "string", "enum": ["g", "mg", "mcg", "mcg DFE"] },
+				"lessThan": {
+					"description": "The food has less than the amount.",
+					"type": "boolean",
+					"const": true
+				},
+				"dailyValue": {
+					"anyOf": [
+						{ "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+						{ "type": "null" }
+					],
+					"description": "The percent Daily Value as it prints, or null where none prints."
+				}
+			},
+			"required": ["words", "amount", "unit", "dailyValue"],
+			"additionalProperties": false,
+			"description": "One figure of the panel, rounded as the law has it."
+		}
+	}
+}

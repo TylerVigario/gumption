@@ -21,9 +21,9 @@ public static class ProductSources
     };
 
     public static IFactsSource? Facts(LabelConfig config, ProductSourceSpec spec) =>
-        spec.Facts is { } facts
-            ? new FactsTableSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"), spec.Columns)
-            : null;
+        spec.Facts is not { } facts ? null
+            : facts.IsLarder ? new LarderFileSource(config.ResolvePath(facts.Table), facts.Site)
+            : new FactsTableSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"), spec.Columns);
 
     /// <summary>
     /// Whether reading this station's item list waits on something besides this computer: a
@@ -51,7 +51,7 @@ public static class ProductSources
 
     /// <summary>The keys file <paramref name="facts"/> names, read now; null when it names none.</summary>
     public static CsvTable? Keys(LabelConfig config, FactsSpec facts) =>
-        facts.Keys is { } keys ? FactsTableSource.Table(config.ResolvePath(keys), facts.KeysSheet, "facts.keysSheet", Encoding(facts.Encoding, "products.facts.encoding")) : null;
+        !facts.IsLarder && facts.Keys is { } keys ? FactsTableSource.Table(config.ResolvePath(keys), facts.KeysSheet, "facts.keysSheet", Encoding(facts.Encoding, "products.facts.encoding")) : null;
 
     /// <summary>The station's item values, read now; null when it names none (D17).</summary>
     public static ItemValueTable? ItemValues(LabelConfig config, ProductSourceSpec spec) =>

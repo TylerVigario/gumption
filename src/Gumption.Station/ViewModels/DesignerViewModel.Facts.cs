@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 
 namespace Gumption.Station.ViewModels;
 
@@ -73,12 +75,28 @@ public sealed partial class DesignerViewModel
                 return;
             }
 
+            bool larder = HasLarder;
             EditRules(p =>
             {
+                if (p.Facts is { IsLarder: true } && !LarderFile.IsNamed(path))
+                {
+                    LeaveLarder(s.Id, p);
+                }
+
                 if (path.Length == 0)
                 {
-                    _factsAside[s.Id] = p.Facts!;
+                    if (p.Facts is { } taken)
+                    {
+                        _factsAside[s.Id] = taken;
+                    }
+
                     p.Facts = null;
+                    return;
+                }
+
+                if (LarderFile.IsNamed(path))
+                {
+                    TakeLarder(s.Id, p, path);
                     return;
                 }
 
@@ -91,15 +109,112 @@ public sealed partial class DesignerViewModel
 
                 _factsToFit.Add(s.Id);
             });
+            if (HasLarder != larder)
+            {
+                ShowStation(); // Larder's file gives what some of the columns did.
+            }
         }
     }
 
     public bool HasFacts => Facts is not null;
 
+    /// <summary>Whether the facts are in a table, whose columns are then to choose.</summary>
+    public bool HasFactsTable => Facts is { IsLarder: false };
+
+    // ---- Larder's file (D84) ----
+
+    /// <summary>What a station read a facts table by before Larder's file took its place, to come back to, by station.</summary>
+    private readonly Dictionary<string, (FactsSpec? Facts, Dictionary<string, string> Columns, Dictionary<string, string> ItemValuesColumns)> _tableAside = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether the facts are in the file Larder makes for a store.</summary>
+    public bool HasLarder => Facts is { IsLarder: true };
+
+    /// <summary>Which store the station is at, for Larder's file, which is for one.</summary>
+    public string LarderStore =>
+        Facts?.Site is not { Length: > 0 } site ? "Not chosen yet"
+        : _factsNow?.Larder is { } file && file.Site.Id == site ? $"{file.Site.Name} ({site})"
+        : site;
+
+    /// <summary>The store the file is for, to say that this station is at it; empty where that is said already, or the file is not read.</summary>
+    public string LarderStoreOffer =>
+        HasLarder && _factsNow?.Larder is { } file && file.Site.Id != Facts!.Site ? $"This station is at {file.Site.Name}" : string.Empty;
+
+    public bool OffersLarderStore => LarderStoreOffer.Length > 0;
+
+    [RelayCommand]
+    private void UseLarderStore() => EditFacts(OffersLarderStore, f => f.Site = _factsNow!.Larder!.Site.Id);
+
+    /// <summary>
+    /// Larder's file in place of a table, or of none. What named the table's columns goes, and so
+    /// does asking whether a row is approved: the file has the words themselves, and only approved
+    /// ones. Which store the station is at is asked again, since a linking file's name for it need
+    /// not be Larder's.
+    /// </summary>
+    private void TakeLarder(string station, ProductSourceSpec p, string path)
+    {
+        if (p.Facts is { IsLarder: true } larder)
+        {
+            larder.Table = path;
+            return;
+        }
+
+        _tableAside[station] = (p.Facts, new(p.Columns, StringComparer.OrdinalIgnoreCase), new(p.ItemValuesColumns, StringComparer.OrdinalIgnoreCase));
+        p.Facts = new FactsSpec { Table = path };
+        foreach ((string field, string from) in p.Columns.ToArray())
+        {
+            string[] own = [.. from.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(c => !c.StartsWith("facts.", StringComparison.OrdinalIgnoreCase))];
+            if (own.Length == 0 || LarderLabel.Gives.Contains(field, StringComparer.OrdinalIgnoreCase) || IsOfApproval(field))
+            {
+                p.Columns.Remove(field);
+            }
+            else if (from.Contains("facts.", StringComparison.OrdinalIgnoreCase))
+            {
+                p.Columns[field] = string.Join('|', own);
+            }
+        }
+
+        foreach (string field in p.ItemValuesColumns.Keys.Where(IsOfApproval).ToArray())
+        {
+            p.ItemValuesColumns.Remove(field);
+        }
+    }
+
+    private static bool IsOfApproval(string field) =>
+        field.Equals(ProductApprovals.Field, StringComparison.OrdinalIgnoreCase) || field.Equals(ProductApprovals.NoteField, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Puts back what <see cref="TakeLarder"/> took out, for a station that goes back to a table or to its list alone.</summary>
+    private void LeaveLarder(string station, ProductSourceSpec p)
+    {
+        p.Facts = null;
+        if (!_tableAside.Remove(station, out (FactsSpec? Facts, Dictionary<string, string> Columns, Dictionary<string, string> ItemValuesColumns) before))
+        {
+            return;
+        }
+
+        if (before.Facts is { } facts)
+        {
+            _factsAside[station] = facts;
+        }
+
+        Restore(p.Columns, before.Columns);
+        Restore(p.ItemValuesColumns, before.ItemValuesColumns);
+
+        // In the order they were, so a station's file reads as it did; what was added since comes after.
+        static void Restore(Dictionary<string, string> now, Dictionary<string, string> before)
+        {
+            KeyValuePair<string, string>[] since = [.. now.Where(c => !before.ContainsKey(c.Key))];
+            now.Clear();
+            foreach ((string field, string from) in before.Concat(since))
+            {
+                now[field] = from;
+            }
+        }
+    }
+
     public bool FactsIsWorkbook => ExcelWorkbook.IsNamed(FactsPath);
 
     /// <summary>Whether either file is text, which is saved in some encoding.</summary>
-    public bool FactsIsText => Facts is { } f && (!ExcelWorkbook.IsNamed(f.Table) || (f.Keys is { } keys && !ExcelWorkbook.IsNamed(keys)));
+    public bool FactsIsText => Facts is { IsLarder: false } f && (!ExcelWorkbook.IsNamed(f.Table) || (f.Keys is { } keys && !ExcelWorkbook.IsNamed(keys)));
 
     /// <summary>The sheets of the facts' workbook with anything on them.</summary>
     public ObservableCollection<string> FactsSheets { get; } = [];
@@ -199,9 +314,9 @@ public sealed partial class DesignerViewModel
         }
     }
 
-    public bool LinksByFile => HasFacts && FactsLink == ByLinkingFile;
+    public bool LinksByFile => HasFactsTable && FactsLink == ByLinkingFile;
 
-    public bool LinksByColumn => HasFacts && !LinksByFile;
+    public bool LinksByColumn => HasFactsTable && !LinksByFile;
 
     /// <summary>The product list's columns as the list heads them, without the facts'.</summary>
     public ObservableCollection<string> OwnColumns { get; } = [];
@@ -461,7 +576,7 @@ public sealed partial class DesignerViewModel
         Refill(Stores, keys?.Values(KeysStoreColumn) ?? []);
         foreach (string p in new[]
         {
-            nameof(FactsPath), nameof(HasFacts), nameof(FactsIsWorkbook), nameof(FactsIsText), nameof(FactsSheet), nameof(FactsEncoding), nameof(FactsProductColumn),
+            nameof(FactsPath), nameof(HasFacts), nameof(HasFactsTable), nameof(HasLarder), nameof(LarderStore), nameof(LarderStoreOffer), nameof(OffersLarderStore), nameof(Fields), nameof(FactsIsWorkbook), nameof(FactsIsText), nameof(FactsSheet), nameof(FactsEncoding), nameof(FactsProductColumn),
             nameof(FactsStatusColumn), nameof(HasFactsStatus), nameof(FactsInUse), nameof(FactsLink), nameof(LinksByFile), nameof(LinksByColumn), nameof(FactsListColumn),
             nameof(KeysPath), nameof(KeysIsWorkbook), nameof(KeysSheet), nameof(KeysStoreColumn), nameof(KeysItemColumn), nameof(KeysProductColumn), nameof(FactsStore), nameof(FactsAlso),
         })
@@ -505,7 +620,16 @@ public sealed partial class DesignerViewModel
         // A file this computer cannot read may be one the station's own can, as its list may.
         if (table.Failed is { } failed)
         {
-            return ($"The facts cannot be read here: {failed}", NoticeKind.Caution);
+            return ($"{(facts.IsLarder ? "Larder's file" : "The facts")} cannot be read here: {failed}", NoticeKind.Caution);
+        }
+
+        if (facts.IsLarder)
+        {
+            LarderSite site = _factsNow.Larder!.Site;
+            return string.IsNullOrWhiteSpace(facts.Site)
+                ? ($"Say whether this station is at {site.Name}, the store the file is for: one item number can be a different product at each store.", NoticeKind.Waiting)
+                : facts.Site == site.Id ? null
+                : ($"The file is for {site.Name}, and this station is set to {facts.Site}. Choose that store's file, or say that the station is at {site.Name}.", NoticeKind.Waiting);
         }
 
         if (table.Sheets.Count > 1 && table.Table is null)
@@ -527,6 +651,7 @@ public sealed partial class DesignerViewModel
     }
 
     private (string, NoticeKind) FactsLinkSaid(FactsSpec facts) =>
+        facts.IsLarder ? LarderFound(_factsNow!.Larder!) :
         (LinksByFile ? LinkingToFinish(facts, _factsNow!.Keys) : ColumnToFinish(facts)) ?? AnyInUseTwice(facts, FactsFound());
 
     /// <summary>Products with two rows in use are said with the count: which of them is the recipe now is a person's to say, and a label reads the first.</summary>
@@ -570,6 +695,24 @@ public sealed partial class DesignerViewModel
             : null;
     }
 
+    /// <summary>When Larder made the file, how many of the station's products it lists, and some of those it does not.</summary>
+    private (string, NoticeKind) LarderFound(LarderFile file)
+    {
+        string made = $"Made {file.MadeAt.LocalDateTime.ToString("MMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture)}.";
+        if (_listRead.Count == 0)
+        {
+            return ($"{made} Once the station's product list is read, how many of its products the file lists is said here.", NoticeKind.None);
+        }
+
+        string[] without = [.. _listRead.Where(p => p.Larder is not { IsListed: true }).Select(p => p.Code)];
+        string listed = without.Length == 0
+            ? $"It lists {(_listRead.Count == 1 ? "the station's one product" : $"all {_listRead.Count} products of the station")}."
+            : $"It lists {_listRead.Count - without.Length} of the station's {Counted.Of(_listRead.Count, "product")}. Without: {(without.Length > MostMissing ? $"{string.Join(", ", without.Take(MostMissing))} and {without.Length - MostMissing} more" : Listed(without))}.";
+        string wrong = file.Problems.Count == 0 ? string.Empty
+            : $" {Counted.Of(file.Problems.Count, "product")} in it cannot be read, the first: {file.Problems[0]}.";
+        return ($"{made} {listed}{wrong}", without.Length + file.Problems.Count == 0 ? NoticeKind.Good : NoticeKind.Caution);
+    }
+
     /// <summary>How many of the station's products have facts, as Power Query says how many rows a merge matches, and some of those that have none.</summary>
     private (string, NoticeKind) FactsFound()
     {
@@ -598,7 +741,7 @@ public sealed partial class DesignerViewModel
             return "None.";
         }
 
-        int given = _listRead.Count(p => p.NoFacts is null);
+        int given = _listRead.Count(p => p.Larder?.IsListed ?? p.NoFacts is null);
         string stands = FactsNote == ReadingFacts ? ": being read"
             : _factsNow?.Facts.Failed is not null ? ": not read here"
             : FactsKind == NoticeKind.Waiting ? ": not all chosen yet"

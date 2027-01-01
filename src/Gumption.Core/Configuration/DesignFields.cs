@@ -29,7 +29,8 @@ public static partial class DesignFields
     /// <c>{packageWeight}</c> reads <c>weighed</c>. <c>{ingredients}</c> reads whether a
     /// product needs none, <c>noIngredientList</c>, and a design that prints a statement offers
     /// <c>approval</c>, which asks nothing until it is mapped. <c>{packDate}</c>, <c>{ask:…}</c>, <c>{labelNumber}</c>, <c>{station.…}</c> and a
-    /// facts column named directly, <c>{facts.…}</c>, are not the list's.
+    /// facts column named directly, <c>{facts.…}</c>, are not the list's. Nor, at a station that
+    /// reads Larder's file, is anything whose words are Larder's (D84).
     /// </remarks>
     public static IReadOnlyList<string> ProductFields(LabelConfig config, StationProfile station)
     {
@@ -57,14 +58,21 @@ public static partial class DesignFields
             fields.Add(PackageFront.Field);
         }
 
+        bool larder = station.Products.Facts is { IsLarder: true };
+
         // Whether somebody approved a row is asked where a design prints what it says (D81); why not, once it is.
-        if (fields.Any(Data.ProductApprovals.Statements.Contains) || Names(config).Any(IsFact) || config.Templates.SelectMany(t => t.Zones).Any(z => z.Panel is { Length: > 0 }))
+        if (!larder && (fields.Any(Data.ProductApprovals.Statements.Contains) || Names(config).Any(IsFact) || config.Templates.SelectMany(t => t.Zones).Any(z => z.Panel is { Length: > 0 })))
         {
             fields.Add(Data.ProductApprovals.Field);
             if (Data.ProductApprovals.AreAsked(station.Products))
             {
                 fields.Add(Data.ProductApprovals.NoteField);
             }
+        }
+
+        if (larder)
+        {
+            fields.RemoveAll(f => Fields.LarderLabel.Gives.Contains(f, StringComparer.OrdinalIgnoreCase));
         }
 
         fields.AddRange(station.Products.Columns.Keys);
@@ -76,7 +84,8 @@ public static partial class DesignFields
     /// <summary>The product fields a placeholder of this name reads.</summary>
     private static string[] Reads(string name) => name.ToLowerInvariant() switch
     {
-        "packdate" or "barcodedigits" or "gs1text" or "labelnumber" or "labelcount" or Fields.CounterQuestions.Field => [],
+        "packdate" or "barcodedigits" or "gs1text" or "labelnumber" or "labelcount" or Fields.CounterQuestions.Field
+            or Fields.StatementPlace.One or Fields.StatementPlace.Rest or Fields.LarderLabel.ClaimsField => [],
         "bestby" => ["shelfLifeDays"],
         "netquantity" or "fixedweightgrams" => ["fixedWeight"],
         "weight" => ["uom"],

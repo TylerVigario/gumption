@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
         _swapping = true;
         SelectedTemplate = design;
         _swapping = false;
-        _ = RefreshPreviewAsync();
+        RefreshPreview();
     }
 
     /// <summary>

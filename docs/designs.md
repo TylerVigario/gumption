@@ -398,6 +398,36 @@ Perishable Agricultural Commodities Act say where some foods are from.
 - "Product of USA", "Grown in Mexico" or the country alone will do, on the label or on a
   sign. For nuts and produce, a state will too.
 
+## Statements from Larder (D84)
+
+At a station that reads [Larder's file](product-data.md#from-larder-d84), a design prints what
+the file has for the label. Every statement needs a place, or the label is refused, naming it.
+
+| Field | Prints |
+|---|---|
+| `{name}` | the name approved for the label, and under it what must be beside it, such as "Artificially flavored" |
+| `{claims}` | each claim the label may make, and under it what must be beside that |
+| `{ingredients}` | the ingredients, without a heading: write "Ingredients: " before it |
+| `{allergens}` | the "Contains" statement, and under it the advisory one |
+| `{warnings}` | a statement that must be in a box by itself, such as a Proposition 65 warning |
+| `{statement:storage}` | one statement, by its kind: here, how to keep the food |
+| `{statements}` | every statement that the design gives no other place |
+
+- **Put `{statements}` in every label.** A statement Larder adds later then has a place.
+- **What must be in a box needs an element of its own,** with nothing else in its text, and a
+  box drawn round it. Give both the condition `{warnings}`, and they are left out for a product
+  without one. A statement that shares its element is refused.
+- **Larder says which words open in bold,** and the element's **bold face** prints them. Do not
+  write `<b>` for them in the design.
+- **A condition can ask for one statement:** `{statement:storage}` is empty where the label has
+  none, whichever field prints it.
+- **Where a statement must go is checked, and marks the product to check:** right after the
+  ingredients, on the front of the package, or beside the company's name and address. Gumption
+  takes the label that prints the net quantity for the front.
+
+The Design screen offers `{statements}` and `{claims}` where one of the setup's stations reads
+Larder's file. At any other station both are empty.
+
 ## How tall the net weight is (D79)
 
 The bigger the front of the package, the taller the letters of its net weight or count must

@@ -141,7 +141,7 @@ public sealed partial class MainViewModel
             StatusMessage = line.Quantity == 1 ? $"Ticked {row.NameInFull}. Enter how many" : $"Ticked {line.What}";
         }
 
-        _ = RefreshPreviewAsync();
+        RefreshPreview();
     }
 
     /// <summary>What to ask before <paramref name="row"/> is unticked, where that loses more than a tap puts back; null where it does not.</summary>
@@ -297,7 +297,7 @@ public sealed partial class MainViewModel
     private string NotEntered(ProductRow row, TemplateSpec template, DateOnly packed, IReadOnlyDictionary<string, string> answers) =>
         string.Join("; ", Asked(row, template, packed)
             .Where(q => string.IsNullOrEmpty(answers.GetValueOrDefault(q.Label)))
-            .Select(q => $"{q.Label} not entered{(q.Required ? string.Empty : " (optional)")}"));
+            .Select(q => $"{q.Label} not {(q == RecipeQuestion.Question ? "chosen" : "entered")}{(q.Required ? string.Empty : " (optional)")}"));
 
     /// <summary>What a label is asked for, but for which of a numbered set to print: left empty, that is all of them.</summary>
     private IEnumerable<CounterQuestion> Asked(ProductRow row, TemplateSpec template, DateOnly packed) =>

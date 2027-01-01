@@ -1387,12 +1387,26 @@ public sealed partial class DesignerViewModel
     /// <summary>
     /// What keeps a product's label from printing, as far as its values say: what holds it, or
     /// that its own design prints what nobody has approved (D80), or ingredients and it has
-    /// none (D66). Whether it fits is the design's to say.
+    /// none (D66), or something Larder's file stops or the design has no place for (D84).
+    /// Whether it fits is the design's to say.
     /// </summary>
-    private string? HeldBy(StationProfile s, Product p) =>
-        p.Holds.FirstOrDefault() ?? (TemplateSelection.Find(Config!, s, p) is { } design
-            ? Approval.Refusal(new FieldContext(p, s, design, DateTime.Today)) ?? IngredientList.Refusal(design, s, p)
-            : null);
+    private string? HeldBy(StationProfile s, Product p)
+    {
+        if (TemplateSelection.Find(Config!, s, p) is not { } design)
+        {
+            return p.Holds.FirstOrDefault();
+        }
+
+        // Of several recipes it may be, one that prints is enough.
+        string?[] each = [.. RecipeQuestion.Each(p, design, DateTime.Today).Select(e => Stops(LarderLabel.For(e.Product, design, DateTime.Today, null)))];
+        return each.Contains(null) ? null : each[^1];
+
+        string? Stops(Product label) =>
+            label.Holds.FirstOrDefault()
+            ?? StatementPlace.Refusals(design, label, []).FirstOrDefault()
+            ?? Approval.Refusal(new FieldContext(label, s, design, DateTime.Today))
+            ?? IngredientList.Refusal(design, s, label);
+    }
 
     /// <summary>How many of the products read are held, and how many of the rest are to check.</summary>
     private (int Held, int Check) Reviewed(StationProfile s, string[] names)

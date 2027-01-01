@@ -74,17 +74,18 @@ public static partial class Prop65Warning
 
     /// <summary>
     /// The finding for a design that prints a product's ingredients and not the warnings its
-    /// data has, of whatever kind; null when it prints them, or is no package's label.
+    /// data has, of whatever kind; null when it prints them, or is no package's label. Larder's
+    /// statements are not left off: a label without one is refused (<see cref="StatementPlace"/>).
     /// </summary>
     public static string? LeftOff(TemplateSpec template, Product product) =>
-        product.Get(Field).Trim().Length > 0
+        product.OfLarder is null && product.Get(Field).Trim().Length > 0
         && template.Zones.Any(z => AllergenStatement.Prints(z, AllergenStatement.IngredientsField, product))
         && !template.Zones.Any(z => AllergenStatement.Prints(z, Field, product))
             ? $"this design prints the ingredients and not {{{Field}}}, which this product has"
             : null;
 
     /// <summary>Whether a text is a Proposition 65 warning, and not another, such as one about honey and infants.</summary>
-    private static bool IsWarning(string text) => About().IsMatch(text);
+    internal static bool IsWarning(string text) => About().IsMatch(text);
 
     private static string Hint(string words) =>
         words.Contains("P65Warnings", StringComparison.OrdinalIgnoreCase) && !FoodAddress().IsMatch(words)
@@ -98,7 +99,7 @@ public static partial class Prop65Warning
             .Any(run => run.Start <= signal.Index && signal.Index + signal.Length <= run.Start + run.Length);
 
     /// <summary>Whether an outline the design draws goes round this element and no other text, barcode or picture.</summary>
-    private static bool IsBoxed(ZoneSpec zone, TemplateSpec template, LabelRender render)
+    internal static bool IsBoxed(ZoneSpec zone, TemplateSpec template, LabelRender render)
     {
         bool Prints(ZoneSpec z) => render.Zones.Any(o => o.ZoneId == z.Id && o.Status == ZoneStatus.Drawn);
         return template.Zones
