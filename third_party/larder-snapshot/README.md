@@ -15,7 +15,7 @@ The format is `larder.snapshot/1`, as it stood on 2027-01-01. SHA-256, with LF l
 
 | File | SHA-256 |
 |---|---|
-| `schema.json` | `eec2a8eae128fb7252ee7731132476df64eed65b673c190999a8c8f2dfc81700` |
+| `schema.json` | `2f7e5aae0abd06bbb60c7e2f00cf7bdd44c7497b8f11a1472e0e9a6dcc79ea73` |
 | `example.json` | `9857b93f3a75e08b551ed9100622f23beab4e44714f17a40f8b3b9ef1304d4f6` |
 
 Larder's author is Gumption's, and gives these files here under Gumption's license, the

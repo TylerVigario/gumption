@@ -105,9 +105,12 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
 
     /// <summary>
     /// When the facts this station prints from were last confirmed current, as for the
-    /// items. Null when there is no facts source.
+    /// items, or, for a file from Larder, when it was made (D86). Null when there is no facts source.
     /// </summary>
     public DateTimeOffset? FactsConfirmed => _now.Facts?.Confirmed;
+
+    /// <summary>When Larder says that it made the facts; null for facts from a table.</summary>
+    public DateTimeOffset? FactsMade => _now.Facts?.Made;
 
     /// <summary>Whether the facts came from this station's offline copy, because their source could not be read, or what it held was not a whole table.</summary>
     public bool FactsFromCopy => _now.Facts?.FromCopy ?? false;
@@ -176,15 +179,20 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
     /// <param name="Hash">The hash of what it loaded, which a check compares with what the source holds now.</param>
     private sealed record Kept(string Name, bool FromCopy, bool Held, bool NotTaken, string Hash)
     {
-        /// <summary>When it was last confirmed current; a check that finds it unchanged moves this on.</summary>
+        /// <summary>What its age counts from: when it was last confirmed current, or when Larder made it. A check that finds it unchanged moves this on.</summary>
         public required DateTimeOffset Confirmed { get; set; }
+
+        /// <summary>When Larder says that it made the file; null for any other source.</summary>
+        public DateTimeOffset? Made { get; set; }
 
         /// <summary>What stopped the sign-in to a database, when that is why it came from the copy.</summary>
         public DatabaseSignIn? SignIn { get; init; }
     }
 
     /// <summary>What a check read: whether from the copy and why, and the content's hash.</summary>
-    private sealed record CheckRead(DateTimeOffset? CopyConfirmed, bool NotTaken, string? Why, string Hash, DatabaseSignIn? SignIn = null);
+    /// <param name="AsOf">When what was read was so, where that is not now: when Larder made its file.</param>
+    private sealed record CheckRead(
+        DateTimeOffset? CopyConfirmed, bool NotTaken, string? Why, string Hash, DatabaseSignIn? SignIn = null, DateTimeOffset? AsOf = null, DateTimeOffset? Made = null, bool Held = false);
 
     public LabelRenderer? Renderer => _now.Renderer;
 
@@ -360,7 +368,29 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             return itemsHold;
         }
 
-        return _now.Facts is { Held: false } facts ? OfflineFactsSource.Hold(policy, now - facts.Confirmed) : null;
+        return _now.Facts is { Held: false } facts ? OfflineFactsSource.Hold(policy, now - facts.Confirmed, facts.Made is not null) : null;
+    }
+
+    /// <summary>
+    /// What to say at the counter of how old the product list and the facts are (D86): nothing
+    /// until either is older than the site's warning, or a file from Larder is dated later than
+    /// this computer's clock was. What says that a sign-in to the list's database failed has the
+    /// list's age in it, so that is not said twice, until no label prints for it.
+    /// </summary>
+    /// <returns>What to say, and whether no label prints for it.</returns>
+    public (IReadOnlyList<string> Said, bool Holds) AgeNotes(DateTimeOffset now)
+    {
+        if (Station is not { Products.Offline: { } policy })
+        {
+            return ([], false);
+        }
+
+        bool listHolds = _now.Items is { } items && OfflineItemSource.Hold(policy, now - items.Confirmed) is not null;
+        bool factsHold = _now.Facts is { } facts && OfflineFactsSource.Hold(policy, now - facts.Confirmed) is not null;
+        string? ofList = _now.Items is { } list && (list.SignIn is null || listHolds) ? OfflineItemSource.Old(policy, now - list.Confirmed) : null;
+        string? ofFacts = _now.Facts is { } table ? OfflineFactsSource.Old(policy, now - table.Confirmed, table.Made is not null) : null;
+        string? ofClocks = _now.Facts is { Made: { } made } file ? OfflineFactsSource.Ahead(made, file.Confirmed) : null;
+        return ([.. new[] { ofList, ofFacts, ofClocks }.OfType<string>()], listHolds || factsHold);
     }
 
     /// <summary>
@@ -374,7 +404,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             ? CheckAsync(items, () =>
             {
                 ItemsLoad read = OfflineItems(config, station).Load();
-                return new CheckRead(read.CopyConfirmed, read.NotTaken is not null, read.Problems.FirstOrDefault(), OfflineCopies.Hash(read.Items.ToJson()), read.SignIn);
+                return new CheckRead(read.CopyConfirmed, read.NotTaken is not null, read.Problems.FirstOrDefault(), read.Items.ContentHash(), read.SignIn);
             })
             : Task.FromResult(SourceCheck.NotChecked);
 
@@ -384,7 +414,7 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
             ? CheckAsync(facts, () =>
             {
                 FactsLoad read = source.Load();
-                return new CheckRead(read.CopyConfirmed, read.NotTaken is not null, read.Problems.FirstOrDefault(), OfflineCopies.Hash(read.Copy.ToJson()));
+                return new CheckRead(read.CopyConfirmed, read.NotTaken is not null, read.Problems.FirstOrDefault(), read.Copy.ContentHash(), AsOf: read.AsOf, Made: read.Copy.MadeAt, Held: read.Hold is not null);
             })
             : Task.FromResult(SourceCheck.NotChecked);
 
@@ -418,13 +448,14 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
                 : same ? SourceCheck.StillUnreachable : SourceCheck.Unreachable;
         }
 
-        if (kept.FromCopy || !string.Equals(read.Hash, kept.Hash, StringComparison.Ordinal))
+        // Held for its age, and made again since: the same labels, which print again once loaded.
+        if (kept.FromCopy || (kept.Held && !read.Held) || !string.Equals(read.Hash, kept.Hash, StringComparison.Ordinal))
         {
             logger.LogInformation("{Name} check: {What}", kept.Name, kept.FromCopy ? "the source can be read again" : "changed at the source");
             return SourceCheck.Changed;
         }
 
-        kept.Confirmed = clock.GetUtcNow();
+        (kept.Confirmed, kept.Made) = (read.AsOf ?? clock.GetUtcNow(), read.Made);
         return SourceCheck.Confirmed;
     }
 
@@ -715,12 +746,13 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         now.DataProblems = products.Problems;
         if (products.Items is { } items)
         {
-            now.Items = Track("Items", items.CopyConfirmed, items.Hold, items.NotTaken, items.Problems, items.Items.ToJson()) with { SignIn = items.SignIn };
+            now.Items = Track("Items", items.CopyConfirmed, items.Hold, items.NotTaken, items.Problems, items.Items.ContentHash()) with { SignIn = items.SignIn };
         }
 
         if (products.Facts is { } facts)
         {
-            now.Facts = Track("Facts", facts.CopyConfirmed, facts.Hold, facts.NotTaken, facts.Problems, facts.Copy.ToJson());
+            now.Facts = Track("Facts", facts.CopyConfirmed, facts.Hold, facts.NotTaken, facts.Problems, facts.Copy.ContentHash(), facts.AsOf);
+            now.Facts.Made = facts.Copy.MadeAt;
         }
 
         now.Renderer = new LabelRenderer(config);
@@ -739,16 +771,16 @@ public sealed class LabelSession(IOptions<LabelAppOptions> options, ILogger<Labe
         return now;
     }
 
-    private Kept Track(string name, DateTimeOffset? copyConfirmed, string? hold, IReadOnlyList<string>? notTaken, IReadOnlyList<string> problems, byte[] json)
+    private Kept Track(string name, DateTimeOffset? copyConfirmed, string? hold, IReadOnlyList<string>? notTaken, IReadOnlyList<string> problems, string hash, DateTimeOffset? asOf = null)
     {
         if (copyConfirmed is not null)
         {
             logger.LogWarning("Printing from the offline copy of the {What}, last confirmed current at {Confirmed}. {Why}", name.ToLowerInvariant(), copyConfirmed, problems.FirstOrDefault());
         }
 
-        return new Kept(name, copyConfirmed is not null, hold is not null, notTaken is not null, OfflineCopies.Hash(json))
+        return new Kept(name, copyConfirmed is not null, hold is not null, notTaken is not null, hash)
         {
-            Confirmed = copyConfirmed ?? clock.GetUtcNow(),
+            Confirmed = copyConfirmed ?? asOf ?? clock.GetUtcNow(),
         };
     }
 

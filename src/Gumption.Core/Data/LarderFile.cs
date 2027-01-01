@@ -49,8 +49,11 @@ public sealed class LarderFile
     /// <summary>The file as it was read, whole, which a station keeps as its copy.</summary>
     public JsonElement Content { get; }
 
-    /// <summary>When Larder made it.</summary>
+    /// <summary>When Larder read the facts in it, which is new each time the file is made: what its age counts from (D86).</summary>
     public DateTimeOffset MadeAt { get; }
+
+    /// <summary>What the file calls <see cref="MadeAt"/>.</summary>
+    internal const string MadeAtName = "madeAt";
 
     /// <summary>The store it is for.</summary>
     public LarderSite Site { get; }

@@ -6109,7 +6109,8 @@ what form; and which products must not be sold.
   format, or with an item twice is not read. A product that is not as the format has it is held
   by itself, since one bad product is no reason to stop a store.
 - **A file older than the one the station has is not taken.** What was stopped since would
-  print again. A copy dated in the future was made by a wrong clock and bars nothing.
+  print again. A copy dated in the future was made by a wrong clock and bars nothing. How old a
+  file may be before its labels stop is D86.
 - **A label waits for the parts it prints.** The front and the statements are approved apart,
   and a shelf tag with the register's name waits for neither.
 - **A stop stops for as long as the file has it.** Its date is for staff to read. A shelf tag
@@ -6136,6 +6137,12 @@ what form; and which products must not be sold.
   smallest screen they left the label no room, and it is what staff check the choice by.
 - **The format is Larder's.** `third_party/larder-snapshot` has it, and its example is what the
   tests read.
+- **It stays one document for the whole store once Larder has an API.** Tyler asked on
+  2027-01-01 whether a file is the best shape. The shape is: a station has all it prints from,
+  checks it whole, and goes on printing with no network. What an API improves is how the
+  document gets there. Asked with what the station has, Larder can answer that nothing changed,
+  and no one copies a file. So that becomes the usual way once Larder has it, and the file
+  stays for a store whose stations cannot reach Larder. Nothing is built for it yet.
 
 The Nutrition Facts panel came after the rest, in D85.
 
@@ -6163,10 +6170,24 @@ Read directly on 2027-01-01:
 - [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259#section-4): the names in a JSON object
   "SHOULD be unique", and readers differ over ones that are not. So a name given twice is a
   fault here, and not the last of the two.
+- On a file or an API: - [Open Policy
+  Agent](https://www.openpolicyagent.org/docs/external-data), which decides from data that
+  others keep, has a whole bundle for "Static, Medium-sized data". Of asking for each decision
+  it says: "If that service or the network connection is slow or unavailable, OPA may not be
+  able to return a decision". - [Microsoft's store
+  database](https://learn.microsoft.com/en-us/dynamics365/commerce/dev-itpro/implementation-considerations-cdx)
+  is sent packages of "either all previously selected data or, typically, a selected delta". -
+  [JamBase's feed of changes](https://data.jambase.com/api/docs/deleted-items) keeps what was
+  deleted for 90 days, and a reader away for longer must "rebuild your cache". - [RFC
+  9110](https://www.rfc-editor.org/rfc/rfc9110#section-15.4.5): a 304 answer says that the
+  reader, "which made the request conditional, already has a valid representation".
+
+Measured the same day: two stores' files in this format, with 233 and 265 panels, were 266,000
+and 295,000 bytes, and under 10,000 each when compressed.
 
 Not found: a label program or a scale's whose own pages say how it prints the older of two
 recipes while stock of it lasts, or keeps a recalled item's label from printing. The search was
-short.
+short. Nor was one found that says why it takes its data as a file or from an API.
 
 Our own judgement: that the newest recipe is shown while none is chosen; that a tag is stopped
 only when no recipe can be sold; that an older file is refused; that the front is told by the
@@ -6190,10 +6211,14 @@ Ruled out:
 - **drawing the box by itself:** where it goes is the design's, and a box that moves with its
   words would cover something else;
 - **reading the format before telling Larder:** it may still change, and a station in a store
-  would then refuse its file.
+  would then refuse its file;
+- **asking an API for each label:** the counter would stop with the network, and a label would
+  be printed from an answer that nobody could look at whole;
+- **sending only what changed:** a change that is missed stays missed, and a missed stop is a
+  product sold. The whole document is small.
 
-- **Reopen when:** Larder can make the file; its format changes; the file is served at an
-  address; or staff choose the wrong recipe.
+- **Reopen when:** Larder can make the file, or serve it; its format changes; a store's file is
+  too large to send whole; or staff choose the wrong recipe.
 
 ## D85. A panel from Larder prints in the layout its package may have
 
@@ -6313,3 +6338,89 @@ Ruled out:
 - **Reopen when:** FDA changes the displays or the limits; Larder sends a package's surface
   with its items, which would fill the product's own; or a store's package has a space that the
   panel's layout here judges wrongly.
+
+## D86. A file from Larder is as old as it says, and old files stop
+
+*Built 2027-01-01. Tyler Vigario decided the same day that Larder dates the file anew each time
+it is made, and that a station goes by the file's age, one copied by hand included.*
+
+A station reads its product list and its facts again every few minutes, and the age of each
+counted from its last read (*Sources and snapshots* in the data model). For a file that is the
+wrong question. One that nobody makes any more reads as well as ever, and its age would start
+again at each read, for years. A product stopped the day after it was made would go on
+printing.
+
+- **A file from Larder is as old as it says.** Larder dates it when it reads the facts, anew
+  each time, whether or not anything in them changed. Reading it again makes it no newer.
+- **First the counter says so, then no label prints.** Past `warnAfterHours` (24) a line at the
+  foot of the station says how old the file is, what that means, and when labels will be held.
+  Past `refuseAfterDays` (7) every label is held, even while the file can be read.
+- **A file dated ahead is taken, and ages from its first read here.** By its own date it would
+  not age until that day came. The counter says that it is ahead of this computer's clock, and
+  to check that clock first, since it dates the labels too. Up to five minutes is nothing.
+- **A new date alone is no change.** The products are not loaded again for it, and what staff
+  have picked stays. The age starts again. A file held for its age prints again with the next
+  one, whatever is in it.
+- **The list and a facts table are as old as their last read, as before.** Neither says when it
+  was so. The counter's line says their age too. Until now only the status line did, until the
+  next print, and the data's problems.
+- **The times are set on Stations,** in a part of the List section: minutes between reads,
+  hours before a warning, and days before labels are held, either of the last two *Never*.
+  Until now they were set in the station's file by hand. One set of times is for the list and
+  the facts.
+- **Product facts says the age where the file is chosen,** and the preflight tool says it with
+  the data's problems. Neither has a first read to go by, so a file dated ahead has no age
+  there.
+- **No time is longer than ten years.** A longer one is *Never*, and a number large enough made
+  the program fail.
+
+Read directly on 2027-01-01:
+- [The Update Framework](https://theupdateframework.github.io/specification/latest/), for
+  software updates, names this fault as an attack, the indefinite freeze: "An attacker cannot
+  respond to client requests with the same, outdated metadata without the client being aware of
+  the problem." Its files expire by a date of their own for that.
+- [dbt](https://docs.getdbt.com/reference/resource-properties/freshness), which checks data
+  before it is used, has the same pair of times: "How old the most recent data can be before a
+  freshness check reports a warning", and the same again for an error. The age comes from a
+  date in the data, and not from when dbt looked.
+- [Samsung Knox
+  Guard](https://docs.samsungknox.com/admin/knox-guard/how-to-guides/manage-policies/normal-tenant/offline-device-lock/)
+  locks a device that has been offline for from 3 to 200 days, as its owner sets, and shows a
+  warning some days "before the device is locked".
+- [Akamai](https://techdocs.akamai.com/mfa/docs/offline-authentication-policy) limits the days
+  a person may sign in offline: "This setting defaults to No Limit if unspecified."
+- [A patent for a supermarket scale](https://patents.google.com/patent/US7886230B2/en) that
+  shows when it is off the network: it "may not receive updated pricing information", and
+  "Scale operators may not recognize the potential problem in such cases". Its display changes
+  color. It does not stop printing.
+-
+  [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization),
+  of the clocks in one domain: "It's advisable to set Maximum tolerance for computer clock
+  synchronization to a value of 5 minutes."
+
+Not found: a scale's or a label program's own pages on stopping labels for the age of the data
+behind them. The search was short.
+
+Our own judgement: a day and a week, which were the copies' times already and remain a guess;
+that one set of times does for both; that a file dated ahead is taken; that the line at the
+counter stays until the file is newer; and its words.
+
+Ruled out:
+- **counting from the last read, as for a table:** it is what a file nobody makes would pass
+  for ever;
+- **a second date, for when Larder last looked:** the file is made from the facts each time, so
+  the two would always agree;
+- **refusing a file dated ahead:** a store would stop for a wrong clock, and which of the two
+  is wrong cannot be told from here;
+- **taking its date as it is:** one a year ahead would be new for a year;
+- **warning and never holding:** people stop seeing a line that is always there, and nothing on
+  the screen can say which stop is missing. A store that wants that sets *Never*;
+- **a hold with no warning before it:** the day it comes, nobody can print, and nobody was
+  told;
+- **using the day the file was changed on the disk:** copying a file, or bringing it back from
+  a backup, changes it;
+- **times of Larder's own in the file:** how long a store can go without is the store's to say.
+
+- **Reopen when:** Larder serves its file at an address, whose answer that nothing changed says
+  that the facts are still so, and from then the age should count; a store finds a day or a
+  week wrong for it, or wants the list and the facts apart; or a clock is often wrong.

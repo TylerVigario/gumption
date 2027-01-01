@@ -1243,6 +1243,7 @@ public sealed partial class DesignerViewModel
             OnPropertyChanged(p);
         }
 
+        OnAgesChanged();
         ShowSections();
     }
 

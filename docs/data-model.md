@@ -476,9 +476,10 @@ a cost per unit, and the adapter leaves that out.
   its status line, with the copy's age. The copy is checked against its hash before it
   is used. If there is no usable copy, the station shows the error and prints nothing.
 - **The age is measured from the last confirmation, not from when the content first
-  appeared.** Facts that have not changed are old but current. The thresholds are
-  site settings, `products.offline.warnAfterHours` (default 24) and `refuseAfterDays`
-  (default 7). The defaults are a guess; NiceLabel's cloud allows 5 days offline.
+  appeared.** Facts that have not changed are old but current. From 2027-01-01 a file from
+  Larder is as old as it says instead, since the last read says nothing of when it was so
+  (D86). The thresholds are settings of the station, on Stations since then,
+  `products.offline.warnAfterHours` (default 24) and `refuseAfterDays` (default 7). The defaults are a guess; NiceLabel's cloud allows 5 days offline.
   Past the refusal, every label is held: the preflight shows the products as unable to
   print, and Print is disabled. A site may turn the refusal off.
 - **Facts read from the source age too, and a running station reads it again.** Every

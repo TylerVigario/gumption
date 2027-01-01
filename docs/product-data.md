@@ -688,6 +688,12 @@ the one the station has is not read, and the station prints from [its copy](#off
 why. Where one product in it is not as the format has it, that product is held, and the others
 print.
 
+**The file has to be made again and again, changed or not.** It is as old as Larder's date in
+it, however often it is read, and an old one may be missing a product stopped since. After a
+day the counter says so, and after a week no label prints; Stations sets both times
+([Offline](#offline)). One copied by hand ages the same way. One dated ahead of the station's
+clock is taken, and the counter says to check that clock.
+
 ## Nutrition Facts
 
 A Nutrition Facts element draws the panel in the product field it names, such as
@@ -829,13 +835,20 @@ station reads missing, as when a file is caught half-written or an export rename
 price column. That read does not replace a whole copy, and the data's problems say what
 is wrong with it. Nor does a file from Larder made before the one the station has: what was
 stopped since would print again. A copy is used only for the list or table it was read from.
-The age
-counts from the last time the source was read, whether the station prints from the copy
-or from what it read. A running station reads both again every few minutes, and loads
+
+The age counts from the last time the source was read, whether the station prints from the copy
+or from what it read. A file from Larder is the exception: its age counts from when Larder made
+it, since reading the same file again makes it no newer (D86). A running station reads both
+again every few minutes, and loads
 again when either changed, went away or came back, so it prints a price change without
-a restart, and a station left running is held as one restarted would be. **`offline`**
-in a station's `products` sets how often to read (`checkMinutes`, default 10), when to
-warn (`warnAfterHours`, default 24) and when to hold every label (`refuseAfterDays`,
-default 7, or `null` never to hold), for both copies. Where the copies are kept is
-`folder`, beside the machine's settings by default. The details, and what is not done
+a restart, and a station left running is held as one restarted would be.
+
+Stations sets the times under **How old the list and the facts may be**, in its List section,
+one set for both: the minutes between reads, from 1 to 1,440, the hours before the counter
+warns, and the days before every label is held. *Never* does without either of the last two.
+The warning is a line at the foot of the station screen that says which is old and how old, and
+stays until it is not. In the station's file they are `checkMinutes` (10), `warnAfterHours`
+(24) and `refuseAfterDays` (7) of `offline` in its `products`, and `null` is never. Where the
+copies are kept is `folder`, beside the machine's settings by default, which no screen sets.
+The details, and what is not done
 yet, are in [`data-model.md`](data-model.md#sources-and-snapshots).

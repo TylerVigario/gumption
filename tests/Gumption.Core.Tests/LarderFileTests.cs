@@ -267,7 +267,7 @@ public sealed class LarderFileTests
         ProductLoadResult then = ProductLoader.Load(store.Station.Products, ProductSources.Items(store.Config, store.Station.Products), Offline(store, clock));
 
         Assert.Null(first.FactsCopyConfirmed);
-        Assert.Equal(T0, then.FactsCopyConfirmed);
+        Assert.Equal(new DateTimeOffset(2027, 1, 15, 14, 30, 0, TimeSpan.Zero), then.FactsCopyConfirmed); // when it was made, and not when it was read (D86)
         Product almonds = then.Products.Single(p => p.Code == "1001");
         Assert.Null(almonds.NoFacts);
         Assert.Equal("example:roasted-almonds", almonds.Larder!.On(new DateOnly(2027, 1, 20))!.Product);

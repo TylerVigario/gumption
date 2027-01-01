@@ -62,10 +62,17 @@ public sealed class ItemsCheckTests
         Assert.Equal(SourceCheck.StillUnreachable, await running.Session.CheckItemsAsync());
         await running.Station.View.CheckSourcesAsync();
         Assert.Same(fromCopy, running.Session.Products);
+        Assert.Equal(string.Empty, running.Station.View.AgeNote);
+
+        // Past the warning, the counter says so in a line that stays (D86). The facts are read still.
+        running.Station.Clock.Now += TimeSpan.FromDays(1);
+        await running.Station.View.CheckSourcesAsync();
+        Assert.Equal(("The product list was last read 27 h ago, and a price or a name changed since is not on these labels. Labels are held after 7 days.", false), (running.Station.View.AgeNote, running.Station.View.AgeHolds));
 
         // Past the limit, every label is held.
-        running.Station.Clock.Now += TimeSpan.FromDays(8);
+        running.Station.Clock.Now += TimeSpan.FromDays(7);
         await running.Station.View.CheckSourcesAsync();
+        Assert.Equal(("The product list was last read 8 days ago, and a price or a name changed since is not on these labels. No label prints until it is read again.", true), (running.Station.View.AgeNote, running.Station.View.AgeHolds));
         Assert.All(running.Session.Products, p => Assert.StartsWith("the copy of the item list was last confirmed current 8 days ago, more than the 7 days", Assert.Single(p.Holds), StringComparison.Ordinal));
 
         // Back: the station loads from the list, and the hold lifts.
@@ -73,6 +80,7 @@ public sealed class ItemsCheckTests
         await running.Station.View.CheckSourcesAsync();
         Assert.False(running.Session.ItemsFromCopy);
         Assert.Equal(running.Station.Clock.Now, running.Session.ItemsConfirmed);
+        Assert.Equal((string.Empty, false), (running.Station.View.AgeNote, running.Station.View.AgeHolds));
         Assert.All(running.Session.Products, p => Assert.Empty(p.Holds));
         Assert.DoesNotContain("items from this station's copy", running.Station.View.StatusMessage, StringComparison.Ordinal);
     }
