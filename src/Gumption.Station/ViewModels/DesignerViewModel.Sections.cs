@@ -413,7 +413,7 @@ public sealed partial class DesignerViewModel
             {
                 "include" or "includeAny" or "exclude" => StationPart.RowsRead,
                 "itemValues" or "itemValuesSheet" => StationPart.ItemValues,
-                "itemValuesColumns" or "columns" => StationPart.Columns,
+                "itemValuesColumns" or "columns" or "approved" => StationPart.Columns,
                 "alsoShow" => StationPart.AlsoShown,
                 "rules" => IsWeightRule(within, s) ? StationPart.Weight : StationPart.Rules,
                 "cases" => StationPart.Examples,

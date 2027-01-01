@@ -53,7 +53,8 @@ public sealed partial class DesignerViewModel
 
     private string ReadKey(ProductSourceSpec spec) => $"{ListKey(spec)}\n{FactsKey(spec)}";
 
-    private static string FactsKey(ProductSourceSpec spec) => System.Text.Json.JsonSerializer.Serialize(spec.Facts);
+    // The columns too, since a table that lacks one the station reads says so as it is read.
+    private static string FactsKey(ProductSourceSpec spec) => System.Text.Json.JsonSerializer.Serialize(new { spec.Facts, spec.Columns });
 
     /// <summary>The facts to give these products: as read before, when they are on another computer, else from their file now.</summary>
     private IFactsSource? FactsOf(ProductSourceSpec spec) =>

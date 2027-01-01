@@ -129,6 +129,20 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+
+    <!-- What the approval says in a row that is approved (D81), once a column is chosen for it. -->
+    <StackPanel Visibility="{Binding AsksApproval, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock x:Name="ApprovedLabel" Style="{StaticResource SettingLabel}" Text="What counts as approved" />
+      <TextBlock Style="{StaticResource SettingHelp}" Text="What the approval column says in a row that somebody has approved, in capitals or not. Blank never counts." />
+      <ListBox Style="{StaticResource Segmented}" ItemsSource="{Binding ApprovedChoices}" SelectedItem="{Binding ApprovedChoice}"
+               AutomationProperties.LabeledBy="{Binding ElementName=ApprovedLabel}" />
+      <StackPanel Visibility="{Binding TypesApproved, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock x:Name="ApprovedWordsLabel" Style="{StaticResource SettingLabel}" Text="Words that count, with a comma between them" />
+        <TextBox Style="{StaticResource Field}" Text="{Binding ApprovedWords, UpdateSourceTrigger=LostFocus}"
+                 AutomationProperties.LabeledBy="{Binding ElementName=ApprovedWordsLabel}" />
+      </StackPanel>
+      <TextBlock Text="{Binding ApprovedNote}" local:Announce.Changes="Polite" local:Announce.ExceptFirst="True" Style="{StaticResource Said}" />
+    </StackPanel>
     </StackPanel>
 
     <TextBlock Style="{StaticResource SettingLabel}" Text="The list as read" AutomationProperties.HeadingLevel="Level3" />

@@ -105,6 +105,11 @@ public static class ItemRuleCheck
                 Error(where, "writes itemNumber, which is how the station, its offline copies and the print log know the item; no rule changes it");
             }
 
+            if (writes.Any(f => f.Equals(ProductApprovals.Field, StringComparison.OrdinalIgnoreCase)))
+            {
+                Error(where, $"writes {ProductApprovals.Field}, which is read from its row as somebody wrote it; say what approved looks like there with \"approved\"");
+            }
+
             if (rule.OnFailure == RuleFailure.Keep && writes.FirstOrDefault(ItemRule.Regulated.Contains) is { } regulated)
             {
                 Error($"{where}.onFailure",

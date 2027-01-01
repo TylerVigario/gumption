@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Gumption.Configuration;
@@ -40,6 +41,57 @@ public static class SitePattern
 
     /// <summary>The pattern as a station runs it. Throws as <see cref="Problem"/> describes.</summary>
     public static Regex Create(string pattern) => new(pattern, Options, MatchTimeout);
+
+    /// <summary>A pattern for any of <paramref name="words"/>, each as written, and no more escaped than it must be, since a person may read it.</summary>
+    public static string AnyOf(IEnumerable<string> words) =>
+        string.Join('|', words.Select(w => string.Concat(w.Select(c => Special.Contains(c) ? $"\\{c}" : $"{c}"))));
+
+    /// <summary>The words a pattern lists, as <see cref="AnyOf"/> and <see cref="Regex.Escape"/> write them, or null for one that says more than words.</summary>
+    public static IReadOnlyList<string>? Words(string pattern)
+    {
+        var words = new List<string>();
+        var word = new StringBuilder();
+        for (int i = 0; i < pattern.Length; i++)
+        {
+            char c = pattern[i];
+            if (c == '|')
+            {
+                words.Add(word.ToString());
+                word.Clear();
+            }
+            else if (c == '\\')
+            {
+                // A letter or a digit after it is a class or a reference, but for the whitespace Escape writes so.
+                char? said = ++i == pattern.Length ? null : pattern[i] switch
+                {
+                    't' => '\t',
+                    'n' => '\n',
+                    'r' => '\r',
+                    'f' => '\f',
+                    var other => char.IsLetterOrDigit(other) || other == '_' ? null : other,
+                };
+                if (said is null)
+                {
+                    return null;
+                }
+
+                word.Append(said);
+            }
+            else if (Special.Contains(c))
+            {
+                return null;
+            }
+            else
+            {
+                word.Append(c);
+            }
+        }
+
+        words.Add(word.ToString());
+        return words;
+    }
+
+    private const string Special = @"\*+?|{[()^$.";
 
     /// <summary>Why the pattern cannot be used, or null when it can.</summary>
     public static string? Problem(string pattern)

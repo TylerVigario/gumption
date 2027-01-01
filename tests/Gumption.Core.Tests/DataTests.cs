@@ -190,13 +190,60 @@ public sealed class ProductLoaderTests
         Assert.Equal("site,code,product\r\nsouth,100001,almonds\r\n", KeysProposal.ToCsv(["site", "code", "product"], "south", "north", rows).ReplaceLineEndings("\r\n"));
     }
 
-    private static IReadOnlyList<Product> SouthWith(string keys, string items, string? fallbackSite = null)
+    /// <summary>
+    /// A keys file kept under names of its own is read by them (D81), and rows proposed for it are
+    /// written in them. A note of its own is where the proposal's goes.
+    /// </summary>
+    [Fact]
+    public void AKeysFileMayCallItsColumnsAnything()
+    {
+        const string keys = "Recipe,Store,PLU,Remarks,Changed\r\nalmonds,north,100001,,May\r\nbrittle,south,100006,,May\r\n";
+        const string items = "code,name,price,uom,net_wt\r\n100001,Roasted Almonds,8.49,FW,7\r\n100006,Peanut Brittle,6.99,FW,9\r\n";
+        var named = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["site"] = "Store", ["code"] = " PLU ", ["product"] = "Recipe", ["note"] = "Remarks" };
+        var spec = new FactsSpec { Table = "facts.csv", KeysColumns = named };
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("keys.csv"), keys);
+        CsvTable table = CsvTable.Load(dir.File("keys.csv"));
+
+        IReadOnlyList<Product> products = SouthWith(keys, items, keysColumns: named);
+        IReadOnlyList<KeysProposal.Row> rows = KeysProposal.For(table, "south", "north", products, spec: spec);
+        string csv = KeysProposal.ToCsv(table.Header, "south", "north", rows, spec).ReplaceLineEndings("\r\n");
+
+        Assert.StartsWith("Sugar, corn syrup, peanuts", products.Single(p => p.Code == "100006").Get("ingredients"), StringComparison.Ordinal);
+        Assert.Equal("Recipe,Store,PLU,Remarks,Changed\r\nalmonds,south,100001,\"north's product for this code; \"\"Roasted Almonds\"\" at south\",\r\n", csv);
+        Assert.Equal("Store,PLU,Recipe,Remarks\r\n", KeysProposal.ToCsv([], "south", "north", [], spec).ReplaceLineEndings("\r\n"));
+        Assert.Equal("Almonds, sea salt.", SouthWith(keys + csv.Split("\r\n", 2)[1], items, keysColumns: named).Single(p => p.Code == "100001").Get("ingredients"));
+    }
+
+    /// <summary>A column it does not have is said by both names, and one that is not a keys file's is refused before it is relied on.</summary>
+    [Fact]
+    public void AKeysColumnThatIsNotThereIsSaid()
+    {
+        using TempFolder dir = Fixture.Temp();
+        File.WriteAllText(dir.File("keys.csv"), "Store,code,Recipe\r\nsouth,1,almonds\r\n");
+        var spec = new FactsSpec { Table = "facts.csv", Site = "south", KeysColumns = new(StringComparer.OrdinalIgnoreCase) { ["site"] = "Store", ["code"] = "PLU" } };
+        FactsCopy copy = new FactsTableSource(spec, Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("keys.csv")).Read();
+
+        Assert.Equal(
+            [$"{dir.File("keys.csv")}: there is no column \"PLU\", which keysColumns names for the keys file's code", $"{dir.File("keys.csv")}: there is no column \"product\", which every keys file has"],
+            copy.Faults!);
+
+        LabelConfig config = Fixture.Load();
+        FactsSpec south = config.FindStation("south")!.Products.Facts!;
+        south.KeysColumns["Code"] = "PLU";
+        Assert.DoesNotContain(ConfigLoader.Validate(config), i => i.Where.Contains("keysColumns", StringComparison.Ordinal));
+        south.KeysColumns["store"] = "Store";
+        ConfigIssue issue = Assert.Single(ConfigLoader.Validate(config), i => i.Where.Contains("keysColumns", StringComparison.Ordinal));
+        Assert.Equal((IssueSeverity.Error, "is not one a keys file is read for; those are site, code, product, note"), (issue.Severity, issue.Message));
+    }
+
+    private static IReadOnlyList<Product> SouthWith(string keys, string items, string? fallbackSite = null, Dictionary<string, string>? keysColumns = null)
     {
         using TempFolder dir = Fixture.Temp();
         File.WriteAllText(dir.File("items.csv"), items);
         File.WriteAllText(dir.File("keys.csv"), keys);
         File.Copy(Path.Combine(Fixture.Folder, "facts", "products.csv"), dir.File("facts.csv"));
-        var facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = fallbackSite };
+        var facts = new FactsSpec { Table = "facts.csv", Keys = "keys.csv", Site = "south", FallbackSite = fallbackSite, KeysColumns = keysColumns ?? [] };
         var station = new StationProfile
         {
             Id = "south",

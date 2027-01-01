@@ -404,6 +404,7 @@ public static class ConfigLoader
         ValidatePatterns(station.Products.IncludeAny, $"{at}.products.includeAny", error);
         ValidatePatterns(station.Products.Exclude, $"{at}.products.exclude", error);
         ItemRuleCheck.Validate(station.Products, $"{at}.products", error);
+        ValidateApproval(station.Products, $"{at}.products", error, warn);
         if (station.Products.AlsoShow.Count > ProductSourceSpec.MostAlsoShown)
         {
             warn($"{at}.products.alsoShow", $"names {station.Products.AlsoShow.Count} columns, and the list shows the first {ProductSourceSpec.MostAlsoShown}");
@@ -448,7 +449,10 @@ public static class ConfigLoader
             ValidateEncoding(facts.Encoding, $"{at}.products.facts.encoding", error);
             ValidatePatterns(facts.Include, $"{at}.products.facts.include", error);
             ValidatePatterns(facts.Expect, $"{at}.products.facts.expect", error);
-            ValidateApproval(facts, $"{at}.products.facts", error, warn);
+            foreach (string unknown in facts.KeysColumns.Keys.Where(k => !FactsSpec.KeysFields.Contains(k, StringComparer.OrdinalIgnoreCase)))
+            {
+                error($"{at}.products.facts.keysColumns[{unknown}]", $"is not one a keys file is read for; those are {string.Join(", ", FactsSpec.KeysFields)}");
+            }
 
             foreach ((string name, string? path, string? sheet, string setting) in new[] { ("table", facts.Table, facts.Sheet, "sheet"), ("keys", facts.Keys, facts.KeysSheet, "keysSheet") })
             {
@@ -583,34 +587,43 @@ public static class ConfigLoader
         }
     }
 
-    /// <summary>A station that asks for approved facts must say what approved is, and not be thought to ask when it does not (D80).</summary>
-    private static void ValidateApproval(FactsSpec facts, string at, Action<string, string> error, Action<string, string> warn)
+    /// <summary>A station that asks for approval must say what approved is, and not be thought to ask when it does not (D81).</summary>
+    private static void ValidateApproval(ProductSourceSpec products, string at, Action<string, string> error, Action<string, string> warn)
     {
-        foreach ((string setting, string? column) in new[] { ("approvalColumn", facts.ApprovalColumn), ("approvalNoteColumn", facts.ApprovalNoteColumn) })
+        foreach ((string setting, Dictionary<string, string> columns) in new[] { ("columns", products.Columns), ("itemValuesColumns", products.ItemValuesColumns) })
         {
-            if (column is not null && string.IsNullOrWhiteSpace(column))
+            if (columns.TryGetValue(ProductApprovals.Field, out string? column) && column.Replace("|", string.Empty, StringComparison.Ordinal).Trim().Length == 0)
             {
-                error($"{at}.{setting}", "names no column; name one of the facts table's, or take the setting out");
+                error($"{at}.{setting}[{ProductApprovals.Field}]", "names no column, so nothing would be asked; name the one that says which rows are approved, or take it out");
             }
         }
 
-        if (string.IsNullOrWhiteSpace(facts.ApprovedValue))
+        if (string.IsNullOrWhiteSpace(products.Approved))
         {
-            error($"{at}.approvedValue", "is blank, so facts nobody has looked at would count as approved; say what the column holds for facts that are, such as \"approved\"");
+            error($"{at}.approved", "is blank; say what a row's approval says when it is approved, such as \"approved\", or \".+\" for anything written");
+        }
+        else if ((SitePattern.Problem(products.Approved) ?? SitePattern.Problem(ProductApprovals.Whole(products.Approved))) is { } problem)
+        {
+            error($"{at}.approved", problem);
         }
 
-        if (facts.ApprovalColumn is null)
+        if (!ProductApprovals.AreAsked(products))
         {
-            const string nothing = "does nothing until approvalColumn names the column that says which facts are approved";
-            if (facts.ApprovalNoteColumn is not null)
+            string nothing = $"does nothing until the \"{ProductApprovals.Field}\" field is mapped to the column that says which rows are approved";
+            if (products.Approved != new ProductSourceSpec().Approved)
             {
-                warn($"{at}.approvalNoteColumn", nothing);
+                warn($"{at}.approved", nothing);
             }
 
-            if (facts.ApprovedValue != new FactsSpec { Table = string.Empty }.ApprovedValue)
+            if (products.Columns.ContainsKey(ProductApprovals.NoteField) || products.ItemValuesColumns.ContainsKey(ProductApprovals.NoteField))
             {
-                warn($"{at}.approvedValue", nothing);
+                warn($"{at}.columns[{ProductApprovals.NoteField}]", nothing);
             }
+        }
+
+        if (products.Facts is null && products.Columns.TryGetValue(ProductApprovals.Field, out string? from) && from.Contains("facts.", StringComparison.OrdinalIgnoreCase))
+        {
+            warn($"{at}.columns[{ProductApprovals.Field}]", $"names a column of the facts table (\"{from}\"), and the station has none");
         }
     }
 

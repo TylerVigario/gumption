@@ -66,10 +66,10 @@ public sealed class Product
     public IReadOnlyList<string> Holds { get; }
 
     /// <summary>
-    /// Why its facts are not approved, at a station that asks (<see cref="FactsSpec.ApprovalColumn"/>);
-    /// null where they are, or it does not. It refuses a label that prints them (<see cref="Gumption.Fields.FactsApproval"/>).
+    /// Which of its statements and facts somebody has approved; null at a station that does not
+    /// ask. It refuses a label that prints one nobody has (<see cref="Gumption.Fields.Approval"/>).
     /// </summary>
-    public string? FactsNotApproved { get; internal init; }
+    public ProductApprovals? Approvals { get; internal init; }
 
     /// <summary>Where this product's ingredients would be recorded, for what refuses a label that lacks them (<see cref="Gumption.Fields.IngredientList"/>).</summary>
     public string IngredientsGoIn { get; }
@@ -161,6 +161,7 @@ public static class ProductLoader
 
         var selection = new RowSelection(spec);
         ItemRuleSet rules = ItemRuleSet.Compile(spec.Rules);
+        var approvals = ProductApprovals.Reader.For(spec, values);
         if (values is not null)
         {
             problems.AddRange(values.Problems);
@@ -240,6 +241,7 @@ public static class ProductLoader
             }
 
             fields["itemNumber"] = code;
+            Dictionary<string, string>? mapped = approvals is null ? null : new(sources, StringComparer.OrdinalIgnoreCase);
             RuleOutcome outcome = rules.Apply(fields, sources);
             notes.AddRange(outcome.Notes);
             List<string> own = Given(code, values, fields, sources, outcome);
@@ -253,7 +255,7 @@ public static class ProductLoader
 
             products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn, alsoShow)
             {
-                FactsNotApproved = FactsApproval.NotApproved(spec.Facts, match),
+                Approvals = approvals?.Of(code, raw, match, mapped!, outcome, fields),
             });
         }
 

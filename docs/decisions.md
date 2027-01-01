@@ -5698,23 +5698,21 @@ Ruled out:
 ## D80. A station can refuse facts nobody has approved
 
 *Built 2026-12-31. Tyler Vigario said yes to a setting, off unless a site turns it on, that
-refuses a label whose facts are not approved and says why.*
+refuses a label whose facts are not approved and says why. Corrected 2027-01-01, before any
+release had it: where the approval is read from, and whose words it covers, are D81's.*
 
 A facts table says what a product's ingredients are, and not whether anybody has checked them.
 A row copied from an old label looks the same as one read against the maker's sheet. The most a
 station could do was `expect` a value, which marks the product to check and prints it.
 
-- **The facts table says it, in a column the station names.** `approvalColumn` turns the check
-  on, `approvedValue` is the word for approved, and `approvalNoteColumn` is shown with a
-  refusal.
-- **Only the word for approved passes.** A blank, a rejection and a word nobody planned stop
-  the label alike. A blank value for approved is refused in the configuration, since every row
-  nobody had looked at would pass.
+- **Whoever keeps the words says it, in a column the station names** (D81).
+- **Only what the site says is approved passes.** A blank, a rejection and a word nobody
+  planned stop the label alike.
 - **It is the label that is refused, not the product,** as for missing ingredients (D66): one
-  that prints something the station takes from the facts, or that turns on a fact. A fact that
-  is blank counts, since that there is nothing to say is part of what was approved.
-- **Nothing stands in for it.** Ingredients from the list or the item values, where the facts
-  should give them, are refused as well. So is a product with no facts.
+  that prints a statement, or something the station takes from the facts, or that turns on one.
+  One that is blank counts, since that there is nothing to say is part of what was approved.
+- **Nothing stands in for it.** Ingredients from anywhere else need an approval of their own
+  (D81), and a product with no facts has none approved.
 - **It is asked as products are read, not as the facts are copied.** A station that is cut off
   asks it of the copy it has, though that was made before the station was told to.
 - **It is said once for a label,** and not for each element that prints a fact. Checks gathers
@@ -5726,7 +5724,7 @@ station could do was `expect` a value, which marks the product to check and prin
   a change made as a new row, which starts blank. A new recipe's waits under another status
   while the old one prints; a correction's takes its place at once, and stops the label until
   it is approved.
-- **It is for facts in a table.** A row is one version of a product, so one approval says it. A
+- **It is for rows.** A row is one version of a product, so one approval says it. A
   server may approve each fact by itself, which a column cannot say. How Larder will is not
   settled, and this is not a proposal for it
   ([`data-model.md`](data-model.md#product-what-the-food-is)).
@@ -5792,3 +5790,108 @@ Ruled out:
 
 - **Reopen when:** Larder's facts can be read, with approvals of its own; or approved rows are
   found changed in place, which a station could notice against the copy it keeps.
+
+## D81. An approval is a field like the others, and is of the row it is in
+
+*Built 2027-01-01. Tyler Vigario asked why approval alone needed a setting of its own, and what
+happens when a site keeps its facts in another shape. Tyler then said yes to making it a mapped
+field, and to letting the keys file's columns have any name.*
+
+D80 first had three settings, all about a facts table: the column, the one word for approved,
+and a column for why not. Trying the same two made-up stores in other shapes showed what that
+left out. A site that writes a person's name when it approves could not use it. Nor could one
+whose products and ingredients are in one spreadsheet, which is the simplest shape there is.
+And where the facts table's columns could have any name, the keys file's could not.
+
+- **`approval` is mapped as `ingredients` is,** to a column of the list, the facts table or the
+  item values, and so is `approvalNote`, for why not. Mapping it is what turns the question on.
+  A column that only has that name asks nothing, since a register may mean something else by
+  it.
+- **`approved` says what approved looks like.** It is a pattern, `approved` unless the site
+  says otherwise: another word, two people's initials, a date, or `.+` for anything written.
+  **The whole of the cell must match it.** A filter's pattern may match anywhere, and that
+  would take "not approved" for "approved". Blank never counts, whatever the pattern.
+- **An approval is of the row it is in.** Ingredients may come from the facts, the list or the
+  item values. Each needs the approval of its own row, and no other row's will do: approving
+  the facts says nothing of words typed in a spreadsheet afterwards.
+- **What a rule writes is of the rows it reads,** since it may copy words from any of them. A
+  rule cannot write `approval`.
+- **Anywhere, a statement is for approving:** `ingredients`, `allergens`, `warnings`,
+  `noIngredientList` and a panel. Of the facts table, so is everything else a station takes
+  from it. A name, a price or a weight from the list is the register's, and is not asked about.
+- **A blank is approved by any row that could have filled it.** One that no column could have
+  filled is not asked about, since nobody said anything.
+- **The keys file's columns can have any name.** `keysColumns` says what the file calls its
+  `site`, `code`, `product` and `note`.
+- **A facts column that is mapped and is not there is a fault,** as a list's is, so the station
+  keeps the copy it has. D80 did this for the approval alone. Without it, a table that lost its
+  allergens column gave labels that said nothing of allergens.
+- **Stations offers it beside the other fields,** saying what choosing a column does, and then
+  asks what counts as approved: the word "approved", anything written, or words typed with a
+  comma between them. Without that, a column of names chosen on the screen would stop every
+  label until somebody edited a file. Until other words are typed, only "approved" counts.
+- **A pattern in the station's file is shown there as one,** and kept until another choice is
+  made. Nothing asks for a regular expression on the screen.
+- **`keysColumns` is set in the station's file,** as the rest of a facts table's setup is.
+
+Tried on the made-up stores. With renamed facts columns, and with a renamed keys file, every
+product came out as with the files unchanged. With a name for an approval, and with one
+spreadsheet and no facts table, the products approved printed and the others were refused. On
+two real lists, of 313 and 328 products, nothing changed with no approval mapped. The fault for
+a missing facts column did not arise on them.
+
+**One row for each statement is still not read.** Gumption takes the first row of a product and
+says that there are several. That shape is for a file made to be read by programs, which is a
+decision of its own.
+
+Read directly on 2027-01-01:
+- [Akeneo's import](https://help.akeneo.com/pim/serenity/articles/tailored-import.html), a
+  product database's, maps each supplier's own columns to its fields. In its example one
+  supplier's file has "Product ID" and another's has "Gencod".
+- [Smartsheet](https://help.smartsheet.com/articles/2479276-request-approval-from-stakeholders)
+  lets a site choose the column an approval is recorded in, and "the value that appears in the
+  approval status column" when approved. Its own name for the column has the approver's in it:
+  "John Doe approval".
+- Importers that read a tick box from a file fix the words that count.
+  [GravityKit](https://www.gravitykit.com/docs/gravityimport/allow-for-non-standard-imported-values-for-checkbox-fields/)
+  takes "1", "true" or "yes", and leaves a box unticked for anything else, or nothing.
+  [NetSuite](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_N453857.html)
+  takes TRUE, YES, T or Y, in English only. Neither fits a column of names.
+- [GOV.UK's design system](https://design-system.service.gov.uk/components/radios/) shows a
+  related question when the choice it belongs to is made, and asks that it be kept simple.
+- [Google Sheets](https://support.google.com/docs/answer/7684717) has tick boxes that hold any
+  two values a person types.
+- [SharePoint](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-wssfo3/4342322d-6fab-4dc5-8ccd-b808a5e25acf)
+  keeps a number: "0 The list item is approved", "2 The list item is pending approval".
+- [21 CFR 117.305(f)(3)](https://www.law.cornell.edu/cfr/text/21/117.305), for a food plant's
+  safety records and not its labels: "The signature or initials of the person performing the
+  activity".
+- [Frictionless Table Schema](https://specs.frictionlessdata.io/table-schema/), a public format
+  for describing tables, has a table name which of its columns refer to which of another's.
+- [BarTender](https://help.seagullscientific.com/2019/en/Content/DatabaseJoinsReference.htm)
+  joins tables on fields a person picks.
+  [Loftware](https://help.loftware.com/cloud/Designer/Dynamic-Data-Sources/Databases/Manual/Database-Table-Configuration.html)
+  lets one write the query: "This option is for experienced users only."
+
+Not found: a label program whose pages say how approval of a product's data, read from a table
+as it prints, is mapped.
+
+Our own judgement: that each row answers for its own words; which fields are statements; that
+the whole cell must match; and that a blank needs only one row's approval.
+
+Ruled out:
+- **a setting for the approval alone, with more kinds added:** each shape would have needed
+  another, where a field that is mapped already reaches all of them;
+- **one approval for a product, wherever its words come from:** it would vouch for words that
+  whoever approved it never saw;
+- **a list of words that are never approved,** such as `no` or `rejected`, for a site that
+  takes anything written: no list is complete, and one would be trusted as if it were. The
+  guide says which columns `.+` is for;
+- **a fixed list of words that mean yes,** as the importers have: it is in one language, and
+  leaves out names and dates;
+- **letting a rule work the approval out:** it could give one that nobody gave, and the pattern
+  does what such a rule would be for;
+- **a converter for every layout of facts:** there is no end to them.
+
+- **Reopen when:** a station can read its facts from a database's query or a server; or a site
+  has words of its own in a list, such as storage, that are for approving.

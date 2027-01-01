@@ -22,7 +22,7 @@ public static class ProductSources
 
     public static IFactsSource? Facts(LabelConfig config, ProductSourceSpec spec) =>
         spec.Facts is { } facts
-            ? new FactsTableSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"))
+            ? new FactsTableSource(facts, config.ResolvePath(facts.Table), facts.Keys is { } keys ? config.ResolvePath(keys) : null, Encoding(facts.Encoding, "products.facts.encoding"), spec.Columns)
             : null;
 
     /// <summary>
@@ -91,7 +91,9 @@ public sealed class CsvItemSource(string path, System.Text.Encoding? encoding = 
 /// in the item list. Each is a CSV file, or a sheet of an Excel workbook (D39). See
 /// <see cref="FactsSpec"/>.
 /// </summary>
-public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? keysPath, System.Text.Encoding? encoding = null) : IFactsSource
+/// <param name="columns">The station's fields and the columns they are mapped to, those of this table among them.</param>
+public sealed class FactsTableSource(
+    FactsSpec spec, string tablePath, string? keysPath, System.Text.Encoding? encoding = null, IReadOnlyDictionary<string, string>? columns = null) : IFactsSource
 {
     public string Source => Named(tablePath, spec.Sheet);
 
@@ -141,12 +143,15 @@ public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? k
                 Need(table, column, "which the include filter names");
             }
 
-            if (spec.ApprovalColumn is { } approval)
+            // A field mapped to several needs one of them, as the list's does. "facts.key" is the join's, not a column.
+            foreach ((string field, string chain) in columns ?? new Dictionary<string, string>())
             {
-                Need(table, approval, "which says which facts are approved");
-                if (spec.ApprovalNoteColumn is { } note && !table.HasColumn(note))
+                string[] named = [.. chain.Split('|', StringSplitOptions.TrimEntries)
+                    .Where(c => c.StartsWith("facts.", StringComparison.OrdinalIgnoreCase)).Select(c => c["facts.".Length..])];
+                if (named.Length > 0 && !named.Contains("key", StringComparer.OrdinalIgnoreCase))
                 {
-                    problems.Add($"{table.Source}: there is no column \"{note}\", which says why facts are not approved");
+                    string[] there = [.. named.Where(table.HasColumn)];
+                    Need(table, there.FirstOrDefault(c => !NothingReads(table, c)) ?? there.FirstOrDefault() ?? string.Join("\" or \"", named), $"which this station reads for {field}");
                 }
             }
         }
@@ -160,15 +165,16 @@ public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? k
             {
                 foreach (string column in (string[])["site", "code", "product"])
                 {
-                    Need(keysTable, column, "which every keys file has");
+                    string named = spec.KeysColumn(column);
+                    Need(keysTable, named, named == column ? "which every keys file has" : $"which keysColumns names for the keys file's {column}");
                 }
             }
 
             foreach (string[] row in keysTable.Rows)
             {
-                string site = keysTable.Get(row, "site").Trim();
-                string code = keysTable.Get(row, "code").Trim();
-                string product = keysTable.Get(row, "product").Trim();
+                string site = keysTable.Get(row, spec.KeysColumn("site")).Trim();
+                string code = keysTable.Get(row, spec.KeysColumn("code")).Trim();
+                string product = keysTable.Get(row, spec.KeysColumn("product")).Trim();
                 if (site.Length == 0 || code.Length == 0)
                 {
                     continue;
@@ -314,11 +320,15 @@ public sealed class FactsTableSource(FactsSpec spec, string tablePath, string? k
             {
                 faults.Add($"{file.Source}: there is no column \"{column}\", {why}");
             }
-            else if (file.Rows.Any(row => Unread(file.Get(row, column))) && file.Rows.All(row => Unread(file.Get(row, column)) || string.IsNullOrWhiteSpace(file.Get(row, column))))
+            else if (NothingReads(file, column))
             {
                 faults.Add($"{file.Source}: nothing in column \"{column}\" can be read, {why}");
             }
         }
+
+        // A column with something in it, and none of it text that can be read.
+        static bool NothingReads(CsvTable file, string column) =>
+            file.Rows.Any(row => Unread(file.Get(row, column))) && file.Rows.All(row => Unread(file.Get(row, column)) || string.IsNullOrWhiteSpace(file.Get(row, column)));
 
         void Report(CsvTable file)
         {
