@@ -42,25 +42,42 @@ public static class CounterQuestions
     /// <summary>
     /// What <paramref name="template"/> asks, each question once. Given a label's
     /// <paramref name="context"/>, not what is asked only by an element that label leaves out,
-    /// and first the weight, for a product weighed as it is packed (D30). Last, where the
-    /// design numbers its labels, which of them to print (D41).
+    /// and first which recipe is in hand, where it may be either (D84), and the weight, for a
+    /// product weighed as it is packed (D30). Last, where the design numbers its labels, which
+    /// of them to print (D41).
     /// </summary>
-    public static IReadOnlyList<CounterQuestion> For(TemplateSpec template, FieldContext? context = null) =>
-    [
-        .. (context is not null && WeighedPackage.Asks(context) ? new[] { WeighedPackage.Question } : [])
-            .Concat(template.Zones
-                .Where(z => context is null || Prints(z, context))
-                .SelectMany(z => In(z.When).Concat(In(z.Text))))
-            .Concat(LabelNumbers.Print(template) ? [LabelNumbers.Question] : [])
-            .GroupBy(q => q.Label, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new CounterQuestion(g.First().Label, g.Any(q => q.Required))),
-    ];
+    public static IReadOnlyList<CounterQuestion> For(TemplateSpec template, FieldContext? context = null)
+    {
+        FieldContext? label = context is null ? null : context with { Product = LarderLabel.For(context.Product, template, context.PackDate, context.Answers) };
+        return
+        [
+            .. (context is not null && RecipeQuestion.Choices(context.Product, template, context.PackDate).Count > 0 ? new[] { RecipeQuestion.Question } : [])
+                .Concat(label is not null && WeighedPackage.Asks(label) ? [WeighedPackage.Question] : [])
+                .Concat(template.Zones
+                    .Where(z => label is null || Prints(z, label))
+                    .SelectMany(z => In(z.When).Concat(In(z.Text))))
+                .Concat(LabelNumbers.Print(template) ? [LabelNumbers.Question] : [])
+                .GroupBy(q => q.Label, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new CounterQuestion(g.First().Label, g.Any(q => q.Required))),
+        ];
+    }
 
-    /// <summary>Each question as its own answer, to show and test a design with <paramref name="product"/> where no one is asked.</summary>
-    public static IReadOnlyDictionary<string, string> StandIns(TemplateSpec template, Product product) =>
-        For(template).Concat(WeighedPackage.Is(product) ? [WeighedPackage.Question] : [])
+    /// <summary>
+    /// Each question as its own answer, to show and test a design with <paramref name="product"/>
+    /// where no one is asked; and the newest recipe that may print, of a food that staff may have two of.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> StandIns(TemplateSpec template, Product product, DateTime packDate)
+    {
+        Dictionary<string, string> answers = For(template).Concat(WeighedPackage.Is(product) ? [WeighedPackage.Question] : [])
             .DistinctBy(q => q.Label, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(q => q.Label, q => q.Label, StringComparer.OrdinalIgnoreCase);
+        if (RecipeQuestion.ToShow(product, template, packDate) is { } recipe)
+        {
+            answers[RecipeQuestion.Question.Label] = recipe;
+        }
+
+        return answers;
+    }
 
     /// <summary>
     /// What a placeholder prints: its answer; or nothing where no one has been asked, as in
@@ -113,7 +130,7 @@ public static class CounterQuestions
         return waiting;
     }
 
-    private static string NotEntered(CounterQuestion question) => $"{question.Label} is not entered";
+    internal static string NotEntered(CounterQuestion question) => $"{question.Label} is not {(question == RecipeQuestion.Question ? "chosen" : "entered")}";
 
     /// <summary>What was entered, on one line, as the print log keeps it: <c>Lot code: A17; Shift: 2</c>.</summary>
     public static string Written(IReadOnlyDictionary<string, string>? answers) =>

@@ -2,6 +2,7 @@ using Gumption.Rendering;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
 using Xunit;
+using static Gumption.Station.Tests.Waiting;
 
 namespace Gumption.Station.Tests;
 
@@ -20,10 +21,7 @@ public sealed class ProductChecksTests
     private static async Task Show(MainViewModel view, string code)
     {
         view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == code);
-        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
-        {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
-        }
+        await Settled(view);
     }
 
     [Fact]

@@ -6,9 +6,28 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Gumption.Station.ViewModels;
 
 /// <summary>A question the design asks at the counter, and what has been entered for it (D26).</summary>
-public sealed partial class CounterEntry(CounterQuestion question, Action changed) : ObservableObject
+/// <param name="choices">What to choose from, where the answer is not typed.</param>
+public sealed partial class CounterEntry(CounterQuestion question, Action changed, IReadOnlyList<RecipeChoice>? choices = null) : ObservableObject
 {
     public CounterQuestion Question { get; } = question;
+
+    /// <summary>The recipes of the food that may be in hand, where that is what is asked (D84); empty for a question answered by typing.</summary>
+    public IReadOnlyList<RecipeChoice> Choices { get; } = choices ?? [];
+
+    public bool IsChoice => Choices.Count > 0;
+
+    /// <summary>The recipe chosen; null until staff choose, since none is taken for them.</summary>
+    public RecipeChoice? Chosen
+    {
+        get => Choices.FirstOrDefault(c => c.Value == Text);
+        set
+        {
+            if (value is not null) // a list being filled again says none
+            {
+                Text = value.Value;
+            }
+        }
+    }
 
     /// <summary>What it is called over its field, and by a screen reader.</summary>
     public string Label { get; } = question.Required ? question.Label : $"{question.Label} (optional)";
@@ -29,11 +48,15 @@ public sealed partial class CounterEntry(CounterQuestion question, Action change
     public partial bool MustChoose { get; set; }
 
     /// <summary>Whether the label waits for it.</summary>
-    public bool IsMissing => MustChoose && Text.Trim().Length == 0 || IsWeight ? !WeighedPackage.TryRead(Text, out _) : Question.Required && Text.Trim().Length == 0;
+    public bool IsMissing => IsChoice ? !Choices.Any(c => c.Value == Text) : MustChoose && Text.Trim().Length == 0 || IsWeight ? !WeighedPackage.TryRead(Text, out _) : Question.Required && Text.Trim().Length == 0;
 
     public override string ToString() => Label;
 
-    partial void OnTextChanged(string value) => changed();
+    partial void OnTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(Chosen));
+        changed();
+    }
 }
 
 /// <summary>
@@ -87,7 +110,7 @@ public sealed partial class MainViewModel
     {
         if (!_clearingEntries)
         {
-            _ = RefreshPreviewAsync();
+            RefreshPreview();
         }
     }
 
@@ -141,7 +164,7 @@ public sealed partial class MainViewModel
     {
         if (!_clearingEntries && Entries.Any(e => e.IsNumbers))
         {
-            _ = RefreshPreviewAsync();
+            RefreshPreview();
         }
         else
         {
@@ -157,10 +180,10 @@ public sealed partial class MainViewModel
     /// <summary>Asks what the label on screen needs, keeping the answer to a question asked already: another design may ask the same.</summary>
     private void ShowQuestions()
     {
-        IReadOnlyList<CounterQuestion> questions = SelectedProduct is { } row && SelectedTemplate is { } template && _session.Ready
-            ? CounterQuestions.For(template, new FieldContext(row.Product, _session.Station!, template, PackDate))
-            : [];
-        if (questions.SequenceEqual(Entries.Select(e => e.Question)))
+        (IReadOnlyList<CounterQuestion> questions, IReadOnlyList<RecipeChoice> recipes) = SelectedProduct is { } row && SelectedTemplate is { } template && _session.Ready
+            ? (CounterQuestions.For(template, new FieldContext(row.Product, _session.Station!, template, PackDate)), RecipeQuestion.Choices(row.Product, template, PackDate))
+            : ([], []);
+        if (questions.SequenceEqual(Entries.Select(e => e.Question)) && recipes.SequenceEqual(Entries.SelectMany(e => e.Choices)))
         {
             return;
         }
@@ -172,7 +195,7 @@ public sealed partial class MainViewModel
         _clearingEntries = true;
         foreach (CounterQuestion question in questions)
         {
-            Entries.Add(new CounterEntry(question, EntryChanged)
+            Entries.Add(new CounterEntry(question, EntryChanged, question == RecipeQuestion.Question ? recipes : null)
             {
                 Text = kept.GetValueOrDefault(question.Label, string.Empty),
                 MustChoose = mustChoose && question == LabelNumbers.Question,

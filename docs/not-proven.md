@@ -33,6 +33,12 @@ README's *Status* says it in short.
 - **Gumption's own fonts have not printed on a label printer, or run on Windows 10.** They
   are drawn into the label's picture as any face is, and that picture is what every route
   sends.
+- **No label has printed from Larder's file (D84).** On 2027-01-01 the tests, and the station
+  and Stations screens, read the format's made-up example. The preflight read two files that
+  another program had made in the format, of 163 and 184 products, whole. Hardly any of their
+  words were approved, so they showed that labels are refused with the file's reasons, and not
+  how approved ones look. Not yet tried: a file made by Larder, which does not make one yet;
+  staff choosing between two recipes; and a shared site whose stations follow one.
 - **A Nutrition Facts panel has not printed (D22).** It has been drawn only into the
   pictures the tests make, at 203, 300 and 305 dpi, in Arial, Arial Narrow and Noto Sans,
   in every display Gumption draws, and looked at on 2026-12-23 and 2026-12-24: its

@@ -3,8 +3,9 @@
 A station reads its products through two adapters: an **item source** (codes, names,
 prices) and a **facts source** (statements, and which product each code is). The items
 come from a file (CSV, text separated by tabs, semicolons or pipes, or an Excel workbook)
-or from a database; the facts from CSV or a workbook. **Larder**, the facts server,
-is next ([`data-model.md`](data-model.md#sources-and-snapshots)).
+or from a database; the facts from CSV, a workbook, or the file that **Larder**, a program for
+keeping what a business knows of its foods, makes for a store
+([From Larder](#from-larder-d84)).
 
 The item list's `columns` maps the fields a design uses to the list's columns; `"a|b"`
 takes the first that is not empty.
@@ -551,7 +552,9 @@ long statement is read whole, with its line breaks. For statements in particular
   is there: which of them is current is not known. So does one an `include` filter cannot
   read. The data's problems name the product.
 
-To have somebody approve them before they print, see [Approval](#approval-d80-d81).
+To have somebody approve them before they print, see [Approval](#approval-d80-d81). Facts from
+Larder come in a file of its own, with none of these settings: see
+[From Larder](#from-larder-d84).
 
 A product with no facts has no ingredients unless the item list or the item values give
 them, so a label that prints ingredients is refused for it, saying how to link it (D20). So
@@ -635,7 +638,49 @@ one:
   label stops until the correction is approved, since the old one is known to be wrong.
 
 **0.8.0 and before do not ask,** and print. Update every station that follows a shared site
-first. How Larder will say what is approved is not settled.
+first.
+
+## From Larder (D84)
+
+Larder makes each store one file, whose name ends in `.json`: which product each item number
+is, and for each recipe of a product the finished words of its label, approved or not. To
+print from it:
+
+1. On **Stations**, under List, open **Product facts** and choose the file.
+2. Press **This station is at ...**, if it is the store the file is for. An item number can be
+   another product at another store, so a file for any other store is refused.
+3. In the designs, print what the file has
+   ([Designs](designs.md#statements-from-larder-d84)).
+
+In the station's file that is two settings, and no others of `facts` are used:
+
+```json
+"facts": { "table": "larder/north.json", "site": "north" }
+```
+
+- **The words are Larder's alone.** What the product list or the item values have as
+  `ingredients`, `allergens`, `warnings` or `noIngredientList` is not used at the station. The
+  price, size and barcode are still the list's, and so is the name on the screens and on a
+  shelf tag. A label's name is Larder's. Choosing the file takes out the columns that read
+  facts from a table, and the approval; choosing the table again before Stations is closed puts
+  them back.
+- **Each part waits for its own approval, and only where a design prints it:** the front, which
+  is the name and the claims beside it, and the statements. A label that waits says why, in
+  Larder's words.
+- **A product that Larder has stopped does not print,** for as long as the file says so. Its
+  shelf tag does not either, where Larder stops tags too and no recipe of it may be sold.
+- **Where stock of two recipes may be on hand, staff say which they are packing**
+  ([At the station](station.md#which-recipe-d84)). Gumption never picks one.
+- **An item the file does not list** has no label. One the file has as no food, such as a gift
+  card, prints on a design that says nothing of a food.
+- **A rule nobody has answered**, such as whether a state asks for a warning, marks the product
+  to check, and its label prints.
+- **Nutrition Facts panels from Larder are not drawn yet.** A design with one is refused.
+
+The file is taken whole or not at all. One that is cut short, in another format or made before
+the one the station has is not read, and the station prints from [its copy](#offline), saying
+why. Where one product in it is not as the format has it, that product is held, and the others
+print.
 
 ## Nutrition Facts
 
@@ -776,7 +821,9 @@ It does the same when what it reads is not whole: empty, cut short inside a quot
 field, a record with the wrong number of fields, a doubled column, or a column the
 station reads missing, as when a file is caught half-written or an export renames its
 price column. That read does not replace a whole copy, and the data's problems say what
-is wrong with it. A copy is used only for the list or table it was read from. The age
+is wrong with it. Nor does a file from Larder made before the one the station has: what was
+stopped since would print again. A copy is used only for the list or table it was read from.
+The age
 counts from the last time the source was read, whether the station prints from the copy
 or from what it read. A running station reads both again every few minutes, and loads
 again when either changed, went away or came back, so it prints a price change without

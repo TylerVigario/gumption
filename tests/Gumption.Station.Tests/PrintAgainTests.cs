@@ -3,6 +3,7 @@ using Gumption.Printing;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
 using Xunit;
+using static Gumption.Station.Tests.Waiting;
 
 namespace Gumption.Station.Tests;
 
@@ -35,14 +36,6 @@ public sealed class PrintAgainTests
     {
         Directory.CreateDirectory(Path.GetDirectoryName(LogPath(station))!);
         File.WriteAllLines(LogPath(station), [Header, .. rows]);
-    }
-
-    private static async Task Settled(MainViewModel view)
-    {
-        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
-        {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
-        }
     }
 
     [Fact]

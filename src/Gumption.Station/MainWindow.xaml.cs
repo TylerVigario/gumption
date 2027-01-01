@@ -504,6 +504,9 @@ public partial class MainWindow : Window
     /// <summary>A finger on a question brings the keyboard up; one typed on a keyboard, or scanned, does not need it.</summary>
     private void OnQuestionTouched(object sender, System.Windows.Input.TouchEventArgs e) => _vm.ShowKeyboard = true;
 
+    /// <summary>A wheel turned over the recipe chosen would choose another without a word, and print its allergens on this one's bags.</summary>
+    private void OnRecipeWheel(object sender, System.Windows.Input.MouseWheelEventArgs e) => e.Handled = sender is ComboBox { IsDropDownOpen: false };
+
     private static void Place(UIElement element, int row, int column, int rowSpan, int columnSpan)
     {
         Grid.SetRow(element, row);

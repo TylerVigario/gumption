@@ -17,6 +17,18 @@ internal static class Waiting
 
     public static void ExecuteAndWait(this IAsyncRelayCommand command) => Wait(() => command.ExecuteAsync(null));
 
+    /// <summary>
+    /// The label on screen, drawn and said. A test has no screen's thread for the drawing to come
+    /// back to, so one that looks as soon as there is a problem to see may look before its note is there.
+    /// </summary>
+    public static async Task Settled(MainViewModel view)
+    {
+        for (Task? drawn = null; drawn != view.PreviewBeingDrawn;)
+        {
+            await (drawn = view.PreviewBeingDrawn).WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>Waits, letting what else runs on this thread run, for something a read brings; fails when it has not come in a minute.</summary>
     public static async Task Until(Func<bool> there)
     {

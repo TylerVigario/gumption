@@ -10,9 +10,9 @@ namespace Gumption.Data;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Format 1 holds what today's facts sources carry: each product's columns as they
-/// print, and the map from this station's item codes to products. Figures, versions and
-/// packages come with a later format, when a source provides them.
+/// Format 1 holds what a facts table carries: each product's columns as they print, and the
+/// map from this station's item codes to products. Format 2 holds Larder's file as it was
+/// read, whole (D84), since which recipe and which day a label is for decide what it says.
 /// </para>
 /// <para>
 /// Anything a lookup would report about a product (several current rows, a value the
@@ -23,6 +23,9 @@ namespace Gumption.Data;
 public sealed class FactsCopy : IKeptCopy<FactsCopy>
 {
     public const string CurrentFormat = "gumption.facts-copy/1";
+
+    /// <summary>The format of a copy of Larder's file.</summary>
+    public const string LarderFormat = "gumption.facts-copy/2";
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -60,6 +63,29 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
     /// replace a whole copy (<see cref="OfflineFactsSource"/>).
     /// </summary>
     public List<string>? Faults { get; init; }
+
+    /// <summary>Larder's file as it was read; null for any other source, and where no whole one could be read.</summary>
+    [JsonPropertyName("larder")]
+    public JsonElement? LarderContent { get; init; }
+
+    /// <summary>The same, to look things up in.</summary>
+    [JsonIgnore]
+    public LarderFile? Larder { get; private init; }
+
+    /// <summary>Whether the facts are Larder's, whether or not its file could be read.</summary>
+    [JsonIgnore]
+    public bool IsLarder => Format == LarderFormat;
+
+    /// <summary>A copy of Larder's file, or of a read that gave none.</summary>
+    public static FactsCopy OfLarder(string source, LarderFile? file, List<string> faults) => new()
+    {
+        Format = LarderFormat,
+        Source = source,
+        LarderContent = file?.Content,
+        Larder = file,
+        Problems = [.. faults, .. (file?.Problems ?? []).Select(p => $"{source}: {p}")],
+        Faults = faults,
+    };
 
     /// <summary>The facts for one item.</summary>
     /// <param name="code">The item's code.</param>
@@ -110,9 +136,14 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
     {
         FactsCopy copy = JsonSerializer.Deserialize<FactsCopy>(json, Json)
             ?? throw new InvalidDataException("the facts copy is empty");
+        if (copy.IsLarder)
+        {
+            return OfLarder(copy.Source, copy.LarderContent is { } content ? LarderFile.Of(content) : null, copy.Faults ?? []);
+        }
+
         if (!string.Equals(copy.Format, CurrentFormat, StringComparison.Ordinal))
         {
-            throw new InvalidDataException($"the facts copy is in format \"{copy.Format}\"; this version of Gumption reads \"{CurrentFormat}\"");
+            throw new InvalidDataException($"the facts copy is in format \"{copy.Format}\"; this version of Gumption reads \"{CurrentFormat}\" and \"{LarderFormat}\"");
         }
 
         // Read back with the comparers a lookup needs; the order is kept.

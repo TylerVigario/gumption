@@ -772,18 +772,23 @@ public sealed partial class MainViewModel : ObservableObject
             }
         }
 
-        _ = RefreshPreviewAsync();
+        RefreshPreview();
     }
 
     partial void OnSelectedTemplateChanged(TemplateSpec? value)
     {
         if (!_swapping)
         {
-            _ = RefreshPreviewAsync();
+            RefreshPreview();
         }
     }
 
-    private async Task RefreshPreviewAsync()
+    /// <summary>The drawing of the label on screen that is under way; a finished one when there is none.</summary>
+    public Task PreviewBeingDrawn { get; private set; } = Task.CompletedTask;
+
+    private void RefreshPreview() => PreviewBeingDrawn = DrawPreviewAsync();
+
+    private async Task DrawPreviewAsync()
     {
         int version = ++_previewVersion;
         LabelRender? before = _keptPick;
@@ -820,7 +825,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             LabelRender r = renderer.Render(station, template, row.Product, packed, answers: answers, number: number);
             bool own = ReferenceEquals(template, TemplateSelection.For(config, station, row.Product));
-            return (r, BestByDate.Passed(station, template, row.Product, packed, today, answers), Preflight.Findings(station, template, row.Product, packed, r, own));
+            return (r, BestByDate.Passed(station, template, r.Product, packed, today, answers), Preflight.Findings(r, own));
         });
         SayIfChanged(row, before, render); // Whatever was typed since: this is drawn from what was there before.
         if (version != _previewVersion)
@@ -831,7 +836,7 @@ public sealed partial class MainViewModel : ObservableObject
         _drawn = render;
         Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
         PreviewText = $"Label preview: {render.Words}";
-        foreach (string hold in render.Holds)
+        foreach (string hold in render.Holds.Where(h => !waiting.Contains(h)))
         {
             Problems.Add(hold);
         }
@@ -848,7 +853,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         // Only what the label prints is waited for, and once, however many of its elements print it.
         bool wrong = Problems.Count > 0;
-        foreach (string answer in waiting.Where(w => render.Problems.Any(p => p.Detail == w)))
+        foreach (string answer in waiting.Where(w => render.Problems.Any(p => p.Detail == w) || render.Holds.Contains(w)))
         {
             Problems.Add(answer);
         }
@@ -1115,7 +1120,7 @@ public sealed partial class MainViewModel : ObservableObject
             (LabelRender render, PrintOutcome outcome) = await Task.Run(() =>
             {
                 LabelRender r = renderer.Render(station, template, product, packed, answers: answers);
-                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, product, packed, today, answers)) is { } why)
+                if ((r.WhyNotPrintable ?? BestByDate.Passed(station, template, r.Product, packed, today, answers)) is { } why)
                 {
                     // The preview said printable; data or configuration changed since. Never print it.
                     return (r, new PrintOutcome(false, $"this label can no longer be printed ({why}); nothing was printed"));

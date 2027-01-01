@@ -199,7 +199,7 @@ internal static class Program
                 Directory.CreateDirectory(dir);
                 foreach (PreflightRow row in rows.Where(r => r.Status != PreflightStatus.Blocked))
                 {
-                    LabelRender label = renderer.Render(station, row.Template, row.Product, DateTime.Today, answers: CounterQuestions.StandIns(row.Template, row.Product));
+                    LabelRender label = renderer.Render(station, row.Template, row.Product, DateTime.Today, answers: CounterQuestions.StandIns(row.Template, row.Product, DateTime.Today));
                     string stem = Path.Combine(dir, $"{row.Product.Code}-{row.Template.Id}");
                     if (render)
                     {
@@ -330,7 +330,7 @@ internal static class Program
             : TemplateSelection.For(config, station, product);
         TemplateSpec template = args.Contains("--test-pattern") ? TestPattern.For(design.Stock, printer.Dpi) : design;
 
-        LabelRender render = new LabelRenderer(config).Render(station, template, product, DateTime.Today, answers: CounterQuestions.StandIns(template, product));
+        LabelRender render = new LabelRenderer(config).Render(station, template, product, DateTime.Today, answers: CounterQuestions.StandIns(template, product, DateTime.Today));
         if (!render.Printable)
         {
             foreach (ZoneOutcome problem in render.Problems)

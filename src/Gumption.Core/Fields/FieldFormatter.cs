@@ -64,6 +64,9 @@ public sealed class FieldFormatException(string message) : Exception(message);
 /// <item><c>gs1Text</c> -- what the label's GS1 barcodes say, to print beside them, and
 /// <c>packageWeight</c> -- for a barcode, the weight staff enter for a package weighed as
 /// it is packed (<see cref="Gs1Barcode"/>, D35).</item>
+/// <item><c>statement:&lt;kind&gt;</c> -- one statement of Larder's file, by what it is, e.g.
+/// <c>{statement:storage}</c>, and <c>statements</c> -- every one the design gives no other
+/// place (<see cref="StatementPlace"/>, D84).</item>
 /// <item><c>weight</c> -- the template's weight format for the product's <c>uom</c>.</item>
 /// <item>anything else -- a product field.</item>
 /// </list>
@@ -183,14 +186,17 @@ public static class FieldFormatter
             string name = (colon < 0 ? token : token[..colon]).Trim();
             string? format = colon < 0 ? null : token[(colon + 1)..];
 
-            string value = Resolve(name, format, context, depth);
+            // Larder's words have their own bold, as the law asks of some, unless the design has them all in bold.
+            bool inBold = context.AsLabelText && sb.ToString() is var before && before.LastIndexOf(BoldRuns.Open) > before.LastIndexOf(BoldRuns.Close);
+            string? larder = LarderLabel.Text(name, format, context, bold: !inBold);
+            string value = larder ?? Resolve(name, format, context, depth);
             placeholders++;
             if (value.Length > 0)
             {
                 filled++;
             }
 
-            sb.Append(context.AsLabelText ? BoldRuns.Strip(value) : value);
+            sb.Append(context.AsLabelText && larder is null ? BoldRuns.Strip(value) : value);
             i = close;
         }
 

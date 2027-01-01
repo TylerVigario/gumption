@@ -31,7 +31,8 @@ public static class IngredientList
     public static string? Refusal(ZoneSpec zone, FieldContext context)
     {
         Product product = context.Product;
-        if (!AllergenStatement.Names(zone, AllergenStatement.IngredientsField)
+        if (product.OfLarder is not null // whose file says that none are needed, or why it has none yet
+            || !AllergenStatement.Names(zone, AllergenStatement.IngredientsField)
             || AllergenStatement.Prints(zone, AllergenStatement.IngredientsField, product)
             || IsNotNeeded(product)
             || !WouldPrint(zone, context))

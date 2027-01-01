@@ -68,15 +68,19 @@ public sealed class LabelRender
         Bitmap = bitmap;
         Zones = zones;
         Warnings = warnings;
-        Holds = Approval.Refusal(new FieldContext(product, station, template, packDate) { Answers = answers }) is { } unapproved
-            ? [.. product.Holds, unapproved]
-            : product.Holds;
+        Holds =
+        [
+            .. product.Holds,
+            .. StatementPlace.Refusals(template, product, zones),
+            .. Approval.Refusal(new FieldContext(product, station, template, packDate) { Answers = answers }) is { } unapproved ? [unapproved] : Array.Empty<string>(),
+        ];
     }
 
     public StationProfile Station { get; }
 
     public TemplateSpec Template { get; }
 
+    /// <summary>The product as this label has it: with Larder's words, at a station that reads its file (D84).</summary>
     public Product Product { get; }
 
     /// <summary>The day the label says its food was packed.</summary>
@@ -100,7 +104,8 @@ public sealed class LabelRender
 
     /// <summary>
     /// What stops the label whatever its elements do: what holds the product
-    /// (<see cref="Product.Holds"/>), and statements nobody has approved (<see cref="Approval"/>).
+    /// (<see cref="Product.Holds"/>), a statement the design has no place for
+    /// (<see cref="StatementPlace"/>), and statements nobody has approved (<see cref="Approval"/>).
     /// </summary>
     public IReadOnlyList<string> Holds { get; }
 
@@ -213,6 +218,7 @@ public sealed class LabelRenderer
         IReadOnlyDictionary<string, string>? answers = null,
         LabelNumber? number = null)
     {
+        product = LarderLabel.For(product, template, packDate, answers);
         lock (_gate)
         {
             return Sta.Run(() => RenderCore(station, template, product, packDate, rasterize, answers, number));

@@ -1,6 +1,7 @@
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
 using Xunit;
+using static Gumption.Station.Tests.Waiting;
 
 namespace Gumption.Station.Tests;
 
@@ -32,15 +33,6 @@ public sealed class PackDayTests
     private static void Allow(string file, string after, int back, int ahead) =>
         Sites.Edit(file, after, $"{after} \"packDaysBack\": {back}, \"packDaysAhead\": {ahead},");
 
-    private static async Task Settled(MainViewModel view)
-    {
-        // The preview is drawn away from the screen; Print waits for it.
-        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
-        {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
-        }
-    }
-
     private static async Task Choose(MainViewModel view, int fromToday)
     {
         view.SelectedPackDay = view.PackDays.Single(d => d.FromToday == fromToday);
@@ -64,8 +56,8 @@ public sealed class PackDayTests
         await Settled(view);
         await view.PrintCommand.ExecuteAsync(null);
         Assert.DoesNotContain("packed", view.StatusMessage, StringComparison.Ordinal);
-        Assert.EndsWith(",site,packed,entered,bestby,price,size", Log(station)[0], StringComparison.Ordinal);
-        Assert.EndsWith(",2026-12-24,,2026-12-27,7.99,8 oz", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",site,packed,entered,bestby,price,size,recipe", Log(station)[0], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-24,,2026-12-27,7.99,8 oz,", Log(station)[^1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,7 +77,7 @@ public sealed class PackDayTests
         Assert.Equal("Packed yesterday, Dec 23", view.PackDayNote);
         await view.PrintCommand.ExecuteAsync(null);
         Assert.StartsWith($"{view.SelectedProduct!.NameInFull}, packed Wed, Dec 23: ", view.StatusMessage, StringComparison.Ordinal);
-        Assert.EndsWith(",2026-12-23,,2026-12-26,7.99,8 oz", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-23,,2026-12-26,7.99,8 oz,", Log(station)[^1], StringComparison.Ordinal);
 
         // The next product of the batch, and a list read again in the middle of it.
         view.SelectedProduct = view.VisibleProducts[1];
@@ -120,7 +112,7 @@ public sealed class PackDayTests
 
         await Settled(view);
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",2026-12-25,,2026-12-28,7.99,8 oz", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-25,,2026-12-28,7.99,8 oz,", Log(station)[^1], StringComparison.Ordinal);
 
         // Tomorrow, once it comes, is the same day the labels said: nothing to stop for.
         await Choose(view, 1);
@@ -146,7 +138,7 @@ public sealed class PackDayTests
         await Settled(view);
         Assert.NotSame(before, view.Preview);
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",2026-12-25,,2026-12-28,7.99,8 oz", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-25,,2026-12-28,7.99,8 oz,", Log(station)[^1], StringComparison.Ordinal);
     }
 
     [Fact]

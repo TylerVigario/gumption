@@ -175,6 +175,6 @@ public sealed partial class MainViewModel
         }
 
         _shown = line;
-        _ = RefreshPreviewAsync();
+        RefreshPreview();
     }
 }

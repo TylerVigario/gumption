@@ -79,7 +79,7 @@ public sealed partial class MainViewModel
 
         _batchDay = value?.Date;
         SayPackDay();
-        _ = RefreshPreviewAsync();
+        RefreshPreview();
     }
 
     /// <summary>Goes back to the batch's day after a label of the run showed its own.</summary>
@@ -148,7 +148,7 @@ public sealed partial class MainViewModel
         }
 
         bool cleared = ClearEntries();
-        _ = RefreshPreviewAsync();
+        RefreshPreview();
         bool redated = chosen is { IsToday: false } && chosen.Date != Today;
         if (!redated && !cleared)
         {

@@ -70,10 +70,10 @@ or at two stores at two prices, is one food and several items.
 | `ingredients` | the ingredient statement, as it prints | 101.4. Blank says that nobody has recorded it, and a label that prints ingredients is refused (D66) |
 | `noIngredientList` | `yes` for a product that needs no ingredient list | the labeler's to say. Without it, "none needed" and "not known yet" look alike |
 | `allergens` | the statement as it prints | see below |
-| `allergenList` | which allergens the food has, as data | proposed; see below |
+| `allergenList` | which allergens the food has, as data | Larder's file has it (D84); not compared with the label yet; see below |
 | `warnings` | other statements, as they print | warnings with rules of their own get their own pack; see *Rule packs* |
 | `panel` | the finished Nutrition Facts panel | see below |
-| `approval` | whether somebody has approved this version, with a note of why not | built for a row of a table, a list or the item values (D80, D81); a server's is not settled, see below |
+| `approval` | whether somebody has approved this version, with a note of why not | built for a row of a table, a list or the item values (D80, D81), and of each part of a label in Larder's file (D84) |
 
 **Product ids are opaque.** A maker's item number can change while the food does not,
 and some sites build ids from names. So code never parses an id, and an id is never
@@ -81,92 +81,35 @@ renamed or reused.
 
 **Approval.**
 Whoever keeps the facts keeps their approval, and Gumption only reads it. A table says it once
-for a row, which is one version of a product. A server may say it of each fact by itself, and
-then a label that prints only the ingredients would turn on fewer of them. So the table's
-column is not the form for a server. What a station needs from one, whatever the form:
-- **the state as it stands for this site,** for each fact a label can print, since sites may
-  differ in who has to approve;
-- **the reason with it,** so that staff read why, and never find a product missing;
-- **not approved where nothing is said.**
-
-A station that reads such a server and maps a column to `approval` as well is set up wrongly,
-and is to be told so: whoever mapped the column would believe that it still counts.
-
-Not settled, and Larder's to say: its form; whether it sends the words of a fact that is not
-approved, which a station that does not ask would print; which version it serves while a new
-one waits; and whether a product as a whole is ever signed off.
+for a row, which is one version of a product. Larder's file says it of each part by itself: the
+front, the statements and each panel. A label waits for the parts it prints, with the reasons
+the file gives. The words of a part that is not approved are not in the file, so no station can
+print them, and a station that reads the file and maps `approval` as well is refused.
 
 **Allergens.**
 The statement as printed stays the site's wording. The preflight reads it against the
 ingredients' words (D36, D47), and cannot see an allergen no word gives away, nor know what a
 supplier has answered. A list of what the food has would let it (D48).
 
-*Proposed 2026-12-27, not built: `gumption.allergens/1`,* JSON in one field, as a panel is, so
-a facts table can carry it in a column, `allergenList`, and Larder in its API:
+*Proposed 2026-12-27 as a format of Gumption's own, `gumption.allergens/1`, and replaced
+2027-01-01 by Larder's (D84).* Its file says of each label which allergens the food has, which
+it may have and why, and which of the ingredients' words name an allergen that is not there,
+such as a highly refined oil. Gumption reads the last, and asks nothing about those words.
 
-```json
-{
-  "format": "gumption.allergens/1",
-  "contains": [
-    { "allergen": "milk" },
-    { "allergen": "tree nuts", "detail": "almonds" },
-    { "allergen": "fish", "detail": "anchovy" }
-  ],
-  "mayContain": [ { "allergen": "sesame" } ],
-  "cleared": [
-    { "allergen": "peanuts", "ingredient": "peanut oil", "because": "highly refined" }
-  ]
-}
-```
-
-- **`allergen`** is one of the nine US major food allergens: milk, eggs, fish, crustacean
-  shellfish, tree nuts, wheat, peanuts, soybeans, sesame [read: 21 U.S.C. 321(qq)].
-- **`detail`** is the kind of nut or species, which the law asks for with tree nuts, fish
-  and crustacean shellfish [read: 21 U.S.C. 343(w)(2)]. An entry for one of those without it
-  is refused. Any species may be named, since there are too many to list.
-- **`contains` is every major allergen in the food.** Empty says that it has none; no list
-  at all says that nobody has said. The two must never look alike, so `contains` is
-  required.
-- **`mayContain`** is what the advisory wording names. The law defines none [read: FDA's
-  allergen guidance, D.12], so it is optional, and left out says nothing.
-- **`cleared`** answers a question the ingredients' words raise. `ingredient` is the words as
-  the ingredients print them, and `because` is one of three:
-  - `highly refined`: an oil, or something made from one [read: 21 U.S.C. 321(qq)(2)(A)];
-  - `exempted`: by petition or notice to FDA [read: 321(qq)(2)(B)];
-  - `not the allergen`: the words only sound like it.
-
-  It clears those words and no others: when the ingredients change, the question comes back.
-- **A list that cannot be read is said and not used**, and the words are read as they are
-  without one.
-
-What the preflight would do with it, on the label as it prints:
-
-| The list | The label | Said |
-|---|---|---|
-| contains it | the "Contains" statement does not name it, or there is none and the ingredients do not | the label leaves out an allergen the food has |
-| does not contain it | the "Contains" statement names it | the label names an allergen the list does not |
-| neither contains nor clears it | the ingredients' words name it | the ingredients and the list disagree |
-| clears it | the ingredients have those words | nothing |
-| none | | D36's and D47's findings, as now |
-
-Against GS1's vocabulary, version 1.19 [read 2026-12-27]: `contains` and `mayContain` are its
-`CONTAINS`, "Intentionally included in the product", and `MAY_CONTAIN`. Its `FREE_FROM` has no
-equal here: an allergen not in `contains` is no ingredient, which promises less. Its allergen codes come in two
-sets, such as `AM` and `MILK`, the second read with the regulation it names. The words here
-are the ones a label prints; a code beside them is Larder's to keep. Nothing in it was found
-that says why an ingredient is not an allergen, which `cleared` does.
-
-Open, for when it is built:
-- whether a label that leaves out an allergen the list has is refused rather than put to
-  review. D36 does not refuse, for want of a source that knows; this would be one. Meat
-  and poultry are still USDA's, and the list does not say which a food is;
-- whether `mayContain` is compared with the advisory wording at all.
+Not built: comparing the allergens the food has with the label as it prints. Of a label from
+the file, both are Larder's and were approved together, so it would find little there. It would
+find more where a design writes "Contains" words of its own, or for a table that gains such a
+list. Open, for when it is built: whether a label that leaves out an allergen the list has is
+refused rather than put to review. D36 does not refuse, for want of a source that knows; this
+would be one. Meat and poultry are still USDA's.
 
 **The panel.**
 - **With Larder,** Gumption receives the panel finished: the figures rounded, the
-  serving size and servings per container chosen, what appears and what is left off,
-  and the format the package allows. Gumption draws it, and refuses a panel it cannot
-  draw or whose content is incomplete. It does not compute it again.
+  serving size and servings per container chosen, and what appears and what is left off.
+  Which display the package has room for is Gumption's to choose, since Larder does not know
+  the package. Gumption draws it, and refuses a panel it cannot draw or whose content is
+  incomplete. It does not compute it again. Not built: until it is, a design with a panel is
+  refused at a station that reads Larder's file (D84).
 - **Without Larder,** a site supplies the panel's figures as they should print, as a
   previous label program would have taken them.
 - **The panel's inputs are Larder's design:** figures with their basis and precision,
@@ -350,7 +293,9 @@ are stated from the weight staff type, since 2026-12-25 (D30).
 Claims are Larder's (D3). They come from a fixed list of terms, each with the
 conditions under which it may be made (101.60 and 101.61), and they change what the
 panel may omit and whether its exemptions apply (101.9(j)) [not re-read]. A fixed list
-means a term FDA does not define cannot reach a label as free text. Gumption prints a claim as its facts source gives it.
+means a term FDA does not define cannot reach a label as free text. Gumption prints a claim as
+its facts source gives it: from Larder's file with `{claims}`, each with what must be beside it
+(D84).
 
 ## Sources and snapshots
 
@@ -361,6 +306,10 @@ on neither kind of source's insides:
 - **`IFactsSource`:** the facts for an item. It answers "what are its facts?". A facts
   source either keeps its own map from item codes to products, as Larder does, or names
   an item-list column that carries the product id.
+
+Larder's facts come as a file for each store, since 2027-01-01 (D84). Its format is Larder's,
+and `third_party/larder-snapshot` has it as Gumption reads it. An address for the same file,
+with a key, can come later; what reads it is the same.
 
 Today's CSV item list, and its `facts` join (table, keys file, `include`, `expect`), are
 the first adapters, and configurations are unchanged. Two real
@@ -510,7 +459,8 @@ a cost per unit, and the adapter leaves that out.
 
 *Built, 2026-11-09, for the facts:*
 - **Every facts source reads its whole content for the site into a copy** of
-  Gumption's own (`FactsCopy`, format `gumption.facts-copy/1`), and lookups run on the
+  Gumption's own (`FactsCopy`, format `gumption.facts-copy/1`; `/2` holds Larder's file as it
+  came), and lookups run on the
   copy, never on the source. Format 1 holds what today's sources carry: each product's
   columns as they print, the map from this station's item codes to products, and what
   the preflight should report about each.
@@ -802,5 +752,6 @@ Code changes, in this order:
    whole copy; and on 2026-12-15, the items have a copy too;
 3. **done, 2026-11-09, for fixed weights:** Gumption's `us-fda` pack as data, holding
    today's printing rules, and `{netQuantity}` composing the statement from it;
-4. the Larder facts source, which is Gumption's, against Larder's published API;
+4. **done, 2027-01-01, but for the panel:** the Larder facts source, which reads the file
+Larder makes for a store (D84);
 5. packages, product versions and claims, as the facts sources provide them.

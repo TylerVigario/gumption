@@ -891,8 +891,16 @@ public sealed class FactsSpec
     /// The facts table: one row per product, or per version of one -- only rows whose
     /// <see cref="StatusColumn"/> is <see cref="CurrentStatus"/> are used.
     /// </summary>
-    /// <remarks>A CSV file, or an Excel workbook (<c>.xlsx</c>, <c>.xlsm</c>) by its name (D39).</remarks>
+    /// <remarks>
+    /// A CSV file, or by its name an Excel workbook (<c>.xlsx</c>, <c>.xlsm</c>, D39) or the file
+    /// Larder makes for a store (<c>.json</c>, D84). Of the other settings, Larder's file is read
+    /// by <see cref="Site"/> alone.
+    /// </remarks>
     public required string Table { get; set; }
+
+    /// <summary>Whether the facts are in Larder's file, which has the words each label prints and not columns to map.</summary>
+    [JsonIgnore]
+    public bool IsLarder => Gumption.Data.LarderFile.IsNamed(Table);
 
     /// <summary>
     /// The sheet of a workbook that holds the facts table. Null reads the only sheet with
@@ -949,8 +957,9 @@ public sealed class FactsSpec
         KeysColumns.TryGetValue(field, out string? column) && !string.IsNullOrWhiteSpace(column) ? column.Trim() : field;
 
     /// <summary>
-    /// This station's store, as the keys file's <c>site</c> column names it: whose rows say
-    /// which product each of its codes is. A store, not a site in the sense of the whole
+    /// This station's store, as the keys file's <c>site</c> column names it, or the <c>id</c> of
+    /// the site that Larder's file is for: whose rows, or file, say which product each of its
+    /// codes is. A store, not a site in the sense of the whole
     /// configuration: the stores of one site each have their own.
     /// </summary>
     public string? Site { get; set; }

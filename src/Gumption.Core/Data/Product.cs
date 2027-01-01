@@ -51,7 +51,7 @@ public sealed class Product
     /// <summary>The product's own template code, mapped per station to a design. A default only.</summary>
     public string TemplateCode => Get("template");
 
-    public IReadOnlyDictionary<string, string> Fields { get; }
+    public IReadOnlyDictionary<string, string> Fields { get; private set; }
 
     /// <summary>For mapped fields: which column supplied the value, e.g. <c>facts.ingredients</c>.</summary>
     public IReadOnlyDictionary<string, string> Sources { get; }
@@ -63,7 +63,7 @@ public sealed class Product
     /// Reasons this product must not print at all, whatever the design, e.g. its facts
     /// come from an offline copy older than the site allows. Empty for a product that may print.
     /// </summary>
-    public IReadOnlyList<string> Holds { get; }
+    public IReadOnlyList<string> Holds { get; private set; }
 
     /// <summary>
     /// Which of its statements and facts somebody has approved; null at a station that does not
@@ -73,6 +73,12 @@ public sealed class Product
 
     /// <summary>Why this product has no row of the facts table; null where it has one, or its station has no such table.</summary>
     public string? NoFacts { get; internal init; }
+
+    /// <summary>What Larder's file says of it, at a station that reads one (D84): what a label says is then worked out for each label. Null at any other.</summary>
+    public LarderItem? Larder { get; internal set; }
+
+    /// <summary>What Larder's file has this label say: of a product as <see cref="Gumption.Fields.LarderLabel"/> makes it for one, and null of any other.</summary>
+    public Gumption.Fields.LarderLabel? OfLarder { get; private set; }
 
     /// <summary>Where this product's ingredients would be recorded, for what refuses a label that lacks them (<see cref="Gumption.Fields.IngredientList"/>).</summary>
     public string IngredientsGoIn { get; }
@@ -84,6 +90,24 @@ public sealed class Product
     public IReadOnlyList<RuleChange> Changes { get; }
 
     public string Get(string field) => Fields.TryGetValue(field, out string? v) ? v : string.Empty;
+
+    /// <summary>The product as one label has it: with Larder's words in place of its own, and what stops them.</summary>
+    internal Product With(Gumption.Fields.LarderLabel label, IReadOnlyDictionary<string, string> fields, IReadOnlyList<string> holds)
+    {
+        var copy = (Product)MemberwiseClone();
+        copy.OfLarder = label;
+        copy.Fields = fields;
+        copy.Holds = [.. Holds, .. holds];
+        return copy;
+    }
+
+    /// <summary>The product with one of its recipes taken, for checking each of several.</summary>
+    internal Product OfRecipe(int version)
+    {
+        var copy = (Product)MemberwiseClone();
+        copy.Larder = Larder! with { Recipe = version };
+        return copy;
+    }
 
     /// <summary>A product from field values alone -- for previews and tests, not for printing real stock.</summary>
     public static Product FromFields(string code, IReadOnlyDictionary<string, string> fields)
@@ -168,6 +192,10 @@ public static class ProductLoader
         if (values is not null)
         {
             problems.AddRange(values.Problems);
+            if (facts is { IsLarder: true } && Gumption.Fields.LarderLabel.Gives.Where(values.Gives).ToArray() is { Length: > 0 } twice)
+            {
+                problems.Add($"item values: {string.Join(", ", twice)} {(twice.Length == 1 ? "is" : "are")} not used at this station, whose labels say what Larder's file has");
+            }
         }
 
         IReadOnlyDictionary<string, string> misnumbered = Misnumbered(items, codeColumns, values);
@@ -209,7 +237,8 @@ public static class ProductLoader
             var notes = new List<string>();
             string? ingredientsGoIn = null;
             FactsMatch? match = null;
-            if (facts is not null)
+            LarderItem? larder = facts is { IsLarder: true } ? new LarderItem(facts.Larder, code) : null;
+            if (facts is not null && larder is null)
             {
                 string? keyed = keyColumn >= 0 ? (keyColumn < row.Length ? row[keyColumn].Trim() : string.Empty) : null;
                 match = facts.Find(code, keyed);
@@ -259,7 +288,8 @@ public static class ProductLoader
             products.Add(new Product(code, fields, sources, notes, own.Count == 0 ? holds : [.. holds, .. own], outcome.Before, outcome.Changes, ingredientsGoIn, alsoShow)
             {
                 Approvals = approvals?.Of(code, raw, match, mapped!, outcome, fields),
-                NoFacts = match is { Product: null } ? match.Notes[^1] : null,
+                NoFacts = larder is not null ? larder.NoProduct : match is { Product: null } ? match.Notes[^1] : null,
+                Larder = larder,
             });
         }
 

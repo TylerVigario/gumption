@@ -324,20 +324,50 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
 {
     private static readonly CopyNames Names = new("facts", "the facts copy", "the facts source", "table");
 
-    private readonly OfflineCopy<FactsCopy> _copy = new(store, policy, clock, Names, source.Source);
+    private readonly OfflineCopy<FactsCopy> _copy = new(
+        store, policy, clock, source is LarderFileSource ? Names with { Whole = "file for this station" } : Names, source.Source);
 
     public string Source => source.Source;
 
     public FactsLoad Load()
     {
         FactsLoad? read = null;
-        Kept<FactsCopy> kept = _copy.Load(() => (read = source.Load()).Copy, copy => copy.Faults);
+        Kept<FactsCopy> kept = _copy.Load(() => (read = NoneOlder(source.Load())).Copy, copy => copy.Faults);
         if (kept.CopyConfirmed is not null)
         {
             return new FactsLoad(kept.Copy, [.. kept.Problems, .. kept.Copy.Problems], kept.Hold, kept.CopyConfirmed, kept.NotTaken);
         }
 
         return kept.Problems.Count == 0 ? read! : read! with { Problems = [.. read!.Problems, .. kept.Problems] };
+    }
+
+    /// <summary>
+    /// The read, at fault where it is a file from Larder made before the one this station has: an
+    /// old file put back would let what was stopped since print again. One the station has from a
+    /// day still to come was made by a clock that was wrong, and says nothing of which is older.
+    /// </summary>
+    private FactsLoad NoneOlder(FactsLoad load)
+    {
+        if (load.Copy.Larder is not { } now || Kept() is not { } kept || now.MadeAt >= kept.MadeAt || kept.MadeAt > clock.GetUtcNow().AddMinutes(5))
+        {
+            return load;
+        }
+
+        string older = string.Create(CultureInfo.InvariantCulture,
+            $"{load.Copy.Source}: it was made {now.MadeAt.LocalDateTime:yyyy-MM-dd HH:mm}, before the one this station has, of {kept.MadeAt.LocalDateTime:yyyy-MM-dd HH:mm}, so what was stopped or put right since would be lost: have Larder make it again");
+        return FactsLoad.Read(FactsCopy.OfLarder(load.Copy.Source, now, [older]));
+
+        LarderFile? Kept()
+        {
+            try
+            {
+                return store.LoadCurrent().Copy is { Larder: { } file } copy && string.Equals(copy.Source, load.Copy.Source, StringComparison.OrdinalIgnoreCase) ? file : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+            {
+                return null;
+            }
+        }
     }
 
     /// <summary>Why every label is held when the facts were confirmed <paramref name="age"/> ago, or null while that is within the site's limit.</summary>

@@ -146,7 +146,8 @@ Stations sets:
 - its **product facts** (D82), where ingredients and allergens are kept in a file of their
   own: the file, which of its rows are in use, and how a product finds its row, by a column of
   the list or by a linking file, which also says which store the station is at
-  ([Facts](product-data.md#facts));
+  ([Facts](product-data.md#facts)). Or the file Larder makes for a store, and then only
+  whether the station is at that store ([From Larder](product-data.md#from-larder-d84));
 - **what else the list shows** (D75) of each product, on every computer at the station,
   besides its name, its size, its item number and its price: up to three columns, such as a
   color or a brand, each offered with a value from it. When products look the same in the

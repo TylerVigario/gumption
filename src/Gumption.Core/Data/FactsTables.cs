@@ -13,13 +13,33 @@ namespace Gumption.Data;
 /// <param name="Keys">The linking file, or null where the station names none.</param>
 public sealed record FactsTables(FactsFile Facts, FactsFile? Keys)
 {
+    /// <summary>Larder's file (D84), whichever store it is for; null where the station reads a table, or it could not be read.</summary>
+    public LarderFile? Larder { get; private init; }
+
     /// <summary>The files <paramref name="spec"/> names, read now. One that cannot be read says why, and is not thrown.</summary>
     public static FactsTables Read(LabelConfig config, FactsSpec spec)
     {
+        if (spec.IsLarder)
+        {
+            return ReadLarder(config.ResolvePath(spec.Table));
+        }
+
         Encoding? encoding = TextEncodings.Find(spec.Encoding);
         return new FactsTables(
             FactsFile.Read(config.ResolvePath(spec.Table), spec.Sheet, encoding),
             string.IsNullOrWhiteSpace(spec.Keys) ? null : FactsFile.Read(config.ResolvePath(spec.Keys), spec.KeysSheet, encoding));
+    }
+
+    private static FactsTables ReadLarder(string path)
+    {
+        try
+        {
+            return new FactsTables(new FactsFile([], null, null), null) { Larder = LarderFileSource.Open(path) };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
+        {
+            return new FactsTables(new FactsFile([], null, ex.Message), null);
+        }
     }
 
     /// <summary>

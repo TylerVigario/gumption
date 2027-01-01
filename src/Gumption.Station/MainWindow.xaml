@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:Gumption.Station"
         xmlns:vm="clr-namespace:Gumption.Station.ViewModels"
         xmlns:rendering="clr-namespace:Gumption.Rendering;assembly=Gumption.Core"
+        xmlns:fields="clr-namespace:Gumption.Fields;assembly=Gumption.Core"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="{Binding StationTitle}"
@@ -421,12 +422,56 @@ MinHeight="52" FontSize="{DynamicResource Text15}" VerticalContentAlignment="Cen
               <DataTemplate DataType="{x:Type vm:CounterEntry}">
                 <StackPanel Margin="0,0,0,8">
                   <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource Text13}" Margin="2,0,0,2" TextTrimming="CharacterEllipsis" />
+                  <!--
+                    Which recipe is in hand (D84): a drop-down as the design's and the day's are, so the
+                    label keeps its room, marked until staff choose. Open, each says how its stock is told.
+                  -->
+                  <Grid Visibility="{Binding IsChoice, Converter={StaticResource BoolToVisibility}}">
+                    <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Chosen}" AutomationProperties.Name="{Binding Label}"
+                              MinHeight="52" FontSize="{DynamicResource Text15}" PreviewMouseWheel="OnRecipeWheel">
+                      <ComboBox.Resources>
+                        <DataTemplate DataType="{x:Type fields:RecipeChoice}">
+                          <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </ComboBox.Resources>
+                      <ComboBox.Style>
+                        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource CautionSoft}" />
+                              <Setter Property="BorderBrush" Value="{DynamicResource Caution}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ComboBox.Style>
+                      <ComboBox.ItemContainerStyle>
+                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                          <Setter Property="MinHeight" Value="64" />
+                          <Setter Property="ContentTemplate">
+                            <Setter.Value>
+                              <DataTemplate DataType="{x:Type fields:RecipeChoice}">
+                                <StackPanel Margin="0,8" MaxWidth="440">
+                                  <TextBlock Text="{Binding Title}" FontSize="{DynamicResource Text17}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                  <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource Text15}" TextWrapping="Wrap" />
+                                </StackPanel>
+                              </DataTemplate>
+                            </Setter.Value>
+                          </Setter>
+                        </Style>
+                      </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                    <TextBlock Text="Choose..." FontSize="{DynamicResource Text15}" Margin="14,0,48,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Visibility="{Binding IsMissing, Converter={StaticResource BoolToVisibility}}" />
+                  </Grid>
                   <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" MaxLength="200"
 MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Center" Padding="8,0"
                            GotKeyboardFocus="OnQuestionFocused" PreviewTouchUp="OnQuestionTouched">
                     <TextBox.Style>
                       <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                         <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsChoice}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
                           <DataTrigger Binding="{Binding IsMissing}" Value="True">
                             <Setter Property="Background" Value="{DynamicResource CautionSoft}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource Caution}" />

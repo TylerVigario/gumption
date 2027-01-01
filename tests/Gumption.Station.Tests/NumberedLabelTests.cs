@@ -8,6 +8,7 @@ using Gumption.Station.ViewModels;
 using Gumption.Tests;
 using Gumption.Typography;
 using Xunit;
+using static Gumption.Station.Tests.Waiting;
 
 namespace Gumption.Station.Tests;
 
@@ -50,20 +51,12 @@ public sealed class NumberedLabelTests
         return (station.View, printer, station);
     }
 
-    private static async Task Settle(MainViewModel view)
-    {
-        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
-        {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
-        }
-    }
-
     private static async Task Show(MainViewModel view, int quantity, string numbers = "", string code = "100001")
     {
         view.SelectedProduct = view.VisibleProducts.Single(p => p.Code == code);
         view.Quantity = quantity.ToString(CultureInfo.InvariantCulture);
         view.Entries.Single(e => e.IsNumbers).Text = numbers;
-        await Settle(view);
+        await Settled(view);
     }
 
     private static async Task Print(MainViewModel view)
@@ -101,7 +94,7 @@ public sealed class NumberedLabelTests
         Assert.Equal(("12 x Roasted Salted Almonds, 8 oz", "Label numbers: 1-12 of 12"), (set.What, set.Details));
         Assert.True(view.PrintAgain(set));
         CounterEntry numbers = view.Entries.Single(e => e.IsNumbers);
-        await Settle(view);
+        await Settled(view);
         Assert.False(view.PrintCommand.CanExecute(null)); // Not all twelve, nor 1 of 1.
         Assert.True(numbers.IsMissing);
         Assert.Contains("enter which of the 12", Assert.Single(view.Problems), StringComparison.Ordinal);
@@ -109,7 +102,7 @@ public sealed class NumberedLabelTests
 
         view.TypeInto(numbers);
         view.KeyCommand.Execute("7");
-        await Settle(view);
+        await Settled(view);
         await Print(view);
         Assert.Equal(["100001 Box 7 of 12"], printer.Sent);
         Assert.Equal(("1", string.Empty), (view.Quantity, numbers.Text)); // The next print is not another 7.
@@ -117,7 +110,7 @@ public sealed class NumberedLabelTests
         PrintedRow one = (await view.PrintedLabelsAsync())[0];
         Assert.Equal(("1 x Roasted Salted Almonds, 8 oz", "Label numbers: 7 of 12"), (one.What, one.Details));
         Assert.True(view.PrintAgain(one));
-        await Settle(view);
+        await Settled(view);
         await Print(view);
         Assert.Equal(["100001 Box 7 of 12", "100001 Box 7 of 12"], printer.Sent);
     }

@@ -5,6 +5,7 @@ using Gumption.Rendering;
 using Gumption.Station.ViewModels;
 using Gumption.Tests;
 using Xunit;
+using static Gumption.Station.Tests.Waiting;
 
 namespace Gumption.Station.Tests;
 
@@ -19,14 +20,6 @@ public sealed class CounterQuestionTests
         station.View.Initialize();
         Assert.False(station.View.HasLoadErrors, string.Join(Environment.NewLine, station.View.LoadErrors));
         return station;
-    }
-
-    private static async Task Settled(MainViewModel view)
-    {
-        for (int i = 0; i < 200 && !view.LabelPrintable && view.Problems.Count == 0; i++)
-        {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
-        }
     }
 
     private static string[] Log(TestStation station) =>
@@ -70,8 +63,8 @@ public sealed class CounterQuestionTests
         await Settled(view);
         Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",packed,entered,bestby,price,size", Log(station)[0], StringComparison.Ordinal);
-        Assert.EndsWith(",2026-12-24,Lot code: A-17,,7.99,8 oz", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",packed,entered,bestby,price,size,recipe", Log(station)[0], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-24,Lot code: A-17,,7.99,8 oz,", Log(station)[^1], StringComparison.Ordinal);
 
         // More of the same product: the lot is still there, and still shown.
         Assert.Equal(" A-17 ", Assert.Single(view.Entries).Text);
@@ -123,7 +116,7 @@ public sealed class CounterQuestionTests
         Assert.Equal(("Lot code (optional)", false), (lot.Label, lot.IsMissing));
         Assert.True(view.LabelPrintable, string.Join(Environment.NewLine, view.Problems));
         await view.PrintCommand.ExecuteAsync(null);
-        Assert.EndsWith(",2026-12-24,,,7.99,8 oz", Log(station)[^1], StringComparison.Ordinal);
+        Assert.EndsWith(",2026-12-24,,,7.99,8 oz,", Log(station)[^1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -173,7 +166,7 @@ public sealed class CounterQuestionTests
 
         Assert.Equal([new CounterQuestion("Lot code", true)], CounterQuestions.For(template, For("")));
         Assert.Equal([new CounterQuestion("Lot code", true), new CounterQuestion("Cage", true)], CounterQuestions.For(template, For("yes")));
-        Assert.Equal("Cage", CounterQuestions.StandIns(template, station.Session.Products[0])["cage"]);
+        Assert.Equal("Cage", CounterQuestions.StandIns(template, station.Session.Products[0], DateTime.Today)["cage"]);
     }
 
     [Fact]

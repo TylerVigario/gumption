@@ -135,7 +135,7 @@ A site can live anywhere, such as on a file share, and several computers can fol
   package Gumption, and what each project is.
 - [`docs/decisions.md`](docs/decisions.md): what has been settled, why, and what was
   ruled out. US rules only, and Windows only, both for now. The facts live in their
-  own program, Larder. Printable documents are made with
+  own program, Larder, whose file a station prints from. Printable documents are made with
   [press](third_party/press/README.md), vendored at a release. One program at a desk
   and at the station; a site kept outside the program; a shared site delivered whole,
   each screen publishing what was changed on it; a version from its release tag;

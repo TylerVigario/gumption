@@ -178,7 +178,8 @@ public sealed partial class DesignerViewModel : ObservableObject
     public static IReadOnlyList<Choice<FontSource>> FontSources { get; } =
         [new(FontSource.Gumption, "Gumption"), new(FontSource.Site, "This setup"), new(FontSource.Windows, "Windows")];
 
-    public IReadOnlyList<string> Fields => KnownFields;
+    /// <summary>The fields to put in an element's text: with Larder's own, where a station reads its file (D84).</summary>
+    public IReadOnlyList<string> Fields => Config?.Stations.Any(s => s.Products.Facts is { IsLarder: true }) == true ? [.. KnownFields, "{statements}", "{claims}"] : KnownFields;
 
     // ---- state ----
 
@@ -734,7 +735,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private ZoneViewModel Wrap(ZoneSpec zone)
     {
-        var vm = new ZoneViewModel(zone, Config?.SiteFonts);
+        var vm = new ZoneViewModel(zone, Config?.SiteFonts, readsLarder: () => SelectedStation?.Products.Facts is { IsLarder: true });
         vm.Changed += (_, _) =>
         {
             if (vm.IsMoving)
@@ -1339,7 +1340,7 @@ public sealed partial class DesignerViewModel : ObservableObject
         try
         {
             // Rendered here, on the thread that owns the design being edited.
-            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product));
+            render = new LabelRenderer(Config).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product, DateTime.Today));
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException)
         {
@@ -1483,6 +1484,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
             foreach (ZoneViewModel z in Zones)
             {
+                z.ShowBoldFaceAgain(); // The station shown may be another, which reads Larder's file or does not.
                 bool bars = z.Zone is { Type: ZoneType.Barcode, NarrowBar: not null };
                 z.BarSize = bars ? RegisterBarcode.BarSize(z.Zone, render.Dpi) : null;
                 z.BarcodeAdvice = bars ? Preflight.AdviceFor(t, z.Zone, render.Dpi) : null;
@@ -1514,7 +1516,7 @@ public sealed partial class DesignerViewModel : ObservableObject
     {
         StationProfile station = PreviewStation(t);
         Product product = SelectedProduct ?? Placeholder();
-        return (station, product, new LabelRenderer(Config!).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product)));
+        return (station, product, new LabelRenderer(Config!).Render(station, t, product, DateTime.Today, answers: CounterQuestions.StandIns(t, product, DateTime.Today)));
     }
 
     private StationProfile PreviewStation(TemplateSpec t)
