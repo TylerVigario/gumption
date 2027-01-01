@@ -1493,9 +1493,10 @@ public sealed partial class DesignerViewModel : ObservableObject
 
             // What a station would not load does not print, though it could be drawn here.
             int problems = Math.Max(render.Problems.Count(), Zones.Count(z => z.Problem is not null));
-            RenderOk = problems == 0 && _errors.Count == 0;
-            RenderSummary = problems > 0
-                ? $"Will not print for {product.Name}: {Counted.Of(problems, "element")} refused -- see the element list"
+            RenderOk = problems == 0 && _errors.Count == 0 && render.Holds.Count == 0;
+            string[] stops = [.. render.Holds.Take(1), .. problems > 0 ? [$"{Counted.Of(problems, "element")} refused -- see the element list"] : Array.Empty<string>()];
+            RenderSummary = stops.Length > 0
+                ? $"Will not print for {product.Name}: {string.Join("; ", stops)}"
                 : RenderOk
                     ? $"Prints for {product.Name} at {station.Printer.Dpi} dpi ({render.Bitmap?.Width} x {render.Bitmap?.Height} dots)"
                     : $"Will not print: {Counted.Of(_errors.Count, "error")} in the design itself -- see Checks";

@@ -5694,3 +5694,101 @@ Ruled out:
   takes no exemption from type size.
 - **Reopen when:** Larder gives a package's area with its facts; a rule pack for another country
   is added; or FDA or NIST says how a bag's seals count.
+
+## D80. A station can refuse facts nobody has approved
+
+*Built 2026-12-31. Tyler Vigario said yes to a setting, off unless a site turns it on, that
+refuses a label whose facts are not approved and says why.*
+
+A facts table says what a product's ingredients are, and not whether anybody has checked them.
+A row copied from an old label looks the same as one read against the maker's sheet. The most a
+station could do was `expect` a value, which marks the product to check and prints it.
+
+- **The facts table says it, in a column the station names.** `approvalColumn` turns the check
+  on, `approvedValue` is the word for approved, and `approvalNoteColumn` is shown with a
+  refusal.
+- **Only the word for approved passes.** A blank, a rejection and a word nobody planned stop
+  the label alike. A blank value for approved is refused in the configuration, since every row
+  nobody had looked at would pass.
+- **It is the label that is refused, not the product,** as for missing ingredients (D66): one
+  that prints something the station takes from the facts, or that turns on a fact. A fact that
+  is blank counts, since that there is nothing to say is part of what was approved.
+- **Nothing stands in for it.** Ingredients from the list or the item values, where the facts
+  should give them, are refused as well. So is a product with no facts.
+- **It is asked as products are read, not as the facts are copied.** A station that is cut off
+  asks it of the copy it has, though that was made before the station was told to.
+- **It is said once for a label,** and not for each element that prints a fact. Checks gathers
+  the products under one reason, which is the list of what is left to approve.
+- **It answers no check of Gumption's.** D48 says that "already checked" is not an answer,
+  since a flag stays true when the wording changes under it. That holds here. An approval can
+  only stop a label: every check of its words is made as before, and finds what it found.
+- **So an approved row is not to be changed.** Gumption cannot tell that one was. The guide has
+  a change made as a new row, which starts blank. A new recipe's waits under another status
+  while the old one prints; a correction's takes its place at once, and stops the label until
+  it is approved.
+- **It is for facts in a table.** A row is one version of a product, so one approval says it. A
+  server may approve each fact by itself, which a column cannot say. How Larder will is not
+  settled, and this is not a proposal for it
+  ([`data-model.md`](data-model.md#product-what-the-food-is)).
+- **The Design screen's preview now says when a product is held.** It said that such a product
+  prints, whatever held it, and the counter refused it.
+
+Tried on two real lists, of 313 and 328 products, with approvals made up. With the setting off,
+nothing changed. A product whose row was approved kept the result it had. With no row approved,
+no label printed on the lists' usual designs. The 88 and 73 products with no facts are refused
+whatever the rows say.
+
+Read directly on 2026-12-31:
+- [FDA's draft guidance, ch. 11](https://www.fda.gov/media/172318/download), on allergens, has
+  a maker keep "the approved food allergen label specification, dated and signed", and check
+  labels against it before use (11.12.4.4.1, 11.7.2.2.1). It is a draft, and binds nobody.
+- [21 CFR 111.160(d)](https://www.ecfr.gov/current/title-21/section-111.160), for supplements:
+  each lot of labels has a status, "e.g., quarantined, approved, or rejected".
+  [211.122(b)](https://www.ecfr.gov/current/title-21/section-211.122), for drugs: those that do
+  not meet their specification "shall be rejected to prevent their use". Neither is a rule for
+  ordinary food.
+- [Recalls for allergens, 2013 to 2019](https://pubmed.ncbi.nlm.nih.gov/36940660/), by FDA's
+  staff (the abstract): labeling errors were 71.1% of those with a known cause, 914 of 1286.
+- [Loftware Cloud](https://help.loftware.com/cloud/ControlCenter/Documents-and-Workflows/Workflows/Label-Production-Approval-Process.html):
+  "Operators can only see published documents."
+  [NiceLabel](https://help.nicelabel.com/hc/en-001/articles/4402326120721-Workflows): "You
+  cannot use labels in production until they are approved and published."
+  [BarTender](https://help.seagullscientific.com/2022/en/Subsystems/Print%20Station/Content/Using_Workflows.htm):
+  "Only documents that are in a Production workflow state are visible" to its print station.
+- [Oracle's food specifications](https://docs.oracle.com/en/industries/retail/retail-brand-compliance-cloud/20.1/rbcpd/specifications.htm):
+  one signed off "is locked and cannot be returned back to a previous status". A change of
+  recipe is a new version, and the old one is superseded when the new one is made active. In
+  [JD Edwards](https://docs.oracle.com/en/applications/jd-edwards/supply-chain-manufacturing/9.2/eoaqm/understanding-approval-processing.html)
+  too, a change waits: "If you approve a revision, the system applies the changes".
+- [A GS1 data pool's manual](https://gs1.se/guider/dokumentation/validoo-operations-manual/): a
+  buyer answers a product's data with a status of its own, "REVIEW" or "REJECTED" where it is
+  not taken.
+
+All three label programs approve the label's file. Not found: one whose own pages say how a
+product's data, read from a table as it prints, is approved.
+
+Our own judgement: that blank stops the label; that a product with no facts is stopped with
+them; that the approval is the table's to keep; and that a correction stops the label while a
+new recipe does not.
+
+Ruled out:
+- **approving in Gumption:** the approval would be kept apart from the facts it is of, on one
+  station or in a file of its own, and a changed row would keep it;
+- **one setting for a table and for Larder:** a server that approves each fact would have to be
+  squeezed into one word for a product, and a label would stop for a fact it does not print;
+- **printing the last approved row when the current one is not:** right for a new recipe and
+  wrong for a correction, and only whoever keeps the table knows which it is. The rows'
+  statuses let them say so already;
+- **on unless turned off:** every site with a facts table would stop printing on the day it
+  updated;
+- **marking such labels to check and printing them:** `expect` does that, and a list to look at
+  stops no label (D20);
+- **leaving unapproved rows out with `include`:** the product then reads as one with no facts,
+  and why is lost;
+- **reading any column as a hold,** such as a website's own: what it means there may not be
+  that a label must not print. A site whose column does mean that can name it;
+- **showing it on every element that prints a fact:** a label with three of them would give the
+  same reason three times.
+
+- **Reopen when:** Larder's facts can be read, with approvals of its own; or approved rows are
+  found changed in place, which a station could notice against the copy it keeps.

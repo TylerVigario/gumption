@@ -41,34 +41,7 @@ public static partial class DesignFields
                 continue;
             }
 
-            switch (name.ToLowerInvariant())
-            {
-                case "packdate" or "barcodedigits" or "gs1text" or "labelnumber" or "labelcount" or Fields.CounterQuestions.Field:
-                    break;
-                case "bestby":
-                    fields.Add("shelfLifeDays");
-                    break;
-                case "netquantity" or "fixedweightgrams":
-                    fields.Add("fixedWeight");
-                    break;
-                case "weight":
-                    fields.Add("uom");
-                    break;
-                case "totalprice" or "barcodeprice":
-                    fields.Add(Fields.WeighedPackage.Field);
-                    fields.Add(Fields.WeighedPackage.PricePerField);
-                    break;
-                case "packageweight":
-                    fields.Add(Fields.WeighedPackage.Field);
-                    break;
-                case Fields.AllergenStatement.IngredientsField:
-                    fields.Add(name);
-                    fields.Add(Fields.IngredientList.NotNeededField);
-                    break;
-                default:
-                    fields.Add(name);
-                    break;
-            }
+            fields.AddRange(Reads(name));
         }
 
         // A count is the list's when a design prints one; it is never a design's field by name.
@@ -86,6 +59,30 @@ public static partial class DesignFields
         fields.AddRange(station.Products.Columns.Keys);
         return [.. fields.Distinct(StringComparer.OrdinalIgnoreCase).Where(f => !f.Equals(TemplateField, StringComparison.OrdinalIgnoreCase))];
     }
+
+    /// <summary>The product fields a placeholder of this name reads.</summary>
+    private static string[] Reads(string name) => name.ToLowerInvariant() switch
+    {
+        "packdate" or "barcodedigits" or "gs1text" or "labelnumber" or "labelcount" or Fields.CounterQuestions.Field => [],
+        "bestby" => ["shelfLifeDays"],
+        "netquantity" or "fixedweightgrams" => ["fixedWeight"],
+        "weight" => ["uom"],
+        "totalprice" or "barcodeprice" => [Fields.WeighedPackage.Field, Fields.WeighedPackage.PricePerField],
+        "packageweight" => [Fields.WeighedPackage.Field],
+        Fields.AllergenStatement.IngredientsField => [name, Fields.IngredientList.NotNeededField],
+        _ => [name],
+    };
+
+    /// <summary>The product fields an element of a design prints for a product, whether or not the product has them.</summary>
+    internal static IEnumerable<string> ReadBy(ZoneSpec zone, TemplateSpec template, Data.Product product)
+    {
+        IEnumerable<string> read = ReadIn(Fields.NetQuantity.WithWeightFormat(zone.Text ?? string.Empty, template, product));
+        return zone.Panel is { Length: > 0 } panel ? read.Append(panel) : read;
+    }
+
+    /// <summary>The product fields a text reads; a net quantity's count as well as its weight.</summary>
+    internal static IEnumerable<string> ReadIn(string? text) =>
+        In(text).SelectMany(name => name.Equals(Fields.NetQuantity.Field, StringComparison.OrdinalIgnoreCase) ? [.. Reads(name), Fields.NetQuantity.CountField] : Reads(name));
 
     /// <summary>The station values the designs name as <c>{station.&lt;key&gt;}</c>, and any the station has already.</summary>
     public static IReadOnlyList<string> StationValues(LabelConfig config, StationProfile station) =>

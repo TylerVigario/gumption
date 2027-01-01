@@ -914,6 +914,20 @@ public sealed class FactsSpec
     public Dictionary<string, string> Expect { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The facts column that says whether somebody has approved a product's facts, such as
+    /// <c>approval</c>: a label that prints any is refused unless it holds
+    /// <see cref="ApprovedValue"/> (D80). One word for a row, so for facts kept in a table: a
+    /// server may approve each fact by itself. Null, the default, does not ask.
+    /// </summary>
+    public string? ApprovalColumn { get; set; }
+
+    /// <summary>What <see cref="ApprovalColumn"/> holds for facts that are approved, case ignored. Anything else, a blank included, is not.</summary>
+    public string ApprovedValue { get; set; } = "approved";
+
+    /// <summary>The facts column that says why they were turned down, or what they wait for, shown with the refusal. Null shows none.</summary>
+    public string? ApprovalNoteColumn { get; set; }
+
+    /// <summary>
     /// The keys file, columns <c>site,code,product</c>: which product id each site's item
     /// code is. Optional when the item list carries the id itself (<see cref="ProductColumn"/>).
     /// </summary>

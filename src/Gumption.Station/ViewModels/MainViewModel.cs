@@ -831,7 +831,7 @@ public sealed partial class MainViewModel : ObservableObject
         _drawn = render;
         Preview = render.Bitmap?.ToBitmapSource(render.Dpi, Colors.Transparent);
         PreviewText = $"Label preview: {render.Words}";
-        foreach (string hold in row.Product.Holds)
+        foreach (string hold in render.Holds)
         {
             Problems.Add(hold);
         }

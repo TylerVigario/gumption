@@ -535,6 +535,42 @@ long statement is read whole, with its line breaks. For statements in particular
   is there: which of them is current is not known. So does one an `include` filter cannot
   read. The data's problems name the product.
 
+**A station can ask that somebody has approved the facts** (D80). Name the facts table's column
+that says so, and a label that prints a product's facts is refused unless that column holds
+`approved`:
+
+```json
+"facts": {
+  "table": "facts.csv",
+  "approvalColumn": "approval", "approvalNoteColumn": "approval_note"
+}
+```
+
+- **Blank is not approved.** Nor is `rejected`, or anything else. `approvedValue` names another
+  word for approved, such as `yes`.
+- **`approvalNoteColumn`**, if named, is shown with the refusal, so that it says what is wrong.
+- **It stops labels that print facts,** or an element that prints only when a fact says so. A
+  shelf tag that prints the register's name and price still prints.
+- **A product with no facts is refused on those labels too,** wherever its ingredients come
+  from: nobody has approved them. The item values do not stand in for an approval.
+- **It takes the place of no check.** What Gumption asks of a label's words, it asks of
+  approved ones too.
+- **Gumption does not see an approved row change,** and goes on printing it. So do not change
+  one: add a row for the new version, with its approval blank. If a row is changed in place,
+  blank its approval.
+- **A new recipe waits beside the old one.** Give its row another status, such as `upcoming`,
+  and the old row prints until the new one is approved and made `current`.
+- **A correction does not wait.** Make its row `current` at once, and the old one not: the
+  label stops until the correction is approved, since the old one is known to be wrong.
+- **Approve the rows before turning it on,** or every such label stops. Checks, on the Design
+  screen, then gathers what is left under one reason, with its products.
+- **0.8.0 and before do not ask,** and print. Update every station that follows a shared site
+  first.
+
+It is off unless a station's file names the column. It is set there by hand, as the rest of
+`facts` is, and is for facts kept in a table: how Larder will say what is approved is not
+settled.
+
 A product with no facts has no ingredients unless the item list or the item values give
 them, so a label that prints ingredients is refused for it, saying how to link it (D20). So
 is one linked to a facts row whose ingredients are blank, unless it says that it needs none
