@@ -172,7 +172,13 @@ public sealed record LarderSite(string Id, string Name);
 /// <param name="From">The first day it holds; null for always.</param>
 /// <param name="Version">The one version to print, whatever the day; null for the day's own.</param>
 /// <param name="Contents">What one package of it holds; null for an item that is no product here.</param>
-public sealed record LarderEntry(string Item, string? Product, DateOnly? From = null, int? Version = null, LarderContents? Contents = null);
+/// <param name="Package">How big one package of it is; null where nobody has measured it.</param>
+public sealed record LarderEntry(string Item, string? Product, DateOnly? From = null, int? Version = null, LarderContents? Contents = null, LarderPackage? Package = null);
+
+/// <summary>How big one package of an item is, in square inches, as exact figures in text; null for what nobody has measured (D87).</summary>
+/// <param name="LabelingSquareInches">How much of it can carry labeling (21 CFR 101.9(j)(13)).</param>
+/// <param name="FrontSquareInches">Its front, the principal display panel (21 CFR 101.1).</param>
+public sealed record LarderPackage(string? LabelingSquareInches = null, string? FrontSquareInches = null);
 
 public sealed record LarderProduct(string Product, LarderStop[] Stops, LarderVersion[] Versions)
 {

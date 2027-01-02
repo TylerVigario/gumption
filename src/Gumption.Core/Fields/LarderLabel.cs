@@ -31,6 +31,9 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
     public static readonly IReadOnlyList<string> Gives =
         [AllergenStatement.IngredientsField, AllergenStatement.Field, Prop65Warning.Field, IngredientList.NotNeededField, StatementPlace.Rest, ClaimsField];
 
+    /// <summary>How big the package is that the item has that day; null where nobody has measured it in Larder.</summary>
+    public LarderPackage? Package { get; init; }
+
     /// <summary>What the print log keeps of it: the product and its recipe. Empty where the label is of none.</summary>
     public string Written => Recipe is { } recipe ? string.Create(CultureInfo.InvariantCulture, $"{Product} {recipe.Version}") : string.Empty;
 
@@ -126,7 +129,7 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
         LarderPanel? panel = null;
         if (needs.Panel)
         {
-            panel = PanelOf(recipe, entry.Contents, template, product, holds);
+            panel = PanelOf(recipe, entry.Contents, template, product.With(Sized(new(id, recipe, [])), product.Fields, []), holds);
             SetPanel(panel is { IsReady: true, Panel: { } drawn } ? drawn.Headings.Title : string.Empty);
         }
 
@@ -154,7 +157,9 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
         fields[IngredientList.NotNeededField] = recipe.Statements.NeedsNoIngredients ? "yes" : string.Empty;
         return Done(label);
 
-        Product Done(LarderLabel label) => product.With(label, fields, holds);
+        Product Done(LarderLabel label) => product.With(Sized(label), fields, holds);
+
+        LarderLabel Sized(LarderLabel label) => label with { Package = item.On(day)?.Package };
 
         // What a condition asks of a panel is whether there is one, whichever field it names.
         void SetPanel(string to)
@@ -220,7 +225,7 @@ public sealed record LarderLabel(string Product, LarderVersion? Recipe, IReadOnl
         }
         // Here and not where the panel is drawn: a design may hide the element of a product that has none.
         else if (panel.Because == LarderPanel.SmallPackage
-            && (PanelPackage.Of(template, product, out string? unread) is { } package ? package.NotSmallest(panel) : unread) is { } wrong)
+            && (PanelPackage.Of(template, product, out string? unread) is { } package ? package.NotSmallest() : unread) is { } wrong)
         {
             holds.Add(wrong);
         }

@@ -16,9 +16,12 @@ internal sealed class LarderStore : IDisposable
     public static readonly DateTime Day = new(2027, 1, 20);
 
     private readonly TempFolder _temp = Fixture.Temp();
+    private readonly bool _measured;
 
-    public LarderStore(Action<JsonNode>? change = null, string? items = null)
+    /// <param name="measured">Whether the items are as big as the example says (D87). Without it nobody has measured one, and a package is as the design has it.</param>
+    public LarderStore(Action<JsonNode>? change = null, string? items = null, bool measured = false)
     {
+        _measured = measured;
         Snapshot = Path.Combine(_temp.Path, "north.json");
         Write(change);
         File.WriteAllText(Path.Combine(_temp.Path, "items.csv"), items ?? string.Join('\n',
@@ -56,7 +59,15 @@ internal sealed class LarderStore : IDisposable
 
     public StationProfile Station { get; }
 
-    public void Write(Action<JsonNode>? change = null) => File.WriteAllText(Snapshot, Changed(change));
+    public void Write(Action<JsonNode>? change = null) => File.WriteAllText(Snapshot, Changed(file =>
+    {
+        if (!_measured)
+        {
+            file.Unmeasured();
+        }
+
+        change?.Invoke(file);
+    }));
 
     public static string Changed(Action<JsonNode>? change)
     {
@@ -79,6 +90,15 @@ internal static class LarderEdits
     public static JsonNode Version(this JsonNode file, string product, int at = 0) => file.Of(product)["versions"]![at]!;
 
     public static JsonNode Item(this JsonNode file, string item) => file["items"]!.AsArray().First(i => (string?)i!["item"] == item)!;
+
+    /// <summary>Every item as if nobody had measured a package of it.</summary>
+    public static void Unmeasured(this JsonNode file)
+    {
+        foreach (JsonNode? item in file["items"]!.AsArray())
+        {
+            item!.AsObject().Remove("package");
+        }
+    }
 }
 
 /// <summary>

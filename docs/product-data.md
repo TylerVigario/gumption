@@ -337,7 +337,8 @@ gives the size of the package its label goes on
 ([How tall the net weight is](designs.md#how-tall-the-net-weight-is-d79)). A product in another
 package gives its own in **`packageFront`**: a column of the list, the item values or the
 facts, written `6in x 9in`, `10in around x 4in` for a round package, or `54 sq in`. One that
-cannot be read refuses the label, saying why.
+cannot be read refuses the label, saying why. Where Larder's file has the item's front, that
+one counts, and the two have to agree ([From Larder](#from-larder-d84)).
 
 Six checks keep the statement honest:
 - **A design whose weight line prints ounces only** (`{fixedWeight}` in a
@@ -679,6 +680,12 @@ In the station's file that is two settings, and no others of `facts` are used:
   ([Designs](designs.md#which-layout-a-panel-from-larder-has-d85)). Where packages differ, the
   list can say so of each product: `packageSurface`, such as `36 sq in`, and `panelSpace`, such
   as `9in x 2.5in`, each in place of the design's.
+- **How big an item's package is can come from the file too** (D87), once somebody has measured
+  it in Larder: its front, which sets how tall the net weight is, and how much of it can carry
+  labeling. Larder's size counts before the product's own and the design's. If the product's
+  own `packageFront` or `packageSurface` falls on the other side of one of the law's limits,
+  the label is refused until one is corrected, since one of them is of another package. The
+  limits are 5, 25, 100 and 400 sq in for the front, and 12 and 40 for the surface.
 - **A panel is for one size of package.** Larder has one for each size that a food is packed
   in. Where the list's weight or count is another, the label is refused until one of the two is
   corrected. Where the list says neither, the product is marked to check.

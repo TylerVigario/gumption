@@ -5697,7 +5697,7 @@ Ruled out:
 - **warning of a front smaller than its label:** a label may go round a jar or over an edge;
 - **the smaller type that random weight packages are allowed** (21 CFR 1.24(a)(2)): Gumption
   takes no exemption from type size.
-- **Reopen when:** Larder gives a package's area with its facts; a rule pack for another country
+- **Reopen when:** a rule pack for another country
   is added; or FDA or NIST says how a bag's seals count.
 
 ## D80. A station can refuse facts nobody has approved
@@ -6227,7 +6227,8 @@ statements (D84). The two programs had agreed that the layout is Gumption's to c
 settled the questions this raised before it was finished.*
 
 Larder's file has what a Nutrition Facts panel says, and for which size of package. It does not
-say which of FDA's displays to print it in, since Larder knows the food and not the package.
+say which of FDA's displays to print it in, since Larder knows the food, and of its package no
+more than the size (D87).
 The law lets any package have an upright panel, and lets only some have another. So the package
 has to be measured, and Gumption chooses.
 
@@ -6247,15 +6248,15 @@ has to be measured, and Gumption chooses.
   refusal says what to measure. Any package may have an upright panel, so a site that measures
   nothing is never wrong.
 - **A product's own package takes the design's place,** in fields of the same names, since one
-  design goes on several sizes.
+  design goes on several sizes. Since D87 the surface that Larder has for the item comes first.
 - **The panel has to be for the package in hand.** Larder's file has one panel for each size a
   food is packed in, and the servings differ. Where the list's weight or count is another, the
   label is refused. Ounces and grams are compared as weights, rounded or cut off as the finer
   of the two is written. Where the list does not say how much a package holds, the product is
   marked to check.
 - **A food that needs no panel prints without one,** where Larder says so and why. If the
-  reason is a small package, and the design says the package has 12 sq in or more, the label is
-  refused: one of the two is wrong. The refusal is the product's and not the element's, or a
+  reason is a small package, and the package is not known to have less than 12 sq in, the label
+  is refused (D87). The refusal is the product's and not the element's, or a
   design that hides the element of a product with no panel would hide it too.
 - **A small package without its panel says where to ask,** in Larder's words, as the law has
   it. They print with the other statements. A label with no place for them is refused if it
@@ -6328,16 +6329,14 @@ Ruled out:
 - **working the surface out from the front** (D79): a front of more than 40 sq in would change
   nothing, since a package nobody has measured is treated as a large one, and a smaller front
   says nothing of the back;
-- **Larder naming the display:** it does not know the package, and the same food goes in
-  several;
+- **Larder naming the display:** it does not know the design, its faces or the package's shape;
 - **printing the small display wherever it fits:** it is the harder to read, and the law lets
   few packages have it;
 - **a mark on every label whose package needs a panel elsewhere:** the front of a package would
   always be marked, for something nobody could clear.
 
-- **Reopen when:** FDA changes the displays or the limits; Larder sends a package's surface
-  with its items, which would fill the product's own; or a store's package has a space that the
-  panel's layout here judges wrongly.
+- **Reopen when:** FDA changes the displays or the limits; or a store's package has a space
+  that the panel's layout here judges wrongly.
 
 ## D86. A file from Larder is as old as it says, and old files stop
 
@@ -6424,3 +6423,90 @@ Ruled out:
 - **Reopen when:** Larder serves its file at an address, whose answer that nothing changed says
   that the facts are still so, and from then the age should count; a store finds a day or a
   week wrong for it, or wants the list and the facts apart; or a clock is often wrong.
+
+## D87. A package is as big as Larder measured it, and two sizes of it have to agree
+
+*Built 2027-01-01. Tyler Vigario said yes the same day to the two areas in Larder's file. What
+to do where two sizes disagree was settled between the two programs.*
+
+The front of a package sets how tall its net weight prints (D79), and its surface which layouts
+a Nutrition Facts panel may have (D85). Until now each was typed on a design or in the product
+list. But a package is measured once, and a business that keeps its foods in Larder has one
+place to put it. Larder's file now has both areas with an item, where somebody has measured
+them: `frontSquareInches` and `labelingSquareInches`.
+
+- **The item's own area counts first,** then the product's own field, then the design's. An
+  item that nobody has measured in Larder goes by the other two, as before.
+- **A product's own field and Larder's are of one package, so they have to agree.** If the two
+  fall on different sides of one of the law's limits, the label is refused: one of them is of
+  another package. The limits are 5, 25, 100 and 400 sq in for the front, and 12 and 40 for the
+  surface. Between two limits they may differ: 53.9 beside 54 is one package measured twice,
+  and the law asks the same of both.
+- **A design's size is the largest package it goes on,** as the Design screen has always asked
+  for it. So an item that is smaller agrees with it, and has its own letters and layouts. One
+  that is larger, past a limit, is refused, since the design is not for it.
+- **Only a label that goes by the size is refused.** One with no net weight asks nothing of the
+  front, and one with no panel nothing of the surface. The refusal gives both sizes, since
+  which is wrong cannot be told from here.
+- **A panel that is left off for a small package needs the package to be one.** Larder leaves
+  it off only where every item of that weight is measured at less than 12 sq in. If Larder's
+  file leaves it off and nothing says how big the package is, the label is refused. Until now
+  it printed.
+- **A figure that is no area is a fault,** and never taken for one that nobody gave.
+- **The space for a panel stays Gumption's.** It rests on where seals and seams are, and the
+  file has no such thing.
+- **The Design screen says whose size counts** where a station reads Larder's file. Beside an
+  element's least letter height, it says when the front is Larder's. Where nothing gives a
+  front, the preflight says to give it in Larder.
+
+Read directly on 2027-01-01:
+- [21 CFR 101.7(i)](https://www.ecfr.gov/current/title-21/section-101.7): the letters are "in a
+  type size established in relationship to the area of the principal display panel of the
+  package and shall be uniform for all packages of substantially the same size". Each step is
+  "not less than", so letters for a larger package are lawful on a smaller one.
+  [101.1](https://www.ecfr.gov/current/title-21/section-101.1) says how that area is measured.
+- [21 CFR 101.9(j)(13)](https://www.ecfr.gov/current/title-21/section-101.9): "less than 12
+  square inches", and "40 or less square inches". Both only allow a small package more.
+- [FDA's Food Labeling Guide](https://www.fda.gov/media/81606/download): a clear window with no
+  labeling on it "is not considered to be available space" (L8). The available space "is not
+  limited to currently labeled areas" (L131), and what a picture takes up "must be considered
+  as available label space" (L134).
+- [NIST Handbook 130, 2026](https://www.nist.gov/document/2026-hb-130-section-iv-word),
+  packaging regulation, 11.29: "In no case may the size of the spot label be used to determine
+  the minimum type size".
+- [GS1's Package Measurement Rules, 3.3](https://ref.gs1.org/standards/ppm/), 6.1: two
+  measurements of one product are expected to differ, and "As long as the measured dimensions
+  are within these tolerances, the master data is considered accurate."
+- [A pilot by Australian and New Zealand
+  grocers](https://afgc.org.au/wp-content/uploads/2024/10/Data-Review-Pilot-Report-2.pdf)
+  compared the case sizes that suppliers and retailers held: "32% of SKUs tested had a
+  variance" between the first two systems, and 18% still did with 5% allowed. It asks that a
+  warehouse's new measurement "be relayed through the retailer central data management team",
+  and not kept there alone.
+- [ESHA's guide to
+  Genesis](https://esharesearch.atlassian.net/wiki/display/GENFOOD/Choosing+a+Format): "If
+  space is available (> 40 sq. inches) you should use this format". A person compares, and
+  chooses.
+
+Not found: a label program's own pages on what it does when two sources give one package two
+sizes. The search was short.
+
+Our own judgement: that a disagreement past a limit stops the label, and is not only marked to
+check; that a design's size is compared one way round; and the order of the three.
+
+Ruled out:
+- **a tolerance in percent, as GS1 has for cases:** 39.8 and 40.2 are within any tolerance, and
+  the law treats them differently; 50 and 60 are not, and it treats them alike;
+- **refusing any two sizes that differ:** nobody measures a bag twice to the same hundredth;
+- **comparing a design's size both ways round:** a design for bags up to 54 sq in would be
+  refused on every smaller bag that Larder had measured, which is most of what it is for;
+- **taking the larger of two sizes in silence:** it would be lawful for the letters, but the
+  wrong figure would stay, and where Larder is asked next it would be the one believed;
+- **the list's own field before Larder's:** a store would then print by a figure that a
+  correction in Larder never reaches;
+- **showing Larder's size in the Design tab's boxes:** they are the design's, for every package
+  it goes on, and the item's is another thing.
+
+- **Reopen when:** Larder gives a package's space for a panel; FDA moves a limit; a store's
+  list has sizes of its own that are right and keep disagreeing with Larder's; or packages
+  become a table of their own, as the data model has them.

@@ -1145,7 +1145,7 @@
                     </StackPanel>
                     <TextBlock x:Name="PackageSurfaceLabel" Style="{StaticResource FieldLabel}" Text="Surface of a small package that can carry labeling" />
                     <TextBox Text="{Binding PackageSurfaceText}" ToolTip="e.g. 36 sq in or 230 sq cm" AutomationProperties.LabeledBy="{Binding ElementName=PackageSurfaceLabel}" />
-                    <TextBlock Text="{x:Static vm:DesignerViewModel.PackageSurfaceHelp}" Style="{StaticResource WhenSaid}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding PackageSurfaceHelp}" Style="{StaticResource WhenSaid}" Margin="0,4,0,0" />
                     <local:Notice Text="{Binding PackageSurfaceError}" Margin="0,4,0,0" />
                     <TextBlock Text="{Binding PackageSurfaceResult}" Style="{StaticResource WhenSaid}" Foreground="{DynamicResource Ink}" local:Announce.Changes="Polite" Margin="0,4,0,0" />
                   </StackPanel>
