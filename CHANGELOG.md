@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.9.0](https://github.com/TylerVigario/gumption/compare/v0.8.0...v0.9.0) (2027-01-02)
+
+### Features
+
+- Refuse a label with no ingredients recorded ([#168](https://github.com/TylerVigario/gumption/pull/168))
+- Say how tall an element must be to fit the products ([#169](https://github.com/TylerVigario/gumption/pull/169))
+- Read item values from a list kept for something else ([#172](https://github.com/TylerVigario/gumption/pull/172))
+- Suggest which column holds the item number ([#173](https://github.com/TylerVigario/gumption/pull/173))
+- Fold the parts of a station to a line each ([#174](https://github.com/TylerVigario/gumption/pull/174))
+- Publish only what each screen changed ([#175](https://github.com/TylerVigario/gumption/pull/175))
+- Show the weight or count of each product in the list ([#176](https://github.com/TylerVigario/gumption/pull/176))
+- Choose what else the product list shows ([#177](https://github.com/TylerVigario/gumption/pull/177))
+- Choose more columns at each computer's list ([#178](https://github.com/TylerVigario/gumption/pull/178))
+- Mark a product for the design its label is on ([#181](https://github.com/TylerVigario/gumption/pull/181))
+- Work out the net weight's height from the package's front ([#182](https://github.com/TylerVigario/gumption/pull/182))
+- Refuse a label whose facts nobody has approved ([#183](https://github.com/TylerVigario/gumption/pull/183))
+- Map the approval as any other field, from any spreadsheet ([#184](https://github.com/TylerVigario/gumption/pull/184))
+- Set up a station's product facts on Stations (D82) ([#185](https://github.com/TylerVigario/gumption/pull/185))
+- Print labels from the file Larder makes for a store (D84) ([#187](https://github.com/TylerVigario/gumption/pull/187))
+- Print Larder's Nutrition Facts panels in a layout the package may have (D85) ([#188](https://github.com/TylerVigario/gumption/pull/188))
+- Hold labels when Larder's file is too old (D86) ([#191](https://github.com/TylerVigario/gumption/pull/191))
+- Take a package's size from Larder's file (D87) ([#192](https://github.com/TylerVigario/gumption/pull/192))
+- Turn a barcode on the Design screen, and its box with it (D89) ([#194](https://github.com/TylerVigario/gumption/pull/194))
+
+### Bug Fixes
+
+- Name the element a design cannot print, and why ([#170](https://github.com/TylerVigario/gumption/pull/170))
+- Refuse to save a design no station could load ([#171](https://github.com/TylerVigario/gumption/pull/171))
+- Name the setting that is null instead of stopping ([#179](https://github.com/TylerVigario/gumption/pull/179))
+- Tell a label's advisory words from its allergens (D83) ([#186](https://github.com/TylerVigario/gumption/pull/186))
+- Draw labels on kept threads, not one made for each (D88) ([#193](https://github.com/TylerVigario/gumption/pull/193))
+
 ## [0.8.0](https://github.com/TylerVigario/gumption/compare/v0.7.0...v0.8.0) (2026-12-29)
 
 ### Features
