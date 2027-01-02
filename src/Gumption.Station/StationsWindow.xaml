@@ -402,6 +402,38 @@
               <local:PartFold Entry="{Binding Part[AlsoShown]}">
                 <local:AlsoShownPanel />
               </local:PartFold>
+
+              <local:PartFold Entry="{Binding Part[Ages]}">
+                <StackPanel>
+                  <!-- How often both are read again, and how old either may be (D86): one set of times for both. -->
+                  <TextBlock Style="{StaticResource SettingHelp}"
+                             Text="A running station reads both again, and prints from the copy it keeps while it cannot. Their age counts from the last read or, for a file from Larder, from when Larder made it. Past the hours set here the counter warns, and past the days no label prints." />
+                  <WrapPanel>
+                    <StackPanel Margin="0,0,24,12">
+                      <TextBlock x:Name="CheckMinutesLabel" Style="{StaticResource SettingLabel}" Text="Minutes between reads" />
+                      <TextBox Text="{Binding CheckMinutes, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text18}" MinHeight="52" Width="120" HorizontalAlignment="Left" VerticalContentAlignment="Center" Padding="8,4"
+                               AutomationProperties.LabeledBy="{Binding ElementName=CheckMinutesLabel}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,24,12">
+                      <TextBlock x:Name="WarnAfterHoursLabel" Style="{StaticResource SettingLabel}" Text="Hours before a warning" />
+                      <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding WarnAfterHours, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text18}" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=WarnAfterHoursLabel}" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Never" IsChecked="{Binding NeverWarns}" AutomationProperties.Name="Never a warning" Margin="8,0,0,0" />
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,12">
+                      <TextBlock x:Name="HoldAfterDaysLabel" Style="{StaticResource SettingLabel}" Text="Days before labels are held" />
+                      <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding HoldAfterDays, UpdateSourceTrigger=LostFocus}" FontSize="{DynamicResource Text18}" MinHeight="52" Width="120" VerticalContentAlignment="Center" Padding="8,4"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=HoldAfterDaysLabel}" />
+                        <ToggleButton Style="{StaticResource Chip}" Content="Never" IsChecked="{Binding NeverHolds}" AutomationProperties.Name="Never hold labels" Margin="8,0,0,0" />
+                      </StackPanel>
+                    </StackPanel>
+                  </WrapPanel>
+                  <local:Notice Text="{Binding AgesNote}" TextElement.FontSize="{DynamicResource Text14}" />
+                </StackPanel>
+              </local:PartFold>
             </StackPanel>
           </ScrollViewer>
 

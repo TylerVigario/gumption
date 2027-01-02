@@ -802,8 +802,9 @@ public sealed class OdbcSpec
 /// Every read is kept, but one that is not whole (empty, cut short, a record of the wrong
 /// length, a column the station reads missing) does not replace a copy that is. When a
 /// source cannot be read, or is not whole, the station prints from its copy and shows its
-/// age, measured from the last time the source was read. What a station read live ages
-/// the same way, and a running station reads both sources again every
+/// age, measured from the last time the source was read, or, for Larder's file, from when
+/// Larder made it (D86). What a station read live ages the same way, and a running station
+/// reads both sources again every
 /// <see cref="CheckMinutes"/>, so it prints a change without a restart, and a station left
 /// running is held as one restarted would be. A copy is used only for the source it was
 /// read from. Only the station app keeps copies; the preflight tool and the designer read
@@ -824,6 +825,12 @@ public sealed class OfflineSpec
     /// age starts again; a station loads again when either changed, went away or came back.
     /// </summary>
     public double CheckMinutes { get; set; } = 10;
+
+    /// <summary>The most minutes between two reads: a day.</summary>
+    public const double MostCheckMinutes = 1440;
+
+    /// <summary>The longest time before a warning or a hold, in days: ten years. Longer is never, which null says.</summary>
+    public const double MostDays = 3650;
 
     /// <summary>Report a copy older than this, in hours. Default 24; null never warns.</summary>
     public double? WarnAfterHours { get; set; } = 24;

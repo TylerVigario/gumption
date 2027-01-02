@@ -166,7 +166,8 @@ internal static class Program
             }
 
             ProductLoadResult products = ProductLoader.Load(config, station);
-            foreach (string problem in products.Problems)
+            IReadOnlyList<string> age = products.Facts?.Copy.MadeAt is { } made ? OfflineFactsSource.Notes(station.Products.Offline, made, DateTimeOffset.UtcNow) : [];
+            foreach (string problem in products.Problems.Concat(age))
             {
                 Console.WriteLine($"  data: {problem}");
             }

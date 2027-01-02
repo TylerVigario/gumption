@@ -454,6 +454,9 @@ and measures it as 21 CFR 101.1 says:
   package needs are allowed. Or give a product its own, in the field `packageFront`, written as
   above ([Product data](product-data.md#net-quantity)). A product's own takes the place of the
   design's, smaller or larger.
+- **Where Larder's file has the item's front, that one counts** (D87). It may be smaller than
+  the design's. If it is larger, past one of the sizes in the table, the label is refused,
+  since the design is not for that package.
 - **It sets the elements that print a net quantity and are regulated**, and no others. On a
   design with none it does nothing, and the configuration warns.
 - **A label whose weight line has no room for its letters is refused**, and says which front
@@ -628,6 +631,8 @@ and give it on the Design screen's Design tab:
 - **Where one design goes on several packages, give the largest,** which allows the least. Or
   give a product its own, in fields of the same names ([Product
   data](product-data.md#from-larder-d84)).
+- **An item whose surface is measured in Larder needs none here** (D87), and goes by that one.
+  The space for a panel is given here alone.
 - **Until they are given, a panel prints upright or not at all.** The refusal says how much
   room it needs, and what to measure if the package has none.
 - **How much room is enough is judged with the panel itself,** in the design's faces, down to

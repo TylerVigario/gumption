@@ -15,8 +15,14 @@ public interface IKeptCopy<TSelf>
     /// <summary>What was read: a file's path, a service's address. A copy is used only for the source it names.</summary>
     string Source { get; }
 
+    /// <summary>When what it holds was so, where the source says, as Larder's file does (D86); null where the day it was read is all there is to go by.</summary>
+    DateTimeOffset? MadeAt { get; }
+
     /// <summary>The copy as stored: JSON, UTF-8. Its SHA-256 names the copy.</summary>
     byte[] ToJson();
+
+    /// <summary>What tells whether two copies would print the same: their hash, without when they were made.</summary>
+    string ContentHash();
 
     /// <summary>A stored copy, read back. Throws <see cref="InvalidDataException"/> when it is in a format this version does not read.</summary>
     static abstract TSelf FromJson(byte[] json);
@@ -26,7 +32,7 @@ public interface IKeptCopy<TSelf>
 /// <param name="Copy">The copy's file name in the folder.</param>
 /// <param name="Sha256">The SHA-256 of that file, checked when it is read back.</param>
 /// <param name="FirstRead">When this content was first read from the source.</param>
-/// <param name="Confirmed">When the source was last read and found to hold this content: what the copy's age is measured from.</param>
+/// <param name="Confirmed">When the source was last read and found to hold this content: what the copy's age is measured from, unless it says when it was so (<see cref="IKeptCopy{TSelf}.MadeAt"/>).</param>
 /// <param name="Source">What was read.</param>
 public sealed record CopyState(string Copy, string Sha256, DateTimeOffset FirstRead, DateTimeOffset Confirmed, string Source);
 
@@ -57,15 +63,15 @@ public class CopyStore<T>(string folder, string prefix)
     private string StatePath => Path.Combine(folder, "current.json");
 
     /// <summary>Keep <paramref name="copy"/>, read from its source at <paramref name="now"/>, as the current copy.</summary>
-    public void Save(T copy, DateTimeOffset now)
+    public CopyState Save(T copy, DateTimeOffset now)
     {
         lock (Gate)
         {
-            Keep(copy, now);
+            return Keep(copy, now);
         }
     }
 
-    private void Keep(T copy, DateTimeOffset now)
+    private CopyState Keep(T copy, DateTimeOffset now)
     {
         Directory.CreateDirectory(folder);
         byte[] json = copy.ToJson();
@@ -79,11 +85,14 @@ public class CopyStore<T>(string folder, string prefix)
 
         CopyState? previous = TryReadState();
         bool same = previous is not null && string.Equals(previous.Sha256, hash, StringComparison.Ordinal);
-        WriteReplacing(StatePath, JsonSerializer.SerializeToUtf8Bytes(new CopyState(name, hash, same ? previous!.FirstRead : now, now, copy.Source), Json));
+        var state = new CopyState(name, hash, same ? previous!.FirstRead : now, now, copy.Source);
+        WriteReplacing(StatePath, JsonSerializer.SerializeToUtf8Bytes(state, Json));
         if (!same)
         {
             Prune(name, previous?.Copy);
         }
+
+        return state;
     }
 
     /// <summary>The current copy, checked against its hash. Throws, saying why, when there is none to use.</summary>
@@ -180,28 +189,56 @@ public static class OfflineCopies
     internal static bool IsUnreachable(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException or TimeoutException or TaskCanceledException;
 
-    /// <summary>Why every label is held when a copy was confirmed <paramref name="age"/> ago, or null while that is within the site's limit.</summary>
+    /// <summary>How far ahead of this computer's clock another's may be before one of the two is called wrong: what Windows allows between the computers of a domain.</summary>
+    internal static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(5);
+
+    /// <summary>Whether what is this old is past the site's limit, so that no label prints from it.</summary>
+    internal static bool IsHeld(OfflineSpec policy, TimeSpan age) => policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse);
+
+    /// <summary>Why every label is held when what it prints from is <paramref name="age"/> old, or null while that is within the site's limit.</summary>
     internal static string? Hold(CopyNames names, OfflineSpec policy, TimeSpan age) =>
-        policy.RefuseAfterDays is { } refuse && age > TimeSpan.FromDays(refuse)
-            ? string.Create(CultureInfo.InvariantCulture, $"{names.Copy} was last confirmed current {Age(age)} ago, more than the {refuse} days this setup allows; reconnect {names.Source} before printing")
-            : null;
+        IsHeld(policy, age) ? string.Create(CultureInfo.InvariantCulture, $"{names.TooOld(Age(age), $"more than the {Days(policy.RefuseAfterDays!.Value)} this setup allows")}") : null;
+
+    /// <summary>What a station says at the counter of what it prints from, once that is older than the site's warning or its limit; null before then.</summary>
+    internal static string? Old(CopyNames names, OfflineSpec policy, TimeSpan age)
+    {
+        bool held = IsHeld(policy, age);
+        if (!held && !(policy.WarnAfterHours is { } warn && age > TimeSpan.FromHours(warn)))
+        {
+            return null;
+        }
+
+        string then = held ? $" No label prints until {names.Until}."
+            : policy.RefuseAfterDays is { } refuse ? $" Labels are held after {Days(refuse)}."
+            : string.Empty;
+        return $"{names.Old(Age(age))}{then}";
+    }
+
+    private static string Days(double days) => string.Create(CultureInfo.InvariantCulture, $"{days:0.##} {(days == 1 ? "day" : "days")}");
 }
 
-/// <summary>How a station names one of its copies in what it says about it.</summary>
+/// <summary>How a station names what it prints from, in what it says about it.</summary>
 /// <param name="Prefix">What each line about it begins with: <c>facts</c>.</param>
-/// <param name="Copy">The copy, in a sentence: <c>the facts copy</c>.</param>
-/// <param name="Source">Its source, in a sentence: <c>the facts source</c>.</param>
 /// <param name="Whole">What a whole read is: a <c>table</c>.</param>
-internal sealed record CopyNames(string Prefix, string Copy, string Source, string Whole);
+/// <param name="TooOld">Why no label prints from it, given its age and the limit, as staff read it beside a product.</param>
+/// <param name="Old">That it is old and what that may mean, given its age, as the counter says it.</param>
+/// <param name="Until">What lets labels print again once it is too old.</param>
+internal sealed record CopyNames(string Prefix, string Whole, Func<string, string, string> TooOld, Func<string, string> Old, string Until);
 
 /// <summary>What a station prints from: what it read, or its copy, and what to say about that.</summary>
 /// <param name="Copy">The content: the read when it was taken, the copy otherwise.</param>
+/// <param name="AsOf">When the content was so: what its age counts from.</param>
 /// <param name="Problems">What to say about how it was got, before the content's own problems.</param>
 /// <param name="Hold">When set, no label prints, and this says why.</param>
-/// <param name="CopyConfirmed">When the content is the copy: when it was last confirmed current. Null when the read was taken.</param>
+/// <param name="FromCopy">Whether the content is the copy, and not what was read.</param>
 /// <param name="NotTaken">When the source was read but not taken, since it is not whole: its faults.</param>
 /// <param name="Unread">When the source could not be read: why.</param>
-internal sealed record Kept<T>(T Copy, IReadOnlyList<string> Problems, string? Hold = null, DateTimeOffset? CopyConfirmed = null, IReadOnlyList<string>? NotTaken = null, Exception? Unread = null);
+internal sealed record Kept<T>(
+    T Copy, DateTimeOffset AsOf, IReadOnlyList<string> Problems, string? Hold = null, bool FromCopy = false, IReadOnlyList<string>? NotTaken = null, Exception? Unread = null)
+{
+    /// <summary>When the content is the copy: what its age counts from. Null when the read was taken.</summary>
+    public DateTimeOffset? CopyConfirmed => FromCopy ? AsOf : null;
+}
 
 /// <summary>
 /// A source behind an offline copy: every read is kept, and when the source cannot be
@@ -212,6 +249,11 @@ internal sealed record Kept<T>(T Copy, IReadOnlyList<string> Problems, string? H
 /// The copy's age is measured from the last time the source was read, not from when its
 /// content first appeared: content that has not changed is old but current. Past
 /// <see cref="OfflineSpec.RefuseAfterDays"/>, every label is held.
+/// </para>
+/// <para>
+/// A source that says when its content was so, as Larder's file does, is as old as that,
+/// however often it is read: a file nobody makes any more would otherwise be confirmed for
+/// ever by reading it (D86). One dated ahead is as old as its first read here.
 /// </para>
 /// <para>
 /// A read that is not whole does not replace a copy that is: a file caught half-written,
@@ -247,17 +289,26 @@ internal sealed class OfflineCopy<T>(CopyStore<T> store, OfflineSpec policy, Tim
             return FromCopy(whole.Copy, whole.State, $"{content.Source} was read but not taken, since it is not a whole {names.Whole}", found) with { NotTaken = found };
         }
 
+        DateTimeOffset now = clock.GetUtcNow();
+        var state = new CopyState(string.Empty, string.Empty, now, now, content.Source);
+        List<string> problems = [];
         try
         {
-            store.Save(content, clock.GetUtcNow());
+            state = store.Save(content, now);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new Kept<T>(content, [$"{names.Prefix}: the offline copy could not be saved in {store.Folder} ({ex.Message}); this station has no copy of this read"]);
+            problems.Add($"{names.Prefix}: the offline copy could not be saved in {store.Folder} ({ex.Message}); this station has no copy of this read");
         }
 
-        return new Kept<T>(content, []);
+        DateTimeOffset asOf = AsOf(content, state);
+        return new Kept<T>(content, asOf, problems, OfflineCopies.Hold(names, policy, now - asOf));
     }
+
+    private static DateTimeOffset AsOf(T copy, CopyState state) =>
+        copy.MadeAt is not { } made ? state.Confirmed
+        : made < state.FirstRead ? made
+        : state.FirstRead;
 
     private Kept<T> FromCopy(Exception unreachable)
     {
@@ -299,10 +350,12 @@ internal sealed class OfflineCopy<T>(CopyStore<T> store, OfflineSpec policy, Tim
     /// <summary>The copy, saying first why it is used, then anything else to know about it.</summary>
     private Kept<T> FromCopy(T copy, CopyState state, string why, IReadOnlyList<string> details)
     {
-        TimeSpan age = clock.GetUtcNow() - state.Confirmed;
+        DateTimeOffset asOf = AsOf(copy, state);
+        TimeSpan age = clock.GetUtcNow() - asOf;
+        string old = copy.MadeAt is null ? $"last confirmed current {OfflineCopies.Age(age)} ago" : $"{OfflineCopies.Age(age)} old";
         var problems = new List<string>
         {
-            $"{names.Prefix}: {why}; printing from this station's copy, last confirmed current {OfflineCopies.Age(age)} ago",
+            $"{names.Prefix}: {why}; printing from this station's copy, {old}",
         };
         problems.AddRange(details);
 
@@ -315,17 +368,24 @@ internal sealed class OfflineCopy<T>(CopyStore<T> store, OfflineSpec policy, Tim
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{names.Prefix}: the copy is older than this setup's {warn} h warning"));
         }
 
-        return new Kept<T>(copy, problems, OfflineCopies.Hold(names, policy, age), state.Confirmed);
+        return new Kept<T>(copy, asOf, problems, OfflineCopies.Hold(names, policy, age), FromCopy: true);
     }
 }
 
 /// <summary>A facts source with an offline copy (<see cref="OfflineCopy{T}"/>).</summary>
 public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store, OfflineSpec policy, TimeProvider clock) : IFactsSource
 {
-    private static readonly CopyNames Names = new("facts", "the facts copy", "the facts source", "table");
+    private static readonly CopyNames Table = new("facts", "table",
+        (age, limit) => $"the facts copy was last confirmed current {age} ago, {limit}; reconnect the facts source before printing",
+        age => $"The product facts were last read {age} ago, and what was corrected since is not on these labels.", "they are read again");
 
-    private readonly OfflineCopy<FactsCopy> _copy = new(
-        store, policy, clock, source is LarderFileSource ? Names with { Whole = "file for this station" } : Names, source.Source);
+    private static readonly CopyNames OfLarder = new("facts", "file for this station",
+        (age, limit) => $"Larder's file is {age} old, {limit}, and what was stopped or corrected since is not known here; this station needs a newer one before printing",
+        age => $"Larder's file is {age} old, and what was stopped or corrected since is not known here.", "this station has a newer one");
+
+    private readonly OfflineCopy<FactsCopy> _copy = new(store, policy, clock, Names(source is LarderFileSource), source.Source);
+
+    private static CopyNames Names(bool larder) => larder ? OfLarder : Table;
 
     public string Source => source.Source;
 
@@ -335,10 +395,10 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
         Kept<FactsCopy> kept = _copy.Load(() => (read = NoneOlder(source.Load())).Copy, copy => copy.Faults);
         if (kept.CopyConfirmed is not null)
         {
-            return new FactsLoad(kept.Copy, [.. kept.Problems, .. kept.Copy.Problems], kept.Hold, kept.CopyConfirmed, kept.NotTaken);
+            return new FactsLoad(kept.Copy, [.. kept.Problems, .. kept.Copy.Problems], kept.Hold, kept.CopyConfirmed, kept.NotTaken, kept.AsOf);
         }
 
-        return kept.Problems.Count == 0 ? read! : read! with { Problems = [.. read!.Problems, .. kept.Problems] };
+        return read! with { Problems = [.. read!.Problems, .. kept.Problems], Hold = kept.Hold, AsOf = kept.AsOf };
     }
 
     /// <summary>
@@ -348,7 +408,7 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
     /// </summary>
     private FactsLoad NoneOlder(FactsLoad load)
     {
-        if (load.Copy.Larder is not { } now || Kept() is not { } kept || now.MadeAt >= kept.MadeAt || kept.MadeAt > clock.GetUtcNow().AddMinutes(5))
+        if (load.Copy.Larder is not { } now || Kept() is not { } kept || now.MadeAt >= kept.MadeAt || kept.MadeAt > clock.GetUtcNow() + OfflineCopies.ClockSlack)
         {
             return load;
         }
@@ -370,8 +430,24 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
         }
     }
 
-    /// <summary>Why every label is held when the facts were confirmed <paramref name="age"/> ago, or null while that is within the site's limit.</summary>
-    public static string? Hold(OfflineSpec policy, TimeSpan age) => OfflineCopies.Hold(Names, policy, age);
+    /// <summary>Why every label is held when the facts are <paramref name="age"/> old, or null while that is within the site's limit.</summary>
+    /// <param name="larder">Whether they are Larder's file, which is as old as it says, and not as its last read.</param>
+    public static string? Hold(OfflineSpec policy, TimeSpan age, bool larder = false) => OfflineCopies.Hold(Names(larder), policy, age);
+
+    /// <summary>What the counter says of facts this old: null until they are older than the site's warning.</summary>
+    public static string? Old(OfflineSpec policy, TimeSpan age, bool larder = false) => OfflineCopies.Old(Names(larder), policy, age);
+
+    /// <summary>
+    /// What to say of a file from Larder dated later than the clock it was read by; null for any
+    /// other. It is taken all the same: which of the two clocks is wrong cannot be told from here.
+    /// </summary>
+    public static string? Ahead(DateTimeOffset made, DateTimeOffset read) =>
+        made <= read + OfflineCopies.ClockSlack ? null : string.Create(CultureInfo.InvariantCulture,
+            $"Larder's file is dated {made.LocalDateTime:MMM d, yyyy, h:mm tt}, ahead of this computer's clock when it was read. Check this clock first: it dates the labels.");
+
+    /// <summary>What to say of the age of a file from Larder read now, with no copy of it kept: what a station that reads it would say, or nearly.</summary>
+    public static IReadOnlyList<string> Notes(OfflineSpec policy, DateTimeOffset made, DateTimeOffset now) =>
+        [.. new[] { Ahead(made, now), Old(policy, now - made, larder: true) }.OfType<string>()];
 }
 
 /// <summary>
@@ -382,7 +458,9 @@ public sealed class OfflineFactsSource(IFactsSource source, FactsCopyStore store
 /// </summary>
 public sealed class OfflineItemSource(IItemSource source, ProductSourceSpec spec, ItemsCopyStore store, TimeProvider clock)
 {
-    private static readonly CopyNames Names = new("items", "the copy of the item list", "the item list", "list");
+    private static readonly CopyNames Names = new("items", "list",
+        (age, limit) => $"the copy of the item list was last confirmed current {age} ago, {limit}; reconnect the item list before printing",
+        age => $"The product list was last read {age} ago, and a price or a name changed since is not on these labels.", "it is read again");
 
     private readonly OfflineCopy<ItemList> _copy = new(store, spec.Offline, clock, Names, source.Source);
 
@@ -396,4 +474,7 @@ public sealed class OfflineItemSource(IItemSource source, ProductSourceSpec spec
 
     /// <summary>Why every label is held when the items were confirmed <paramref name="age"/> ago, or null while that is within the site's limit.</summary>
     public static string? Hold(OfflineSpec policy, TimeSpan age) => OfflineCopies.Hold(Names, policy, age);
+
+    /// <summary>What the counter says of items this old: null until they are older than the site's warning.</summary>
+    public static string? Old(OfflineSpec policy, TimeSpan age) => OfflineCopies.Old(Names, policy, age);
 }

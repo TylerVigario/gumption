@@ -5697,7 +5697,7 @@ Ruled out:
 - **warning of a front smaller than its label:** a label may go round a jar or over an edge;
 - **the smaller type that random weight packages are allowed** (21 CFR 1.24(a)(2)): Gumption
   takes no exemption from type size.
-- **Reopen when:** Larder gives a package's area with its facts; a rule pack for another country
+- **Reopen when:** a rule pack for another country
   is added; or FDA or NIST says how a bag's seals count.
 
 ## D80. A station can refuse facts nobody has approved
@@ -6109,7 +6109,8 @@ what form; and which products must not be sold.
   format, or with an item twice is not read. A product that is not as the format has it is held
   by itself, since one bad product is no reason to stop a store.
 - **A file older than the one the station has is not taken.** What was stopped since would
-  print again. A copy dated in the future was made by a wrong clock and bars nothing.
+  print again. A copy dated in the future was made by a wrong clock and bars nothing. How old a
+  file may be before its labels stop is D86.
 - **A label waits for the parts it prints.** The front and the statements are approved apart,
   and a shelf tag with the register's name waits for neither.
 - **A stop stops for as long as the file has it.** Its date is for staff to read. A shelf tag
@@ -6136,6 +6137,12 @@ what form; and which products must not be sold.
   smallest screen they left the label no room, and it is what staff check the choice by.
 - **The format is Larder's.** `third_party/larder-snapshot` has it, and its example is what the
   tests read.
+- **It stays one document for the whole store once Larder has an API.** Tyler asked on
+  2027-01-01 whether a file is the best shape. The shape is: a station has all it prints from,
+  checks it whole, and goes on printing with no network. What an API improves is how the
+  document gets there. Asked with what the station has, Larder can answer that nothing changed,
+  and no one copies a file. So that becomes the usual way once Larder has it, and the file
+  stays for a store whose stations cannot reach Larder. Nothing is built for it yet.
 
 The Nutrition Facts panel came after the rest, in D85.
 
@@ -6163,10 +6170,24 @@ Read directly on 2027-01-01:
 - [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259#section-4): the names in a JSON object
   "SHOULD be unique", and readers differ over ones that are not. So a name given twice is a
   fault here, and not the last of the two.
+- On a file or an API: - [Open Policy
+  Agent](https://www.openpolicyagent.org/docs/external-data), which decides from data that
+  others keep, has a whole bundle for "Static, Medium-sized data". Of asking for each decision
+  it says: "If that service or the network connection is slow or unavailable, OPA may not be
+  able to return a decision". - [Microsoft's store
+  database](https://learn.microsoft.com/en-us/dynamics365/commerce/dev-itpro/implementation-considerations-cdx)
+  is sent packages of "either all previously selected data or, typically, a selected delta". -
+  [JamBase's feed of changes](https://data.jambase.com/api/docs/deleted-items) keeps what was
+  deleted for 90 days, and a reader away for longer must "rebuild your cache". - [RFC
+  9110](https://www.rfc-editor.org/rfc/rfc9110#section-15.4.5): a 304 answer says that the
+  reader, "which made the request conditional, already has a valid representation".
+
+Measured the same day: two stores' files in this format, with 233 and 265 panels, were 266,000
+and 295,000 bytes, and under 10,000 each when compressed.
 
 Not found: a label program or a scale's whose own pages say how it prints the older of two
 recipes while stock of it lasts, or keeps a recalled item's label from printing. The search was
-short.
+short. Nor was one found that says why it takes its data as a file or from an API.
 
 Our own judgement: that the newest recipe is shown while none is chosen; that a tag is stopped
 only when no recipe can be sold; that an older file is refused; that the front is told by the
@@ -6190,10 +6211,14 @@ Ruled out:
 - **drawing the box by itself:** where it goes is the design's, and a box that moves with its
   words would cover something else;
 - **reading the format before telling Larder:** it may still change, and a station in a store
-  would then refuse its file.
+  would then refuse its file;
+- **asking an API for each label:** the counter would stop with the network, and a label would
+  be printed from an answer that nobody could look at whole;
+- **sending only what changed:** a change that is missed stays missed, and a missed stop is a
+  product sold. The whole document is small.
 
-- **Reopen when:** Larder can make the file; its format changes; the file is served at an
-  address; or staff choose the wrong recipe.
+- **Reopen when:** Larder can make the file, or serve it; its format changes; a store's file is
+  too large to send whole; or staff choose the wrong recipe.
 
 ## D85. A panel from Larder prints in the layout its package may have
 
@@ -6202,7 +6227,8 @@ statements (D84). The two programs had agreed that the layout is Gumption's to c
 settled the questions this raised before it was finished.*
 
 Larder's file has what a Nutrition Facts panel says, and for which size of package. It does not
-say which of FDA's displays to print it in, since Larder knows the food and not the package.
+say which of FDA's displays to print it in, since Larder knows the food, and of its package no
+more than the size (D87).
 The law lets any package have an upright panel, and lets only some have another. So the package
 has to be measured, and Gumption chooses.
 
@@ -6222,15 +6248,15 @@ has to be measured, and Gumption chooses.
   refusal says what to measure. Any package may have an upright panel, so a site that measures
   nothing is never wrong.
 - **A product's own package takes the design's place,** in fields of the same names, since one
-  design goes on several sizes.
+  design goes on several sizes. Since D87 the surface that Larder has for the item comes first.
 - **The panel has to be for the package in hand.** Larder's file has one panel for each size a
   food is packed in, and the servings differ. Where the list's weight or count is another, the
   label is refused. Ounces and grams are compared as weights, rounded or cut off as the finer
   of the two is written. Where the list does not say how much a package holds, the product is
   marked to check.
 - **A food that needs no panel prints without one,** where Larder says so and why. If the
-  reason is a small package, and the design says the package has 12 sq in or more, the label is
-  refused: one of the two is wrong. The refusal is the product's and not the element's, or a
+  reason is a small package, and the package is not known to have less than 12 sq in, the label
+  is refused (D87). The refusal is the product's and not the element's, or a
   design that hides the element of a product with no panel would hide it too.
 - **A small package without its panel says where to ask,** in Larder's words, as the law has
   it. They print with the other statements. A label with no place for them is refused if it
@@ -6303,13 +6329,184 @@ Ruled out:
 - **working the surface out from the front** (D79): a front of more than 40 sq in would change
   nothing, since a package nobody has measured is treated as a large one, and a smaller front
   says nothing of the back;
-- **Larder naming the display:** it does not know the package, and the same food goes in
-  several;
+- **Larder naming the display:** it does not know the design, its faces or the package's shape;
 - **printing the small display wherever it fits:** it is the harder to read, and the law lets
   few packages have it;
 - **a mark on every label whose package needs a panel elsewhere:** the front of a package would
   always be marked, for something nobody could clear.
 
-- **Reopen when:** FDA changes the displays or the limits; Larder sends a package's surface
-  with its items, which would fill the product's own; or a store's package has a space that the
-  panel's layout here judges wrongly.
+- **Reopen when:** FDA changes the displays or the limits; or a store's package has a space
+  that the panel's layout here judges wrongly.
+
+## D86. A file from Larder is as old as it says, and old files stop
+
+*Built 2027-01-01. Tyler Vigario decided the same day that Larder dates the file anew each time
+it is made, and that a station goes by the file's age, one copied by hand included.*
+
+A station reads its product list and its facts again every few minutes, and the age of each
+counted from its last read (*Sources and snapshots* in the data model). For a file that is the
+wrong question. One that nobody makes any more reads as well as ever, and its age would start
+again at each read, for years. A product stopped the day after it was made would go on
+printing.
+
+- **A file from Larder is as old as it says.** Larder dates it when it reads the facts, anew
+  each time, whether or not anything in them changed. Reading it again makes it no newer.
+- **First the counter says so, then no label prints.** Past `warnAfterHours` (24) a line at the
+  foot of the station says how old the file is, what that means, and when labels will be held.
+  Past `refuseAfterDays` (7) every label is held, even while the file can be read.
+- **A file dated ahead is taken, and ages from its first read here.** By its own date it would
+  not age until that day came. The counter says that it is ahead of this computer's clock, and
+  to check that clock first, since it dates the labels too. Up to five minutes is nothing.
+- **A new date alone is no change.** The products are not loaded again for it, and what staff
+  have picked stays. The age starts again. A file held for its age prints again with the next
+  one, whatever is in it.
+- **The list and a facts table are as old as their last read, as before.** Neither says when it
+  was so. The counter's line says their age too. Until now only the status line did, until the
+  next print, and the data's problems.
+- **The times are set on Stations,** in a part of the List section: minutes between reads,
+  hours before a warning, and days before labels are held, either of the last two *Never*.
+  Until now they were set in the station's file by hand. One set of times is for the list and
+  the facts.
+- **Product facts says the age where the file is chosen,** and the preflight tool says it with
+  the data's problems. Neither has a first read to go by, so a file dated ahead has no age
+  there.
+- **No time is longer than ten years.** A longer one is *Never*, and a number large enough made
+  the program fail.
+
+Read directly on 2027-01-01:
+- [The Update Framework](https://theupdateframework.github.io/specification/latest/), for
+  software updates, names this fault as an attack, the indefinite freeze: "An attacker cannot
+  respond to client requests with the same, outdated metadata without the client being aware of
+  the problem." Its files expire by a date of their own for that.
+- [dbt](https://docs.getdbt.com/reference/resource-properties/freshness), which checks data
+  before it is used, has the same pair of times: "How old the most recent data can be before a
+  freshness check reports a warning", and the same again for an error. The age comes from a
+  date in the data, and not from when dbt looked.
+- [Samsung Knox
+  Guard](https://docs.samsungknox.com/admin/knox-guard/how-to-guides/manage-policies/normal-tenant/offline-device-lock/)
+  locks a device that has been offline for from 3 to 200 days, as its owner sets, and shows a
+  warning some days "before the device is locked".
+- [Akamai](https://techdocs.akamai.com/mfa/docs/offline-authentication-policy) limits the days
+  a person may sign in offline: "This setting defaults to No Limit if unspecified."
+- [A patent for a supermarket scale](https://patents.google.com/patent/US7886230B2/en) that
+  shows when it is off the network: it "may not receive updated pricing information", and
+  "Scale operators may not recognize the potential problem in such cases". Its display changes
+  color. It does not stop printing.
+-
+  [Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization),
+  of the clocks in one domain: "It's advisable to set Maximum tolerance for computer clock
+  synchronization to a value of 5 minutes."
+
+Not found: a scale's or a label program's own pages on stopping labels for the age of the data
+behind them. The search was short.
+
+Our own judgement: a day and a week, which were the copies' times already and remain a guess;
+that one set of times does for both; that a file dated ahead is taken; that the line at the
+counter stays until the file is newer; and its words.
+
+Ruled out:
+- **counting from the last read, as for a table:** it is what a file nobody makes would pass
+  for ever;
+- **a second date, for when Larder last looked:** the file is made from the facts each time, so
+  the two would always agree;
+- **refusing a file dated ahead:** a store would stop for a wrong clock, and which of the two
+  is wrong cannot be told from here;
+- **taking its date as it is:** one a year ahead would be new for a year;
+- **warning and never holding:** people stop seeing a line that is always there, and nothing on
+  the screen can say which stop is missing. A store that wants that sets *Never*;
+- **a hold with no warning before it:** the day it comes, nobody can print, and nobody was
+  told;
+- **using the day the file was changed on the disk:** copying a file, or bringing it back from
+  a backup, changes it;
+- **times of Larder's own in the file:** how long a store can go without is the store's to say.
+
+- **Reopen when:** Larder serves its file at an address, whose answer that nothing changed says
+  that the facts are still so, and from then the age should count; a store finds a day or a
+  week wrong for it, or wants the list and the facts apart; or a clock is often wrong.
+
+## D87. A package is as big as Larder measured it, and two sizes of it have to agree
+
+*Built 2027-01-01. Tyler Vigario said yes the same day to the two areas in Larder's file. What
+to do where two sizes disagree was settled between the two programs.*
+
+The front of a package sets how tall its net weight prints (D79), and its surface which layouts
+a Nutrition Facts panel may have (D85). Until now each was typed on a design or in the product
+list. But a package is measured once, and a business that keeps its foods in Larder has one
+place to put it. Larder's file now has both areas with an item, where somebody has measured
+them: `frontSquareInches` and `labelingSquareInches`.
+
+- **The item's own area counts first,** then the product's own field, then the design's. An
+  item that nobody has measured in Larder goes by the other two, as before.
+- **A product's own field and Larder's are of one package, so they have to agree.** If the two
+  fall on different sides of one of the law's limits, the label is refused: one of them is of
+  another package. The limits are 5, 25, 100 and 400 sq in for the front, and 12 and 40 for the
+  surface. Between two limits they may differ: 53.9 beside 54 is one package measured twice,
+  and the law asks the same of both.
+- **A design's size is the largest package it goes on,** as the Design screen has always asked
+  for it. So an item that is smaller agrees with it, and has its own letters and layouts. One
+  that is larger, past a limit, is refused, since the design is not for it.
+- **Only a label that goes by the size is refused.** One with no net weight asks nothing of the
+  front, and one with no panel nothing of the surface. The refusal gives both sizes, since
+  which is wrong cannot be told from here.
+- **A panel that is left off for a small package needs the package to be one.** Larder leaves
+  it off only where every item of that weight is measured at less than 12 sq in. If Larder's
+  file leaves it off and nothing says how big the package is, the label is refused. Until now
+  it printed.
+- **A figure that is no area is a fault,** and never taken for one that nobody gave.
+- **The space for a panel stays Gumption's.** It rests on where seals and seams are, and the
+  file has no such thing.
+- **The Design screen says whose size counts** where a station reads Larder's file. Beside an
+  element's least letter height, it says when the front is Larder's. Where nothing gives a
+  front, the preflight says to give it in Larder.
+
+Read directly on 2027-01-01:
+- [21 CFR 101.7(i)](https://www.ecfr.gov/current/title-21/section-101.7): the letters are "in a
+  type size established in relationship to the area of the principal display panel of the
+  package and shall be uniform for all packages of substantially the same size". Each step is
+  "not less than", so letters for a larger package are lawful on a smaller one.
+  [101.1](https://www.ecfr.gov/current/title-21/section-101.1) says how that area is measured.
+- [21 CFR 101.9(j)(13)](https://www.ecfr.gov/current/title-21/section-101.9): "less than 12
+  square inches", and "40 or less square inches". Both only allow a small package more.
+- [FDA's Food Labeling Guide](https://www.fda.gov/media/81606/download): a clear window with no
+  labeling on it "is not considered to be available space" (L8). The available space "is not
+  limited to currently labeled areas" (L131), and what a picture takes up "must be considered
+  as available label space" (L134).
+- [NIST Handbook 130, 2026](https://www.nist.gov/document/2026-hb-130-section-iv-word),
+  packaging regulation, 11.29: "In no case may the size of the spot label be used to determine
+  the minimum type size".
+- [GS1's Package Measurement Rules, 3.3](https://ref.gs1.org/standards/ppm/), 6.1: two
+  measurements of one product are expected to differ, and "As long as the measured dimensions
+  are within these tolerances, the master data is considered accurate."
+- [A pilot by Australian and New Zealand
+  grocers](https://afgc.org.au/wp-content/uploads/2024/10/Data-Review-Pilot-Report-2.pdf)
+  compared the case sizes that suppliers and retailers held: "32% of SKUs tested had a
+  variance" between the first two systems, and 18% still did with 5% allowed. It asks that a
+  warehouse's new measurement "be relayed through the retailer central data management team",
+  and not kept there alone.
+- [ESHA's guide to
+  Genesis](https://esharesearch.atlassian.net/wiki/display/GENFOOD/Choosing+a+Format): "If
+  space is available (> 40 sq. inches) you should use this format". A person compares, and
+  chooses.
+
+Not found: a label program's own pages on what it does when two sources give one package two
+sizes. The search was short.
+
+Our own judgement: that a disagreement past a limit stops the label, and is not only marked to
+check; that a design's size is compared one way round; and the order of the three.
+
+Ruled out:
+- **a tolerance in percent, as GS1 has for cases:** 39.8 and 40.2 are within any tolerance, and
+  the law treats them differently; 50 and 60 are not, and it treats them alike;
+- **refusing any two sizes that differ:** nobody measures a bag twice to the same hundredth;
+- **comparing a design's size both ways round:** a design for bags up to 54 sq in would be
+  refused on every smaller bag that Larder had measured, which is most of what it is for;
+- **taking the larger of two sizes in silence:** it would be lawful for the letters, but the
+  wrong figure would stay, and where Larder is asked next it would be the one believed;
+- **the list's own field before Larder's:** a store would then print by a figure that a
+  correction in Larder never reaches;
+- **showing Larder's size in the Design tab's boxes:** they are the design's, for every package
+  it goes on, and the item's is another thing.
+
+- **Reopen when:** Larder gives a package's space for a panel; FDA moves a limit; a store's
+  list has sizes of its own that are right and keep disagreeing with Larder's; or packages
+  become a table of their own, as the data model has them.

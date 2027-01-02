@@ -71,14 +71,21 @@ public sealed partial class DesignerViewModel
 
     public string FrontHint => _frontShape == FrontByArea ? "e.g. 54 sq in or 350 sq cm" : "e.g. 6in or 152mm";
 
-    /// <summary>What to measure, for the shape chosen.</summary>
+    /// <summary>What to measure, for the shape chosen, and whose size counts.</summary>
     public string FrontHelp => _frontShape switch
     {
-        FlatFront => "Measure the whole front of the bag or box, a bag's seals included: not the label. Where the label goes on several sizes, give the largest.",
-        RoundFront => "For a can, jar or tub. Leave out the lid, and a jar's shoulder and neck. Its front is 40% of the height times the distance around. Where the label goes on several sizes, give the largest.",
-        FrontByArea => "For any other shape: 40% of the package's whole surface, or all of a side that is plainly its front, such as the top of a round box.",
+        NoFront when ReadsLarder => "The bigger the front of the package, the taller the letters of the net weight must be. Until its size is given here, in Larder or in a product's packageFront, they are held only to 1/16 in, and the product is marked to check.",
+        FlatFront => "Measure the whole front of the bag or box, a bag's seals included: not the label. Where the label goes on several sizes, give the largest." + MeasuredInLarder,
+        RoundFront => "For a can, jar or tub. Leave out the lid, and a jar's shoulder and neck. Its front is 40% of the height times the distance around. Where the label goes on several sizes, give the largest." + MeasuredInLarder,
+        FrontByArea => "For any other shape: 40% of the package's whole surface, or all of a side that is plainly its front, such as the top of a round box." + MeasuredInLarder,
         _ => "The bigger the front of the package, the taller the letters of the net weight must be. Until its size is given here, or in a product's packageFront, they are held only to 1/16 in, and the product is marked to check.",
     };
+
+    /// <summary>Whether a station of the setup reads Larder's file, which may have a package's sizes and a panel's words.</summary>
+    private bool ReadsLarder => Config?.Stations.Any(s => s.Products.Facts is { IsLarder: true }) == true;
+
+    /// <summary>Whose size counts where Larder has one of the item (D87); empty where no station reads its file.</summary>
+    private string MeasuredInLarder => ReadsLarder ? " Where Larder has an item's size, that one counts. If it is larger than this one, past a limit of the law, the label is refused." : string.Empty;
 
     /// <summary>What the front comes to: how tall the net weight's letters must be, or what is still to give.</summary>
     public string FrontResult
@@ -111,7 +118,7 @@ public sealed partial class DesignerViewModel
 
         return LetterMinimum.For(zone, template, product, out _) switch
         {
-            { Front: { } front } => $"At least {LetterMinimum.FractionOn(front)} in for this product: the front of its package is {front.AreaText} (21 CFR 101.7(i)).",
+            { Front: { } front } => $"At least {LetterMinimum.FractionOn(front)} in for this product: the front of its package is {front.AreaText}{(product.OfLarder?.Package?.FrontSquareInches is null ? string.Empty : ", as Larder has it")} (21 CFR 101.7(i)).",
             { IsSaid: false } => "A net weight's letters depend on the size of the package's front, which nothing gives yet: see the Design tab.",
             _ => string.Empty,
         };

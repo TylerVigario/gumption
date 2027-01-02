@@ -21,6 +21,20 @@ Section numbers below are of 21 CFR, unless they say otherwise.
 | which columns a panel has, and the servings                | type sizes, letter heights, bold lines, rules and boxes |
 | which statements there are, and how the law has them print | where things go, within what the law asks               |
 | whether each part is approved                              | the net quantity, and the company's name and address    |
+| how big the package is, once somebody has measured it      | which space on the package the panel gets               |
+
+## How old a file is
+
+`madeAt` is the moment the facts were read: everything in the file was so then. Each time the file is made it is
+new, even if nothing else has changed. Without that, a file that nobody makes any more would look current for ever,
+and a new stop would never reach the station.
+
+- **A station goes by the file's age.** It warns when the file is old, and then holds its labels. When it does
+  each is the store's setting, and the file says nothing of it. Reading the same file again doesn't make it newer.
+- **A file copied by hand** ages like any other, as a stop can be missing from it just the same.
+- **A new `madeAt` by itself is no change** to the labels. Whatever compares two files leaves it out.
+- **Whoever makes the file** writes it under another name in the same folder, and then renames it over the old one,
+  so that no station reads half a file.
 
 ## Finding what prints
 
@@ -46,6 +60,34 @@ Packaging and Labeling Regulation, 6.13), so 1 lb is 454 g or 453 g. A count wit
 `measure` is compared by the count alone. No version has two panels for the same contents. The number of servings,
 and whether a column for the whole container is needed, follow from it (101.9(b)(6), (8) and (12)). An item
 whose `contents` are `unknown` has its statements and no panel, so a design with a panel is refused.
+
+## How big the package is
+
+An item's `package` has up to two areas, in square inches, as FDA's limits are. Each is of the package, never of
+the label on it. They are on the item and not beside its `contents`, as two packages of the same weight can differ in size.
+
+- **`labelingSquareInches`** is the whole surface that could bear labeling. The ends of cans, the shoulders, necks and
+  caps of bottles and jars, folded flaps, and a clear window don't count, unless there is labeling on them. Space that
+  a picture or a design takes up does (FDA's Food Labeling Guide, L8, L131 and L134). With 40 or less the package is a
+  small one, which may have the displays and short forms below (101.9(j)(13)(ii)). With less than 12 it may go without
+  a panel, if nothing else on the label or in advertising is about nutrition (101.9(j)(13)(i)).
+- **`frontSquareInches`** is the area of the principal display panel, as 101.1 has it: the whole side of a box, 40% of the
+  height times the distance around a can or a jar, and 40% of the surface of any other shape, or all of an obvious
+  front such as a lid. It sets how tall the letters of the net quantity are, and with 5 or less those may be anywhere
+  on the front (101.7(f) and (i)). A clear window counts here, so the front can be the larger of the two.
+
+An area that was measured in another unit is rounded up to a hundredth, as the law asks more of a larger package.
+
+**An area that is left out** hasn't been measured. A label program that has a size of its own goes by that until then.
+Where it also has one for that item, it refuses a label if the two fall on different sides of one of the law's limits,
+as one of them is of another package. A size that it has for a whole label design is the largest package the design
+goes on, so only a larger item disagrees with it.
+
+**A panel is left out for a small package** only if every item with those `contents` has less than 12 square inches.
+Otherwise the panel is in the file, and the small package may print it too.
+
+USDA measures a small package by its whole surface (7 CFR 66.1). That area isn't here, as the words of
+its disclosure don't depend on it.
 
 ## What a part's state means
 
@@ -86,7 +128,7 @@ null means that the law asks for none here. Whatever nobody has said is a reason
 The panel has no layout. It has the words in full, so a standard panel can be drawn from it as it is, and
 a code for each nutrient, so the program knows which short form stands for which words.
 
-**The layout is the label program's to choose,** by the package's area and what fits:
+**The layout is the label program's to choose,** by how big the package is and what fits:
 
 - The tabular display is for a package without about 3 inches of continuous height (101.9(d)(11)(iii)), and
   for small packages (101.9(j)(13)(ii)(A)).

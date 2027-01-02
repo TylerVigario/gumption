@@ -76,6 +76,10 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
     [JsonIgnore]
     public bool IsLarder => Format == LarderFormat;
 
+    /// <summary>When Larder read the facts in its file (D86); null for a table, which does not say.</summary>
+    [JsonIgnore]
+    public DateTimeOffset? MadeAt => Larder?.MadeAt;
+
     /// <summary>A copy of Larder's file, or of a read that gave none.</summary>
     public static FactsCopy OfLarder(string source, LarderFile? file, List<string> faults) => new()
     {
@@ -128,6 +132,10 @@ public sealed class FactsCopy : IKeptCopy<FactsCopy>
         notes.AddRange(facts.Notes);
         return new FactsMatch(product, facts.Columns, notes);
     }
+
+    /// <summary>The hash of what the labels come from. Two files from Larder that differ only in when they were made have the same one.</summary>
+    public string ContentHash() => OfflineCopies.Hash(LarderContent is not { ValueKind: JsonValueKind.Object } content ? ToJson()
+        : JsonSerializer.SerializeToUtf8Bytes(content.EnumerateObject().Where(p => p.Name != LarderFile.MadeAtName).ToDictionary(p => p.Name, p => p.Value)));
 
     /// <summary>The copy as stored: indented JSON, UTF-8. Its SHA-256 names the copy.</summary>
     public byte[] ToJson() => JsonSerializer.SerializeToUtf8Bytes(this, Json);

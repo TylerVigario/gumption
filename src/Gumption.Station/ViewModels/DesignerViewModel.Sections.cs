@@ -418,6 +418,7 @@ public sealed partial class DesignerViewModel
                 "itemValues" or "itemValuesSheet" => StationPart.ItemValues,
                 "itemValuesColumns" or "columns" or "approved" => StationPart.Columns,
                 "alsoShow" => StationPart.AlsoShown,
+                "offline" => StationPart.Ages,
                 "rules" => IsWeightRule(within, s) ? StationPart.Weight : StationPart.Rules,
                 "cases" => StationPart.Examples,
                 _ => StationPart.ProductList,
@@ -527,6 +528,7 @@ public sealed partial class DesignerViewModel
         StationPart.ItemValues => ItemValuesLine(s),
         StationPart.Columns => ColumnsLine(s),
         StationPart.AlsoShown => AlsoShownLine(s),
+        StationPart.Ages => AgesLine(s.Products.Offline),
         StationPart.Weight => WeightRule is { } rule
             ? $"Read from the end of {rule.From}, in {string.Join(" or ", rule.Units.DefaultIfEmpty("no unit yet"))}."
             : "A weight column.",

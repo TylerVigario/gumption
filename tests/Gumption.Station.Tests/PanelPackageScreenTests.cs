@@ -160,14 +160,20 @@ public sealed class PanelPackageScreenTests
         await Waiting.Until(() => raised.Contains(nameof(DesignerViewModel.HasPanel)));
     });
 
-    /// <summary>At a station that reads Larder's file the element says the layout it prints in, and a size given changes it.</summary>
-    [Fact]
-    public void AnElementSaysWhichLayoutLardersPanelPrintsIn() => OneThread.Run(async () =>
+    /// <summary>The Design screen of a station that reads Larder's file, whose almonds have a package this big, or one nobody has measured.</summary>
+    private static DesignerViewModel OpenWithLarder(TempFolder temp, JsonObject? almonds)
     {
-        using var temp = new TempFolder();
         string site = Sites.CopyStarter(temp.File("site"));
         File.WriteAllText(Path.Combine(site, "list.csv"), "itemNumber,name,price,uom,fixedWeight\n1001,ALMONDS RSTD,7.99,FW,8\n1010,COFFEE,12.99,FW,12\n");
-        File.Copy(Path.Combine(Repo.Root, "third_party", "larder-snapshot", "example.json"), Path.Combine(site, "north.json"));
+        JsonNode larder = JsonNode.Parse(File.ReadAllText(Path.Combine(Repo.Root, "third_party", "larder-snapshot", "example.json")))!;
+        JsonObject item = larder["items"]!.AsArray().First(i => (string?)i!["item"] == "1001")!.AsObject();
+        item.Remove("package");
+        if (almonds is not null)
+        {
+            item["package"] = almonds;
+        }
+
+        File.WriteAllText(Path.Combine(site, "north.json"), larder.ToJsonString());
         string file = Directory.GetFiles(Path.Combine(site, "stations")).Single();
         JsonNode station = JsonNode.Parse(File.ReadAllText(file))!;
         station["products"] = new JsonObject { ["path"] = "list.csv", ["facts"] = new JsonObject { ["table"] = "north.json", ["site"] = "north" } };
@@ -178,6 +184,15 @@ public sealed class PanelPackageScreenTests
         design.Start(null);
         design.SelectedTemplate = design.Templates.Single(t => t.Id == "nutrition-4x6");
         design.SelectedProduct = design.Products.Single(p => p.Code == "1001");
+        return design;
+    }
+
+    /// <summary>At a station that reads Larder's file the element says the layout it prints in, and a size given changes it.</summary>
+    [Fact]
+    public void AnElementSaysWhichLayoutLardersPanelPrintsIn() => OneThread.Run(async () =>
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = OpenWithLarder(temp, almonds: null);
         ZoneViewModel panel = design.Zones.Single(z => z.IsNutritionFacts);
 
         Assert.True(design.HasPanelSpace);
@@ -197,4 +212,47 @@ public sealed class PanelPackageScreenTests
         await Waiting.Until(() => panel.PanelNote!.Contains("For this product, none prints: Larder's file says this package needs no panel", StringComparison.Ordinal));
         Assert.All(design.Zones.Where(z => !z.IsNutritionFacts), z => Assert.Equal("", z.PanelNote));
     });
+
+    /// <summary>An item measured in Larder needs no size here, and one given here that is too small for it is said where it is typed for (D87).</summary>
+    [Fact]
+    public void AnItemMeasuredInLarderGoesByItsSizeThere() => OneThread.Run(async () =>
+    {
+        const string Counts = " Where Larder has an item's size, that one counts. If it is larger than this one, past a limit of the law, the label is refused.";
+        using var temp = new TempFolder();
+        DesignerViewModel design = OpenWithLarder(temp, new JsonObject { ["labelingSquareInches"] = "12.5", ["frontSquareInches"] = "48" });
+        ZoneViewModel panel = design.Zones.Single(z => z.IsNutritionFacts);
+        Assert.EndsWith(Counts, design.PackageSurfaceHelp, StringComparison.Ordinal);
+
+        design.PackageSurfaceText = "11 sq in";
+        await Waiting.Until(() => panel.Problem is not null);
+        Assert.Equal("Larder's file has the surface of this package that can carry labeling as 12.5 sq in, and this design is for one of up to 11 sq in. The law treats the two differently (21 CFR 101.9(j)(13)): choose another design, or correct whichever is wrong", panel.Problem);
+        design.PackageSurfaceText = "60 sq in";
+        await Waiting.Until(() => panel.Problem is null);
+
+        design.SelectedTemplate = design.Templates.Single(t => t.Id == "product-4x6");
+        ZoneViewModel weight = design.Zones.Single(z => z.Id == "weight");
+        await Waiting.Until(() => weight.LetterNote is { Length: > 0 });
+        Assert.Equal("At least 3/16 in for this product: the front of its package is 48 sq in, as Larder has it (21 CFR 101.7(i)).", weight.LetterNote);
+        Assert.Contains("Until its size is given here, in Larder or in a product's packageFront, ", design.FrontHelp, StringComparison.Ordinal);
+        foreach (string shape in DesignerViewModel.FrontShapes.Skip(1))
+        {
+            design.FrontShape = shape;
+            Assert.EndsWith(Counts, design.FrontHelp, StringComparison.Ordinal);
+        }
+    });
+
+    /// <summary>Where no station reads Larder's file, nothing speaks of it.</summary>
+    [Fact]
+    public void NothingSpeaksOfLarderWhereNoStationReadsIt()
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = Open(temp);
+
+        Assert.DoesNotContain("Larder", design.PackageSurfaceHelp, StringComparison.Ordinal);
+        foreach (string shape in DesignerViewModel.FrontShapes)
+        {
+            design.FrontShape = shape;
+            Assert.DoesNotContain("Larder", design.FrontHelp, StringComparison.Ordinal);
+        }
+    }
 }
