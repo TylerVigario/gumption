@@ -1,8 +1,9 @@
+using System.Collections.Concurrent;
 using System.Globalization;
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Gumption.Configuration;
 using Gumption.Data;
 using Gumption.Fields;
@@ -912,9 +913,20 @@ public sealed class LabelRenderer
     }
 }
 
-/// <summary>Runs WPF work on a single-threaded apartment, whatever thread asks.</summary>
+/// <summary>
+/// Runs WPF work on a single-threaded apartment, whatever thread asks, on threads kept for it.
+/// </summary>
+/// <remarks>
+/// WPF registers two window classes on each thread that draws, and a thread that ends leaves
+/// them registered until the program does. Their names come from one table of 16,384 that
+/// every program in the Windows session shares, so a thread for each label would fill it in
+/// some 8,000 (D88). A kept thread has to go on answering Windows, since one of its windows is
+/// sent what is sent to all.
+/// </remarks>
 internal static class Sta
 {
+    private static readonly ConcurrentBag<Dispatcher> Idle = [];
+
     public static T Run<T>(Func<T> work)
     {
         if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
@@ -922,18 +934,34 @@ internal static class Sta
             return work();
         }
 
-        T result = default!;
-        ExceptionDispatchInfo? failure = null;
+        // One each for as many as draw at once, so none waits for another.
+        Dispatcher thread = Idle.TryTake(out Dispatcher? kept) ? kept : Start();
+        try
+        {
+            return thread.Invoke(work, DispatcherPriority.Send);
+        }
+        finally
+        {
+            Idle.Add(thread);
+        }
+    }
+
+    private static Dispatcher Start()
+    {
+        var started = new TaskCompletionSource<Dispatcher>();
         var thread = new Thread(() =>
         {
             try
             {
-                result = work();
+                started.SetResult(Dispatcher.CurrentDispatcher);
             }
             catch (Exception ex)
             {
-                failure = ExceptionDispatchInfo.Capture(ex);
+                started.SetException(ex);
+                return;
             }
+
+            Dispatcher.Run();
         })
         {
             IsBackground = true,
@@ -941,8 +969,6 @@ internal static class Sta
         };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        thread.Join();
-        failure?.Throw();
-        return result;
+        return started.Task.GetAwaiter().GetResult();
     }
 }

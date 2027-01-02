@@ -6510,3 +6510,72 @@ Ruled out:
 - **Reopen when:** Larder gives a package's space for a panel; FDA moves a limit; a store's
   list has sizes of its own that are right and keep disagreeing with Larder's; or packages
   become a table of their own, as the data model has them.
+
+## D88. Labels are drawn on threads that are kept
+
+*Built 2027-01-01. A fault in every release from 0.1.0 to 0.8.0, found while testing something
+else.*
+
+WPF draws only on a thread of a kind that most of Gumption's background work is not on. So each
+label drawn in the background had a thread made for it, which then ended. WPF registers two
+window classes on every thread it draws on, under names made up for that thread, and a thread
+that ends leaves them registered until the program does. Every program in the Windows session
+shares one table of 16,384 such names. Each check of a list of 300 products left 600 there, so
+a station left open would fill it in some 8,000 labels, and then no program on that computer
+could be counted on to open a window.
+
+- **A drawing thread is kept and used again.** There are as many as have ever drawn at once,
+  and each costs its two names once.
+- **It goes on answering Windows between labels,** since one of WPF's hidden windows on it is
+  among those sent what is sent to every window, and a program that sends waits for answers.
+- **Two that draw at once do not wait for each other,** as before.
+- **Saving a label as a picture uses the same threads,** since it left a name on whichever
+  thread asked.
+
+Measured on 2027-01-01, twice each, on the tests' made-up store: 150 labels drawn, then 150
+checked as a list is, without the dots. The names are of those 300 and the few drawn first.
+
+| | Names left | 150 drawn | 150 checked |
+|---|---|---|---|
+| a thread for each label, as it was | 612 | 3.1 and 3.3 s | 0.7 and 0.8 s |
+| the same, with WPF shut down as each ends | 0 | 14.6 and 15.7 s | 16.9 and 19.7 s |
+| threads kept | 2 | 3.4 and 3.4 s | 0.6 and 0.7 s |
+
+The station, opened on a made-up list of 11 products, held 22 such names before and holds 2
+now. The names a program leaves are free again once it ends: of 200 left by a small program
+made for this, all 200 were given out again straight after. So closing Gumption and opening it
+again is the remedy on a release before this.
+
+Read directly on 2027-01-01:
+- [Microsoft, About Atom
+  Tables](https://learn.microsoft.com/en-us/windows/win32/dataxchg/about-atom-tables): the
+  table is "shared across all processes", and filling it "will result in serious issues; for
+  example, all applications may fail to launch."
+- [Microsoft, Identifying Global Atom Table
+  Leaks](https://learn.microsoft.com/en-us/archive/blogs/ntdebugging/identifying-global-atom-table-leaks):
+  "a maximum of 0x4000 atoms per session".
+- [Microsoft,
+  RegisterClassEx](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerclassexw):
+  "All window classes that an application registers are unregistered when it terminates."
+- [Raymond Chen, The Old New Thing,
+  2017](https://devblogs.microsoft.com/oldnewthing/20171006-00/?p=97147): the same fault in a
+  customer's program. "Creating a dispatcher registers the class, which leaks when the
+  background thread terminates."
+- [Telerik, on its own documents made in background
+  threads](https://www.telerik.com/products/wpf/documentation/knowledge-base/kb-richtextbox-win32exception-raddocument-background-threads):
+  "Even after the thread finishes successfully, its Dispatcher is not disposed."
+- [WPF's source](https://github.com/dotnet/wpf): each class is named for the program, the
+  thread and a new GUID, and the second window is "a wrapper for a top-level hidden window".
+
+Not known: whether a station has ever run long enough to meet it. None has been reported.
+
+Ruled out:
+- **shutting WPF down as each thread ends,** which Raymond Chen and Telerik both give: it
+  leaves nothing, but a check of a list took some 25 times as long;
+- **drawing on the screen's own thread:** the screen would stop answering while a list is
+  checked;
+- **one drawing thread for everything:** a check of the list would hold up the label somebody
+  is waiting for.
+
+- **Reopen when:** labels are drawn by something other than WPF, or WPF takes its classes back
+  when a thread ends.

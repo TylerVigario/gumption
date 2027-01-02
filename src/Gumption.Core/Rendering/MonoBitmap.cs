@@ -190,11 +190,12 @@ public sealed class MonoBitmap
         return source;
     }
 
-    public void SavePng(string path, double dpi)
+    public void SavePng(string path, double dpi) => Sta.Run(() =>
     {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(ToBitmapSource(dpi, Colors.White)));
         using FileStream stream = File.Create(path);
         encoder.Save(stream);
-    }
+        return path;
+    });
 }
