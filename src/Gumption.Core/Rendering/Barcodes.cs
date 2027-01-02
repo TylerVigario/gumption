@@ -28,6 +28,42 @@ internal static class Barcodes
     /// <summary>The printer dots in a narrow bar, or in a 2-D code's square.</summary>
     public static int Module(ZoneSpec zone, int dpi) => Math.Max(1, zone.NarrowBar!.Value.ToDots(dpi));
 
+    /// <summary>Whether <paramref name="zone"/> is turned a quarter, either way, so its bars lie across the label and not up it (D89).</summary>
+    public static bool IsTurned(ZoneSpec zone) => zone.Rotate is 90 or 270;
+
+    /// <summary>
+    /// The room <paramref name="zone"/> has for a barcode: along its bars, one after another,
+    /// and for how tall they are. Those are its width and height until it is turned.
+    /// </summary>
+    public static (Length Along, Length Tall) Room(ZoneSpec zone) => IsTurned(zone) ? (zone.Height, zone.Width) : (zone.Width, zone.Height);
+
+    /// <summary>
+    /// A zone's dots as the barcode in it sees them: along its bars, then down them, from the
+    /// corner where they start. Turned 90, that is the label's top right; 270, its bottom left.
+    /// </summary>
+    private readonly record struct Surface(MonoBitmap? Bitmap, int X, int Y, int Width, int Height, int Rotate)
+    {
+        public int Along => Rotate is 90 or 270 ? Height : Width;
+
+        public int Tall => Rotate is 90 or 270 ? Width : Height;
+
+        public void Fill(int along, int down, int width, int height)
+        {
+            switch (Rotate)
+            {
+                case 90:
+                    Bitmap?.FillRect(X + Width - down - height, Y + along, height, width);
+                    break;
+                case 270:
+                    Bitmap?.FillRect(X + down, Y + Height - along - width, height, width);
+                    break;
+                default:
+                    Bitmap?.FillRect(X + along, Y + down, width, height);
+                    break;
+            }
+        }
+    }
+
     /// <summary>
     /// Draws <paramref name="data"/>, or says why it cannot. <paramref name="message"/> is the
     /// same as the bars hold it, which for GS1's fields is not how a person reads them.
@@ -35,19 +71,20 @@ internal static class Barcodes
     public static ZoneOutcome Draw(MonoBitmap? bitmap, ZoneSpec zone, string data, string message, int x, int y, int width, int height, int dpi)
     {
         int module = Module(zone, dpi);
+        var on = new Surface(bitmap, x, y, width, height, zone.Rotate);
 
         try
         {
             return zone.Symbology switch
             {
-                BarcodeSymbology.Code39 => DrawCode39(bitmap, zone, data, x, y, width, height, module),
-                BarcodeSymbology.Code128 => DrawLinear(bitmap, zone, data, new Code128Writer().encode(data), 10, x, y, width, height, module),
-                BarcodeSymbology.Ean13 => DrawLinear(bitmap, zone, data, new EAN13Writer().encode(data), 11, x, y, width, height, module),
-                BarcodeSymbology.UpcA => DrawLinear(bitmap, zone, data, UpcA(data), 11, x, y, width, height, module),
-                BarcodeSymbology.QrCode => DrawMatrix(bitmap, zone, data, Qr(data), 4, x, y, width, height, module),
-                BarcodeSymbology.DataMatrix => DrawMatrix(bitmap, zone, data, DataMatrix(data), 1, x, y, width, height, module),
-                BarcodeSymbology.Gs1Code128 => DrawGs1Code128(bitmap, zone, data, message, x, y, width, height, module, dpi),
-                BarcodeSymbology.Gs1DataMatrix => DrawMatrix(bitmap, zone, data, Gs1DataMatrix.Encode(message), 1, x, y, width, height, module),
+                BarcodeSymbology.Code39 => DrawCode39(on, zone, data, module),
+                BarcodeSymbology.Code128 => DrawLinear(on, zone, data, new Code128Writer().encode(data), 10, module),
+                BarcodeSymbology.Ean13 => DrawLinear(on, zone, data, new EAN13Writer().encode(data), 11, module),
+                BarcodeSymbology.UpcA => DrawLinear(on, zone, data, UpcA(data), 11, module),
+                BarcodeSymbology.QrCode => DrawMatrix(on, zone, data, Qr(data), 4, module),
+                BarcodeSymbology.DataMatrix => DrawMatrix(on, zone, data, DataMatrix(data), 1, module),
+                BarcodeSymbology.Gs1Code128 => DrawGs1Code128(on, zone, data, message, module, dpi),
+                BarcodeSymbology.Gs1DataMatrix => DrawMatrix(on, zone, data, Gs1DataMatrix.Encode(message), 1, module),
                 _ => Refused(zone, data, $"{BarcodeNames.Of(zone.Symbology)} is not supported"),
             };
         }
@@ -57,7 +94,7 @@ internal static class Barcodes
         }
     }
 
-    private static ZoneOutcome DrawCode39(MonoBitmap? bitmap, ZoneSpec zone, string data, int x, int y, int width, int height, int narrow)
+    private static ZoneOutcome DrawCode39(Surface on, ZoneSpec zone, string data, int narrow)
     {
         if (!Code39.CanEncode(data, out char? bad))
         {
@@ -68,16 +105,13 @@ internal static class Barcodes
         int quiet = (zone.QuietZone ?? 10) * narrow;
         int symbol = Code39.SymbolWidth(data, narrow, wide);
 
-        if (symbol + (2 * quiet) > width)
+        if (symbol + (2 * quiet) > on.Along)
         {
             return Refused(zone, data,
-                $"Code 39 of \"{data}\" needs {symbol + (2 * quiet)} dots with quiet zones (narrow {narrow}, wide {wide}); the zone is {width}");
+                $"Code 39 of \"{data}\" needs {symbol + (2 * quiet)} dots with quiet zones (narrow {narrow}, wide {wide}); {Has(on)}");
         }
 
-        if (bitmap is not null)
-        {
-            Code39.Draw(bitmap, data, x + ((width - symbol) / 2), y, height, narrow, wide);
-        }
+        Code39.Draw(on.Fill, data, (on.Along - symbol) / 2, 0, on.Tall, narrow, wide);
 
         return new ZoneOutcome(zone.Id, zone.Type, ZoneStatus.Drawn, $"{symbol} dots wide, narrow {narrow}, wide {wide}", data);
     }
@@ -87,7 +121,7 @@ internal static class Barcodes
     /// Specifications 26.0, 5.4.4.3: at most 48 characters and 6.5 in with its clear space.
     /// </summary>
     private static ZoneOutcome DrawGs1Code128(
-        MonoBitmap? bitmap, ZoneSpec zone, string data, string message, int x, int y, int width, int height, int module, int dpi)
+        Surface on, ZoneSpec zone, string data, string message, int module, int dpi)
     {
         const char Fnc1 = '\u00F1'; // ZXing.Net's stand-in for it.
         if (message.Length > 48)
@@ -100,29 +134,26 @@ internal static class Barcodes
         double inches = (double)(modules.Length + (2 * (zone.QuietZone ?? 10))) * module / dpi;
         return inches > 6.5
             ? Refused(zone, data, $"GS1-128 of \"{data}\" is {inches:0.##} in long with its clear space, and GS1 allows 6.5: use a narrower bar, or put some of it in a second barcode")
-            : DrawLinear(bitmap, zone, data, modules, 10, x, y, width, height, module);
+            : DrawLinear(on, zone, data, modules, 10, module);
     }
 
     private static ZoneOutcome DrawLinear(
-        MonoBitmap? bitmap, ZoneSpec zone, string data, bool[] modules, int defaultQuiet, int x, int y, int width, int height, int module)
+        Surface on, ZoneSpec zone, string data, bool[] modules, int defaultQuiet, int module)
     {
         int quiet = (zone.QuietZone ?? defaultQuiet) * module;
         int symbol = modules.Length * module;
-        if (symbol + (2 * quiet) > width)
+        if (symbol + (2 * quiet) > on.Along)
         {
             return Refused(zone, data,
-                $"{BarcodeNames.Of(zone.Symbology)} of \"{data}\" needs {symbol + (2 * quiet)} dots with quiet zones at {module}-dot modules; the zone is {width}");
+                $"{BarcodeNames.Of(zone.Symbology)} of \"{data}\" needs {symbol + (2 * quiet)} dots with quiet zones at {module}-dot modules; {Has(on)}");
         }
 
-        if (bitmap is not null)
+        int left = (on.Along - symbol) / 2;
+        for (int i = 0; i < modules.Length; i++)
         {
-            int left = x + ((width - symbol) / 2);
-            for (int i = 0; i < modules.Length; i++)
+            if (modules[i])
             {
-                if (modules[i])
-                {
-                    bitmap.FillRect(left + (i * module), y, module, height);
-                }
+                on.Fill(left + (i * module), 0, module, on.Tall);
             }
         }
 
@@ -130,7 +161,7 @@ internal static class Barcodes
     }
 
     private static ZoneOutcome DrawMatrix(
-        MonoBitmap? bitmap, ZoneSpec zone, string data, bool[,] cells, int defaultQuiet, int x, int y, int width, int height, int module)
+        Surface on, ZoneSpec zone, string data, bool[,] cells, int defaultQuiet, int module)
     {
         int cols = cells.GetLength(0);
         int rows = cells.GetLength(1);
@@ -138,25 +169,22 @@ internal static class Barcodes
         int w = cols * module;
         int h = rows * module;
 
-        if (w + (2 * quiet) > width || h + (2 * quiet) > height)
+        if (w + (2 * quiet) > on.Along || h + (2 * quiet) > on.Tall)
         {
             return Refused(zone, data,
                 $"{BarcodeNames.Of(zone.Symbology)} of \"{data}\" is {cols}x{rows} modules: {w + (2 * quiet)}x{h + (2 * quiet)} dots with its quiet zone " +
-                $"at {module}-dot modules; the zone is {width}x{height}");
+                $"at {module}-dot modules; the zone is {on.Along}x{on.Tall}{(IsTurned(zone) ? ", turned" : string.Empty)}");
         }
 
-        if (bitmap is not null)
+        int left = (on.Along - w) / 2;
+        int top = (on.Tall - h) / 2;
+        for (int cy = 0; cy < rows; cy++)
         {
-            int left = x + ((width - w) / 2);
-            int top = y + ((height - h) / 2);
-            for (int cy = 0; cy < rows; cy++)
+            for (int cx = 0; cx < cols; cx++)
             {
-                for (int cx = 0; cx < cols; cx++)
+                if (cells[cx, cy])
                 {
-                    if (cells[cx, cy])
-                    {
-                        bitmap.FillRect(left + (cx * module), top + (cy * module), module, module);
-                    }
+                    on.Fill(left + (cx * module), top + (cy * module), module, module);
                 }
             }
         }
@@ -204,6 +232,9 @@ internal static class Barcodes
 
         return cells;
     }
+
+    /// <summary>What a barcode too long for its zone has: how tall the zone is, once it is turned to run that way.</summary>
+    private static string Has(Surface on) => on.Rotate is 90 or 270 ? $"it is turned, and the zone is {on.Along} tall" : $"the zone is {on.Along}";
 
     private static ZoneOutcome Refused(ZoneSpec zone, string data, string why) =>
         new(zone.Id, zone.Type, ZoneStatus.Refused, why, data);

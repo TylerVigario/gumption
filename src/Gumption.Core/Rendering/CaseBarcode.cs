@@ -65,9 +65,10 @@ public static class CaseBarcode
             yield return $"A scanner may not read this barcode. Its narrow bars print {Inches(prints)} in wide, and GS1 allows no more than {Inches(MostBar)} in.";
         }
 
-        if (zone.Height.Inches < LeastHeight * (1 - Slack))
+        double tall = Barcodes.Room(zone).Tall.Inches;
+        if (tall < LeastHeight * (1 - Slack))
         {
-            size.Add($"The bars are {zone.Height.Inches.ToString("0.##", CultureInfo.InvariantCulture)} in tall, and GS1 asks for {Inches(LeastHeight)} in on a case.");
+            size.Add($"The bars are {tall.ToString("0.##", CultureInfo.InvariantCulture)} in tall{(Barcodes.IsTurned(zone) ? ", which is the element's width, since it is turned" : string.Empty)}, and GS1 asks for {Inches(LeastHeight)} in on a case.");
         }
 
         if (size.Count > 0)

@@ -9,7 +9,7 @@ configuration's `designs/` folder:
   Elements are **text** (fixed size or auto-fit, wrap, align, rotate, conditional),
   **regulated text** (fitted from the legal floor up, refused rather than shrunk),
   **barcodes** (Code 39, Code 128, UPC-A, EAN-13, QR Code, Data Matrix, GS1-128 and GS1
-  DataMatrix, in whole dots),
+  DataMatrix, in whole dots, rotate),
   **images** (PNG, JPEG, BMP, GIF or TIFF), **boxes and lines**, and **Nutrition Facts
   panels** ([below](#a-nutrition-facts-panel)). Fields come from
   the product, the station and the date: `{name}`, `{price:0.00}`, `{netQuantity:upper lb-oz grams}`, `{ingredients}`, `{packDate:yyjjj}`,
@@ -151,6 +151,33 @@ Gumption looks only at the element's own box. Text or a line that reaches into t
 space beside the bars is not seen. Nothing is said of the size of a Code 39, a Code 128, a
 QR Code or a plain Data Matrix: a register may read one, but GS1's table for registers has
 no size for them. A case's barcode has a table of its own, below.
+
+## A barcode on a small jar or a tube (D89)
+
+Bars that go around a tight curve cannot all face the scanner. Turned, they go along the jar,
+and the curve only makes them look shorter. **Rotate**, in the barcode's settings on the Design
+screen, turns one 90 or 270 degrees clockwise, and its element with it. In a design's file it is
+`"rotate": 90`, and the element's `width` and `height` stay the label's: how tall the bars are is
+then the `width`.
+
+GS1's standard says when a UPC-A or an EAN-13 has to be turned, by how far across the jar is:
+
+| Across | With the bars around it |
+|---|---|
+| 1.77 in or less | No size is small enough: turn it |
+| 1.97 in | A narrow bar of 0.0108 in at most |
+| 2.36 in | 0.013 in at most |
+| 4.72 in and over | 0.026 in, the most there is |
+
+**A label printer prints a turned barcode less sharply**, since its bars lie across the way the
+label moves. Print slower or less dark, or give it a wider narrow bar, and scan a few from the
+printer before relying on it. A QR Code or a Data Matrix reads the same any way up.
+
+On a case GS1 wants the bars upright as it stands, so a label with a turned GS1-128 is put on
+sideways.
+
+Text turns the same way. Regulated text does not, nor does a picture, a box or a Nutrition Facts
+panel: one given a `rotate` in its file prints upright, with a warning.
 
 ## A barcode for a case (D35)
 

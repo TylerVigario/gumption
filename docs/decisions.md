@@ -6579,3 +6579,65 @@ Ruled out:
 
 - **Reopen when:** labels are drawn by something other than WPF, or WPF takes its classes back
   when a thread ends.
+
+## D89. A barcode turns, and its box with it
+
+*Built 2027-01-01. Until now a design's file could turn a barcode, and it printed upright
+without a word. The Design screen offered Rotate for text alone.*
+
+A barcode goes on a small jar or a tube with its bars around it and not along it, or the ends
+bend away from the scanner. That is a quarter turn on the label.
+
+- **A barcode is drawn turned 90 or 270 degrees, clockwise, as text is.** It is the upright one
+  dot for dot, so a bar is still a whole number of the printer's dots.
+- **It is measured by its bars, whichever way they lie.** Turned, their length runs up the
+  element's height and how tall they are is its width. The room it needs, GS1's sizes for a
+  register (D34) and for a case (D35) all go by that, and each says which side of the element
+  to change.
+- **The Design screen turns it,** in the barcode's own panel, and says when to, or what comes
+  of it. A 2-D code reads the same any way up, so nothing is said of one. A GS1-128 is for a
+  case, so it is told of GS1's rule for cases and not of jars.
+- **The box turns with what is in it,** about its own middle, for text as for a barcode, and is
+  moved in where it would stick out of the label. What fitted upright then fits turned. It is
+  one step to undo.
+- **Any other angle is refused,** as it is for text. A picture, a box or a Nutrition Facts
+  panel given one is warned about, since it has no effect there. It is not refused, so no
+  design that loads today stops a station.
+
+A design whose file already turned a barcode now prints it turned, or is refused if it has no
+room that way.
+
+Read directly on 2027-01-01:
+- [GS1 General Specifications, 26.0](https://ref.gs1.org/standards/genspecs/), 6.2.3: "Barcode
+  orientation is determined primarily by the print process and any curvature of the item."
+  Bars that go up like a ladder are "Preferred for all curve surfaces", and at a diameter of
+  45 mm or less an EAN-13 or UPC-A "must be rotated 90 degrees to a ladder orientation" (Table
+  6-1). "The barcodes on units intended for general distribution SHALL be upright" (6.7.1), and
+  so for a pallet (6.6.4.1.1).
+- [Zebra, Barcoding
+  101](https://www.zebra.com/content/dam/zebra_dam/en/white-paper/barcoding-101-white-paper-en-us.pdf):
+  "rotated labels have to print more slowly to achieve the same barcode print quality."
+- [Zebra, Evaluating Barcode
+  Quality](https://docs.zebra.com/us/en/printers/industrial/zt231-industrial-printer-user-guide/c-zt4x1-troubleshoot/c-judge-barcode-quality.html):
+  on a label printed too dark, "Rotated barcode bars and spaces run together."
+- [BarTender](https://help.seagullscientific.com/2016/en/Content/Rotating_Objects.htm):
+  "barcodes may only be rotated in 90 degree increments", and an object turns in place.
+
+Not found: a label program that says on its own screen that a turned barcode prints less well.
+
+Our own judgement: that turning takes the box with it; that the note is always shown and is not
+a warning to clear; and the wording.
+
+Ruled out:
+- **refusing a turned barcode:** the smallest jars need one;
+- **an error where a picture or a box is turned:** it has always been ignored, and a station
+  that printed yesterday would stop;
+- **leaving the box as it was:** nearly every barcode would be refused the moment it was
+  turned;
+- **refusing a case's barcode when turned:** GS1's rule is of the case as it stands, and a
+  label can be put on it sideways;
+- **asking how far across the jar is, and judging the barcode by GS1's table:** a design goes
+  on more than one package, and the guide has the table for whoever makes it.
+
+- **Reopen when:** a turned barcode is printed on a store's printer and scanned, and does not
+  read; or a design needs an angle between.

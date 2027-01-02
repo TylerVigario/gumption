@@ -21,7 +21,8 @@ namespace Gumption.Station.ViewModels;
 /// and so does closing the on-screen keyboard on it.
 /// </remarks>
 /// <param name="readsLarder">Whether the station shown reads Larder's file, which says what of a statement is bold (D84).</param>
-public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null, Func<bool>? readsLarder = null) : ObservableObject
+/// <param name="stock">The stock the design is on, which an element turned stays inside (D89).</param>
+public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null, Func<bool>? readsLarder = null, Func<StockSpec?>? stock = null) : ObservableObject
 {
     /// <summary>Whether a drag or a nudge has moved it since it was last snapped.</summary>
     private bool _moved;
@@ -163,7 +164,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
     public ZoneType Type
     {
         get => Zone.Type;
-        set => Edit(value, Type, () => ChangeType(value), [nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsGs1), nameof(IsBox), nameof(IsNutritionFacts), nameof(Panel), .. BoldNames]);
+        set => Edit(value, Type, () => ChangeType(value), [nameof(Type), nameof(Label), nameof(IsText), nameof(IsImage), nameof(IsBarcode), nameof(IsGs1), nameof(IsBox), nameof(IsNutritionFacts), nameof(Panel), nameof(Rotate), nameof(TurnNote), .. BoldNames]);
     }
 
     public bool IsText => Zone.Type == ZoneType.Text;
@@ -179,6 +180,11 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
     private void ChangeType(ZoneType type)
     {
         Zone.Type = type;
+        if (type is not (ZoneType.Text or ZoneType.Barcode))
+        {
+            Zone.Rotate = 0; // Nothing else turns, or has anywhere on the screen to turn it back.
+        }
+
         if (type == ZoneType.Text && Zone.Face is null)
         {
             Zone.Face = NewFace();
@@ -264,7 +270,55 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
 
     public bool Wrap { get => Zone.Wrap; set => Edit(value, Wrap, () => Zone.Wrap = value, nameof(Wrap)); }
 
-    public int Rotate { get => Zone.Rotate; set => Edit(value, Rotate, () => Zone.Rotate = value, nameof(Rotate)); }
+    public int Rotate
+    {
+        get => Zone.Rotate;
+        set => Edit(value, Rotate, () => TurnTo(value),
+            nameof(Rotate), nameof(TurnNote), nameof(X), nameof(Y), nameof(W), nameof(H), nameof(XText), nameof(YText), nameof(WidthText), nameof(HeightText));
+    }
+
+    /// <summary>
+    /// Turns the element, and its box with it, about the middle of the box (D89): what fitted
+    /// it upright fits it turned. One that would then stick out of the label is moved back in.
+    /// </summary>
+    private void TurnTo(int degrees)
+    {
+        bool quarter = (Zone.Rotate == 0) != (degrees == 0);
+        Zone.Rotate = degrees;
+        if (!quarter)
+        {
+            return;
+        }
+
+        (Length width, Length height) = (Zone.Width, Zone.Height);
+        StockSpec? label = stock?.Invoke();
+        Zone.X = Placed(Zone.X, width, height, label?.Width);
+        Zone.Y = Placed(Zone.Y, height, width, label?.Height);
+        (Zone.Width, Zone.Height) = (height, width);
+    }
+
+    /// <summary>Where a side that was <paramref name="was"/> long starts once it is <paramref name="now"/>, about the same middle and inside the label.</summary>
+    private static Length Placed(Length at, Length was, Length now, Length? label)
+    {
+        double inches = at.Inches + ((was.Inches - now.Inches) / 2);
+        if (label is { } edge)
+        {
+            inches = Math.Max(0, Math.Min(inches, edge.Inches - now.Inches));
+        }
+
+        return Length.FromInches(inches).In(at.Unit);
+    }
+
+    /// <summary>When to turn a barcode, or what comes of it; empty for a 2-D code, which reads the same any way up (D89).</summary>
+    public string TurnNote =>
+        !IsBarcode || Zone.Symbology is BarcodeSymbology.QrCode or BarcodeSymbology.DataMatrix or BarcodeSymbology.Gs1DataMatrix ? string.Empty
+        : (Zone.Symbology == BarcodeSymbology.Gs1Code128, Zone.Rotate) switch
+        {
+            (true, 0) => string.Empty,
+            (true, _) => "GS1 wants the bars on a case to stand upright, so this label goes on sideways. A label printer also prints them less sharply this way.",
+            (_, 0) => "Turn it for a narrow jar or tube: bars that go around a tight curve cannot all face the scanner.",
+            _ => "A label printer prints bars less sharply this way. If this one scans badly, print slower or less dark, or give it a wider narrow bar.",
+        };
 
     public HorizontalAlign Align { get => Zone.Align; set => Edit(value, Align, () => Zone.Align = value, nameof(Align)); }
 
@@ -379,7 +433,7 @@ public sealed partial class ZoneViewModel(ZoneSpec zone, SiteFonts? fonts = null
 
     // ---- barcode ----
 
-    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Edit(value, Symbology, () => Zone.Symbology = value, nameof(Symbology), nameof(IsGs1), nameof(Label)); }
+    public BarcodeSymbology Symbology { get => Zone.Symbology; set => Edit(value, Symbology, () => Zone.Symbology = value, nameof(Symbology), nameof(IsGs1), nameof(Label), nameof(TurnNote)); }
 
     /// <summary>Whether the data is GS1's fields, which may have a line each (D35).</summary>
     public bool IsGs1 => Gs1Barcode.Is(Zone);

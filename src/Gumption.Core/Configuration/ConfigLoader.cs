@@ -907,6 +907,18 @@ public static class ConfigLoader
             error(at, $"zone extends past the {template.Stock.Width} x {template.Stock.Height} stock");
         }
 
+        if (zone.Type is ZoneType.Text or ZoneType.Barcode)
+        {
+            if (zone.Rotate is not (0 or 90 or 270))
+            {
+                error($"{at}.rotate", $"{zone.Rotate} is not supported; use 0, 90 or 270");
+            }
+        }
+        else if (zone.Rotate != 0)
+        {
+            warn($"{at}.rotate", "only text and barcodes turn, so this is ignored and the element prints upright");
+        }
+
         switch (zone.Type)
         {
             case ZoneType.Text:
@@ -1052,11 +1064,7 @@ public static class ConfigLoader
             error(at, "give either size, or minSize/maxSize for auto-fit -- not both");
         }
 
-        if (zone.Rotate is not (0 or 90 or 270))
-        {
-            error($"{at}.rotate", $"{zone.Rotate} is not supported; use 0, 90 or 270");
-        }
-        else if (zone.Rotate != 0 && zone.Regulated)
+        if (zone.Rotate is 90 or 270 && zone.Regulated)
         {
             error($"{at}.rotate", "rotation is supported on unregulated zones only; the regulated fitter works on upright text");
         }

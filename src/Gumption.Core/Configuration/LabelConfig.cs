@@ -1123,8 +1123,8 @@ public sealed class ZoneSpec
     public bool Wrap { get; set; } = true;
 
     /// <summary>
-    /// Rotation of an unregulated text zone, clockwise: 0, 90 or 270. The text is fitted
-    /// to the rotated box.
+    /// Rotation of an unregulated text zone or a barcode, clockwise: 0, 90 or 270. What is in
+    /// it is fitted to the rotated box, whose width and height stay the label's.
     /// </summary>
     public int Rotate { get; set; }
 
