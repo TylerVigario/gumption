@@ -1,13 +1,15 @@
 using Gumption.Configuration;
 using Gumption.Data;
+using Gumption.Fields;
 using Gumption.Typography.Rules;
 
 namespace Gumption.Nutrition;
 
 /// <summary>
 /// The package a Nutrition Facts panel goes on, as far as the panel's layout rests on it (D85):
-/// the design's, or the product's own in its place. What nobody has measured is null, and then
-/// allows nothing that only some packages may have.
+/// its surface from whoever gives it (<see cref="PackageSizes"/>), and its space the design's, or
+/// the product's own in its place. What nobody has measured is null, and then allows nothing that
+/// only some packages may have.
 /// </summary>
 /// <param name="Surface">How much of it can carry labeling.</param>
 /// <param name="Space">Its largest unbroken space for a panel.</param>
@@ -24,10 +26,9 @@ public sealed record PanelPackage(PackageSurface? Surface, PanelSpace? Space)
     /// <summary>A product's package, or null and why what the product says of it cannot be read.</summary>
     public static PanelPackage? Of(TemplateSpec template, Product product, out string? problem)
     {
-        PackageSurface? surface = template.PackageSurface;
-        if (product.Get(PackageSurface.Field) is { Length: > 0 } ownSurface && !PackageSurface.TryParse(ownSurface, out surface, out problem))
+        PackageSurface? surface = PackageSizes.Surface(template, product, out problem);
+        if (problem is not null)
         {
-            problem = $"product field \"{PackageSurface.Field}\": {problem}";
             return null;
         }
 
@@ -46,14 +47,15 @@ public sealed record PanelPackage(PackageSurface? Surface, PanelSpace? Space)
     public static bool IsRead(TemplateSpec template) => template.Zones.Any(z => z.Type == ZoneType.NutritionFacts);
 
     /// <summary>
-    /// Why a panel Larder leaves off as a small package's is missing here; null where it is not
-    /// one of those, or nothing says this package is larger. The exemption is for "a total surface
-    /// area available to bear labeling of less than 12 square inches" (21 CFR 101.9(j)(13)(i)).
+    /// Why this package may not go without the panel Larder leaves off as a small package's; null
+    /// where it is known to be that small. The exemption is for "a total surface
+    /// area available to bear labeling of less than 12 square inches" (21 CFR 101.9(j)(13)(i)), and
+    /// Larder gives it only to an item it has measured.
     /// </summary>
-    internal string? NotSmallest(LarderPanel panel) =>
-        panel.Because == LarderPanel.SmallPackage && Surface is not null && !IsSmallest
-            ? $"Larder's file leaves the Nutrition Facts panel off as a small package's, which has less than {Rules.SmallestUnderSquareInches.Value:0} sq in to carry labeling (21 CFR 101.9(j)(13)(i)), and this package has {Surface.Description}: correct whichever is wrong"
-            : null;
+    internal string? NotSmallest() =>
+        IsSmallest ? null
+        : $"Larder's file leaves the Nutrition Facts panel off as a small package's, which has less than {Rules.SmallestUnderSquareInches.Value:0} sq in to carry labeling (21 CFR 101.9(j)(13)(i)), and "
+            + (Surface is { } surface ? $"this package has {surface.Description}: correct whichever is wrong" : "nothing says how much this package has: give it in Larder");
 
     /// <summary>
     /// What is wrong with a finished panel's display for this package; null for nothing, or for

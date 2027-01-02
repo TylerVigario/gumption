@@ -76,7 +76,8 @@
 							"description": "Nobody has said what a package holds, so no panel can be matched to it."
 						}
 					]
-				}
+				},
+				"package": { "$ref": "#/$defs/Package" }
 			},
 			"required": ["item", "product"],
 			"additionalProperties": false
@@ -124,6 +125,21 @@
 			"type": "string",
 			"pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]*[1-9])?$",
 			"description": "An exact figure as text, such as `1.5`. Never `1.50`."
+		},
+		"Package": {
+			"type": "object",
+			"properties": {
+				"labelingSquareInches": {
+					"description": "The total surface available to bear labeling (21 CFR 101.9(j)(13)). Left out: nobody has measured it.",
+					"$ref": "#/$defs/Decimal"
+				},
+				"frontSquareInches": {
+					"description": "The area of the principal display panel (21 CFR 101.1). Left out: nobody has measured it.",
+					"$ref": "#/$defs/Decimal"
+				}
+			},
+			"additionalProperties": false,
+			"description": "How big one package is, for the layout of its panel and the height of its letters. An area measured in another unit is rounded up."
 		},
 		"Product": {
 			"type": "object",

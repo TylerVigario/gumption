@@ -357,7 +357,7 @@ public sealed class LarderPanelTests
     [Theory]
     [InlineData(null, null, "The tabular display, which lies on its side, is only for a package with no room for an upright panel: if this is one, give the space it has for a panel, on the Design tab or as the product's panelSpace")]
     [InlineData(null, "9in x 6in", "The tabular display, which lies on its side, is only for a package with no room for an upright panel, and this one has a space of 9in x 6in")]
-    [InlineData(null, "3.5in x 2.5in", "A package with 40 sq in or less to carry labeling may have a smaller layout: if this is one, give how much of it can, on the Design tab or as the product's packageSurface")]
+    [InlineData(null, "3.5in x 2.5in", "A package with 40 sq in or less to carry labeling may have a smaller layout: if this is one, give how much of it can, in Larder, on the Design tab or as the product's packageSurface")]
     [InlineData("60 sq in", "9in x 2.5in", "In the tabular display, the tabular panel needs 5.271\" of width at its smallest lawful type, and the panel has 3.904\" inside its box; make the element wider")]
     [InlineData("36 sq in", "9in x 2.5in", "In the tabular display, the tabular panel needs 5.108\" of width at its smallest lawful type, and the panel has 3.904\" inside its box; make the element wider")]
     [InlineData("60 sq in", "3.5in x 2.5in", "In the tabular display, the tabular panel needs 5.271\" of width at its smallest lawful type, and the panel has 3.904\" inside its box; make the element wider")]
@@ -543,7 +543,11 @@ public sealed class LarderPanelTests
     [Fact]
     public void ASmallPackageWithoutAPanelSaysWhereToAsk()
     {
-        using LarderStore store = Store(f => SmallPackage(f));
+        using LarderStore store = Store(f =>
+        {
+            SmallPackage(f);
+            f.Item("1001")["package"] = new JsonObject { ["labelingSquareInches"] = "11.5" };
+        });
 
         LabelRender label = Render(store, "1001");
         Assert.Null(label.WhyNotPrintable);
@@ -577,11 +581,11 @@ public sealed class LarderPanelTests
 
     /// <summary>Said of the product, so that a condition that hides the element of one with no panel cannot hide it.</summary>
     [Theory]
-    [InlineData(null, true)]
-    [InlineData("11 sq in", true)]
-    [InlineData("12 sq in", false)]
-    [InlineData("54 sq in", false)]
-    public void APackageTheDesignSaysIsLargerIsNotLeftWithoutOne(string? surface, bool prints)
+    [InlineData(null, "nothing says how much this package has: give it in Larder")]
+    [InlineData("11 sq in", null)]
+    [InlineData("12 sq in", "this package has 12 sq in: correct whichever is wrong")]
+    [InlineData("54 sq in", "this package has 54 sq in: correct whichever is wrong")]
+    public void APackageNotKnownToBeThatSmallIsNotLeftWithoutOne(string? surface, string? why)
     {
         using LarderStore store = Store(f => SmallPackage(f));
 
@@ -589,11 +593,11 @@ public sealed class LarderPanelTests
         {
             LabelRender label = Render(store, "1001", surface: surface, design: d => d.Zones.Single(z => z.Id == "panel").When = when);
 
-            Assert.Equal(prints, label.WhyNotPrintable is null);
+            Assert.Equal(why is null, label.WhyNotPrintable is null);
             Assert.Equal((ZoneStatus.Hidden, "Larder's file says this package needs no panel: Its package has less than 12 sq in for labeling."), (Panel(label).Status, Panel(label).Detail));
-            if (!prints)
+            if (why is not null)
             {
-                Assert.Equal([$"Larder's file leaves the Nutrition Facts panel off as a small package's, which has less than 12 sq in to carry labeling (21 CFR 101.9(j)(13)(i)), and this package has {surface}: correct whichever is wrong"], label.Holds);
+                Assert.Equal([$"Larder's file leaves the Nutrition Facts panel off as a small package's, which has less than 12 sq in to carry labeling (21 CFR 101.9(j)(13)(i)), and {why}"], label.Holds);
             }
         }
 

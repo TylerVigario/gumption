@@ -209,7 +209,7 @@ internal sealed class PanelChoice(FaceMetrics regular, FaceMetrics bold, int dpi
         if (noneStands)
         {
             return noneLies && package.Surface is null && OneColumn(facts) is not null
-                ? $"A package with {Small.UpToSquareInches.Value:0} sq in or less to carry labeling may have a smaller layout: if this is one, give how much of it can, on the Design tab or as the product's {PackageSurface.Field}"
+                ? $"A package with {Small.UpToSquareInches.Value:0} sq in or less to carry labeling may have a smaller layout: if this is one, give how much of it can, in Larder, on the Design tab or as the product's {PackageSurface.Field}"
                 : null;
         }
 

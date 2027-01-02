@@ -32,10 +32,9 @@ public sealed record LetterMinimum(Points Height, bool IsSaid, PackageFront? Fro
         PackageFront? front = null;
         if (NetQuantity.PrintsNetQuantity(zone, template, product))
         {
-            front = template.PackageFront;
-            if (product.Get(PackageFront.Field) is { Length: > 0 } ownFront && !PackageFront.TryParse(ownFront, out front, out problem))
+            front = PackageSizes.Front(template, product, out problem);
+            if (problem is not null)
             {
-                problem = $"product field \"{PackageFront.Field}\": {problem}";
                 return null;
             }
         }
