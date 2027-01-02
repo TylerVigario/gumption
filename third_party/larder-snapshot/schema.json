@@ -7,7 +7,7 @@
 			"type": "string",
 			"format": "date-time",
 			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
-			"description": "When it was made, with its offset from UTC."
+			"description": "When the facts in it were read, with its offset from UTC. It is new each time the file is made, even if nothing else is."
 		},
 		"site": {
 			"type": "object",
@@ -76,7 +76,8 @@
 							"description": "Nobody has said what a package holds, so no panel can be matched to it."
 						}
 					]
-				}
+				},
+				"package": { "$ref": "#/$defs/Package" }
 			},
 			"required": ["item", "product"],
 			"additionalProperties": false
@@ -124,6 +125,21 @@
 			"type": "string",
 			"pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]*[1-9])?$",
 			"description": "An exact figure as text, such as `1.5`. Never `1.50`."
+		},
+		"Package": {
+			"type": "object",
+			"properties": {
+				"labelingSquareInches": {
+					"description": "The total surface available to bear labeling (21 CFR 101.9(j)(13)). Left out: nobody has measured it.",
+					"$ref": "#/$defs/Decimal"
+				},
+				"frontSquareInches": {
+					"description": "The area of the principal display panel (21 CFR 101.1). Left out: nobody has measured it.",
+					"$ref": "#/$defs/Decimal"
+				}
+			},
+			"additionalProperties": false,
+			"description": "How big one package is, for the layout of its panel and the height of its letters. An area measured in another unit is rounded up."
 		},
 		"Product": {
 			"type": "object",

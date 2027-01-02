@@ -16,6 +16,10 @@
 					"amount": "8",
 					"unit": "oz"
 				}
+			},
+			"package": {
+				"labelingSquareInches": "96",
+				"frontSquareInches": "48"
 			}
 		},
 		{
@@ -27,6 +31,10 @@
 					"amount": "2.5",
 					"unit": "oz"
 				}
+			},
+			"package": {
+				"labelingSquareInches": "38.5",
+				"frontSquareInches": "19.25"
 			}
 		},
 		{
@@ -80,6 +88,10 @@
 					"amount": "2",
 					"unit": "oz"
 				}
+			},
+			"package": {
+				"labelingSquareInches": "11.5",
+				"frontSquareInches": "4.75"
 			}
 		},
 		{
@@ -125,6 +137,9 @@
 					"amount": "12",
 					"unit": "oz"
 				}
+			},
+			"package": {
+				"frontSquareInches": "40"
 			}
 		},
 		{

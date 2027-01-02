@@ -168,7 +168,7 @@ public sealed class PackageFrontTests
         string finding = Assert.Single(unsaid.Findings);
         Assert.Equal(PreflightStatus.Review, unsaid.Status);
         Assert.StartsWith("weight: the size of the package's front is not given, so ", finding, StringComparison.Ordinal);
-        Assert.Contains("21 CFR 101.7(i)", finding, StringComparison.Ordinal);
+        Assert.EndsWith("(21 CFR 101.7(i)); give the design its package's front, or the product its packageFront, such as \"6in x 9in\"", finding, StringComparison.Ordinal);
         Assert.Equal("weight: the size of the package's front is not given", Preflight.Brief(finding));
 
         Assert.Empty(Preflight.Run(config, station, [Bag("2in x 2in", null)], design).Single().Findings);

@@ -348,6 +348,15 @@ public sealed class DatabasePasswordTests
             Assert.DoesNotContain("copy", station.View.StatusMessage, StringComparison.Ordinal); // the line above it says so
         }
 
+        // That line has the list's age, which is said again only once no label prints for it (D86).
+        station.Clock.Now += TimeSpan.FromHours(30);
+        await station.View.CheckSourcesAsync();
+        Assert.Equal(string.Empty, station.View.AgeNote);
+        station.Clock.Now += TimeSpan.FromDays(7);
+        await station.View.CheckSourcesAsync();
+        Assert.True(station.View.AgeHolds);
+        Assert.EndsWith("No label prints until it is read again.", station.View.AgeNote, StringComparison.Ordinal);
+
         Keep(station, SecretStore.Protect(password, SecretUse.Database));
         station.View.ReloadCommand.ExecuteAndWait();
         Assert.Equal((string.Empty, false), (station.View.SignInProblem, station.Session.ItemsFromCopy));

@@ -39,6 +39,10 @@ README's *Status* says it in short.
   words were approved, so they showed that labels are refused with the file's reasons, and not
   how approved ones look. Not yet tried: a file made by Larder, which does not make one yet;
   staff choosing between two recipes; and a shared site whose stations follow one.
+- **No file from Larder has grown old at a counter (D86).** On 2027-01-01 the tests aged one by
+  a clock of their own, and the station and Stations screens were looked at with one made 30
+  hours and 200 hours before, and one dated two days ahead. Whether staff act on the line, and
+  whether a day and a week suit a store, is not known.
 - **A Nutrition Facts panel has not printed (D22).** It has been drawn only into the
   pictures the tests make, at 203, 300 and 305 dpi, in Arial, Arial Narrow and Noto Sans,
   in every display Gumption draws, and looked at on 2026-12-23 and 2026-12-24: its
@@ -53,6 +57,10 @@ README's *Status* says it in short.
   reasons. Larder does not make its file yet.
   Nobody has measured a real package's surface or its space for a panel, so whether the Design
   screen's words for them are clear to somebody with a package in hand is not known.
+- **No package's size has come from Larder (D87).** On 2027-01-01 the tests read the four
+  that the format's made-up example has, and sizes made up on both sides of each of the law's
+  limits. The two files that another program had made have none. Larder does not make its file
+  yet, and nobody has measured a package in it.
 - **The o is counted in the dots sent, not on the label.** The floor is raised until the
   measured letter, drawn alone, covers 1/16 in of dots at 16 positions within a dot, and a
   test counts the o's rows on a whole label at 203, 300 and 305 dpi. What the printer makes

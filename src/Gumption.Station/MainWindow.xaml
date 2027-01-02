@@ -782,6 +782,28 @@ MinHeight="48" FontSize="{DynamicResource Text20}" VerticalContentAlignment="Cen
         <TextBlock Text="{Binding SignInProblem}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
       </DockPanel>
     </Border>
+    <Border MinHeight="30" Padding="12,5" BorderThickness="0,1,0,0">
+      <!-- That the list or the facts are older than the site warns at, or than it prints from (D86): red once nothing prints for it. -->
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Background" Value="{DynamicResource CautionSoft}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource Caution}" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding AgeHolds}" Value="True">
+              <Setter Property="Background" Value="{DynamicResource DangerSoft}" />
+              <Setter Property="BorderBrush" Value="{DynamicResource Danger}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding AgeNote}" Value="">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <DockPanel>
+        <ContentControl DockPanel.Dock="Left" Style="{StaticResource StatusMark}" Content="{Binding AgeMark}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBlock Text="{Binding AgeNote}" local:Announce.Changes="Polite" local:Announce.ExceptNumbers="True" VerticalAlignment="Center" FontSize="{DynamicResource Text14}" TextWrapping="Wrap" />
+      </DockPanel>
+    </Border>
     <Border MinHeight="30" Padding="12,5" BorderThickness="0,1,0,0"
             Visibility="{Binding IsFollowing, Converter={StaticResource BoolToVisibility}}">
       <Border.Style>

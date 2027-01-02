@@ -24,6 +24,9 @@ public enum StationPart
     /// <summary>What else the station's list shows of each product (D75).</summary>
     AlsoShown,
 
+    /// <summary>How often the list and the facts are read again, and how old either may be (D86).</summary>
+    Ages,
+
     /// <summary>Where each product's weight or count comes from.</summary>
     Weight,
 
@@ -149,7 +152,7 @@ public sealed partial class PartEntry(StationPart part) : StationEntry(NameOf(pa
     /// <summary>The section a part is in: List for all that is read, Rules for what is done to it, Labels for what is printed.</summary>
     public static StationSection SectionOf(StationPart part) => part switch
     {
-        StationPart.ProductList or StationPart.RowsRead or StationPart.Facts or StationPart.ItemValues or StationPart.Columns or StationPart.AlsoShown => StationSection.List,
+        StationPart.ProductList or StationPart.RowsRead or StationPart.Facts or StationPart.ItemValues or StationPart.Columns or StationPart.AlsoShown or StationPart.Ages => StationSection.List,
         StationPart.Weight or StationPart.Rules or StationPart.Examples => StationSection.Rules,
         _ => StationSection.Labels,
     };
@@ -162,6 +165,7 @@ public sealed partial class PartEntry(StationPart part) : StationEntry(NameOf(pa
         StationPart.ItemValues => "Item values",
         StationPart.Columns => "Which column gives what",
         StationPart.AlsoShown => "What else the list shows",
+        StationPart.Ages => "How old the list and the facts may be",
         StationPart.Weight => "Weight or count",
         StationPart.Rules => "Rules, in the order they run",
         StationPart.Examples => "Examples the rules must agree with",

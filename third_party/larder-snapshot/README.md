@@ -15,13 +15,13 @@ The format is `larder.snapshot/1`, as it stood on 2027-01-01. SHA-256, with LF l
 
 | File | SHA-256 |
 |---|---|
-| `schema.json` | `eec2a8eae128fb7252ee7731132476df64eed65b673c190999a8c8f2dfc81700` |
-| `example.json` | `9857b93f3a75e08b551ed9100622f23beab4e44714f17a40f8b3b9ef1304d4f6` |
+| `schema.json` | `90ef7606ba448b45243b1604c13d4404caacce106a5b9b236365dd853351570c` |
+| `example.json` | `d872995d4fc3e91eb7df68fcdaaead55f8c11b0ba6f93dc2c4b5db01ba458315` |
 
 Larder's author is Gumption's, and gives these files here under Gumption's license, the
 AGPL-3.0-or-later.
 
 **Never edit them here.** When the format changes, replace all three, change the date and the
 hashes, and read what changed before changing what reads it: `LarderFile` and `LarderPanel` in
-`src/Gumption.Core/Data/`, `LarderLabel`, `StatementPlace` and `PackageContents` in
-`src/Gumption.Core/Fields/`, and `PanelWords` in `src/Gumption.Core/Nutrition/`.
+`src/Gumption.Core/Data/`, `LarderLabel`, `StatementPlace`, `PackageContents` and
+`PackageSizes` in `src/Gumption.Core/Fields/`, and `PanelWords` in `src/Gumption.Core/Nutrition/`.

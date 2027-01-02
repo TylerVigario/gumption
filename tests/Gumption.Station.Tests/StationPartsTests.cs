@@ -39,6 +39,7 @@ public sealed class StationPartsTests
         Assert.Contains(Line(StationPart.Statements), design.SelectedStation!.Values.Values);
         Assert.Equal("Not chosen yet.", Line(StationPart.DateLaws));
         Assert.Equal("Today only.", Line(StationPart.PackDates));
+        Assert.Equal("Read every 10 minutes. A warning after 24 hours, and no labels after 7 days.", Line(StationPart.Ages));
         Assert.NotEmpty(Line(StationPart.Designs));
 
         design.DateLaws[0].Chosen = true;
@@ -251,7 +252,8 @@ public sealed class StationPartsTests
     [InlineData("products.columns", StationPart.Columns)]
     [InlineData("products.odbc.query", StationPart.ProductList)]
     [InlineData("products.facts.encoding", StationPart.Facts)]
-    [InlineData("products.offline.checkMinutes", StationPart.ProductList)]
+    [InlineData("products.offline.checkMinutes", StationPart.Ages)]
+    [InlineData("products.offline", StationPart.Ages)]
     [InlineData("products.include", StationPart.RowsRead)]
     [InlineData("products.includeAny[dept]", StationPart.RowsRead)]
     [InlineData("products.exclude[dept]", StationPart.RowsRead)]

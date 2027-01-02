@@ -68,6 +68,23 @@ can put it right, behind the settings PIN and opened where the fault is:
 
 A file that Gumption cannot read at all has no button. The message names it.
 
+## When the product list or the facts are old (D86)
+
+A line at the foot of the screen says so, and how old they are, once that is more than the
+station's setup allows without a word: a day, unless it says otherwise. Labels still print, and
+what was changed or stopped since is not on them. After a week no label prints, and the line
+turns red. Each product says the same when it is picked.
+
+Where the product list or a facts table is what is old, its share, its service or the register's
+computer has not answered since. Once it does, the line goes by itself, in ten minutes at most;
+**Reload** in the menu looks at once. Where it is **Larder's file**, the station reads it well,
+and the file itself is old: it has to be made again in Larder, or copied here again.
+
+**A file dated ahead of this computer's clock** is said there too. Check this computer's date
+and time first, since the labels are dated by it.
+
+The times are set on Stations ([Product data](product-data.md#offline)).
+
 ## The product list (D74)
 
 Each row has the product's name, its size, its item number and its price. The size is the

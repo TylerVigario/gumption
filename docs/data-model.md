@@ -107,10 +107,10 @@ would be one. Meat and poultry are still USDA's.
 - **With Larder,** Gumption receives the panel finished: the figures rounded, the
   serving size and servings per container chosen, and what appears and what is left off.
   Which display the package has room for is Gumption's to choose, since Larder does not know
-  the package. Gumption draws it, and refuses a panel it cannot draw or whose content is
-  incomplete. It does not compute it again. *Built 2027-01-01 (D85):* the package's surface and
-  its space for a panel are the design's, or a product's own. Larder may come to send the
-  surface with an item, which would be the product's own.
+  the design or the package's shape. Gumption draws it, and refuses a panel it cannot draw or
+  whose content is incomplete. It does not compute it again. *Built 2027-01-01 (D85):* the
+  package's surface and its space for a panel are the design's, or a product's own. The surface
+  is Larder's first, for an item that somebody has measured there (D87).
 - **Without Larder,** a site supplies the panel's figures as they should print, as a
   previous label program would have taken them.
 - **The panel's inputs are Larder's design:** figures with their basis and precision,
@@ -173,7 +173,10 @@ Since 2026-12-31 the rule pack works out the net quantity's minimum height from 
 (D79). A design gives the front of the package its label goes on, and a product its own in
 `packageFront`, by its lengths or its area. One that nobody has given is listed by the
 preflight rather than held to 1/16" in silence. Until packages are a table of their own, a
-facts source gives `principalDisplayPanelArea` through that field, written `54 sq in`.
+facts source gives `principalDisplayPanelArea` through that field, written `54 sq in`. Larder's
+file has both areas on the item instead (D87), since two packages of one weight can differ in
+size: `package.frontSquareInches` and `package.labelingSquareInches`, each left out where
+nobody has measured it.
 
 ### Site
 
@@ -476,9 +479,10 @@ a cost per unit, and the adapter leaves that out.
   its status line, with the copy's age. The copy is checked against its hash before it
   is used. If there is no usable copy, the station shows the error and prints nothing.
 - **The age is measured from the last confirmation, not from when the content first
-  appeared.** Facts that have not changed are old but current. The thresholds are
-  site settings, `products.offline.warnAfterHours` (default 24) and `refuseAfterDays`
-  (default 7). The defaults are a guess; NiceLabel's cloud allows 5 days offline.
+  appeared.** Facts that have not changed are old but current. From 2027-01-01 a file from
+  Larder is as old as it says instead, since the last read says nothing of when it was so
+  (D86). The thresholds are settings of the station, on Stations since then,
+  `products.offline.warnAfterHours` (default 24) and `refuseAfterDays` (default 7). The defaults are a guess; NiceLabel's cloud allows 5 days offline.
   Past the refusal, every label is held: the preflight shows the products as unable to
   print, and Print is disabled. A site may turn the refusal off.
 - **Facts read from the source age too, and a running station reads it again.** Every

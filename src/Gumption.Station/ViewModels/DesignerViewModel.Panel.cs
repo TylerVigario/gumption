@@ -31,10 +31,10 @@ public sealed partial class DesignerViewModel
     public bool HasPanel => SelectedTemplate is { } t && PanelPackage.IsRead(t);
 
     /// <summary>Whether its panels may be laid out here, which is for one from Larder alone: a site's own finished panel names its layout itself.</summary>
-    public bool HasPanelSpace => HasPanel && (SelectedTemplate!.PanelSpace is not null || Config!.Stations.Any(s => s.Products.Facts is { IsLarder: true }));
+    public bool HasPanelSpace => HasPanel && (SelectedTemplate!.PanelSpace is not null || ReadsLarder);
 
-    public static string PackageSurfaceHelp { get; } =
-        $"Give it only for a package of {Small.UpToSquareInches.Value:0} sq in or less: every side a label could go on, added up, without seals, lids or the bottom of a jar or can. Where the label goes on several sizes, give the largest.";
+    public string PackageSurfaceHelp =>
+        $"Give it only for a package of {Small.UpToSquareInches.Value:0} sq in or less: every side a label could go on, added up, without seals, lids or the bottom of a jar or can. Where the label goes on several sizes, give the largest." + MeasuredInLarder;
 
     private static SmallPackageRules Small => RulePack.UsFda.NutritionFacts.SmallPackages;
 
@@ -151,7 +151,7 @@ public sealed partial class DesignerViewModel
 
     private void OnPanelPackageChanged()
     {
-        foreach (string p in new[] { nameof(HasPanel), nameof(HasPanelSpace), nameof(PanelSpaceWidth), nameof(PanelSpaceHeight), nameof(PanelSpaceResult), nameof(PackageSurfaceText), nameof(PackageSurfaceResult) })
+        foreach (string p in new[] { nameof(HasPanel), nameof(HasPanelSpace), nameof(PanelSpaceWidth), nameof(PanelSpaceHeight), nameof(PanelSpaceResult), nameof(PackageSurfaceText), nameof(PackageSurfaceHelp), nameof(PackageSurfaceResult) })
         {
             OnPropertyChanged(p);
         }

@@ -82,7 +82,7 @@ public static class Preflight
         {
             return $"{zone.Id}: the size of the package's front is not given, so the letters of the net quantity are held only to the 1/16\" floor, " +
                    "which is enough only on a front of 5 sq in or less (21 CFR 101.7(i)); " +
-                   $"give the design its package's front, or the product its {PackageFront.Field}, such as \"6in x 9in\"";
+                   $"{(product.Larder is null ? "give" : "give it in Larder, or give")} the design its package's front, or the product its {PackageFront.Field}, such as \"6in x 9in\"";
         }
 
         return zone.MinLetterHeightField is { Length: > 0 } field

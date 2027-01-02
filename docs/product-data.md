@@ -337,7 +337,8 @@ gives the size of the package its label goes on
 ([How tall the net weight is](designs.md#how-tall-the-net-weight-is-d79)). A product in another
 package gives its own in **`packageFront`**: a column of the list, the item values or the
 facts, written `6in x 9in`, `10in around x 4in` for a round package, or `54 sq in`. One that
-cannot be read refuses the label, saying why.
+cannot be read refuses the label, saying why. Where Larder's file has the item's front, that
+one counts, and the two have to agree ([From Larder](#from-larder-d84)).
 
 Six checks keep the statement honest:
 - **A design whose weight line prints ounces only** (`{fixedWeight}` in a
@@ -679,6 +680,12 @@ In the station's file that is two settings, and no others of `facts` are used:
   ([Designs](designs.md#which-layout-a-panel-from-larder-has-d85)). Where packages differ, the
   list can say so of each product: `packageSurface`, such as `36 sq in`, and `panelSpace`, such
   as `9in x 2.5in`, each in place of the design's.
+- **How big an item's package is can come from the file too** (D87), once somebody has measured
+  it in Larder: its front, which sets how tall the net weight is, and how much of it can carry
+  labeling. Larder's size counts before the product's own and the design's. If the product's
+  own `packageFront` or `packageSurface` falls on the other side of one of the law's limits,
+  the label is refused until one is corrected, since one of them is of another package. The
+  limits are 5, 25, 100 and 400 sq in for the front, and 12 and 40 for the surface.
 - **A panel is for one size of package.** Larder has one for each size that a food is packed
   in. Where the list's weight or count is another, the label is refused until one of the two is
   corrected. Where the list says neither, the product is marked to check.
@@ -687,6 +694,12 @@ The file is taken whole or not at all. One that is cut short, in another format 
 the one the station has is not read, and the station prints from [its copy](#offline), saying
 why. Where one product in it is not as the format has it, that product is held, and the others
 print.
+
+**The file has to be made again and again, changed or not.** It is as old as Larder's date in
+it, however often it is read, and an old one may be missing a product stopped since. After a
+day the counter says so, and after a week no label prints; Stations sets both times
+([Offline](#offline)). One copied by hand ages the same way. One dated ahead of the station's
+clock is taken, and the counter says to check that clock.
 
 ## Nutrition Facts
 
@@ -829,13 +842,20 @@ station reads missing, as when a file is caught half-written or an export rename
 price column. That read does not replace a whole copy, and the data's problems say what
 is wrong with it. Nor does a file from Larder made before the one the station has: what was
 stopped since would print again. A copy is used only for the list or table it was read from.
-The age
-counts from the last time the source was read, whether the station prints from the copy
-or from what it read. A running station reads both again every few minutes, and loads
+
+The age counts from the last time the source was read, whether the station prints from the copy
+or from what it read. A file from Larder is the exception: its age counts from when Larder made
+it, since reading the same file again makes it no newer (D86). A running station reads both
+again every few minutes, and loads
 again when either changed, went away or came back, so it prints a price change without
-a restart, and a station left running is held as one restarted would be. **`offline`**
-in a station's `products` sets how often to read (`checkMinutes`, default 10), when to
-warn (`warnAfterHours`, default 24) and when to hold every label (`refuseAfterDays`,
-default 7, or `null` never to hold), for both copies. Where the copies are kept is
-`folder`, beside the machine's settings by default. The details, and what is not done
+a restart, and a station left running is held as one restarted would be.
+
+Stations sets the times under **How old the list and the facts may be**, in its List section,
+one set for both: the minutes between reads, from 1 to 1,440, the hours before the counter
+warns, and the days before every label is held. *Never* does without either of the last two.
+The warning is a line at the foot of the station screen that says which is old and how old, and
+stays until it is not. In the station's file they are `checkMinutes` (10), `warnAfterHours`
+(24) and `refuseAfterDays` (7) of `offline` in its `products`, and `null` is never. Where the
+copies are kept is `folder`, beside the machine's settings by default, which no screen sets.
+The details, and what is not done
 yet, are in [`data-model.md`](data-model.md#sources-and-snapshots).

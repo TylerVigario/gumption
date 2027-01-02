@@ -168,12 +168,135 @@ public sealed class LarderStationTests
         Assert.Equal("CHEWS", chews.Name); // staff know it by the register's name
     }
 
+    // ---- how old the file is ----
+
+    private static string Snapshot(TestStation station) => Path.Combine(station.Session.Config!.BaseDirectory, "north.json");
+
+    private static void MakeAgain(TestStation station, Action<JsonNode> change)
+    {
+        JsonNode file = JsonNode.Parse(File.ReadAllText(Snapshot(station)))!;
+        change(file);
+        File.WriteAllText(Snapshot(station), file.ToJsonString());
+    }
+
+    /// <summary>The file is read every few minutes and never changes: what the counter says of it grows, until nothing prints; and the next file starts it again.</summary>
+    [Fact]
+    public async Task AFileThatIsNeverMadeAgainWarnsAndThenHolds()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        MainViewModel view = station.View;
+        DateTimeOffset made = station.Clock.Now.AddMinutes(-30);
+        MakeAgain(station, f => f["madeAt"] = made);
+        await view.CheckSourcesAsync();
+        IReadOnlyList<Product> loaded = station.Session.Products;
+        Assert.Equal((made, string.Empty), (station.Session.FactsConfirmed, view.AgeNote));
+
+        station.Clock.Now = made.AddHours(25);
+        await view.CheckSourcesAsync();
+        Assert.Equal(made, station.Session.FactsConfirmed);
+        Assert.Equal(("Larder's file is 25 h old, and what was stopped or corrected since is not known here. Labels are held after 7 days.", false, PreflightStatus.Review), (view.AgeNote, view.AgeHolds, view.AgeMark));
+        Assert.Same(loaded, station.Session.Products); // Nothing else changed, and what staff have picked stays.
+
+        // Made again with nothing changed in it: no load, and the age starts again.
+        MakeAgain(station, f => f["madeAt"] = made.AddHours(25));
+        await view.CheckSourcesAsync();
+        Assert.Equal((made.AddHours(25), string.Empty), (station.Session.FactsConfirmed, view.AgeNote));
+        Assert.Same(loaded, station.Session.Products);
+
+        station.Clock.Now = made.AddHours(25).AddDays(8);
+        await view.CheckSourcesAsync();
+        Assert.False(station.Session.FactsFromCopy);
+        Assert.Equal(("Larder's file is 8 days old, and what was stopped or corrected since is not known here. No label prints until this station has a newer one.", true, PreflightStatus.Blocked), (view.AgeNote, view.AgeHolds, view.AgeMark));
+        Assert.All(station.Session.Products, p => Assert.Contains(p.Holds, h => h.StartsWith("Larder's file is 8 days old, more than the 7 days", StringComparison.Ordinal)));
+
+        IReadOnlyList<Product> held = station.Session.Products;
+        await view.CheckSourcesAsync();
+        Assert.Same(held, station.Session.Products); // Held already: nothing to load for.
+
+        MakeAgain(station, f => f["madeAt"] = station.Clock.Now);
+        await view.CheckSourcesAsync();
+        Assert.All(station.Session.Products, p => Assert.DoesNotContain(p.Holds, h => h.Contains("days old", StringComparison.Ordinal)));
+        Assert.Equal((string.Empty, false), (view.AgeNote, view.AgeHolds));
+    }
+
+    /// <summary>A station started on an old file says so at once, and one that grows too old between two checks is held in the same words.</summary>
+    [Fact]
+    public void AnOldFileIsSaidAsTheStationStarts()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp, f => f["madeAt"] = "2027-01-18T12:00:00Z"); // two days before this station's clock
+
+        Assert.StartsWith("Larder's file is 2 days old, ", station.View.AgeNote, StringComparison.Ordinal);
+        Assert.Null(station.Session.HoldNow(station.Clock.Now));
+        Assert.StartsWith("Larder's file is 8 days old, more than the 7 days", station.Session.HoldNow(station.Clock.Now.AddDays(6)), StringComparison.Ordinal);
+    }
+
+    /// <summary>What was stopped in the next file still reaches the counter with it.</summary>
+    [Fact]
+    public async Task AStopInTheNextFileIsLoaded()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        IReadOnlyList<Product> loaded = station.Session.Products;
+
+        MakeAgain(station, f =>
+        {
+            f["madeAt"] = station.Clock.Now;
+            Product(f, "roasted-almonds")["stops"] = Product(f, "cherry-chews")["stops"]!.DeepClone();
+        });
+        await station.View.CheckSourcesAsync();
+
+        Assert.NotSame(loaded, station.Session.Products);
+        Assert.NotEmpty(station.Session.Products.Single(p => p.Code == "1001").Larder!.File!.Product("example:roasted-almonds", out _)!.Stops);
+    }
+
+    [Fact]
+    public async Task AFileDatedAheadSaysThatAClockIsWrong()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        DateTimeOffset first = station.Clock.Now;
+        MakeAgain(station, f => f["madeAt"] = first.AddDays(2));
+
+        await station.View.CheckSourcesAsync();
+        Assert.StartsWith("Larder's file is dated Jan 22, 2027, ", station.View.AgeNote, StringComparison.Ordinal);
+        Assert.EndsWith("ahead of this computer's clock when it was read. Check this clock first: it dates the labels.", station.View.AgeNote, StringComparison.Ordinal);
+        Assert.False(station.View.AgeHolds);
+
+        // It ages all the same, from the day it came, and is still said to be dated wrong.
+        station.Clock.Now = first.AddDays(3);
+        await station.View.CheckSourcesAsync();
+        Assert.Equal(first, station.Session.FactsConfirmed);
+        Assert.StartsWith("Larder's file is 3 days old, ", station.View.AgeNote, StringComparison.Ordinal);
+        Assert.Contains("ahead of this computer's clock", station.View.AgeNote, StringComparison.Ordinal);
+    }
+
+    /// <summary>A file that is gone is printed from the copy, as old as the file was; the status line does not say that anything confirmed it.</summary>
+    [Fact]
+    public async Task TheCopyOfAFileThatIsGoneIsAsOldAsTheFile()
+    {
+        using var temp = new TempFolder();
+        TestStation station = Station(temp);
+        MakeAgain(station, f => f["madeAt"] = station.Clock.Now.AddHours(-3));
+        await station.View.CheckSourcesAsync();
+        File.Delete(Snapshot(station));
+
+        await station.View.CheckSourcesAsync();
+
+        Assert.True(station.Session.FactsFromCopy);
+        Assert.Contains("; facts from this station's copy, 3 h old", station.View.StatusMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("confirmed", station.View.StatusMessage, StringComparison.Ordinal);
+    }
+
     // ---- Stations ----
 
-    private static DesignerViewModel Design(TempFolder temp, Action<JsonNode>? change = null, Action<DesignerViewModel>? before = null)
+    private static DesignerViewModel Design(TempFolder temp, Action<JsonNode>? change = null, Action<DesignerViewModel>? before = null, DateTimeOffset? now = null)
     {
         (_, string config) = Shop(temp, change);
-        DesignerViewModel design = TestStation.Own(temp.File("desk"), config).Design();
+        TestStation desk = TestStation.Own(temp.File("desk"), config);
+        desk.Clock.Now = now ?? new DateTimeOffset(2027, 1, 15, 20, 0, 0, TimeSpan.Zero); // the day the example was made
+        DesignerViewModel design = desk.Design();
         design.Start(null);
         design.ProductsPath = "list.csv";
         before?.Invoke(design);
@@ -214,6 +337,58 @@ public sealed class LarderStationTests
         LoadResult saved = ConfigLoader.Load(Path.Combine(design.Config!.BaseDirectory, "gumption.jsonc"));
         Assert.True(saved.Ok, string.Join(Environment.NewLine, saved.Issues));
         Assert.Equal(("north.json", "north"), (saved.Config!.Stations[0].Products.Facts!.Table, saved.Config.Stations[0].Products.Facts!.Site));
+    }
+
+    /// <summary>A file nobody makes any more reads as well as ever, so its age is said where it is chosen (D86).</summary>
+    [Theory]
+    [InlineData(20, "Made Jan 15, 2027, ", "Larder's file is 20 h old", false)]
+    [InlineData(30, "Made Jan 15, 2027, ", "Larder's file is 30 h old, and what was stopped or corrected since is not known here. Labels are held after 7 days. It lists", true)]
+    [InlineData(-30, "Made Jan 15, 2027, ", "ahead of this computer's clock", true)]
+    public void StationsSaysHowOldTheFileIs(int hours, string made, string age, bool said)
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = Design(temp, now: new DateTimeOffset(2027, 1, 15, 14, 30, 0, TimeSpan.Zero).AddHours(hours));
+        design.UseLarderStoreCommand.Execute(null);
+
+        Assert.StartsWith(made, design.FactsNote, StringComparison.Ordinal);
+        Assert.Equal(said, design.FactsNote.Contains(age, StringComparison.Ordinal));
+        Assert.Equal(NoticeKind.Caution, design.FactsKind); // one product is not in it, whatever its age
+    }
+
+    /// <summary>With no product list read yet there is nothing to count, and the age is said all the same.</summary>
+    [Theory]
+    [InlineData(20, NoticeKind.None)]
+    [InlineData(30, NoticeKind.Caution)]
+    public void TheAgeIsSaidBeforeAnyProductListIsRead(int hours, NoticeKind kind)
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = Design(temp, now: new DateTimeOffset(2027, 1, 15, 14, 30, 0, TimeSpan.Zero).AddHours(hours), before: d => d.ProductsPath = "not-there.csv");
+        design.UseLarderStoreCommand.Execute(null);
+
+        Assert.EndsWith("Once the station's product list is read, how many of its products the file lists is said here.", design.FactsNote, StringComparison.Ordinal);
+        Assert.Equal((kind, kind == NoticeKind.Caution), (design.FactsKind, design.FactsNote.Contains("Larder's file is 30 h old", StringComparison.Ordinal)));
+    }
+
+    /// <summary>The times set beside it are the ones it goes by, and a file that lists every product is good until it is old.</summary>
+    [Fact]
+    public void WhatIsSaidOfTheFileGoesByTheTimesJustSet()
+    {
+        using var temp = new TempFolder();
+        DesignerViewModel design = Design(temp, now: new DateTimeOffset(2027, 1, 16, 20, 30, 0, TimeSpan.Zero), before: d =>
+        {
+            File.WriteAllText(Path.Combine(d.Config!.BaseDirectory, "one.csv"), "itemNumber,name,price,uom,fixedWeight\n1001,ALMONDS RSTD,7.99,FW,8\n");
+            d.ProductsPath = "one.csv";
+        });
+        design.UseLarderStoreCommand.Execute(null);
+        Assert.Contains("Larder's file is 30 h old", design.FactsNote, StringComparison.Ordinal);
+        NoticeKind old = design.FactsKind;
+
+        design.WarnAfterHours = "48";
+        Assert.DoesNotContain("old", design.FactsNote, StringComparison.Ordinal);
+        Assert.Equal((NoticeKind.Caution, NoticeKind.Good), (old, design.FactsKind));
+
+        design.HoldAfterDays = "1";
+        Assert.Contains("No label prints until this station has a newer one.", design.FactsNote, StringComparison.Ordinal);
     }
 
     /// <summary>What named a table's columns goes with the table, and comes back with it.</summary>
