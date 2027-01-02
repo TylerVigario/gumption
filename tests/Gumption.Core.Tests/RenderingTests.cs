@@ -242,7 +242,7 @@ public sealed class RendererTests
     public void EveryCharacterDecodes(string data)
     {
         var bmp = new MonoBitmap(1600, 40);
-        Code39.Draw(bmp, data, 40, 0, 40, 2, 6);
+        Code39.Draw(bmp.FillRect, data, 40, 0, 40, 2, 6);
         Assert.Equal(data, DecodeRow(bmp, 20));
     }
 

@@ -369,6 +369,10 @@ README's *Status* says it in short.
   exactly by zxing-cpp, a reader that shares no code with the library Gumption draws them
   with. GS1's own Syntax Engine took apart every one as meant. Not yet tried: a printed one
   under a warehouse's or a register's scanner, a verifier's grade, and a customer's yes.
+- **No turned barcode has been printed or scanned (D89).** All eight kinds were read back from
+  the drawn label by the library Gumption draws them with, and each is the upright one turned,
+  dot for dot. Not yet tried: one from a label printer, where bars lying across the way the
+  label moves print less sharply, and one on a jar under a scanner.
 - **A database item list has been read from SQL Server LocalDB only.** The tests, and CI,
   read LocalDB through the SQL Server driver that comes with Windows, with Windows
   sign-in. On 2026-12-15 the station app ran against it on this development machine,

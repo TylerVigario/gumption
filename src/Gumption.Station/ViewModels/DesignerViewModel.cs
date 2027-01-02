@@ -735,7 +735,7 @@ public sealed partial class DesignerViewModel : ObservableObject
 
     private ZoneViewModel Wrap(ZoneSpec zone)
     {
-        var vm = new ZoneViewModel(zone, Config?.SiteFonts, readsLarder: () => SelectedStation?.Products.Facts is { IsLarder: true });
+        var vm = new ZoneViewModel(zone, Config?.SiteFonts, readsLarder: () => SelectedStation?.Products.Facts is { IsLarder: true }, stock: () => SelectedTemplate?.Stock is { IsMissing: false } s ? s : null);
         vm.Changed += (_, _) =>
         {
             if (vm.IsMoving)

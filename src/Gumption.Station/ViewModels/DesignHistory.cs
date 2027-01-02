@@ -26,6 +26,7 @@ internal sealed record DesignChange(string What, object? Design, string? Element
 {
     private static readonly string[] Position = ["x", "y"];
     private static readonly string[] Size = ["width", "height"];
+    private static readonly string[] Turn = ["rotate"];
 
     /// <summary>
     /// What was done between two states. Read from the designs, not said by each command, so
@@ -98,8 +99,9 @@ internal sealed record DesignChange(string What, object? Design, string? Element
             string from = Id(before[only]);
             string to = Id(after[only]);
             HashSet<string> parts = Parts(before[only], after[only]);
-            string did = parts.IsSubsetOf(Position) ? "move" : parts.IsSubsetOf([.. Position, .. Size]) ? "resize" : "change";
-            return new DesignChange($"{did} \"{from}\" in {design}", now.Design, to, from, Placed: did != "change");
+            string did = parts.IsSubsetOf(Position) ? "move" : parts.IsSubsetOf([.. Position, .. Size]) ? "resize"
+                : parts.IsSubsetOf([.. Position, .. Size, .. Turn]) ? "turn" : "change";
+            return new DesignChange($"{did} \"{from}\" in {design}", now.Design, to, from, Placed: did is "move" or "resize");
         }
 
         return new DesignChange($"{(changed.Count > 1 ? "reorder the elements of" : "change the design")} {design}", now.Design);

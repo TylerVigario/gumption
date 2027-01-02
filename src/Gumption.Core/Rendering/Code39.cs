@@ -86,7 +86,7 @@ public static class Code39
     /// Draw the symbol with its left edge at <paramref name="x"/>. Returns the width
     /// drawn. Bars span <paramref name="height"/> dots from <paramref name="y"/>.
     /// </summary>
-    public static int Draw(MonoBitmap target, string data, int x, int y, int height, int narrow, int wide)
+    public static int Draw(Action<int, int, int, int> fill, string data, int x, int y, int height, int narrow, int wide)
     {
         int at = x;
         foreach ((bool bar, bool isWide) in Elements(data))
@@ -94,7 +94,7 @@ public static class Code39
             int w = isWide ? wide : narrow;
             if (bar)
             {
-                target.FillRect(at, y, w, height);
+                fill(at, y, w, height);
             }
 
             at += w;

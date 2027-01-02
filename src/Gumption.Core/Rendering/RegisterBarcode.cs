@@ -63,20 +63,22 @@ public static class RegisterBarcode
 
         // The height and width are said for the bars as they should be, so one change does not ask for another.
         double bar = (double)Math.Clamp(dots, least, most) / dpi;
+        (Length along, Length tall) = Barcodes.Room(zone);
+        bool turned = Barcodes.IsTurned(zone);
         double height = Math.Max(LeastHeight, bar * HeightToBar);
-        if (zone.Height.Inches < height * (1 - Slack))
+        if (tall.Inches < height * (1 - Slack))
         {
             string narrowest = height > LeastHeight * (1 + Slack) ? $", or {Inches(LeastHeight)} in at the narrowest" : string.Empty;
-            why.Add($"The bars are {Hundredths(zone.Height.Inches)} in tall. GS1 asks for {Up(height)} in where the narrow ones are {Inches(bar)} in wide{narrowest}, " +
+            why.Add($"The bars are {Hundredths(tall.Inches)} in tall{(turned ? ", which is the element's width, since it is turned" : string.Empty)}. GS1 asks for {Up(height)} in where the narrow ones are {Inches(bar)} in wide{narrowest}, " +
                 "so that a register reads them whichever way the package is turned.");
         }
 
         // Clear space either side, in the element's own box: nothing here knows what is beside it.
         double symbol = 95 * bar;
         double width = Math.Max(symbol + (2 * bar * (zone.Symbology == BarcodeSymbology.Ean13 ? 11 : 9)), bar < LeastBarOtherwise ? LeastWidth : 0);
-        if (zone.Width.Inches < width * (1 - (Slack / 2)))
+        if (along.Inches < width * (1 - (Slack / 2)))
         {
-            why.Add($"The element is {Hundredths(zone.Width.Inches)} in wide, and the bars with the clear space a scanner needs beside them take {Up(width)} in.");
+            why.Add($"The element is {Hundredths(along.Inches)} in {(turned ? "tall" : "wide")}, and the bars with the clear space a scanner needs beside them take {Up(width)} in.");
         }
 
         return why.Count == 0 ? null : "A register may not scan this barcode. " + string.Join(' ', why);
